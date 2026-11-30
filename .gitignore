@@ -78,3 +78,6 @@ BUILD_GUIDE.md
 
 DEV_STATE_CANDIDATE_VERSION.md
 DEV_STATE_RELEASE_VERSION.md
+
+# Build and run leftovers
+*.log
