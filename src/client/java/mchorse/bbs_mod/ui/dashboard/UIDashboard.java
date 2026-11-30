@@ -571,7 +571,8 @@ public class UIDashboard extends UIBaseMenu
         /* The music gives way while the editor plays or records */
         UIDashboardPanel current = this.panels.panel;
         boolean busy = (current instanceof UICatalystPanel catalyst && catalyst.isStudioBusy())
-            || (current instanceof UIFilmPanel film && (film.isRunning() || (film.recorder != null && (film.recorder.isRecording() || film.recorder.isExporting()))));
+            || (current instanceof UIFilmPanel film && (film.isRunning() || (film.recorder != null && (film.recorder.isRecording() || film.recorder.isExporting()))))
+            || (current instanceof mchorse.bbs_mod.ui.recap.UIRecapPanel recap && (recap.editor.isPlaying() || recap.editor.isExporting()));
 
         mchorse.bbs_mod.audio.StudioMusicManager.get().setDucked(busy);
         mchorse.bbs_mod.audio.StudioMusicManager.get().frame();

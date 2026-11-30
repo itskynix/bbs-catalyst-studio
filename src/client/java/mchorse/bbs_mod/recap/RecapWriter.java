@@ -250,6 +250,12 @@ public final class RecapWriter
         return pending.containsKey(key(file));
     }
 
+    /** Whether a write of any file that passes the test still waits or runs. */
+    public static synchronized boolean isPendingAny(Predicate<File> which)
+    {
+        return pending.keySet().stream().anyMatch(which);
+    }
+
     /** Waits for the file's write, if one waits or runs, so it reads back as it was saved. */
     public static void await(File file)
     {

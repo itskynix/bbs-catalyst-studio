@@ -3,10 +3,11 @@ package mchorse.bbs_mod.mixin.client;
 import mchorse.bbs_mod.camera.WorldFreeCam;
 import mchorse.bbs_mod.forms.structure.StructureWand;
 import mchorse.bbs_mod.film.VehicleRide;
-import mchorse.bbs_mod.recap.RecapScene;
+import mchorse.bbs_mod.recap.RecapTravel;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.DownloadingTerrainScreen;
+import net.minecraft.client.gui.screen.ProgressScreen;
 import net.minecraft.client.gui.screen.Screen;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -26,11 +27,13 @@ public class MinecraftClientMixin
     @Shadow
     public Screen currentScreen;
 
-    /* Keep Recap Studio open when singleplayer dimension travel triggers DownloadingTerrainScreen */
+    /* Recap Studio stays on screen through a change of dimension: the game puts up a progress screen
+     * as it takes the new world in and a terrain screen after it, either of which would close it */
     @Inject(method = "setScreen", at = @At("HEAD"), cancellable = true)
-    private void bbs$keepRecapOpenOnDimensionTravel(Screen screen, CallbackInfo ci)
+    private void bbs$keepRecapOpenOnDimensionChange(Screen screen, CallbackInfo ci)
     {
-        if (RecapScene.isTraveling() && this.currentScreen instanceof UIScreen && screen instanceof DownloadingTerrainScreen)
+        if (RecapTravel.isSwitching() && this.currentScreen instanceof UIScreen
+            && (screen == null || screen instanceof ProgressScreen || screen instanceof DownloadingTerrainScreen))
         {
             ci.cancel();
         }

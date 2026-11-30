@@ -26,11 +26,11 @@ public abstract class LivingEntityRendererMixin
         }
     }
 
-    /** Sitting in a film's vehicle: no real vehicle under the player, but the legs go forward all the same */
+    /** Sitting in a film's vehicle or a recorded Recap mount: legs go forward in sitting pose */
     @Redirect(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/LivingEntity;hasVehicle()Z"))
     public boolean onHasVehicle(LivingEntity entity)
     {
-        return entity.hasVehicle() || VehicleRide.isSeated(entity);
+        return entity.hasVehicle() || VehicleRide.isSeated(entity) || mchorse.bbs_mod.recap.RecapScene.isRenderingSeatedActor(entity);
     }
 
     @Inject(method = "render", at = @At("TAIL"))

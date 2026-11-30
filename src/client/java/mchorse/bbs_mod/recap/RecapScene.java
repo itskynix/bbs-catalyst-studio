@@ -73,6 +73,51 @@ public final class RecapScene implements ICameraController
     private static boolean freeSet;
 
     private final RecapMotion.Frame frame = new RecapMotion.Frame();
+    private final RecapMotion.Frame auxFrame = new RecapMotion.Frame();
+    private final RecapMotion.Frame auxFrameNext = new RecapMotion.Frame();
+
+    private static boolean renderingSeatedActor;
+    private static boolean lendingActor;
+    private static boolean recordedSpectator;
+    private static boolean lendingItemUse;
+    private static net.minecraft.util.Hand lentUseHand = net.minecraft.util.Hand.MAIN_HAND;
+    private static net.minecraft.item.ItemStack lentUseStack = net.minecraft.item.ItemStack.EMPTY;
+    private static int lentUseTimeLeft;
+
+    public static boolean isLendingActor(net.minecraft.entity.LivingEntity entity)
+    {
+        return lendingActor && entity == MinecraftClient.getInstance().player;
+    }
+
+    public static boolean isRecordedSpectator()
+    {
+        return recordedSpectator;
+    }
+
+    public static boolean isRenderingSeatedActor(net.minecraft.entity.LivingEntity entity)
+    {
+        return renderingSeatedActor && entity == MinecraftClient.getInstance().player;
+    }
+
+    public static boolean isLendingItemUse(net.minecraft.entity.LivingEntity entity)
+    {
+        return lendingItemUse && entity == MinecraftClient.getInstance().player;
+    }
+
+    public static net.minecraft.util.Hand lentUseHand()
+    {
+        return lentUseHand;
+    }
+
+    public static net.minecraft.item.ItemStack lentUseStack()
+    {
+        return lentUseStack;
+    }
+
+    public static int lentUseTimeLeft()
+    {
+        return lentUseTimeLeft;
+    }
 
     private final RecapTrack.Sample sample = new RecapTrack.Sample();
     private final Position position = new Position();
@@ -107,6 +152,16 @@ public final class RecapScene implements ICameraController
         if (povPlayback == null || data != all)
         {
             povPlayback = new RecapPov.Playback(all.pov, all.gear, all.motion);
+        }
+
+        if (record != shown)
+        {
+            clearOwnView();
+        }
+
+        if (shown != null)
+        {
+            RecapDress.prepare(shown.looks.values());
         }
 
         data = all;
@@ -153,6 +208,9 @@ public final class RecapScene implements ICameraController
         environment = null;
         data = new RecapData();
         povPlayback = null;
+        clearOwnView();
+        RecapDress.setHovered(null);
+        RecapDress.setSelected(null);
         GHOSTS.clear();
         traveling = false;
         freeSet = false;
@@ -316,6 +374,11 @@ public final class RecapScene implements ICameraController
             return false;
         }
 
+        if (record.hiddenTypes.contains(net.minecraft.entity.EntityType.getId(entity.getType()).toString()))
+        {
+            return true;
+        }
+
         /* A recap that kept the entities around shows those, never the live ones over them */
         if (data.hasEntities())
         {
@@ -477,7 +540,7 @@ public final class RecapScene implements ICameraController
      */
     public static boolean isPointOfView()
     {
-        return isActive() && manual == null && !isElsewhere() && povClip() != null;
+        return isActive() && manual == null && (!hasOwnView() || mchorse.bbs_mod.BBSModClient.getVideoRecorder().isRecording()) && !isElsewhere() && povClip() != null;
     }
 
     /**
@@ -606,11 +669,339 @@ public final class RecapScene implements ICameraController
         return on(RecapOption.NIGHT_VISION);
     }
 
+    /* Recorded entities, dressed and looked at */
+
+    /** The id of the player who recorded, beside the other entities' account and entity ids. */
+    public static final String RECORDER = "player";
+
+    /* A camera of the studio's own over the clips, never in a video: a one off look at an entity,
+     * held until the cursor moves, or an entity followed at the distance it was taken up from */
+    private static Position peek;
+    private static int peekTick;
+    private static String watched;
+    private static Vec3d watchOffset;
+    private static String eyesOf;
+
+    /** How the studio dresses an entity, or null while it is as recorded. */
+    public static RecapLook look(String id)
+    {
+        return isActive() ? record.looks.get(id) : null;
+    }
+
+    public static boolean showsNames()
+    {
+        return isActive() && record.isOn(RecapOption.NAME_TAGS);
+    }
+
+    /** The entity drawn for an id: the live player for the one who recorded, else its copy; null before it is drawn. */
+    public static Entity drawnEntity(String id)
+    {
+        return RECORDER.equals(id) ? MinecraftClient.getInstance().player : GHOSTS.drawn(id);
+    }
+
+    /** Where an entity's feet are at the moment drawn, or null while it is not there to be seen. */
+    public static Vec3d entityFeet(String id)
+    {
+        if (!isActive() || id == null || id.isEmpty() || isElsewhere())
+        {
+            return null;
+        }
+
+        float source = RecapClips.sourceTime(record.clips, time());
+
+        if (RECORDER.equals(id))
+        {
+            RecapMotion.Frame at = new RecapMotion.Frame();
+
+            return frameAt(track, motion, source, at, 1.62D) ? new Vec3d(at.x, at.y, at.z) : null;
+        }
+
+        if (data.entities != null)
+        {
+            String here = effectiveDimension();
+            RecapEntities.Frame at = new RecapEntities.Frame();
+
+            for (RecapEntities.Track other : data.entities.getTracks())
+            {
+                if (other.uuid.equals(id) && (other.dimension == null || here == null || other.dimension.equals(here)) && other.sample(source, at))
+                {
+                    return new Vec3d(at.x, at.y, at.z);
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /** Where the sounds are heard from instead of the camera, or null for the camera. */
+    public static Vec3d listenerPosition()
+    {
+        Vec3d feet = isActive() ? entityFeet(record.listener) : null;
+
+        return feet == null ? null : feet.add(0D, 1.5D, 0D);
+    }
+
+    private static Position lookingAt(Vec3d from, Vec3d at, float fov)
+    {
+        double dx = at.x - from.x, dy = at.y - from.y, dz = at.z - from.z;
+        float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+        float pitch = (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
+        Position position = new Position();
+
+        position.point.set(from.x, from.y, from.z);
+        position.angle.set(yaw + 180F, pitch, 0F, fov);
+
+        return position;
+    }
+
+    /** A close look at an entity along the way the camera already looks. */
+    public static void peekAt(String id)
+    {
+        Vec3d feet = entityFeet(id);
+
+        if (feet == null)
+        {
+            return;
+        }
+
+        Vec3d middle = feet.add(0D, 1D, 0D);
+        Vec3d forward = Vec3d.fromPolar(LAST.angle.pitch, LAST.angle.yaw - 180F);
+
+        watched = null;
+        eyesOf = null;
+        peek = lookingAt(middle.subtract(forward.multiply(3.5D)), middle, LAST.angle.fov);
+        peekTick = cursor.getAsInt();
+    }
+
+    /** Follows an entity from where the camera stands, brought nearer when it stands far off. */
+    public static void watch(String id)
+    {
+        Vec3d feet = id == null ? null : entityFeet(id);
+
+        peek = null;
+        watched = null;
+        eyesOf = null;
+
+        if (feet == null)
+        {
+            return;
+        }
+
+        Vec3d offset = new Vec3d(LAST.point.x, LAST.point.y, LAST.point.z).subtract(feet);
+        double distance = offset.length();
+
+        if (distance < 2D || distance > 8D)
+        {
+            Vec3d forward = Vec3d.fromPolar(Math.max(15F, LAST.angle.pitch), LAST.angle.yaw - 180F);
+
+            offset = new Vec3d(0D, 1D, 0D).subtract(forward.multiply(4D));
+        }
+
+        watched = id;
+        watchOffset = offset;
+    }
+
+    public static String watched()
+    {
+        return watched;
+    }
+
+    public static boolean hasOwnView()
+    {
+        return peek != null || watched != null || eyesOf != null;
+    }
+
+    public static void clearOwnView()
+    {
+        peek = null;
+        watched = null;
+        eyesOf = null;
+    }
+
+    /** The studio's own camera for this frame, or null for the clips'. */
+    private static Position ownView()
+    {
+        if (mchorse.bbs_mod.BBSModClient.getVideoRecorder().isRecording())
+        {
+            return null;
+        }
+
+        if (peek != null && (playing || cursor.getAsInt() != peekTick))
+        {
+            peek = null;
+        }
+
+        if (eyesOf != null)
+        {
+            return eyesView();
+        }
+
+        if (watched != null)
+        {
+            Vec3d feet = entityFeet(watched);
+
+            return feet == null ? null : lookingAt(feet.add(watchOffset), feet.add(0D, 1D, 0D), LAST.angle.fov);
+        }
+
+        return peek;
+    }
+
+    /**
+     * The entity under a point of the viewport's picture, {@code x} and {@code y} from -1 at the left
+     * and bottom to 1 at the right and top; null when there is none.
+     */
+    public static String pickEntity(float x, float y, float aspect)
+    {
+        if (!isActive())
+        {
+            return null;
+        }
+
+        double tan = Math.tan(Math.toRadians(LAST.angle.fov) / 2D);
+        Vec3d forward = Vec3d.fromPolar(LAST.angle.pitch, LAST.angle.yaw - 180F);
+        double yaw = Math.toRadians(LAST.angle.yaw - 180F);
+        Vec3d right = new Vec3d(-Math.cos(yaw), 0D, -Math.sin(yaw));
+        Vec3d up = right.crossProduct(forward);
+        double roll = Math.toRadians(LAST.angle.roll);
+        double px = x * tan * aspect, py = y * tan;
+        double rx = px * Math.cos(roll) - py * Math.sin(roll);
+        double ry = px * Math.sin(roll) + py * Math.cos(roll);
+        Vec3d direction = forward.add(right.multiply(rx)).add(up.multiply(ry)).normalize();
+        Vec3d from = new Vec3d(LAST.point.x, LAST.point.y, LAST.point.z);
+
+        return RecapDress.pick(from, from.add(direction.multiply(256D)));
+    }
+
+    /* The visibility filter and the player list */
+
+    public static RecapRecord getRecord()
+    {
+        return isActive() ? record : null;
+    }
+
+    /** Whether the camera is flown by hand. */
+    public static boolean isFlown()
+    {
+        return manual != null;
+    }
+
+    /** Whether the picture is taken through the clips, not a flown camera or one of the studio's own. */
+    public static boolean viewsThroughClips()
+    {
+        return manual == null && !hasOwnView();
+    }
+
+    /** Whether a recorded entity of a kind is drawn at all: its kind, itself, and not the one looked out of. */
+    public static boolean showsEntity(String id, String type)
+    {
+        if (!isActive())
+        {
+            return true;
+        }
+
+        RecapLook look = record.looks.get(id);
+
+        if (record.hiddenTypes.contains(type) || (look != null && look.hidden))
+        {
+            return false;
+        }
+
+        return !id.equals(eyesOf) || mchorse.bbs_mod.BBSModClient.getVideoRecorder().isRecording();
+    }
+
+    public static boolean hidesSpectators()
+    {
+        return isActive() && record.hideSpectators;
+    }
+
+    public static boolean hidesParticleType(String id)
+    {
+        return isActive() && record.hiddenParticles.contains(id);
+    }
+
+    /** Looks out of an entity's eyes, or stops with null. */
+    public static void lookThrough(String id)
+    {
+        clearOwnView();
+        eyesOf = id != null && entityFeet(id) != null ? id : null;
+    }
+
+    public static String lookingThrough()
+    {
+        return eyesOf;
+    }
+
+    /** The eyes of the entity looked through at the moment drawn, or null while it is not there. */
+    private static Position eyesView()
+    {
+        float source = RecapClips.sourceTime(record.clips, time());
+        float fov = LAST.angle.fov;
+
+        if (RECORDER.equals(eyesOf))
+        {
+            RecapMotion.Frame at = new RecapMotion.Frame();
+
+            if (!frameAt(track, motion, source, at, 1.62D))
+            {
+                return null;
+            }
+
+            Position eyes = new Position();
+
+            eyes.point.set(at.x, at.y + (at.pose == net.minecraft.entity.EntityPose.CROUCHING ? 1.27D : 1.62D), at.z);
+            eyes.angle.set(at.headYaw + 180F, at.pitch, 0F, fov);
+
+            return eyes;
+        }
+
+        if (data.entities == null)
+        {
+            return null;
+        }
+
+        RecapEntities.Frame at = new RecapEntities.Frame();
+
+        for (RecapEntities.Track other : data.entities.getTracks())
+        {
+            if (other.uuid.equals(eyesOf) && other.sample(source, at))
+            {
+                Position eyes = new Position();
+
+                eyes.point.set(at.x, at.y + 1.62D, at.z);
+                eyes.angle.set(at.head + 180F, at.pitch, 0F, fov);
+
+                return eyes;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Takes the camera beside an entity: the free camera, which stays there, where no camera clip is,
+     * else a look held until the cursor moves.
+     */
+    public static void visit(String id)
+    {
+        peekAt(id);
+
+        if (peek != null && isFreeCamera())
+        {
+            setFree(peek);
+            peek = null;
+        }
+    }
+
     /* Flight */
 
     /** A camera flown by hand, which the viewport shows instead of the clips while it is set. */
     public static void setManual(Position position)
     {
+        if (position != null)
+        {
+            clearOwnView();
+        }
+
         manual = position;
     }
 
@@ -702,6 +1093,16 @@ public final class RecapScene implements ICameraController
             return;
         }
 
+        Position own = ownView();
+
+        if (own != null)
+        {
+            own.apply(camera);
+            LAST.set(own);
+
+            return;
+        }
+
         if (!this.base(time, this.sample))
         {
             return;
@@ -722,31 +1123,43 @@ public final class RecapScene implements ICameraController
             }
         }
 
-        /* The eye as recorded, with the view settings' lens, roll and sway; a position's yaw
-         * is the game's turned half way round */
+        /* The eye as recorded; a position's yaw is the game's turned half way round */
         float yaw = this.sample.yaw;
         float pitch = this.sample.pitch;
-        float roll = on(RecapOption.CAMERA_ROLL) ? record.getValue(RecapOption.CAMERA_ROLL) : 0F;
-        float fov = on(RecapOption.FOV) ? record.getValue(RecapOption.FOV) : this.sample.fov;
+        float fov = this.sample.fov;
 
-        if (on(RecapOption.CAMERA_SHAKE))
+        /* Vanilla bow/spyglass FOV zoom while looking through a recorded first-person POV clip */
+        if (isFirstPerson() && motion != null && motion.sample(RecapClips.sourceTime(record.clips, time), this.auxFrame) && this.auxFrame.useLeft >= 0)
         {
-            float amount = record.getValue(RecapOption.CAMERA_SHAKE) / 100F * 1.6F;
+            RecapGear.Frame g = gearNow();
 
-            yaw += amount * (float) (Math.sin(time * 0.37F) + 0.5F * Math.sin(time * 0.91F + 1.3F));
-            pitch += amount * (float) (Math.sin(time * 0.29F + 2.1F) + 0.5F * Math.sin(time * 1.13F));
+            if (g != null)
+            {
+                net.minecraft.item.ItemStack activeStack = this.auxFrame.is(RecapMotion.USING_OFF_HAND) ? g.item(RecapGear.OFF_HAND) : g.mainHand();
+
+                if (activeStack.getItem() instanceof net.minecraft.item.BowItem)
+                {
+                    int maxUse = mchorse.bbs_mod.utils.VersionCompat.getMaxUseTime(activeStack, null);
+                    float used = Math.max(0F, maxUse - this.auxFrame.useLeft);
+                    float pull = Math.min(1F, used / 20F);
+
+                    fov *= 1F - pull * pull * 0.15F;
+                }
+                else if (activeStack.getItem() instanceof net.minecraft.item.SpyglassItem)
+                {
+                    fov *= 0.1F;
+                }
+            }
         }
 
         if (free && freeSet)
         {
             this.position.set(FREE);
-            this.position.angle.roll += roll;
-            this.position.angle.fov = on(RecapOption.FOV) ? record.getValue(RecapOption.FOV) : this.position.angle.fov;
         }
         else
         {
             this.position.point.set(this.sample.x, this.sample.y, this.sample.z);
-            this.position.angle.set(yaw + 180F, pitch, roll, fov);
+            this.position.angle.set(yaw + 180F, pitch, 0F, fov);
         }
 
         /* Then the clips under the cursor, in their layers, as the film studio applies them */
@@ -959,6 +1372,9 @@ public final class RecapScene implements ICameraController
     /** Draws the isolated cross-dimension terrain stage when active on a multiplayer server. */
     public static void renderStage(net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext context)
     {
+        /* The first of Recap's draws of a frame: where entities were drawn starts over */
+        RecapDress.beginFrame();
+
         if (!showsIsolatedStage() || !record.isOn(RecapOption.BLOCKS) || data.baseline == null)
         {
             return;
@@ -1008,6 +1424,11 @@ public final class RecapScene implements ICameraController
 
         /* Everything the renderer reads off the entity, kept to be given back */
         int prevAge = player.age;
+        int prevRoll = living.bbs$getRoll();
+        int prevHurtTime = player.hurtTime;
+        int prevDeathTime = player.deathTime;
+        Vec3d prevVel = player.getVelocity();
+        net.minecraft.entity.projectile.FishingBobberEntity prevFishHook = player.fishHook;
         float yaw = player.getYaw(), prevYaw = player.prevYaw, pitch = player.getPitch(), prevPitch = player.prevPitch;
         float bodyYaw = player.bodyYaw, prevBodyYaw = player.prevBodyYaw, headYaw = player.headYaw, prevHeadYaw = player.prevHeadYaw;
         float limbPos = player.limbAnimator.getPos(), limbSpeed = player.limbAnimator.getSpeed(), limbPrev = limbs.bbs$getPrevSpeed();
@@ -1025,7 +1446,40 @@ public final class RecapScene implements ICameraController
 
         try
         {
+            lendingActor = true;
+            recordedSpectator = gear != null && gear.mode == 3;
             player.age = Math.max(0, srcTick);
+            living.bbs$setRoll(at.is(RecapMotion.GLIDING) ? Math.max(1, at.glideTicks) : 0);
+            player.hurtTime = at.hurtTime;
+            player.deathTime = at.deathTime;
+            renderingSeatedActor = at.is(RecapMotion.RIDING);
+
+            if (at.is(RecapMotion.GLIDING) && motion != null
+                && motion.sample(Math.max(0F, source - 0.5F), INSTANCE.auxFrame)
+                && motion.sample(source + 0.5F, INSTANCE.auxFrameNext))
+            {
+                player.setVelocity(INSTANCE.auxFrameNext.x - INSTANCE.auxFrame.x, INSTANCE.auxFrameNext.y - INSTANCE.auxFrame.y, INSTANCE.auxFrameNext.z - INSTANCE.auxFrame.z);
+            }
+
+            if (at.is(RecapMotion.FISHING) && player.fishHook == null)
+            {
+                player.fishHook = new net.minecraft.entity.projectile.FishingBobberEntity(player, mc.world, 0, 0);
+            }
+
+            if (at.useLeft >= 0)
+            {
+                net.minecraft.util.Hand useHand = at.is(RecapMotion.USING_OFF_HAND) ? net.minecraft.util.Hand.OFF_HAND : net.minecraft.util.Hand.MAIN_HAND;
+                net.minecraft.item.ItemStack useStack = player.getStackInHand(useHand);
+
+                if (!useStack.isEmpty())
+                {
+                    lentUseHand = useHand;
+                    lentUseStack = useStack;
+                    lentUseTimeLeft = at.useLeft;
+                    lendingItemUse = true;
+                }
+            }
+
             player.setYaw(at.headYaw);
             player.prevYaw = at.headYaw;
             player.setPitch(at.pitch);
@@ -1057,12 +1511,39 @@ public final class RecapScene implements ICameraController
                     : net.minecraft.client.render.LightmapTextureManager.MAX_LIGHT_COORDINATE)
                 : net.minecraft.client.render.WorldRenderer.getLightmapCoordinates(mc.world, net.minecraft.util.math.BlockPos.ofFloored(at.x, at.y + 1D, at.z));
 
-            dispatcher.render(player, at.x - camera.x, at.y - camera.y, at.z - camera.z, at.headYaw, sub, context.matrixStack(), context.consumers(), light);
+            RecapLook dressed = look(RECORDER);
+
+            boolean spectating = gear != null && gear.mode == 3 && record.hideSpectators;
+
+            if (showsEntity(RECORDER, "minecraft:player") && !spectating && !RecapDress.leavesOut(dressed))
+            {
+                double dx = at.x - camera.x, dy = at.y - camera.y, dz = at.z - camera.z;
+
+                RecapDress.drawn(RECORDER, new net.minecraft.util.math.Box(at.x - 0.3D, at.y, at.z - 0.3D, at.x + 0.3D, at.y + player.getHeight(), at.z + 0.3D));
+                RecapDress.draw(RECORDER, player, dressed, context.consumers(), (into) -> dispatcher.render(player, dx, dy, dz, at.headYaw, sub, context.matrixStack(), into, light));
+
+                if (dressed != null && dressed.nameShown && showsNames())
+                {
+                    String name = dressed.name.isEmpty() ? player.getName().getString() : dressed.name;
+
+                    RecapDress.drawName(player, name, dx, dy, dz, context.matrixStack(), context.consumers());
+                }
+            }
         }
         finally
         {
+            lendingActor = false;
+            recordedSpectator = false;
+            renderingSeatedActor = false;
+            lendingItemUse = false;
+            lentUseStack = net.minecraft.item.ItemStack.EMPTY;
             dispatcher.setRenderShadows(shadows);
             player.age = prevAge;
+            living.bbs$setRoll(prevRoll);
+            player.hurtTime = prevHurtTime;
+            player.deathTime = prevDeathTime;
+            player.setVelocity(prevVel);
+            player.fishHook = prevFishHook;
             player.setYaw(yaw);
             player.prevYaw = prevYaw;
             player.setPitch(pitch);
@@ -1141,12 +1622,14 @@ public final class RecapScene implements ICameraController
 
         net.minecraft.client.network.ClientPlayerEntity player = mc.player;
         RecapMotion.Frame at = INSTANCE.frame;
+        float source = RecapClips.sourceTime(record.clips, time());
 
-        if (!frameAt(track, motion, RecapClips.sourceTime(record.clips, time()), at, player.getStandingEyeHeight()))
+        if (!frameAt(track, motion, source, at, player.getStandingEyeHeight()))
         {
             return true;
         }
 
+        float sub = Math.max(0F, Math.min(1F, source - (float) Math.floor(source)));
         mchorse.bbs_mod.mixin.client.RecapHeldItemAccessor held = (mchorse.bbs_mod.mixin.client.RecapHeldItemAccessor) mc.gameRenderer.firstPersonRenderer;
         org.joml.Matrix4f projection = new org.joml.Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getProjectionMatrix());
         com.mojang.blaze3d.systems.VertexSorter sorting = com.mojang.blaze3d.systems.RenderSystem.getVertexSorting();
@@ -1158,12 +1641,31 @@ public final class RecapScene implements ICameraController
         float pitch = player.getPitch(), prevPitch = player.prevPitch, yaw = player.getYaw(), prevYaw = player.prevYaw;
         float renderPitch = player.renderPitch, lastRenderPitch = player.lastRenderPitch, renderYaw = player.renderYaw, lastRenderYaw = player.lastRenderYaw;
         float swing = player.handSwingProgress, lastSwing = player.lastHandSwingProgress;
+        boolean handSwinging = player.handSwinging;
+        net.minecraft.util.Hand preferredHand = player.preferredHand;
+        net.minecraft.entity.projectile.FishingBobberEntity prevFishHook = player.fishHook;
         RecapLend lent = gear == null ? null : RecapLend.lend(player, gear, false);
 
         try
         {
             net.minecraft.item.ItemStack main = gear == null ? player.getMainHandStack() : gear.mainHand();
             net.minecraft.item.ItemStack off = gear == null ? player.getOffHandStack() : gear.item(RecapGear.OFF_HAND);
+
+            RecapLook dressed = look(RECORDER);
+            RecapLook arms = null;
+
+            if (dressed != null)
+            {
+                main = dressed.hidesGear(RecapLook.MAIN_HAND) ? net.minecraft.item.ItemStack.EMPTY : main;
+                off = dressed.hidesGear(RecapLook.OFF_HAND) ? net.minecraft.item.ItemStack.EMPTY : off;
+
+                /* Of the look, only the skin reaches the arm in front of the eyes */
+                arms = new RecapLook();
+                arms.skinOwner = dressed.skinOwner;
+                arms.skinFile = dressed.skinFile;
+                arms.hiddenLayers = dressed.hiddenLayers;
+                arms.mainArm = dressed.mainArm;
+            }
 
             held.bbs$setMainHand(main);
             held.bbs$setOffHand(off);
@@ -1184,6 +1686,27 @@ public final class RecapScene implements ICameraController
             player.renderPitch = player.lastRenderPitch = at.pitch;
             player.renderYaw = player.lastRenderYaw = at.headYaw;
             player.handSwingProgress = player.lastHandSwingProgress = at.swing;
+            player.handSwinging = at.swing > 0F || at.is(RecapMotion.SWINGING);
+            player.preferredHand = at.is(RecapMotion.OFF_HAND_SWING) ? net.minecraft.util.Hand.OFF_HAND : net.minecraft.util.Hand.MAIN_HAND;
+
+            if (at.is(RecapMotion.FISHING) && player.fishHook == null)
+            {
+                player.fishHook = new net.minecraft.entity.projectile.FishingBobberEntity(player, mc.world, 0, 0);
+            }
+
+            if (at.useLeft >= 0)
+            {
+                net.minecraft.util.Hand useHand = at.is(RecapMotion.USING_OFF_HAND) ? net.minecraft.util.Hand.OFF_HAND : net.minecraft.util.Hand.MAIN_HAND;
+                net.minecraft.item.ItemStack useStack = useHand == net.minecraft.util.Hand.OFF_HAND ? off : main;
+
+                if (!useStack.isEmpty())
+                {
+                    lentUseHand = useHand;
+                    lentUseStack = useStack;
+                    lentUseTimeLeft = at.useLeft;
+                    lendingItemUse = true;
+                }
+            }
 
             /* The hand's own lens, as the game draws hands: a fixed field of view, apart from the scene's */
             com.mojang.blaze3d.systems.RenderSystem.setProjectionMatrix(mc.gameRenderer.getBasicProjectionMatrix(70D), com.mojang.blaze3d.systems.VertexSorter.BY_DISTANCE);
@@ -1210,7 +1733,8 @@ public final class RecapScene implements ICameraController
             int light = net.minecraft.client.render.WorldRenderer.getLightmapCoordinates(mc.world, net.minecraft.util.math.BlockPos.ofFloored(at.x, at.y + player.getStandingEyeHeight(), at.z));
 
             mc.gameRenderer.getLightmapTextureManager().enable();
-            mc.gameRenderer.firstPersonRenderer.renderItem(1F, matrices, mc.getBufferBuilders().getEntityVertexConsumers(), player, light);
+            RecapDress.draw(null, player, arms, mc.getBufferBuilders().getEntityVertexConsumers(),
+                (into) -> mc.gameRenderer.firstPersonRenderer.renderItem(sub, matrices, mc.getBufferBuilders().getEntityVertexConsumers(), player, light));
             mc.gameRenderer.getLightmapTextureManager().disable();
         }
         catch (RuntimeException e)
@@ -1219,6 +1743,8 @@ public final class RecapScene implements ICameraController
         }
         finally
         {
+            lendingItemUse = false;
+            lentUseStack = net.minecraft.item.ItemStack.EMPTY;
             com.mojang.blaze3d.systems.RenderSystem.setProjectionMatrix(projection, sorting);
             held.bbs$setMainHand(mainHand);
             held.bbs$setOffHand(offHand);
@@ -1236,6 +1762,9 @@ public final class RecapScene implements ICameraController
             player.lastRenderYaw = lastRenderYaw;
             player.handSwingProgress = swing;
             player.lastHandSwingProgress = lastSwing;
+            player.handSwinging = handSwinging;
+            player.preferredHand = preferredHand;
+            player.fishHook = prevFishHook;
 
             if (lent != null)
             {

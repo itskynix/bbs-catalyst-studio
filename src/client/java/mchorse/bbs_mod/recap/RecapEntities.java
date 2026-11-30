@@ -4,8 +4,17 @@ import mchorse.bbs_mod.mixin.client.RecapEntityFlagInvoker;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.entity.ItemEntity;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.Saddleable;
+import net.minecraft.entity.mob.CreeperEntity;
+import net.minecraft.entity.passive.SheepEntity;
+import net.minecraft.entity.passive.TameableEntity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.entity.projectile.FireworkRocketEntity;
+import net.minecraft.entity.projectile.PersistentProjectileEntity;
+import net.minecraft.entity.projectile.thrown.ThrownItemEntity;
+import net.minecraft.entity.vehicle.BoatEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
@@ -426,6 +435,12 @@ public class RecapEntities
                 continue;
             }
 
+            /* Attached Elytra-boost firework rockets ride the player; trail particles & sound are already kept */
+            if (entity instanceof FireworkRocketEntity firework && ((mchorse.bbs_mod.mixin.client.RecapFireworkInvoker) firework).bbs$wasShotByEntity())
+            {
+                continue;
+            }
+
             if (active >= ACTIVE_MAX)
             {
                 break;
@@ -471,6 +486,7 @@ public class RecapEntities
         sig = (sig ^ entity.getPose().ordinal()) * 1099511628211L;
         sig = (sig ^ (entity.isInvisible() ? 1L : 0L)) * 1099511628211L;
         sig = (sig ^ (entity.isGlowing() ? 2L : 0L)) * 1099511628211L;
+        sig = (sig ^ (entity instanceof PlayerEntity watcher && watcher.isSpectator() ? 23L : 0L)) * 1099511628211L;
 
         Text customName = entity.getCustomName();
 
@@ -479,51 +495,93 @@ public class RecapEntities
             sig = (sig ^ customName.getString().hashCode()) * 1099511628211L;
         }
 
+        if (entity instanceof Saddleable saddleable)
+        {
+            sig = (sig ^ (saddleable.isSaddled() ? 7L : 3L)) * 1099511628211L;
+        }
+
+        if (entity instanceof SheepEntity sheep)
+        {
+            sig = (sig ^ (sheep.isSheared() ? 11L : 5L) ^ (sheep.getColor().ordinal() << 4)) * 1099511628211L;
+        }
+
+        if (entity instanceof CreeperEntity creeper)
+        {
+            sig = (sig ^ (creeper.shouldRenderOverlay() ? 13L : 0L)) * 1099511628211L;
+        }
+
+        if (entity instanceof TameableEntity tameable)
+        {
+            sig = (sig ^ (tameable.isTamed() ? 17L : 0L) ^ (tameable.isInSittingPose() ? 31L : 0L)) * 1099511628211L;
+        }
+
+        if (entity instanceof BoatEntity boat)
+        {
+            sig = (sig ^ boat.getVariant().ordinal()) * 1099511628211L;
+        }
+
+        if (entity instanceof ItemEntity itemEntity)
+        {
+            sig = hashStack(sig, itemEntity.getStack());
+        }
+        else if (entity instanceof ThrownItemEntity thrown)
+        {
+            sig = hashStack(sig, thrown.getStack());
+        }
+        else if (entity instanceof PersistentProjectileEntity proj)
+        {
+            sig = (sig ^ (proj.isCritical() ? 19L : 0L)) * 1099511628211L;
+        }
+
         if (entity instanceof LivingEntity living)
         {
             sig = (sig ^ (living.isBaby() ? 1L : 0L)) * 1099511628211L;
 
             for (EquipmentSlot slot : EQUIPMENT_SLOTS)
             {
-                ItemStack stack = living.getEquippedStack(slot);
-
-                if (!stack.isEmpty())
-                {
-                    sig = (sig ^ Item.getRawId(stack.getItem())) * 1099511628211L;
-                    sig = (sig ^ stack.getCount()) * 1099511628211L;
-                    sig = (sig ^ stack.getDamage()) * 1099511628211L;
-
-                    NbtCompound tag = stack.getNbt();
-
-                    if (tag != null)
-                    {
-                        sig = (sig ^ tag.hashCode()) * 1099511628211L;
-                    }
-                }
-                else
-                {
-                    sig *= 1099511628211L;
-                }
+                sig = hashStack(sig, living.getEquippedStack(slot));
             }
         }
 
         return sig == 0L ? 1L : sig;
     }
 
+    private static long hashStack(long sig, ItemStack stack)
+    {
+        if (stack != null && !stack.isEmpty())
+        {
+            sig = (sig ^ Item.getRawId(stack.getItem())) * 1099511628211L;
+            sig = (sig ^ stack.getCount()) * 1099511628211L;
+            sig = (sig ^ stack.getDamage()) * 1099511628211L;
+
+            NbtCompound tag = stack.getNbt();
+
+            if (tag != null)
+            {
+                sig = (sig ^ tag.hashCode()) * 1099511628211L;
+            }
+
+            return sig;
+        }
+
+        return sig * 1099511628211L;
+    }
+
     private void lookOf(Track track, Entity entity, int tick)
     {
         long signature = signatureOf(entity);
         boolean first = track.lookCount == 0;
+        boolean postSpawnSync = tick <= track.first + 3;
         boolean changed = signature != track.lastSignature;
         boolean periodic = !first && tick - track.lastLookTick >= 200 && Math.floorMod(tick + entity.getId(), 40) == 0;
 
-        if (!first && !changed && !periodic)
+        if (!first && !changed && !periodic && !(postSpawnSync && tick == track.first + 2))
         {
             return;
         }
 
-        /* Throttle rapid equipment flicker to at most once every 4 ticks */
-        if (!first && changed && tick - track.lastLookTick < 4)
+        /* Throttle rapid equipment flicker after spawn sync settles */
+        if (!first && !postSpawnSync && changed && tick - track.lastLookTick < 4)
         {
             return;
         }
@@ -539,6 +597,16 @@ public class RecapEntities
             for (String key : VOLATILE)
             {
                 nbt.remove(key);
+            }
+
+            if (entity instanceof Saddleable saddleable && saddleable.isSaddled())
+            {
+                nbt.putBoolean("bbs_saddled", true);
+            }
+
+            if (entity instanceof PlayerEntity watcher && watcher.isSpectator())
+            {
+                nbt.putBoolean("bbs_spectator", true);
             }
 
             data = nbt.toString();
@@ -574,6 +642,13 @@ public class RecapEntities
             swing = living.handSwingProgress;
             hurt = living.hurtTime;
             death = living.deathTime;
+        }
+        else if (entity instanceof BoatEntity boat)
+        {
+            /* Reuse limb/swing columns for smooth left & right oar animation phases */
+            limbPos = boat.interpolatePaddlePhase(0, 1F);
+            limbSpeed = boat.interpolatePaddlePhase(1, 1F);
+            swing = (boat.isPaddleMoving(0) ? 1F : 0F) + (boat.isPaddleMoving(1) ? 2F : 0F);
         }
 
         int flags = 0;

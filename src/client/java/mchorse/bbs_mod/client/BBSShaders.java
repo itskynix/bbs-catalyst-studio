@@ -26,6 +26,8 @@ public class BBSShaders
     private static ShaderProgram postFx;
     private static ShaderProgram postFxLibrary;
     private static ShaderProgram decay;
+    private static ShaderProgram recapOutline;
+    private static ShaderProgram frostedGlass;
 
     private static ShaderProgram pickerPreview;
     private static ShaderProgram pickerOutline;
@@ -149,6 +151,32 @@ public class BBSShaders
             e.printStackTrace();
         }
 
+        if (recapOutline != null) recapOutline.close();
+
+        recapOutline = null;
+
+        try
+        {
+            recapOutline = new ShaderProgram(new ProxyResourceFactory(MinecraftClient.getInstance().getResourceManager()), "recap_outline", VertexFormats.POSITION_TEXTURE_COLOR);
+        }
+        catch (Throwable e)
+        {
+            System.err.println("[BBS] Shader 'recap_outline' failed to compile or link; Recap Studio draws no outlines: " + e.getMessage());
+        }
+
+        if (frostedGlass != null) frostedGlass.close();
+
+        frostedGlass = null;
+
+        try
+        {
+            frostedGlass = new ShaderProgram(new ProxyResourceFactory(MinecraftClient.getInstance().getResourceManager()), "frosted_glass", VertexFormats.POSITION_TEXTURE_COLOR);
+        }
+        catch (Throwable e)
+        {
+            System.err.println("[BBS] Shader 'frosted_glass' failed to compile or link; glass windows stay plainly see-through: " + e.getMessage());
+        }
+
         /* The decay form's per-pixel pattern: on its own too, a driver that will not build it only
          * sends the decay to its CPU atlas, the path a shader pack uses anyway */
         if (decay != null) decay.close();
@@ -168,6 +196,18 @@ public class BBSShaders
             System.err.println("[BBS] Shader 'decay' (assets/bbs/shaders/core/decay.fsh) failed to compile or link; decay forms fall back to their CPU atlas. Reason: " + e.getMessage());
             e.printStackTrace();
         }
+    }
+
+    /** Recap Studio's outline pass; null when it could not be built, which draws no outlines. */
+    public static ShaderProgram getRecapOutlineProgram()
+    {
+        return recapOutline;
+    }
+
+    /** The pane under the glass theme's windows; null when it could not be built. */
+    public static ShaderProgram getFrostedGlassProgram()
+    {
+        return frostedGlass;
     }
 
     /** The decay form's per-pixel pattern; null when it could not be built, and then the form draws through its CPU atlas. */

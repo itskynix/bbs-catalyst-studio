@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.dashboard.panels.landing;
 
+import mchorse.bbs_mod.ui.framework.elements.windows.UITheme;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.texture.Texture;
@@ -9,6 +10,7 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.onboarding.welcome.WelcomeManager;
 import mchorse.bbs_mod.ui.utils.Area;
+import mchorse.bbs_mod.ui.utils.FrostedGlass;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 import net.minecraft.client.util.math.MatrixStack;
@@ -19,7 +21,7 @@ import java.util.List;
 /**
  * What is new in this version, once, over the Central Hub the first time it opens after the setup
  * wizard: a slideshow of the studio's art across the top, the headline of the release on it, and
- * the features of the release below in four categories that fold open and shut, in a list that
+ * the features of the release below in categories that fold open and shut, in a list that
  * scrolls as smoothly as the rest of the studio.
  *
  * <p>Drawn by {@link UICentralHubScreen} on top of its cards, and given its clicks and wheel while
@@ -28,8 +30,8 @@ import java.util.List;
 public class HubChangelog
 {
     public static final String VERSION = "1.0";
-    /** How many features each category holds: the editing suite, image and camera, interface and forms, the studio experience */
-    public static final int[] CATEGORIES = {2, 4, 3, 1};
+    /** How many features each category holds: Recap Studio, physics, scene and forms, characters, flow, camera and effects, interface */
+    public static final int[] CATEGORIES = {9, 3, 5, 5, 3, 3, 5};
 
     private static final Link[] SLIDES = {
         Link.assets("textures/banners/bg1.png"),
@@ -48,7 +50,7 @@ public class HubChangelog
     private static final int ITEM_H = 58;
     private static final int GAP = 6;
 
-    private static final int[] COLORS = {0xFF4C9CFF, 0xFFFFB347, 0xFF6CE08A, 0xFFB48CFF};
+    private static final int[] COLORS = {0xFF4C9CFF, 0xFFFFB347, 0xFF6CE08A, 0xFFB48CFF, 0xFFFF6B7A, 0xFF4FD8D0, 0xFFFFE066};
 
     private float open;
     private boolean closing;
@@ -57,8 +59,8 @@ public class HubChangelog
     private float slideClock;
 
     /* The categories: which are open, and how far each one has unfolded */
-    private final boolean[] unfolded = {true, false, false, false};
-    private final float[] fold = {1F, 0F, 0F, 0F};
+    private final boolean[] unfolded = new boolean[CATEGORIES.length];
+    private final float[] fold = new float[CATEGORIES.length];
 
     private float scroll;
     private float targetScroll;
@@ -70,6 +72,13 @@ public class HubChangelog
 
     private float alpha;
     private final List<Object[]> hits = new ArrayList<>();
+
+    public HubChangelog()
+    {
+        /* The first category starts open */
+        this.unfolded[0] = true;
+        this.fold[0] = 1F;
+    }
 
     /** Whether the hub should show it now: the wizard was walked and this version's list was not seen yet */
     public static boolean shouldShow()
@@ -272,7 +281,9 @@ public class HubChangelog
             c.batcher.dropShadow(cx, cy, cx + cw, cy + ch, 16, glow, 0);
         }
 
-        this.box(c, cx, cy, cx + cw, cy + ch, 0xF5101420);
+        boolean frosted = UITheme.glass() && FrostedGlass.paint(c.batcher, cx, cy, cx + cw, cy + ch, 0F, this.alpha);
+
+        this.box(c, cx, cy, cx + cw, cy + ch, frosted ? 0xD0101420 : 0xF5101420);
         c.batcher.outline(cx, cy, cx + cw, cy + ch, this.fade(Colors.setA(Colors.WHITE, 0.14F)));
 
         /* The slideshow: one picture after another, each slowly panning, crossfading into the next */
@@ -365,11 +376,25 @@ public class HubChangelog
             return y;
         }
 
-        /* The features, two columns, revealed from the top as the category unfolds */
-        int rows = (count + 1) / 2;
-        int full = GAP + rows * (ITEM_H + GAP);
-        int shown = Math.round(full * t);
+        /* The features, two columns, revealed from the top as the category unfolds. A row is as
+         * tall as the longer of its two descriptions needs, so a narrow window cuts nothing off */
         int colW = (w - GAP) / 2;
+        int[] heights = new int[(count + 1) / 2];
+        int full = GAP;
+
+        for (int i = 0; i < count; i++)
+        {
+            int lines = font.wrap(lang(id + ".item" + (i + 1) + "_desc"), colW - 26).size();
+
+            heights[i / 2] = Math.max(heights[i / 2], Math.max(ITEM_H, 25 + lines * 11));
+        }
+
+        for (int height : heights)
+        {
+            full += height + GAP;
+        }
+
+        int shown = Math.round(full * t);
         float alpha = this.alpha;
 
         int clipTop = Math.max(y, this.listY);
@@ -380,18 +405,26 @@ public class HubChangelog
             c.batcher.clip(x, clipTop, w, clipBottom - clipTop, c);
             this.alpha = alpha * t;
 
+            int rowY = y + GAP - Math.round((1F - t) * 10F);
+
             for (int i = 0; i < count; i++)
             {
                 int ix = x + (i % 2) * (colW + GAP);
-                int iy = y + GAP + (i / 2) * (ITEM_H + GAP) - Math.round((1F - t) * 10F);
+                int iy = rowY;
+                int height = heights[i / 2];
                 String item = id + ".item" + (i + 1);
 
-                if (iy + ITEM_H < clipTop || iy > clipBottom)
+                if (i % 2 == 1)
+                {
+                    rowY += height + GAP;
+                }
+
+                if (iy + height < clipTop || iy > clipBottom)
                 {
                     continue;
                 }
 
-                this.box(c, ix, iy, ix + colW, iy + ITEM_H, 0xFF141927);
+                this.box(c, ix, iy, ix + colW, iy + height, 0xFF141927);
                 this.box(c, ix + 8, iy + 10, ix + 12, iy + 14, color);
                 this.text(c, font.limitToWidth(lang(item), colW - 28), ix + 18, iy + 8, Colors.WHITE, 1F, false);
                 this.paragraph(c, lang(item + "_desc"), ix + 18, iy + 21, colW - 26, Colors.setA(Colors.WHITE, 0.6F));

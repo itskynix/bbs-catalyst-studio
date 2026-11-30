@@ -2,6 +2,7 @@ package mchorse.bbs_mod.recap;
 
 import mchorse.bbs_mod.mixin.client.RecapEntityFlagInvoker;
 import mchorse.bbs_mod.mixin.client.RecapLivingAccessor;
+import mchorse.bbs_mod.utils.VersionCompat;
 import net.minecraft.entity.EntityPose;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Hand;
@@ -21,13 +22,17 @@ import java.util.zip.Inflater;
 import java.util.zip.InflaterInputStream;
 
 /**
- * How the recorded player moved, one frame a game tick, stored compressed in version 2 while
- * keeping version 1 readable.
+ * How the recorded player moved, one frame a game tick, stored compressed in version 4 while
+ * keeping versions 1, 2 and 3 readable.
+ *
+ * <p>Version 3 adds riding state, item-use progress ({@code useLeft}, active hand), fishing cast
+ * state, and Elytra glide ticks ({@code glideTicks}). Version 4 adds {@code hurtTime} and
+ * {@code deathTime} so damage red flash and death tipping animations play back accurately.</p>
  */
 public class RecapMotion
 {
     private static final int MAGIC = 0x52434d31;
-    private static final int VERSION = 2;
+    private static final int VERSION = 4;
     private static final int MAX_SAMPLES = 20 * 60 * 60 * 6;
 
     public static final int SNEAKING = 1;
@@ -37,6 +42,9 @@ public class RecapMotion
     public static final int ON_GROUND = 16;
     public static final int SWINGING = 32;
     public static final int OFF_HAND_SWING = 64;
+    public static final int RIDING = 128;
+    public static final int USING_OFF_HAND = 256;
+    public static final int FISHING = 512;
 
     /** Used by the flags read back: the gliding flag index of an entity. */
     public static final int GLIDE_FLAG = 7;
@@ -52,7 +60,11 @@ public class RecapMotion
     private float[] swing = new float[64];
     private float[] lean = new float[64];
     private byte[] pose = new byte[64];
-    private byte[] flags = new byte[64];
+    private int[] flags = new int[64];
+    private short[] useLeft = new short[64];
+    private short[] glideTicks = new short[64];
+    private byte[] hurtTime = new byte[64];
+    private byte[] deathTime = new byte[64];
     private int size;
 
     /** One moment of the recorded player. */
@@ -70,6 +82,14 @@ public class RecapMotion
         public float lean;
         public EntityPose pose = EntityPose.STANDING;
         public int flags;
+        /** Remaining item-use ticks when using an item, or {@code -1} when not using any item. */
+        public int useLeft = -1;
+        /** Ticks spent gliding with an Elytra (drives vanilla horizontal pitch/roll transition). */
+        public int glideTicks;
+        /** Vanilla damage flash timer ({@code LivingEntity.hurtTime}). */
+        public int hurtTime;
+        /** Vanilla death tipping timer ({@code LivingEntity.deathTime}, 1..20). */
+        public int deathTime;
 
         public boolean is(int flag)
         {
@@ -95,20 +115,38 @@ public class RecapMotion
     /** Keeps the player as it is this tick. */
     public void add(PlayerEntity player)
     {
-        int flags = (player.isSneaking() ? SNEAKING : 0)
+        boolean using = player.isUsingItem();
+        int f = (player.isSneaking() ? SNEAKING : 0)
             | (player.isSprinting() ? SPRINTING : 0)
             | (player.isSwimming() ? SWIMMING : 0)
             | (player.isFallFlying() ? GLIDING : 0)
             | (player.isOnGround() ? ON_GROUND : 0)
             | (player.handSwinging ? SWINGING : 0)
-            | (player.preferredHand == Hand.OFF_HAND ? OFF_HAND_SWING : 0);
+            | (player.preferredHand == Hand.OFF_HAND ? OFF_HAND_SWING : 0)
+            | (player.hasVehicle() ? RIDING : 0)
+            | (using && player.getActiveHand() == Hand.OFF_HAND ? USING_OFF_HAND : 0)
+            | (player.fishHook != null && !player.fishHook.isRemoved() ? FISHING : 0);
+        int left = using ? Math.max(0, Math.min(Short.MAX_VALUE, player.getItemUseTimeLeft())) : -1;
+        int glide = Math.max(0, Math.min(Short.MAX_VALUE, VersionCompat.getGlideTicks(player)));
+        int hurt = Math.max(0, Math.min(127, player.hurtTime));
+        int death = Math.max(0, Math.min(127, player.deathTime));
 
         this.add(player.getX(), player.getY(), player.getZ(), player.bodyYaw, player.headYaw, player.getPitch(),
             player.limbAnimator.getPos(), player.limbAnimator.getSpeed(), player.handSwingProgress,
-            ((RecapLivingAccessor) player).bbs$getLeaningPitch(), player.getPose().ordinal(), flags);
+            ((RecapLivingAccessor) player).bbs$getLeaningPitch(), player.getPose().ordinal(), f, left, glide, hurt, death);
     }
 
     public void add(double x, double y, double z, float bodyYaw, float headYaw, float pitch, float limbPos, float limbSpeed, float swing, float lean, int pose, int flags)
+    {
+        this.add(x, y, z, bodyYaw, headYaw, pitch, limbPos, limbSpeed, swing, lean, pose, flags, -1, (flags & GLIDING) != 0 ? 12 : 0, 0, 0);
+    }
+
+    public void add(double x, double y, double z, float bodyYaw, float headYaw, float pitch, float limbPos, float limbSpeed, float swing, float lean, int pose, int flags, int useLeft, int glideTicks)
+    {
+        this.add(x, y, z, bodyYaw, headYaw, pitch, limbPos, limbSpeed, swing, lean, pose, flags, useLeft, glideTicks, 0, 0);
+    }
+
+    public void add(double x, double y, double z, float bodyYaw, float headYaw, float pitch, float limbPos, float limbSpeed, float swing, float lean, int pose, int flags, int useLeft, int glideTicks, int hurtTime, int deathTime)
     {
         if (this.size == this.x.length)
         {
@@ -126,6 +164,10 @@ public class RecapMotion
             this.lean = Arrays.copyOf(this.lean, capacity);
             this.pose = Arrays.copyOf(this.pose, capacity);
             this.flags = Arrays.copyOf(this.flags, capacity);
+            this.useLeft = Arrays.copyOf(this.useLeft, capacity);
+            this.glideTicks = Arrays.copyOf(this.glideTicks, capacity);
+            this.hurtTime = Arrays.copyOf(this.hurtTime, capacity);
+            this.deathTime = Arrays.copyOf(this.deathTime, capacity);
         }
 
         int i = this.size++;
@@ -141,7 +183,11 @@ public class RecapMotion
         this.swing[i] = swing;
         this.lean[i] = lean;
         this.pose[i] = (byte) pose;
-        this.flags[i] = (byte) flags;
+        this.flags[i] = flags;
+        this.useLeft[i] = (short) useLeft;
+        this.glideTicks[i] = (short) glideTicks;
+        this.hurtTime[i] = (byte) Math.max(0, Math.min(127, hurtTime));
+        this.deathTime[i] = (byte) Math.max(0, Math.min(127, deathTime));
     }
 
     public void append(RecapMotion other)
@@ -154,7 +200,8 @@ public class RecapMotion
         for (int i = 0; i < other.size; i++)
         {
             this.add(other.x[i], other.y[i], other.z[i], other.bodyYaw[i], other.headYaw[i], other.pitch[i], other.limbPos[i],
-                other.limbSpeed[i], other.swing[i], other.lean[i], other.pose[i], other.flags[i]);
+                other.limbSpeed[i], other.swing[i], other.lean[i], other.pose[i], other.flags[i], other.useLeft[i], other.glideTicks[i],
+                other.hurtTime[i] & 0xFF, other.deathTime[i] & 0xFF);
         }
     }
 
@@ -188,6 +235,7 @@ public class RecapMotion
         out.pitch = this.pitch[a] + (this.pitch[b] - this.pitch[a]) * t;
         out.limbPos = this.limbPos[a] + (this.limbPos[b] - this.limbPos[a]) * t;
         out.limbSpeed = this.limbSpeed[a] + (this.limbSpeed[b] - this.limbSpeed[a]) * t;
+
         /* Interpolate cleanly to 1.0 when a swing completes, and avoid blending across a new restart */
         if (this.swing[b] >= this.swing[a])
         {
@@ -203,13 +251,21 @@ public class RecapMotion
         {
             out.swing = this.swing[a];
         }
+
         out.lean = this.lean[a] + (this.lean[b] - this.lean[a]) * t;
 
-        int pose = this.pose[t < 0.5F ? a : b];
+        int pick = t < 0.5F ? a : b;
+        int pose = this.pose[pick];
         EntityPose[] poses = EntityPose.values();
 
         out.pose = pose >= 0 && pose < poses.length ? poses[pose] : EntityPose.STANDING;
-        out.flags = this.flags[t < 0.5F ? a : b];
+        out.flags = this.flags[pick];
+
+        /* Keep whole-tick useLeft so vanilla renderers can add sub-tick smoothly without double-stepping */
+        out.useLeft = this.useLeft[a] >= 0 ? this.useLeft[a] : -1;
+        out.glideTicks = Math.max(0, this.glideTicks[a]);
+        out.hurtTime = this.hurtTime[a] & 0xFF;
+        out.deathTime = this.deathTime[a] & 0xFF;
 
         return true;
     }
@@ -222,7 +278,8 @@ public class RecapMotion
         for (int i = Math.max(0, from.size - count); i < from.size; i++)
         {
             motion.add(from.x[i], from.y[i], from.z[i], from.bodyYaw[i], from.headYaw[i], from.pitch[i], from.limbPos[i],
-                from.limbSpeed[i], from.swing[i], from.lean[i], from.pose[i], from.flags[i]);
+                from.limbSpeed[i], from.swing[i], from.lean[i], from.pose[i], from.flags[i], from.useLeft[i], from.glideTicks[i],
+                from.hurtTime[i] & 0xFF, from.deathTime[i] & 0xFF);
         }
 
         return motion;
@@ -250,6 +307,10 @@ public class RecapMotion
         this.lean = kept.lean;
         this.pose = kept.pose;
         this.flags = kept.flags;
+        this.useLeft = kept.useLeft;
+        this.glideTicks = kept.glideTicks;
+        this.hurtTime = kept.hurtTime;
+        this.deathTime = kept.deathTime;
         this.size = kept.size;
     }
 
@@ -301,7 +362,11 @@ public class RecapMotion
             out.writeFloat(this.swing[i]);
             out.writeFloat(this.lean[i]);
             out.writeByte(this.pose[i]);
-            out.writeByte(this.flags[i]);
+            out.writeInt(this.flags[i]);
+            out.writeShort(this.useLeft[i]);
+            out.writeShort(this.glideTicks[i]);
+            out.writeByte(this.hurtTime[i]);
+            out.writeByte(this.deathTime[i]);
         }
     }
 
@@ -323,18 +388,69 @@ public class RecapMotion
 
             if (version == 1)
             {
-                return readFromStream(raw);
+                return readLegacyStream(raw);
             }
 
-            try (DataInputStream in = new DataInputStream(new BufferedInputStream(new InflaterInputStream(raw, new Inflater(), 1 << 15), 1 << 15)))
+            Inflater inflater = new Inflater();
+
+            try (DataInputStream in = new DataInputStream(new BufferedInputStream(new InflaterInputStream(raw, inflater, 1 << 15), 1 << 15)))
             {
-                return readFromStream(in);
+                if (version == 2)
+                {
+                    return readLegacyStream(in);
+                }
+
+                return version == 3 ? readV3Stream(in) : readFromStream(in);
+            }
+            finally
+            {
+                inflater.end();
             }
         }
         catch (IOException | RuntimeException e)
         {
             return null;
         }
+    }
+
+    private static RecapMotion readLegacyStream(DataInputStream in) throws IOException
+    {
+        int size = in.readInt();
+
+        if (size < 0 || size > MAX_SAMPLES)
+        {
+            throw new IOException("Bad motion size");
+        }
+
+        RecapMotion motion = new RecapMotion();
+
+        for (int i = 0; i < size; i++)
+        {
+            motion.add(in.readDouble(), in.readDouble(), in.readDouble(), in.readFloat(), in.readFloat(), in.readFloat(),
+                in.readFloat(), in.readFloat(), in.readFloat(), in.readFloat(), in.readByte(), in.readByte() & 0xFF);
+        }
+
+        return motion;
+    }
+
+    private static RecapMotion readV3Stream(DataInputStream in) throws IOException
+    {
+        int size = in.readInt();
+
+        if (size < 0 || size > MAX_SAMPLES)
+        {
+            throw new IOException("Bad motion size");
+        }
+
+        RecapMotion motion = new RecapMotion();
+
+        for (int i = 0; i < size; i++)
+        {
+            motion.add(in.readDouble(), in.readDouble(), in.readDouble(), in.readFloat(), in.readFloat(), in.readFloat(),
+                in.readFloat(), in.readFloat(), in.readFloat(), in.readFloat(), in.readByte(), in.readInt(), in.readShort(), in.readShort());
+        }
+
+        return motion;
     }
 
     public static RecapMotion readFromStream(DataInputStream in) throws IOException
@@ -351,7 +467,8 @@ public class RecapMotion
         for (int i = 0; i < size; i++)
         {
             motion.add(in.readDouble(), in.readDouble(), in.readDouble(), in.readFloat(), in.readFloat(), in.readFloat(),
-                in.readFloat(), in.readFloat(), in.readFloat(), in.readFloat(), in.readByte(), in.readByte());
+                in.readFloat(), in.readFloat(), in.readFloat(), in.readFloat(), in.readByte(), in.readInt(), in.readShort(), in.readShort(),
+                in.readByte() & 0xFF, in.readByte() & 0xFF);
         }
 
         return motion;

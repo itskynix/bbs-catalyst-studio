@@ -228,6 +228,11 @@ public class BBSSettings {
 	public static ValueInt recapInstantSeconds;
 	public static ValueBoolean recapBaseline;
 	public static ValueBoolean recapKeepRunning;
+	public static ValueBoolean recapAutoMarkers;
+	public static ValueBoolean recapSmart;
+	public static ValueInt recapSmartBefore;
+	public static ValueInt recapSmartAfter;
+	public static ValueBoolean recapCreativeMoments;
 
 	public static ValueBoolean renderAllModelBlocks;
 	public static ValueBoolean clickModelBlocks;
@@ -962,6 +967,11 @@ public class BBSSettings {
 		recapInstantSeconds = builder.getInt("instant_seconds", 60, 10, 600);
 		recapBaseline = builder.getBoolean("baseline", true);
 		recapKeepRunning = builder.getBoolean("keep_running", false);
+		recapAutoMarkers = builder.getBoolean("auto_markers", true);
+		recapSmart = builder.getBoolean("smart", false);
+		recapSmartBefore = builder.getInt("smart_before", 15, 3, 300);
+		recapSmartAfter = builder.getInt("smart_after", 8, 2, 120);
+		recapCreativeMoments = builder.getBoolean("creative_moments", false);
 
 		/* Output */
 		/* Ordered by how often it gets touched: the resolution first, then the

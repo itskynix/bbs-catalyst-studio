@@ -18,6 +18,7 @@ import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.MathUtils;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -52,6 +53,12 @@ public class UIDashboardPanels extends UIElement
      * appear/disappear paired instead of firing a stray disappear on the way back in.
      */
     private boolean shown;
+
+    /** Full screen: every bar of the dashboard out of the way, the panel on screen alone. */
+    private boolean focusMode;
+    private UIElement tabStrip;
+    private UIElement menuBar;
+    private UIFocusExit focusExit;
 
     public UIElement taskBar;
     public UIElement pinned;
@@ -301,9 +308,56 @@ public class UIDashboardPanels extends UIElement
         }
     }
 
+    public boolean isFocusMode()
+    {
+        return this.focusMode;
+    }
+
+    public void setFocusMode(boolean focusMode)
+    {
+        if (this.focusMode == focusMode)
+        {
+            return;
+        }
+
+        this.focusMode = focusMode;
+        this.taskBar.setVisible(!focusMode);
+        this.tabStrip.setVisible(!focusMode);
+        this.menuBar.setVisible(!focusMode);
+        this.focusExit.setVisible(focusMode);
+
+        if (this.panel != null)
+        {
+            this.setPanelPlacement(this.panel);
+        }
+
+        this.resize();
+    }
+
+    /** Escape leaves full screen first, once nothing inside the panel has a use for it. */
+    @Override
+    protected boolean subKeyPressed(UIContext context)
+    {
+        if (this.focusMode && context.isPressed(GLFW.GLFW_KEY_ESCAPE))
+        {
+            this.setFocusMode(false);
+
+            return true;
+        }
+
+        return super.subKeyPressed(context);
+    }
+
     private void setPanelPlacement(UIDashboardPanel panel)
     {
         panel.resetFlex().relative(this);
+
+        if (this.focusMode)
+        {
+            panel.w(1F).h(1F);
+
+            return;
+        }
 
         switch (this.side)
         {
@@ -333,6 +387,7 @@ public class UIDashboardPanels extends UIElement
     {
         strip.relative(this).x(0).y(MENU).w(1F).h(TABS);
         this.add(strip);
+        this.tabStrip = strip;
 
         return strip;
     }
@@ -342,6 +397,11 @@ public class UIDashboardPanels extends UIElement
     {
         bar.relative(this).x(0).y(0).w(1F).h(MENU);
         this.add(bar);
+        this.menuBar = bar;
+
+        this.focusExit = new UIFocusExit(() -> this.setFocusMode(false));
+        this.focusExit.relative(this).x(0.5F).y(0).wh(UIFocusExit.WIDTH, UIFocusExit.HEIGHT).anchorX(0.5F);
+        this.add(this.focusExit);
 
         return bar;
     }

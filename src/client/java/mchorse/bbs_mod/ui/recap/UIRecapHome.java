@@ -60,7 +60,7 @@ public class UIRecapHome extends UIElement
     {
         this.panel = panel;
 
-        UIIcon folder = new UIIcon(Icons.FOLDER, (b) -> UIUtils.openFolder(RecapStore.folder()));
+        UIIcon folder = new UIIcon(Icons.FOLDER, (b) -> UIUtils.openFolder(RecapStore.folderOf(this.picked)));
         UIIcon reload = new UIIcon(Icons.REFRESH, (b) -> this.refresh());
 
         folder.tooltip(UIRecapKeys.key("home.folder"));
@@ -238,15 +238,8 @@ public class UIRecapHome extends UIElement
     @Override
     public void render(UIContext context)
     {
-        /* The glass themes keep the moving backdrop of the landing; the others their own plain ground */
-        if (UITheme.glass())
-        {
-            this.backdrop.render(context, this.area);
-        }
-        else
-        {
-            RecapStyle.backdrop(context.batcher, this.area);
-        }
+        /* The moving backdrop of the Central Hub, under every theme */
+        this.backdrop.render(context, this.area);
 
         FontRenderer font = context.batcher.getFont();
         MatrixStack stack = context.batcher.getContext().getMatrices();

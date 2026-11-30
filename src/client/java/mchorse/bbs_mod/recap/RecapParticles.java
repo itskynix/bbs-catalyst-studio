@@ -93,6 +93,34 @@ public class RecapParticles
         }
     }
 
+    /** The ids of the particle kinds the recording holds, for the visibility filter. */
+    public java.util.Set<String> recordedIds()
+    {
+        java.util.Set<String> ids = new java.util.LinkedHashSet<>();
+
+        for (String name : this.names)
+        {
+            Identifier id = Identifier.tryParse(name);
+
+            if (id != null && Registries.PARTICLE_TYPE.containsId(id))
+            {
+                ids.add(name);
+            }
+        }
+
+        for (int i = this.head; i < this.head + this.size; i++)
+        {
+            if (this.kinds[i] != EFFECT)
+            {
+                ids.add("minecraft:block");
+
+                break;
+            }
+        }
+
+        return ids;
+    }
+
     /** Immediately removes all particles created by Recap playback (on scrub, rewind or scene exit). */
     public static void clearSpawned()
     {

@@ -19,4 +19,10 @@ public interface RecapLivingAccessor
 
     @Accessor("lastLeaningPitch")
     void bbs$setLastLeaningPitch(float pitch);
+
+    @Accessor("roll")
+    int bbs$getRoll();
+
+    @Accessor("roll")
+    void bbs$setRoll(int roll);
 }

@@ -67,6 +67,22 @@ public final class RecapRecorder
     /* Set while Recap shows a toast of its own, which is not part of the take */
     private static boolean ownToast;
 
+    /* The names of the automatic markers, by their tick of the running recording and of the buffer */
+    private static final java.util.Map<Integer, String> markerNames = new java.util.TreeMap<>();
+    private static final java.util.Map<Integer, String> playedNames = new java.util.TreeMap<>();
+    private static final RecapMoments moments = new RecapMoments();
+
+    /* A stretch of the buffer waiting to be saved once it has been played through: from, to and the
+     * moments in it, which later ones lengthen while it waits */
+    private static final java.util.Map<Integer, String> pending = new java.util.TreeMap<>();
+    private static int pendingFrom;
+    private static int pendingTo = -1;
+    /* Where it was, kept so it can still be saved as the world is left */
+    private static RecapWorlds.Info pendingWorld;
+    /* What the waiting save will be called, after the weightiest moment in it */
+    private static String pendingTitle;
+    private static int pendingRank = -1;
+
     private RecapRecorder()
     {}
 
@@ -103,6 +119,101 @@ public final class RecapRecorder
     public static boolean keepsWorldRunning()
     {
         return state == State.RECORDING && BBSSettings.recapKeepRunning != null && BBSSettings.recapKeepRunning.get();
+    }
+
+    private static boolean isOn(mchorse.bbs_mod.settings.values.numeric.ValueBoolean setting, boolean otherwise)
+    {
+        return setting == null ? otherwise : setting.get();
+    }
+
+    /** Whether the buffer of play is needed, for instant saves or saves around moments. */
+    private static boolean buffers()
+    {
+        return isInstantEnabled() || isOn(BBSSettings.recapSmart, false);
+    }
+
+    /**
+     * A moment worth marking. A running recording gets its marker and nothing else happens to it;
+     * with none open, the buffer is marked and a save around the moment is set up if asked for.
+     */
+    private static void moment(RecapMoments.Moment moment)
+    {
+        boolean mark = isOn(BBSSettings.recapAutoMarkers, true);
+
+        if (state == State.RECORDING)
+        {
+            int at = Math.max(0, ticks - 1 - moment.age());
+
+            if (mark)
+            {
+                if (!markers.contains(at))
+                {
+                    markers.add(at);
+                    java.util.Collections.sort(markers);
+                }
+
+                markerNames.merge(at, moment.label(), (a, b) -> a.equals(b) ? a : a + ", " + b);
+            }
+
+            return;
+        }
+
+        int at = Math.max(0, playedTicks - 1 - moment.age());
+
+        if (mark)
+        {
+            if (!playedMarkers.contains(at))
+            {
+                playedMarkers.add(at);
+            }
+
+            playedNames.merge(at, moment.label(), (a, b) -> a.equals(b) ? a : a + ", " + b);
+        }
+
+        /* A recording held but not saved is still the user's own: nothing is made beside it */
+        if (state != State.IDLE || !isOn(BBSSettings.recapSmart, false))
+        {
+            return;
+        }
+
+        int from = Math.max(0, at - BBSSettings.recapSmartBefore.get() * 20);
+        int to = Math.max(playedTicks, at + BBSSettings.recapSmartAfter.get() * 20);
+
+        pendingFrom = pendingTo < 0 ? from : Math.min(pendingFrom, from);
+        pendingTo = Math.max(pendingTo, to);
+        pendingWorld = RecapWorlds.current() != null ? RecapWorlds.current() : pendingWorld;
+        pending.merge(at, moment.label(), (a, b) -> a.equals(b) ? a : a + ", " + b);
+
+        if (moment.kind().rank > pendingRank)
+        {
+            pendingRank = moment.kind().rank;
+            pendingTitle = moment.title();
+        }
+    }
+
+    private static void savePending()
+    {
+        int length = Math.min(playedTicks - pendingFrom, instantRing.availableTicks(playedTicks));
+        java.util.Map<Integer, String> names = new java.util.TreeMap<>(pending);
+        String title = pendingTitle;
+
+        cancelPending();
+
+        RecapRecord record = length > 0 ? saveTail(length, names, title) : null;
+
+        if (record != null)
+        {
+            say("bbs.recap.message.moment_saved");
+            toast("bbs.recap.message.moment_saved", record);
+        }
+    }
+
+    private static void cancelPending()
+    {
+        pending.clear();
+        pendingTo = -1;
+        pendingTitle = null;
+        pendingRank = -1;
     }
 
     public static boolean isInstantEnabled()
@@ -161,6 +272,11 @@ public final class RecapRecorder
     /** Once a client tick. Neither manual recording nor Instant Recap advances while the game world is paused. */
     public static void tick(MinecraftClient mc)
     {
+        if (mc.world != null && !RecapScene.isActive())
+        {
+            moments.screen(mc).forEach(RecapRecorder::moment);
+        }
+
         if (mc.world == null || mc.isPaused())
         {
             return;
@@ -192,13 +308,13 @@ public final class RecapRecorder
 
         RecapSpool.Slice ring = instantRing.active(playedTicks, BUFFER_LIMIT);
 
-        if (isInstantEnabled() && mc.player != null)
+        if (buffers() && mc.player != null)
         {
             povRing.record(playedTicks, mc.player);
             povRing.dropBefore(playedTicks - BUFFER_LIMIT);
         }
 
-        sampleSliceTick(mc, ring, dim, isInstantEnabled() && isBaselineEnabled());
+        sampleSliceTick(mc, ring, dim, buffers() && isBaselineEnabled());
         playedTicks += 1;
         playedDimensions.mark(playedTicks - 1, dim);
         playedDimensions.dropBefore(playedTicks - BUFFER_LIMIT);
@@ -206,6 +322,14 @@ public final class RecapRecorder
         int oldest = playedTicks - BUFFER_LIMIT;
 
         playedMarkers.removeIf((marker) -> marker < oldest);
+        playedNames.keySet().removeIf((marker) -> marker < oldest);
+
+        moments.tick(mc).forEach(RecapRecorder::moment);
+
+        if (pendingTo >= 0 && (playedTicks > pendingTo || playedTicks - pendingFrom >= BUFFER_LIMIT))
+        {
+            savePending();
+        }
     }
 
     private static void sampleSliceTick(MinecraftClient mc, RecapSpool.Slice slice, String dim, boolean captureBaseline)
@@ -467,6 +591,11 @@ public final class RecapRecorder
         }
 
         povRing.toast(playedTicks, toast);
+
+        if (toast instanceof net.minecraft.client.toast.AdvancementToast && toast instanceof mchorse.bbs_mod.mixin.client.PovAdvancementToastAccessor advancement)
+        {
+            advancement.bbs$getAdvancement().value().display().ifPresent((display) -> moments.advancement(display.getTitle().getString()).forEach(RecapRecorder::moment));
+        }
     }
 
     /** A totem of undying popping while recording. */
@@ -524,6 +653,9 @@ public final class RecapRecorder
         markers.clear();
         eventsNear = eventsFull = false;
         dimensions.clear();
+        /* The running recording takes the moments from here on: no save beside it */
+        cancelPending();
+        markerNames.clear();
         povSession.clear();
         activeSession = new RecapSpool.Session(id, info);
         currentSlice = new RecapSpool.Slice(0);
@@ -586,6 +718,8 @@ public final class RecapRecorder
         }
 
         RecapRecord record = buildRecord(activeSession.id, world, ticks, activeSession.created, markers, dimensions, false);
+
+        record.markerNames.putAll(markerNames);
 
         if (!RecapStore.save(record))
         {
@@ -665,6 +799,22 @@ public final class RecapRecorder
             return null;
         }
 
+        return saveTail(length, new java.util.TreeMap<>(), null);
+    }
+
+    /**
+     * The last {@code length} ticks of the buffer as a recap of its own, with the named moments marked;
+     * called {@code title} when given, after the world and the time otherwise.
+     */
+    private static RecapRecord saveTail(int length, java.util.Map<Integer, String> names, String title)
+    {
+        RecapWorlds.Info info = RecapWorlds.current() != null ? RecapWorlds.current() : pendingWorld;
+
+        if (info == null)
+        {
+            return null;
+        }
+
         int from = playedTicks - length;
         List<Integer> inside = new ArrayList<>();
 
@@ -676,9 +826,34 @@ public final class RecapRecorder
             }
         }
 
+        for (int marker : names.keySet())
+        {
+            if (marker >= from && !inside.contains(marker - from))
+            {
+                inside.add(marker - from);
+            }
+        }
+
         RecapData data = instantRing.extractTail(playedTicks, length);
         int actualTicks = data.track != null && !data.track.isEmpty() ? data.track.size() : length;
         RecapRecord record = buildRecord("", info, actualTicks, System.currentTimeMillis(), inside, RecapDimensions.tail(playedDimensions, from), true);
+
+        if (title != null && !title.isBlank())
+        {
+            record.name = RecapStore.freeName(info.singleplayer(), info.target(), title);
+        }
+
+        java.util.Map<Integer, String> all = new java.util.TreeMap<>(playedNames);
+
+        all.putAll(names);
+
+        for (java.util.Map.Entry<Integer, String> name : all.entrySet())
+        {
+            if (name.getKey() >= from)
+            {
+                record.markerNames.put(name.getKey() - from, name.getValue());
+            }
+        }
 
         if (!RecapStore.save(record))
         {
@@ -807,11 +982,21 @@ public final class RecapRecorder
         playedDimensions.clear();
         povRing.clear();
         instantRing.clear();
+        /* The buffer starts over: so do its markers, the watched moments and any save waiting */
+        playedNames.clear();
+        moments.reset();
+        cancelPending();
     }
 
     /** Leaving the world keeps what was being recorded rather than losing it. */
     public static void onLeave()
     {
+        /* A save around a moment still waiting is made with what there is */
+        if (pendingTo >= 0)
+        {
+            savePending();
+        }
+
         if (state != State.IDLE && ticks > 0)
         {
             saveSession(false);
@@ -846,6 +1031,7 @@ public final class RecapRecorder
         state = State.IDLE;
         ticks = 0;
         totalEvents = 0;
+        markerNames.clear();
         markers.clear();
         eventsNear = eventsFull = false;
         dimensions.clear();

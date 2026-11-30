@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.framework.notifications;
 
+import mchorse.bbs_mod.ui.framework.elements.windows.UITheme;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -61,9 +62,13 @@ public class UINotifications
             int h = padding * 2 + splits.size() * lineHeight - lineMargin;
             int x = (int) Lerps.lerp(context.menu.width, context.menu.width / 2 - w / 2, notification.getFactor(context.getTransition()));
 
-            context.batcher.dropShadow(x + 3, y + 3, x + w - 3, y + h - 3, 10, Colors.A25 | color, color);
-            context.batcher.box(x + 1, y, x + w - 1, y + h, Colors.mulRGB(color | Colors.A100, 0.1F));
-            context.batcher.box(x, y + 1, x + w, y + h - 1, Colors.mulRGB(color | Colors.A100, 0.1F));
+            if (!UITheme.floating(context, x, y, x + w, y + h))
+            {
+                context.batcher.dropShadow(x + 3, y + 3, x + w - 3, y + h - 3, 10, Colors.A25 | color, color);
+                context.batcher.box(x + 1, y, x + w - 1, y + h, Colors.mulRGB(color | Colors.A100, 0.1F));
+                context.batcher.box(x, y + 1, x + w, y + h - 1, Colors.mulRGB(color | Colors.A100, 0.1F));
+            }
+
             context.batcher.outline(x + outlineMargin, y + outlineMargin, x + w - outlineMargin, y + h - outlineMargin, notification.background);
 
             for (String line : splits)

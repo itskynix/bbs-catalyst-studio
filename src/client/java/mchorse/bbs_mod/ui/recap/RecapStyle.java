@@ -6,6 +6,7 @@ import mchorse.bbs_mod.ui.framework.elements.windows.FrutigerAero;
 import mchorse.bbs_mod.ui.framework.elements.windows.RoundedDraw;
 import mchorse.bbs_mod.ui.framework.elements.windows.UITheme;
 import mchorse.bbs_mod.ui.utils.Area;
+import mchorse.bbs_mod.ui.utils.FrostedGlass;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 /**
@@ -154,7 +155,20 @@ public final class RecapStyle
      */
     public static void surface(Batcher2D b, int x1, int y1, int x2, int y2, int header, boolean front)
     {
-        int r = radius();
+        surface(b, x1, y1, x2, y2, header, front, radius());
+    }
+
+    /**
+     * A bar holding a row of buttons {@code pad} inside it: its corners run alongside theirs, rounder
+     * by that distance; square under Classic.
+     */
+    public static void bar(Batcher2D b, int x1, int y1, int x2, int y2, int pad)
+    {
+        surface(b, x1, y1, x2, y2, 0, false, radius() == 0 ? 0 : radius() + pad);
+    }
+
+    private static void surface(Batcher2D b, int x1, int y1, int x2, int y2, int header, boolean front, int r)
+    {
         int split = Math.min(y2, y1 + header);
         boolean opened = RoundedDraw.begin(b);
 
@@ -202,6 +216,7 @@ public final class RecapStyle
         else
         {
             shadow(b, x1, y1, x2, y2, front ? 12 : 8, front ? 0.42F : 0.28F);
+            FrostedGlass.paint(b, x1, y1, x2, y2, r);
 
             if (header > 0)
             {

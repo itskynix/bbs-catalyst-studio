@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.ui.utils.Area;
+import mchorse.bbs_mod.ui.utils.FrostedGlass;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 /**
@@ -98,6 +99,12 @@ public final class UITheme
         int r = GlassChrome.RADIUS;
         int titleEnd = a.y + titleHeight;
         Batcher2D b = context.batcher;
+
+        if (theme == BBSSettings.THEME_GLASS_AERO)
+        {
+            FrostedGlass.paint(b, a.x, a.y, a.ex(), a.ey(), r);
+        }
+
         boolean opened = RoundedDraw.begin(b);
 
         if (theme == BBSSettings.THEME_FLAT_AERO)
@@ -534,6 +541,7 @@ public final class UITheme
         else
         {
             GlassChrome.shadow(context, a.x, a.y, a.ex(), a.ey(), 10, 0.45F);
+            FrostedGlass.paint(b, a.x, a.y, a.ex(), a.ey(), radius);
             RoundedDraw.fill(b, a.x, a.y, a.ex(), a.ey(), radius, RoundedDraw.ALL, Colors.setA(GLASS, 0.72F));
 
             for (int k = 0; k < Math.min(32, a.h); k += 2)
@@ -545,6 +553,36 @@ public final class UITheme
         }
 
         RoundedDraw.end(b, opened);
+    }
+
+    /**
+     * The ground of a small floating panel (tooltip, notification, picker, card) under Glass Aero:
+     * the frosted pane, its tint and its rim. False under the other themes, on light surfaces and
+     * when the pane cannot be drawn, and then the caller draws its own solid ground.
+     */
+    public static boolean floating(UIContext context, int x1, int y1, int x2, int y2)
+    {
+        if (!glass() || BBSSettings.lightSurfaces())
+        {
+            return false;
+        }
+
+        Batcher2D b = context.batcher;
+        int r = GlassChrome.RADIUS;
+
+        if (!FrostedGlass.paint(b, x1, y1, x2, y2, r))
+        {
+            return false;
+        }
+
+        boolean opened = RoundedDraw.begin(b);
+
+        GlassChrome.shadow(context, x1, y1, x2, y2, 8, 0.4F);
+        RoundedDraw.fill(b, x1, y1, x2, y2, r, RoundedDraw.ALL, Colors.setA(GLASS, 0.72F));
+        specularRim(b, x1, y1, x2, y2, r, 0.85F);
+        RoundedDraw.end(b, opened);
+
+        return true;
     }
 
     public static void menuFrame(Batcher2D b, Area a, int radius)

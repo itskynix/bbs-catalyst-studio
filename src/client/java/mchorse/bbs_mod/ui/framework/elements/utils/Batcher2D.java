@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.ui.framework.elements.utils;
 
+import org.lwjgl.opengl.GL33;
+import com.mojang.blaze3d.platform.GlStateManager;
 import mchorse.bbs_mod.utils.Bufs;
 import com.mojang.blaze3d.systems.RenderSystem;
 import mchorse.bbs_mod.BBSModClient;
@@ -79,19 +81,34 @@ public class Batcher2D
     }
 
     /* Quad batching. A scope opened with beginBatch() collects every solid quad (box, outline,
-     * surfaceBox and friends all funnel into box) into one dedicated buffer and draws it once at
-     * endBatch() - instead of a begin/setShader/draw/flush per rectangle. Order stays exact
-     * because only homogeneous solid quads batch: every other primitive (textures, text, clip)
-     * flushes the pending quads first. The buffer is our own, not the shared Tessellator one,
-     * so code that builds on the Tessellator directly can never collide with an open batch. */
-    private BufferBuilder batchBuilder;
+     * surfaceBox and friends all funnel into box) into one shared render-thread buffer and draws
+     * it once at endBatch() - instead of a begin/setShader/draw/flush per rectangle. Order stays
+     * exact because only homogeneous solid quads batch: every other primitive (textures, text,
+     * clip) flushes the pending quads first. The buffer is shared across Batcher2D instances (not
+     * per-instance) so short-lived per-frame batchers never leak 256 KB off-heap buffers, and it
+     * stays separate from the shared Tessellator so code building on Tessellator never collides. */
+    private static BufferBuilder sharedBatchBuilder;
     //? if >=1.21
-    /*private BufferAllocator batchAllocator;*/
+    /*private static BufferAllocator sharedBatchAllocator;*/
+    private static Batcher2D activeBatchOwner;
     private boolean batching;
     private boolean batchStarted;
 
     public Batcher2D(DrawContext context)
     {
+        this.context = context;
+        this.font = getDefaultTextRenderer();
+    }
+
+    /** Rebinds this batcher to a fresh frame's DrawContext so callers can reuse one instance. */
+    public void setContext(DrawContext context)
+    {
+        if (this.batchStarted)
+        {
+            this.flushBatch();
+        }
+
+        this.batching = false;
         this.context = context;
         this.font = getDefaultTextRenderer();
     }
@@ -123,12 +140,32 @@ public class Batcher2D
 
         this.batchStarted = false;
 
-        RenderSystem.enableBlend();
-        RenderSystem.setShader(GameRenderer::getPositionColorProgram);
-        BBSProfiler.count(BBSProfiler.Section.UI_DRAW_CALLS);
-        Bufs.draw(this.batchBuilder);
+        try
+        {
+            RenderSystem.enableBlend();
+            RenderSystem.setShader(GameRenderer::getPositionColorProgram);
+            BBSProfiler.count(BBSProfiler.Section.UI_DRAW_CALLS);
+            Bufs.draw(sharedBatchBuilder);
 
-        this.context.draw();
+            if (this.context != null)
+            {
+                this.context.draw();
+            }
+        }
+        finally
+        {
+            if (activeBatchOwner == this)
+            {
+                activeBatchOwner = null;
+            }
+
+            //? if <1.21 {
+            if (sharedBatchBuilder != null && sharedBatchBuilder.isBuilding())
+            {
+                sharedBatchBuilder.clear();
+            }
+            //?}
+        }
     }
 
     public DrawContext getContext()
@@ -254,25 +291,31 @@ public class Batcher2D
         {
             if (!this.batchStarted)
             {
+                if (activeBatchOwner != null && activeBatchOwner != this)
+                {
+                    activeBatchOwner.flushBatch();
+                }
+
                 //? if >=1.21 {
-                /*if (this.batchAllocator == null)
+                /*if (sharedBatchAllocator == null)
                 {
-                    this.batchAllocator = new BufferAllocator(262144);
+                    sharedBatchAllocator = new BufferAllocator(262144);
                 }
 
-                this.batchBuilder = new BufferBuilder(this.batchAllocator, VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+                sharedBatchBuilder = new BufferBuilder(sharedBatchAllocator, VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
                 *///?} else {
-                if (this.batchBuilder == null)
+                if (sharedBatchBuilder == null)
                 {
-                    this.batchBuilder = new BufferBuilder(262144);
+                    sharedBatchBuilder = new BufferBuilder(262144);
                 }
 
-                this.batchBuilder.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+                sharedBatchBuilder.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
                 //?}
+                activeBatchOwner = this;
                 this.batchStarted = true;
             }
 
-            this.fillRect(this.batchBuilder, matrix4f, x, y, w, h, color1, color2, color3, color4);
+            this.fillRect(sharedBatchBuilder, matrix4f, x, y, w, h, color1, color2, color3, color4);
 
             return;
         }
@@ -730,6 +773,35 @@ public class Batcher2D
     public void texturedBox(int texture, int color, float x, float y, float w, float h, float u1, float v1, float u2, float v2, int textureW, int textureH)
     {
         this.texturedBox(texturedProgram(), texture, color, x, y, w, h, u1, v1, u2, v2, textureW, textureH);
+    }
+
+    /**
+     * A picture drawn solid, its alpha channel read as one. For the world's frame: sky, clouds and
+     * particles leave alpha under one in it, which neither the screen nor a video looks at, but a
+     * blended quad would let the ground under it through there.
+     */
+    public void opaqueTexturedBox(int texture, int color, float x, float y, float w, float h, float u1, float v1, float u2, float v2, int textureW, int textureH)
+    {
+        this.flushBatch();
+        swizzleAlpha(texture, GL11.GL_ONE);
+
+        try
+        {
+            this.texturedBox(texture, color, x, y, w, h, u1, v1, u2, v2, textureW, textureH);
+        }
+        finally
+        {
+            swizzleAlpha(texture, GL11.GL_ALPHA);
+        }
+    }
+
+    private static void swizzleAlpha(int texture, int source)
+    {
+        int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+
+        GlStateManager._bindTexture(texture);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL33.GL_TEXTURE_SWIZZLE_A, source);
+        GlStateManager._bindTexture(previous);
     }
 
     public void texturedBox(Supplier<ShaderProgram> shader, int texture, int color, float x, float y, float w, float h, float u1, float v1, float u2, float v2, int textureW, int textureH)

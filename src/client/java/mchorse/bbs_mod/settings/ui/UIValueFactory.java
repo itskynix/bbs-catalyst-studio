@@ -67,6 +67,7 @@ public class UIValueFactory
         });
 
         booleanToogle.tooltip(L10n.lang(getValueCommentKey(value)));
+        booleanToogle.valueBinding(() -> booleanToogle.setValue(value.get()));
 
         return booleanToogle;
     }

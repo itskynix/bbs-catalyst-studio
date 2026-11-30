@@ -27,7 +27,9 @@ public class ClientPlayerEntityFilmUseMixin
     @Inject(method = "isUsingItem", at = @At("HEAD"), cancellable = true)
     private void bbsFilmIsUsingItem(CallbackInfoReturnable<Boolean> info)
     {
-        if (LivePlayerItemUse.answersFor((LivingEntity) (Object) this))
+        LivingEntity self = (LivingEntity) (Object) this;
+
+        if (LivePlayerItemUse.answersFor(self) || mchorse.bbs_mod.recap.RecapScene.isLendingItemUse(self))
         {
             info.setReturnValue(true);
         }
@@ -36,9 +38,15 @@ public class ClientPlayerEntityFilmUseMixin
     @Inject(method = "getActiveHand", at = @At("HEAD"), cancellable = true)
     private void bbsFilmGetActiveHand(CallbackInfoReturnable<Hand> info)
     {
-        if (LivePlayerItemUse.answersFor((LivingEntity) (Object) this))
+        LivingEntity self = (LivingEntity) (Object) this;
+
+        if (LivePlayerItemUse.answersFor(self))
         {
             info.setReturnValue(LivePlayerItemUse.getHand());
+        }
+        else if (mchorse.bbs_mod.recap.RecapScene.isLendingItemUse(self))
+        {
+            info.setReturnValue(mchorse.bbs_mod.recap.RecapScene.lentUseHand());
         }
     }
 }

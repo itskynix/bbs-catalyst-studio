@@ -1,7 +1,10 @@
 package mchorse.bbs_mod.ui.dashboard.menu;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
+import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.dashboard.panels.UICentralHubPanel;
@@ -41,6 +44,9 @@ public class UIGlobalMenuBar extends UIElement
     private final UIMenuBarItem tools;
     private final UIMenuBarItem help;
 
+    /** The two square buttons at the very right end, past the panel's own quick icons. */
+    private static final int END_WIDTH = HEIGHT * 2 + 2;
+
     private UIDashboardPanel panel;
     private IGlobalMenuProvider provider;
 
@@ -57,6 +63,14 @@ public class UIGlobalMenuBar extends UIElement
         this.window = this.item(UIKeys.MENU_WINDOW, this::fillWindowMenu);
         this.tools = this.item(UIKeys.MENU_TOOLS, this::fillToolsMenu);
         this.help = this.item(UIKeys.MENU_HELP, this::fillHelpMenu);
+
+        UIMusicButton music = new UIMusicButton();
+        UIIcon fullscreen = new UIIcon(Icons.FULLSCREEN, (b) -> this.dashboard.getPanels().setFocusMode(true));
+
+        fullscreen.tooltip(L10n.lang("bbs.ui.dashboard.focus_enter"), Direction.BOTTOM);
+        music.relative(this).x(1F, -HEIGHT * 2).y(0).wh(HEIGHT, HEIGHT);
+        fullscreen.relative(this).x(1F, -HEIGHT).y(0).wh(HEIGHT, HEIGHT);
+        this.add(music, fullscreen);
 
         this.layoutItems();
     }
@@ -91,6 +105,7 @@ public class UIGlobalMenuBar extends UIElement
             this.borrowed = actions;
 
             actions.attachTo(this);
+            actions.x(1F, -END_WIDTH);
         }
 
         this.edit.setVisible(this.provider != null && this.provider.hasEditMenu());
@@ -243,7 +258,7 @@ public class UIGlobalMenuBar extends UIElement
         if (badge != null)
         {
             int w = context.batcher.getFont().getWidth(badge) + 8;
-            int right = this.borrowed != null ? this.borrowed.area.x : this.area.ex();
+            int right = this.borrowed != null ? this.borrowed.area.x : this.area.ex() - END_WIDTH;
             int x = right - w - 6;
 
             context.batcher.box(x, this.area.y + 2, x + w, this.area.ey() - 3, 0xCC8B1A1A);

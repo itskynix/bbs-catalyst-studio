@@ -12,6 +12,7 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.utils.IViewportStack;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.Gizmo;
+import mchorse.bbs_mod.ui.utils.FrostedGlass;
 import mchorse.bbs_mod.ui.utils.InterfaceBlur;
 import mchorse.bbs_mod.ui.utils.Scroll;
 import mchorse.bbs_mod.ui.utils.renderers.InputRenderer;
@@ -376,6 +377,7 @@ public abstract class UIBaseMenu
         this.context.setMouse(mouseX, mouseY);
         this.context.resetCursor();
         InterfaceBlur.beginFrame();
+        FrostedGlass.pointer(mouseX, mouseY);
 
         this.preRenderMenu(context);
 

@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.triggers;
 
+import mchorse.bbs_mod.ui.framework.elements.windows.UITheme;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.triggers.FlowNodeType;
@@ -245,9 +246,12 @@ public class UIFlowSearch extends UIElement
         int x = this.area.x;
         int y = this.area.y;
 
-        context.batcher.dropShadow(x, y, this.area.ex(), this.area.ey(), 8, Colors.A50, 0);
-        FlowTheme.rounded(context.batcher, x - 1, y - 1, this.area.ex() + 1, this.area.ey() + 1, FlowTheme.radius() + 1, FlowTheme.border(), true, true);
-        FlowTheme.rounded(context.batcher, x, y, this.area.ex(), this.area.ey(), FlowTheme.radius(), FlowTheme.body(), true, true);
+        if (!UITheme.floating(context, x, y, this.area.ex(), this.area.ey()))
+        {
+            context.batcher.dropShadow(x, y, this.area.ex(), this.area.ey(), 8, Colors.A50, 0);
+            FlowTheme.rounded(context.batcher, x - 1, y - 1, this.area.ex() + 1, this.area.ey() + 1, FlowTheme.radius() + 1, FlowTheme.border(), true, true);
+            FlowTheme.rounded(context.batcher, x, y, this.area.ex(), this.area.ey(), FlowTheme.radius(), FlowTheme.body(), true, true);
+        }
 
         int hover = this.indexAt(context);
         int rows = this.rows();

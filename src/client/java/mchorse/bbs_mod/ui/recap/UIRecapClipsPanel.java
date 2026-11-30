@@ -26,6 +26,7 @@ import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
 import mchorse.bbs_mod.ui.film.UIClips;
 import mchorse.bbs_mod.ui.film.clips.UIClip;
+import mchorse.bbs_mod.ui.film.clips.UIKeyframeClip;
 import mchorse.bbs_mod.ui.film.clips.UIProCameraClip;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -88,6 +89,32 @@ public class UIRecapClipsPanel extends UITimelinePanel implements IUIClipsDelega
     {
         this.pickClip(null);
         this.clips.setClips(record == null ? null : record.clips);
+        this.clips.loopMin = record == null ? 0 : record.inPoint;
+        this.clips.loopMax = record == null ? 0 : record.outPoint;
+    }
+
+    /** Tells the path preview which key of the picked clip is picked in its keyframes, or none. */
+    public void markPickedKey()
+    {
+        mchorse.bbs_mod.utils.keyframes.Keyframe<?> key = null;
+
+        if (this.panel instanceof UIKeyframeClip keyed && keyed.keyframes.hasParent() && keyed.keyframes.view.getGraph() != null)
+        {
+            key = keyed.keyframes.view.getGraph().getSelected();
+        }
+
+        mchorse.bbs_mod.recap.RecapPathPreview.mark(key == null ? null : this.panel.clip, key == null ? 0F : key.getTick());
+    }
+
+    /** The timeline's marked range into the recap, however it was changed: by key or by its handles. */
+    public void writeRange(RecapRecord record)
+    {
+        int length = this.editor.getLength();
+        int in = Math.max(0, Math.min(length, this.clips.getInPoint()));
+        int out = Math.max(0, Math.min(length, this.clips.getOutPoint()));
+
+        record.inPoint = in < out ? in : 0;
+        record.outPoint = in < out ? out : 0;
     }
 
     /** The picked clip takes the camera that was flown, at the cursor, as the film studio\x27s does. */
@@ -420,6 +447,93 @@ public class UIRecapClipsPanel extends UITimelinePanel implements IUIClipsDelega
             super(delegate, factory);
         }
 
+        /* The marked range: kept in the recap, shown over the whole height, never inside out */
+
+        @Override
+        public void setInPoint(int tick)
+        {
+            int length = UIRecapClipsPanel.this.editor.getLength();
+            int in = Math.max(0, Math.min(length, tick));
+            int out = this.hasInOut() ? this.getOutPoint() : length;
+
+            /* An in at or past the out leaves the out at the end; at the very end there is no range */
+            if (out <= in)
+            {
+                out = length;
+            }
+
+            this.mark(in < out ? in : 0, in < out ? out : 0, "range.in", in);
+        }
+
+        @Override
+        public void setOutPoint(int tick)
+        {
+            int length = UIRecapClipsPanel.this.editor.getLength();
+            int out = Math.max(0, Math.min(length, tick));
+            int in = this.hasInOut() ? this.getInPoint() : 0;
+
+            /* An out at or before the in starts the range over from the beginning */
+            if (in >= out)
+            {
+                in = 0;
+            }
+
+            this.mark(out > 0 ? in : 0, out, "range.out", out);
+        }
+
+        @Override
+        public void clearInOut()
+        {
+            this.mark(0, 0, "range.cleared", 0);
+        }
+
+        private void mark(int in, int out, String message, int at)
+        {
+            this.loopMin = in;
+            this.loopMax = out;
+            this.getContext().notifyInfo(IKey.constant(UIRecapKeys.key(message).format(mchorse.bbs_mod.recap.RecapTime.formatWithTicks(at)).get()));
+            UIRecapClipsPanel.this.editor.commitTimeline();
+        }
+
+        /** The time outside the range dimmed, and a bracket at each end of it. */
+        private void renderRange(UIContext context, int top)
+        {
+            if (!this.hasInOut())
+            {
+                return;
+            }
+
+            int left = this.area.x;
+            int right = this.area.ex();
+            int bottom = this.area.ey();
+            int in = this.toGraphX(this.getInPoint());
+            int out = this.toGraphX(this.getOutPoint());
+            int color = BBSSettings.primaryColor(Colors.A100);
+
+            if (in > left)
+            {
+                context.batcher.box(left, top, Math.min(in, right), bottom, 0x66000000);
+            }
+
+            if (out < right)
+            {
+                context.batcher.box(Math.max(out, left), top, right, bottom, 0x66000000);
+            }
+
+            if (in >= left && in < right)
+            {
+                context.batcher.box(in, top, in + 1, bottom, color);
+                context.batcher.box(in, top, in + 5, top + 2, color);
+                context.batcher.box(in, bottom - 2, in + 5, bottom, color);
+            }
+
+            if (out > left && out <= right)
+            {
+                context.batcher.box(out - 1, top, out, bottom, color);
+                context.batcher.box(out - 5, top, out, top + 2, color);
+                context.batcher.box(out - 5, bottom - 2, out, bottom, color);
+            }
+        }
         @Override
         public void render(UIContext context)
         {
@@ -437,6 +551,7 @@ public class UIRecapClipsPanel extends UITimelinePanel implements IUIClipsDelega
             int color = RecapStyle.marker();
 
             context.batcher.clip(this.area, context);
+            this.renderRange(context, bottom);
 
             for (int marker : record.markers)
             {
@@ -444,6 +559,18 @@ public class UIRecapClipsPanel extends UITimelinePanel implements IUIClipsDelega
 
                 context.batcher.box(x, this.area.y, x + 1, bottom, color);
                 context.batcher.box(x + 1, this.area.y, x + 6, this.area.y + 5, color);
+
+                /* A named marker says what it is under the pointer */
+                String named = record.markerNames.get(marker);
+
+                if (named != null && context.mouseX >= x - 2 && context.mouseX <= x + 7 && context.mouseY >= this.area.y && context.mouseY < bottom)
+                {
+                    int width = context.batcher.getFont().getWidth(named) + 6;
+                    int lx = Math.max(this.area.x, Math.min(x + 8, this.area.ex() - width));
+
+                    context.batcher.box(lx, this.area.y + 6, lx + width, this.area.y + 18, 0xee000000);
+                    context.batcher.text(named, lx + 3, this.area.y + 8, 0xffffffff, false);
+                }
             }
 
             this.renderDimensions(context, record, clips, bottom);

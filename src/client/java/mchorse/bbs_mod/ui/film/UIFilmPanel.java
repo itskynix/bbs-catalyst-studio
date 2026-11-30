@@ -3609,7 +3609,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             int fogColor = new Color(BBSRendering.getFogRed(), BBSRendering.getFogGreen(), BBSRendering.getFogBlue(), 1F).getARGBColor();
             context.batcher.box(area.x, area.y, area.ex(), area.ey(), fogColor);
 
-            context.batcher.texturedBox(textureId, Colors.WHITE, area.x, area.y, area.w, area.h, 0, texH, texW, 0, texW, texH);
+            context.batcher.opaqueTexturedBox(textureId, Colors.WHITE, area.x, area.y, area.w, area.h, 0, texH, texW, 0, texW, texH);
         }
 
         this.updateLogic(context);

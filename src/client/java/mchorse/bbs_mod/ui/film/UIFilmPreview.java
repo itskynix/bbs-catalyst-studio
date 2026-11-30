@@ -1166,11 +1166,11 @@ public class UIFilmPreview extends UIElement
 
         if (fb != null && fb.getColorAttachment() > 0)
         {
-            context.batcher.texturedBox(fb.getColorAttachment(), Colors.WHITE, area.x, area.y, area.w, area.h, 0, fb.textureHeight, fb.textureWidth, 0, fb.textureWidth, fb.textureHeight);
+            context.batcher.opaqueTexturedBox(fb.getColorAttachment(), Colors.WHITE, area.x, area.y, area.w, area.h, 0, fb.textureHeight, fb.textureWidth, 0, fb.textureWidth, fb.textureHeight);
         }
         else if (texture != null && texture.id > 0)
         {
-            context.batcher.texturedBox(texture.id, Colors.WHITE, area.x, area.y, area.w, area.h, 0, texture.height, texture.width, 0, texture.width, texture.height);
+            context.batcher.opaqueTexturedBox(texture.id, Colors.WHITE, area.x, area.y, area.w, area.h, 0, texture.height, texture.width, 0, texture.width, texture.height);
         }
 
         this.updateToolbarLayout();
@@ -1381,7 +1381,7 @@ public class UIFilmPreview extends UIElement
         {
             Framebuffer buffer = pane.getTarget();
 
-            context.batcher.texturedBox(buffer.getColorAttachment(), Colors.WHITE, picture.x, picture.y, picture.w, picture.h, 0, buffer.textureHeight, buffer.textureWidth, 0, buffer.textureWidth, buffer.textureHeight);
+            context.batcher.opaqueTexturedBox(buffer.getColorAttachment(), Colors.WHITE, picture.x, picture.y, picture.w, picture.h, 0, buffer.textureHeight, buffer.textureWidth, 0, buffer.textureWidth, buffer.textureHeight);
         }
 
         context.batcher.unclip(context);

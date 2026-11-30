@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.framework.elements.input.color;
 
+import mchorse.bbs_mod.ui.framework.elements.windows.UITheme;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.values.ui.ValueColors;
@@ -1083,9 +1084,11 @@ public class UIColorPicker extends UIElement
      */
     private void renderBackground(UIContext context)
     {
-        context.batcher.dropShadow(this.area.x, this.area.y, this.area.ex(), this.area.ey(), 10, BBSSettings.panelShadowOpaqueColor(), BBSSettings.panelShadowTransparentColor());
-
-        this.area.render(context.batcher, BBSSettings.raisedSurface());
+        if (!UITheme.floating(context, this.area.x, this.area.y, this.area.ex(), this.area.ey()))
+        {
+            context.batcher.dropShadow(this.area.x, this.area.y, this.area.ex(), this.area.ey(), 10, BBSSettings.panelShadowOpaqueColor(), BBSSettings.panelShadowTransparentColor());
+            this.area.render(context.batcher, BBSSettings.raisedSurface());
+        }
     }
 
     /** One color as a patch: over a checkboard, split along the diagonal, when alpha is edited. */

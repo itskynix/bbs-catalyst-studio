@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.framework.tooltips.styles;
 
+import mchorse.bbs_mod.ui.framework.elements.windows.UITheme;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.Area;
@@ -12,8 +13,11 @@ public class DarkTooltipStyle extends TooltipStyle
     {
         int color = BBSSettings.primaryColor.get();
 
-        context.batcher.dropShadow(area.x, area.y, area.ex(), area.ey(), 6, Colors.A25 + color, color);
-        area.render(context.batcher, Colors.A100);
+        if (!UITheme.floating(context, area.x, area.y, area.ex(), area.ey()))
+        {
+            context.batcher.dropShadow(area.x, area.y, area.ex(), area.ey(), 6, Colors.A25 + color, color);
+            area.render(context.batcher, Colors.A100);
+        }
     }
 
     @Override

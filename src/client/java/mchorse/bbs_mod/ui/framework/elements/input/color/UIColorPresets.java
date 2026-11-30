@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.framework.elements.input.color;
 
+import mchorse.bbs_mod.ui.framework.elements.windows.UITheme;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.settings.values.ui.ValueColors;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -178,9 +179,11 @@ public class UIColorPresets extends UIElement
     @Override
     public void render(UIContext context)
     {
-        context.batcher.dropShadow(this.area.x, this.area.y, this.area.ex(), this.area.ey(), 10, BBSSettings.panelShadowOpaqueColor(), BBSSettings.panelShadowTransparentColor());
-
-        this.area.render(context.batcher, BBSSettings.raisedSurface());
+        if (!UITheme.floating(context, this.area.x, this.area.y, this.area.ex(), this.area.ey()))
+        {
+            context.batcher.dropShadow(this.area.x, this.area.y, this.area.ex(), this.area.ey(), 10, BBSSettings.panelShadowOpaqueColor(), BBSSettings.panelShadowTransparentColor());
+            this.area.render(context.batcher, BBSSettings.raisedSurface());
+        }
 
         this.renderDefault(context);
 

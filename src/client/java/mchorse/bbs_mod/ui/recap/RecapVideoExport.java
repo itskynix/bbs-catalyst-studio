@@ -35,9 +35,14 @@ import java.util.List;
 public class RecapVideoExport extends VideoExportSession
 {
     private final UIRecapEditor editor;
+    private UIRecapRenderOverlay overlay;
     private int warmupTicks;
     private int settledTicks;
     private int exportTicks;
+    private net.minecraft.world.GameMode savedGameMode;
+    private boolean savedFlying;
+    private boolean savedAllowFlying;
+    private java.util.UUID savedPlayerId;
 
     public RecapVideoExport(UIRecapEditor editor)
     {
@@ -113,12 +118,102 @@ public class RecapVideoExport extends VideoExportSession
 
         this.editor.stopPlayback();
         this.editor.setFlight(false);
+        this.enterExportSpectator();
         this.editor.seekForExport(this.startTick);
         this.warmupTicks = 0;
         this.settledTicks = 0;
         this.exportTicks = 0;
 
         return true;
+    }
+
+    /** Switches the singleplayer host player to Spectator during export so dimension jumps never drop them into the void. */
+    private void enterExportSpectator()
+    {
+        net.minecraft.client.MinecraftClient mc = net.minecraft.client.MinecraftClient.getInstance();
+        net.minecraft.server.integrated.IntegratedServer server = mc == null ? null : mc.getServer();
+
+        if (server == null || mc.player == null)
+        {
+            return;
+        }
+
+        java.util.UUID uuid = mc.player.getUuid();
+
+        this.savedPlayerId = uuid;
+        this.savedGameMode = null;
+
+        server.execute(() ->
+        {
+            net.minecraft.server.network.ServerPlayerEntity player = server.getPlayerManager().getPlayer(uuid);
+
+            if (player == null)
+            {
+                return;
+            }
+
+            this.savedGameMode = player.interactionManager.getGameMode();
+            this.savedFlying = player.getAbilities().flying;
+            this.savedAllowFlying = player.getAbilities().allowFlying;
+
+            if (this.savedGameMode != net.minecraft.world.GameMode.SPECTATOR)
+            {
+                player.changeGameMode(net.minecraft.world.GameMode.SPECTATOR);
+            }
+
+            player.fallDistance = 0F;
+            player.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+        });
+    }
+
+    /** Restores the live player's original game mode once export finishes or is cancelled. */
+    private void restoreExportGameMode()
+    {
+        net.minecraft.world.GameMode mode = this.savedGameMode;
+        java.util.UUID uuid = this.savedPlayerId;
+        boolean flying = this.savedFlying;
+        boolean allowFlying = this.savedAllowFlying;
+
+        this.savedGameMode = null;
+        this.savedPlayerId = null;
+
+        if (mode == null || uuid == null)
+        {
+            return;
+        }
+
+        net.minecraft.client.MinecraftClient mc = net.minecraft.client.MinecraftClient.getInstance();
+        net.minecraft.server.integrated.IntegratedServer server = mc == null ? null : mc.getServer();
+
+        if (server == null)
+        {
+            return;
+        }
+
+        server.execute(() ->
+        {
+            net.minecraft.server.network.ServerPlayerEntity player = server.getPlayerManager().getPlayer(uuid);
+
+            if (player == null)
+            {
+                return;
+            }
+
+            player.fallDistance = 0F;
+            player.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+
+            if (player.interactionManager.getGameMode() != mode)
+            {
+                player.changeGameMode(mode);
+            }
+
+            if (mode == net.minecraft.world.GameMode.CREATIVE || mode == net.minecraft.world.GameMode.SPECTATOR)
+            {
+                player.getAbilities().allowFlying = allowFlying || mode == net.minecraft.world.GameMode.CREATIVE || mode == net.minecraft.world.GameMode.SPECTATOR;
+                player.getAbilities().flying = flying;
+                player.sendAbilitiesUpdate();
+            }
+        });
     }
 
     @Override
@@ -176,6 +271,17 @@ public class RecapVideoExport extends VideoExportSession
     protected void applyExportTarget()
     {
         BBSRendering.setCustomSize(true, this.width, this.height);
+
+        mchorse.bbs_mod.ui.framework.UIContext context = this.editor.getContext();
+
+        if (context != null && this.overlay == null)
+        {
+            RecapRecord record = this.editor.getRecord();
+            String shown = this.movieName != null && !this.movieName.trim().isEmpty() ? this.movieName.trim() : record == null ? "recap" : record.name;
+
+            this.overlay = new UIRecapRenderOverlay(this.editor, this);
+            this.overlay.attach(context, shown);
+        }
     }
 
     @Override
@@ -244,6 +350,13 @@ public class RecapVideoExport extends VideoExportSession
     @Override
     protected void teardown(boolean cancelled)
     {
+        if (this.overlay != null)
+        {
+            this.overlay.detach();
+            this.overlay = null;
+        }
+
+        this.restoreExportGameMode();
         this.editor.stopPlayback();
         this.editor.restoreSceneSize();
         this.editor.onExportFinished(cancelled);

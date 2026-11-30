@@ -1,6 +1,10 @@
 package mchorse.bbs_mod.ui.recap;
 
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.recap.RecapRecord;
+import mchorse.bbs_mod.utils.colors.Colors;
+import mchorse.bbs_mod.utils.joml.Vectors;
+import org.joml.Vector2i;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDashboardPanel;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -126,6 +130,45 @@ public class UIRecapPanel extends UIDashboardPanel implements mchorse.bbs_mod.ui
     @Override
     public void renderPanelBackground(UIContext context)
     {
+        if (this.editor.isExporting())
+        {
+            mchorse.bbs_mod.utils.GuiState.restoreInMenu();
+        }
+
         super.renderPanelBackground(context);
+
+        if (this.editor.isExporting())
+        {
+            this.renderExportedPicture(context);
+        }
+    }
+
+    /** The picture being rendered, fitted to the screen on black, behind the render monitor. */
+    private void renderExportedPicture(UIContext context)
+    {
+        net.minecraft.client.gl.Framebuffer world = BBSRendering.getFramebuffer();
+
+        context.batcher.box(0, 0, context.menu.width, context.menu.height, Colors.A100);
+
+        if (world == null || world.getColorAttachment() <= 0 || world.textureWidth <= 0 || world.textureHeight <= 0)
+        {
+            return;
+        }
+
+        float aspect = BBSRendering.getVideoWidth() > 0 && BBSRendering.getVideoHeight() > 0
+            ? BBSRendering.getVideoWidth() / (float) BBSRendering.getVideoHeight()
+            : world.textureWidth / (float) world.textureHeight;
+        Vector2i size = Vectors.resize(aspect, context.menu.width, context.menu.height);
+        int x = (context.menu.width - size.x) / 2;
+        int y = (context.menu.height - size.y) / 2;
+
+        context.batcher.opaqueTexturedBox(world.getColorAttachment(), Colors.WHITE, x, y, size.x, size.y, 0, world.textureHeight, world.textureWidth, 0, world.textureWidth, world.textureHeight);
+    }
+
+    /** F1 does not take the studio away from a video being made. */
+    @Override
+    public boolean canToggleVisibility()
+    {
+        return !this.editor.isExporting();
     }
 }

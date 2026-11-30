@@ -97,6 +97,43 @@ public class UIRecapViewport extends UIElement
         element.relative(this).x(x - this.area.x).y(y - this.area.y).w(BUTTON).h(BUTTON - 4);
     }
 
+    /** The entity under the pointer in the picture, outlined while the pointer stays on it. */
+    private void hover(UIContext context)
+    {
+        String over = null;
+
+        if (this.editor.isSceneShown() && !this.editor.isFlying() && !this.editor.isExporting() && context.contextMenu == null
+            && context.mouseX >= this.frameX && context.mouseX < this.frameX + this.frameW
+            && context.mouseY >= this.frameY && context.mouseY < this.frameY + this.frameH)
+        {
+            float x = (context.mouseX - this.frameX) / (float) this.frameW * 2F - 1F;
+            float y = 1F - (context.mouseY - this.frameY) / (float) this.frameH * 2F;
+
+            over = mchorse.bbs_mod.recap.RecapScene.pickEntity(x, y, this.frameW / (float) this.frameH);
+        }
+
+        mchorse.bbs_mod.recap.RecapDress.setHovered(over);
+    }
+
+    /** The right button on a recorded entity in the picture opens its card. */
+    @Override
+    public boolean subMouseClicked(UIContext context)
+    {
+        if (context.mouseButton == 1 && this.editor.getRecord() != null && this.editor.isSceneShown() && !this.editor.isFlying() && !this.editor.isExporting()
+            && this.frameW > 20 && context.mouseX >= this.frameX && context.mouseX < this.frameX + this.frameW
+            && context.mouseY >= this.frameY && context.mouseY < this.frameY + this.frameH)
+        {
+            float x = (context.mouseX - this.frameX) / (float) this.frameW * 2F - 1F;
+            float y = 1F - (context.mouseY - this.frameY) / (float) this.frameH * 2F;
+
+            this.editor.openEntityMenu(mchorse.bbs_mod.recap.RecapScene.pickEntity(x, y, this.frameW / (float) this.frameH));
+
+            return true;
+        }
+
+        return super.subMouseClicked(context);
+    }
+
     @Override
     public void render(UIContext context)
     {
@@ -142,7 +179,7 @@ public class UIRecapViewport extends UIElement
             return false;
         }
 
-        context.batcher.texturedBox(id, Colors.WHITE, x, y, w, h, 0, texH, texW, 0, texW, texH);
+        context.batcher.opaqueTexturedBox(id, Colors.WHITE, x, y, w, h, 0, texH, texW, 0, texW, texH);
 
         return true;
     }
@@ -182,6 +219,9 @@ public class UIRecapViewport extends UIElement
 
         boolean drawn = this.renderWorld(context, x, y, w, h);
 
+        this.hover(context);
+        this.editor.markPickedKey();
+
         if (!drawn)
         {
             this.renderMessage(context, font, UIRecapKeys.text("editor.no_world"), x, y, w, h);
@@ -196,6 +236,13 @@ public class UIRecapViewport extends UIElement
                 context.batcher.box(x + w * i / 3, y, x + w * i / 3 + 1, y + h, 0x60ffffff);
                 context.batcher.box(x, y + h * i / 3, x + w, y + h * i / 3 + 1, 0x60ffffff);
             }
+        }
+
+        String watched = mchorse.bbs_mod.recap.RecapScene.watched();
+
+        if (mchorse.bbs_mod.recap.RecapScene.hasOwnView())
+        {
+            this.renderChip(context, font, UIRecapKeys.text(watched == null ? "entity.peeking" : "entity.following"), x, y, w);
         }
 
         /* The time on the row under the frame: the cursor at its left, the length at its right */

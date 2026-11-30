@@ -5,6 +5,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.ui.recap.RecapStyle;
+import mchorse.bbs_mod.ui.utils.FrostedGlass;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -54,6 +55,7 @@ public class RecapPauseBar extends ClickableWidget
     }
 
     private final List<Action> actions = new ArrayList<>();
+    private final Batcher2D batcher = new Batcher2D(null);
     private final boolean compact;
     private final int buttonsX;
     private final int buttonsY;
@@ -174,47 +176,58 @@ public class RecapPauseBar extends ClickableWidget
     @Override
     protected void renderWidget(DrawContext context, int mouseX, int mouseY, float delta)
     {
-        Batcher2D batcher = new Batcher2D(context);
-        TextRenderer font = MinecraftClient.getInstance().textRenderer;
-        int x = this.getX();
-        int y = this.getY();
-        int ex = x + this.width;
-        int ey = y + this.height;
-        int accent = Colors.A100 | BBSSettings.primaryColor.get();
+        this.batcher.setContext(context);
 
-        /* The theme's own material: glass, gel, matte plate or square panel */
-        RecapStyle.surface(batcher, x, y, ex, ey, this.compact ? 0 : PADDING + TIME_H - 1, false);
-
-        this.renderTime(batcher, font, accent, delta);
-
-        Action hovered = this.actionAt(mouseX, mouseY);
-
-        for (int i = 0; i < this.actions.size(); i++)
+        try
         {
-            Action action = this.actions.get(i);
-            int bx = this.buttonsX + this.offset(i);
-            boolean enabled = this.enabled(action);
-            boolean hover = enabled && action == hovered;
+            Batcher2D batcher = this.batcher;
+            TextRenderer font = MinecraftClient.getInstance().textRenderer;
+            int x = this.getX();
+            int y = this.getY();
+            int ex = x + this.width;
+            int ey = y + this.height;
+            int accent = Colors.A100 | BBSSettings.primaryColor.get();
 
-            if (i == 4)
+            FrostedGlass.pointer(mouseX, mouseY);
+
+            /* The theme's own material: glass, gel, matte plate or square panel */
+            RecapStyle.surface(batcher, x, y, ex, ey, this.compact ? 0 : PADDING + TIME_H - 1, false);
+
+            this.renderTime(batcher, font, accent, delta);
+
+            Action hovered = this.actionAt(mouseX, mouseY);
+
+            for (int i = 0; i < this.actions.size(); i++)
             {
-                batcher.box(bx - GROUP_GAP / 2 - 2, this.buttonsY + 3, bx - GROUP_GAP / 2 - 1, this.buttonsY + BUTTON_H - 3, RecapStyle.divider());
+                Action action = this.actions.get(i);
+                int bx = this.buttonsX + this.offset(i);
+                boolean enabled = this.enabled(action);
+                boolean hover = enabled && action == hovered;
+
+                if (i == 4)
+                {
+                    batcher.box(bx - GROUP_GAP / 2 - 2, this.buttonsY + 3, bx - GROUP_GAP / 2 - 1, this.buttonsY + BUTTON_H - 3, RecapStyle.divider());
+                }
+
+                boolean primary = enabled && this.primary(action);
+
+                RecapStyle.button(batcher, bx, this.buttonsY, bx + BUTTON, this.buttonsY + BUTTON_H, primary, hover);
+
+                int color = action == Action.CANCEL && enabled ? RecapStyle.red() : RecapStyle.buttonIcon(primary, enabled);
+
+                batcher.icon(action.icon, color, bx + BUTTON / 2F, this.buttonsY + BUTTON_H / 2F, 0.5F, 0.5F);
             }
 
-            boolean primary = enabled && this.primary(action);
+            batcher.flush();
 
-            RecapStyle.button(batcher, bx, this.buttonsY, bx + BUTTON, this.buttonsY + BUTTON_H, primary, hover);
-
-            int color = action == Action.CANCEL && enabled ? RecapStyle.red() : RecapStyle.buttonIcon(primary, enabled);
-
-            batcher.icon(action.icon, color, bx + BUTTON / 2F, this.buttonsY + BUTTON_H / 2F, 0.5F, 0.5F);
+            if (hovered != null)
+            {
+                context.drawTooltip(font, Text.literal(this.tooltipOf(hovered)), mouseX, mouseY);
+            }
         }
-
-        batcher.flush();
-
-        if (hovered != null)
+        finally
         {
-            context.drawTooltip(font, Text.literal(this.tooltipOf(hovered)), mouseX, mouseY);
+            this.batcher.setContext(null);
         }
     }
 

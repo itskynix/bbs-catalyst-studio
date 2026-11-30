@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.framework.elements.input.keyframes;
 
+import mchorse.bbs_mod.ui.framework.elements.windows.UITheme;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.film.replays.FormProperties;
 import mchorse.bbs_mod.film.replays.tracks.TrackId;
@@ -152,8 +153,11 @@ public class UIKeyframePreviewTooltip implements ITooltip
 
         int color = BBSSettings.primaryColor.get();
 
-        context.batcher.dropShadow(AREA.x, AREA.y, AREA.ex(), AREA.ey(), 6, Colors.A25 + color, color);
-        AREA.render(context.batcher, BBSSettings.raisedSurface());
+        if (!UITheme.floating(context, AREA.x, AREA.y, AREA.ex(), AREA.ey()))
+        {
+            context.batcher.dropShadow(AREA.x, AREA.y, AREA.ex(), AREA.ey(), 6, Colors.A25 + color, color);
+            AREA.render(context.batcher, BBSSettings.raisedSurface());
+        }
 
         AREA.offset(-3);
 

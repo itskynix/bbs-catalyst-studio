@@ -18,6 +18,12 @@ public interface IDeliverTarget
     /** How long it is, in ticks. */
     int getDeliverDuration();
 
+    /** Its marked in and out ticks, for the panel's in to out range; null while there is none. */
+    default int[] getDeliverRange()
+    {
+        return null;
+    }
+
     /**
      * Starts the export; false when it could not. {@code job}, when given, is the queue's job of it,
      * and {@code finished} hears once when it ends, whether it was stopped.

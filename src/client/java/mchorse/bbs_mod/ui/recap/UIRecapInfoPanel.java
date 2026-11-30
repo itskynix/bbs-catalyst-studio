@@ -126,10 +126,20 @@ public class UIRecapInfoPanel extends UIScrollView
         {
             boolean here = UIRecapInfoPanel.this.editor.getCursor() == this.tick;
             String time = RecapTime.formatWithTicks(this.tick);
+            String named = UIRecapInfoPanel.this.editor.getRecord() == null ? null : UIRecapInfoPanel.this.editor.getRecord().markerNames.get(this.tick);
 
             RecapStyle.row(context.batcher, this.area.x, this.area.y, this.area.ex(), this.area.ey(), here, this.hover);
             context.batcher.box(this.area.x + 4, this.area.y + 4, this.area.x + 8, this.area.ey() - 4, RecapStyle.marker());
             context.batcher.text("#" + this.number, this.area.x + 13, this.area.y + 4, RecapStyle.dim(), false);
+
+            if (named != null)
+            {
+                FontRenderer font = context.batcher.getFont();
+                int room = this.area.w - 40 - font.getWidth(time) - 8;
+
+                context.batcher.text(font.limitToWidth(named, Math.max(10, room)), this.area.x + 34, this.area.y + 4, RecapStyle.text(), false);
+            }
+
             context.batcher.text(time, this.area.ex() - 4 - context.batcher.getFont().getWidth(time), this.area.y + 4, RecapStyle.text(), false);
         }
     }

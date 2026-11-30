@@ -843,6 +843,9 @@ public class BBSModClient implements ClientModInitializer
             /* Portal windows of the frame - films, entities and model blocks alike - once all of those are drawn */
             FormPortals.flush();
 
+            /* Recap Studio's outlines and see through entities, over the finished world */
+            mchorse.bbs_mod.recap.RecapOverlays.composite();
+
             BBSRendering.captureWobbleDepth();
 
             /* The air bending of the sound waves: over the finished world, under the hand */

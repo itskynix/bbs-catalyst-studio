@@ -51,8 +51,13 @@ import java.util.Map;
  */
 public class UIRecapEditor extends UIElement
 {
-    private static final int TOP = 26;
+    private static final int TOP = 30;
     private static final int MARGIN = 6;
+    /* The bar on top: a plate as wide as the panels, its buttons the same distance inside it all round */
+    private static final int BAR_TOP = 2;
+    private static final int BAR_PAD = 3;
+    private static final int BAR_X = MARGIN + BAR_PAD;
+    private static final int BAR_Y = BAR_TOP + BAR_PAD;
     private static final int GAP = 6;
 
     private final UIRecapPanel panel;
@@ -78,6 +83,9 @@ public class UIRecapEditor extends UIElement
     private final UIRecapSplitter innerSplitter;
 
     private RecapRecord record;
+    /* The recap as it was opened or last saved by hand, and whether it differs from that now */
+    private RecapRecord savedState;
+    private boolean unsaved;
     private RecapTrack track;
     private mchorse.bbs_mod.recap.RecapMotion motion;
     private boolean sceneShown;
@@ -121,27 +129,31 @@ public class UIRecapEditor extends UIElement
         UIRecapButton undo = new UIRecapButton(() -> Icons.UNDO, UIRecapKeys.key("history.undo"), this::undo).active(this.history::canUndo);
         UIRecapButton redo = new UIRecapButton(() -> Icons.REDO, UIRecapKeys.key("history.redo"), this::redo).active(this.history::canRedo);
         UIRecapButton history = new UIRecapButton(() -> Icons.LIST, UIRecapKeys.key("history.title"), this::openHistoryMenu);
+        UIRecapButton filter = new UIRecapButton(() -> Icons.FILTER, UIRecapKeys.key("filter.title"), this::openFilter).active(() -> this.record != null);
+        UIRecapButton players = new UIRecapButton(() -> Icons.USER, UIRecapKeys.key("players.title"), this::openPlayers).active(() -> this.record != null);
 
-        back.relative(this).x(MARGIN).y(4).w(22).h(18);
-        rename.relative(this).x(MARGIN + 26).y(4).w(22).h(18);
+        back.relative(this).x(BAR_X).y(BAR_Y).w(22).h(18);
+        rename.relative(this).x(BAR_X + 26).y(BAR_Y).w(22).h(18);
 
-        UIRecapButton saveButton = new UIRecapButton(() -> Icons.SAVE, UIRecapKeys.key("editor.save"), this::saveWithNotice);
+        UIRecapButton saveButton = new UIRecapButton(() -> this.unsaved ? Icons.SAVE : Icons.SAVED, UIRecapKeys.key("editor.save"), this::saveWithNotice);
 
-        saveButton.relative(this).x(MARGIN + 52).y(4).w(22).h(18);
+        saveButton.relative(this).x(BAR_X + 52).y(BAR_Y).w(22).h(18);
         this.add(saveButton);
 
         /* The video of the recap, and the way to the dimension the cursor's moment was in */
         UIRecapButton exportButton = new UIRecapButton(() -> this.export.isExporting() ? Icons.STOP : Icons.FILM, UIRecapKeys.key("editor.export"), this::toggleExport)
             .primary(this.export::isExporting).active(() -> this.record != null && this.sceneShown);
 
-        exportButton.relative(this).x(MARGIN + 78).y(4).w(22).h(18);
+        exportButton.relative(this).x(BAR_X + 78).y(BAR_Y).w(22).h(18);
         this.travelButton = new UIRecapButton(() -> Icons.GLOBE, UIRecapKeys.key("editor.travel"), this::travelToDimension).primary(() -> true);
-        this.travelButton.relative(this).x(MARGIN + 104).y(4).w(22).h(18);
+        this.travelButton.relative(this).x(BAR_X + 104).y(BAR_Y).w(22).h(18);
         this.travelButton.setVisible(false);
         this.add(exportButton, this.travelButton);
-        history.relative(this).x(1F, -MARGIN - 22).y(4).w(22).h(18);
-        redo.relative(this).x(1F, -MARGIN - 48).y(4).w(22).h(18);
-        undo.relative(this).x(1F, -MARGIN - 74).y(4).w(22).h(18);
+        history.relative(this).x(1F, -BAR_X - 22).y(BAR_Y).w(22).h(18);
+        redo.relative(this).x(1F, -BAR_X - 48).y(BAR_Y).w(22).h(18);
+        undo.relative(this).x(1F, -BAR_X - 74).y(BAR_Y).w(22).h(18);
+        filter.relative(this).x(1F, -BAR_X - 126).y(BAR_Y).w(22).h(18);
+        players.relative(this).x(1F, -BAR_X - 100).y(BAR_Y).w(22).h(18);
 
         this.viewport = new UIRecapViewport(this);
         this.timeline = new UIRecapClipsPanel(this);
@@ -163,7 +175,7 @@ public class UIRecapEditor extends UIElement
         this.timelineSplitter = new UIRecapSplitter(false, this::dragTimeline, this::saveLayout);
         this.innerSplitter = new UIRecapSplitter(false, this::dragInner, this::saveLayout);
 
-        this.add(back, rename, undo, redo, history, this.viewportDock, this.timelineDock, this.infoDock, this.viewDock, this.clipDock,
+        this.add(back, rename, undo, redo, history, filter, players, this.viewportDock, this.timelineDock, this.infoDock, this.viewDock, this.clipDock,
             this.sideSplitter, this.timelineSplitter, this.innerSplitter);
     }
 
@@ -243,10 +255,13 @@ public class UIRecapEditor extends UIElement
         }
 
         this.timeline.setRecord(record);
+        this.markSaved();
+    }
 
-        if (record != null)
-        {
-        }
+    private void markSaved()
+    {
+        this.savedState = this.record == null ? null : RecapRecord.fromData(this.record.id, this.record.toData());
+        this.unsaved = false;
     }
 
     /** Moves the cursor; not by hand while a video is made, which moves it alone. */
@@ -351,6 +366,14 @@ public class UIRecapEditor extends UIElement
         }
 
         @Override
+        public int[] getDeliverRange()
+        {
+            RecapRecord record = UIRecapEditor.this.record;
+
+            return record == null || record.outPoint <= record.inPoint ? null : new int[] {record.inPoint, record.outPoint};
+        }
+
+        @Override
         public boolean startDeliver(mchorse.bbs_mod.camera.export.VideoExportProfile profile, String filename, int width, int height,
             mchorse.bbs_mod.camera.export.RenderJob job, mchorse.bbs_mod.film.VideoExportSession.FinishedListener finished)
         {
@@ -362,6 +385,17 @@ public class UIRecapEditor extends UIElement
             }
 
             editor.export.setFinishedListener(finished);
+
+            /* The delivery panel's in to out range is the timeline's marked one */
+            if (profile.getRangeType() == mchorse.bbs_mod.camera.export.VideoExportProfile.RangeType.IN_OUT && this.getDeliverRange() != null)
+            {
+                int[] range = this.getDeliverRange();
+
+                profile = profile.copy();
+                profile.setRangeType(mchorse.bbs_mod.camera.export.VideoExportProfile.RangeType.CUSTOM);
+                profile.setCustomStartTick(range[0]);
+                profile.setCustomEndTick(range[1]);
+            }
 
             if (job != null)
             {
@@ -387,7 +421,7 @@ public class UIRecapEditor extends UIElement
     /** The File menu's recap entries. */
     public void fillFileMenu(mchorse.bbs_mod.ui.utils.context.ContextMenuManager menu)
     {
-        menu.action(Icons.SAVE, UIRecapKeys.key("editor.save"), this::saveWithNotice);
+        menu.action(Icons.SAVED, UIRecapKeys.key("editor.save"), this::saveWithNotice);
 
         if (this.export.isExporting())
         {
@@ -519,27 +553,30 @@ public class UIRecapEditor extends UIElement
                     /* The place loaded first, then the first spot at or above it the player fits in */
                     target.getChunk(net.minecraft.util.math.MathHelper.floor(x) >> 4, net.minecraft.util.math.MathHelper.floor(z) >> 4);
 
-                    double safeY = y;
+                    double baseY = Math.max(target.getBottomY() + 2D, y);
+                    double safeY = baseY;
                     net.minecraft.entity.EntityDimensions size = player.getDimensions(player.getPose());
 
                     for (int up = 0; up < 64; up++)
                     {
-                        net.minecraft.util.math.BlockPos feet = net.minecraft.util.math.BlockPos.ofFloored(x, y + up, z);
+                        net.minecraft.util.math.BlockPos feet = net.minecraft.util.math.BlockPos.ofFloored(x, baseY + up, z);
                         net.minecraft.block.BlockState feetState = target.getBlockState(feet);
 
-                        if (target.isSpaceEmpty(player, size.getBoxAt(x, y + up, z))
+                        if (target.isSpaceEmpty(player, size.getBoxAt(x, baseY + up, z))
                             && !feetState.isOf(net.minecraft.block.Blocks.NETHER_PORTAL)
                             && !feetState.isOf(net.minecraft.block.Blocks.END_PORTAL))
                         {
-                            safeY = y + up;
+                            safeY = baseY + up;
 
                             break;
                         }
                     }
 
                     player.fallDistance = 0F;
+                    player.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
                     player.resetPortalCooldown();
                     player.teleport(target, x, safeY, z, yaw, pitch);
+                    player.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
                     player.resetPortalCooldown();
                     done = true;
                 }
@@ -725,6 +762,8 @@ public class UIRecapEditor extends UIElement
 
     public void tick()
     {
+        this.unsaved = this.record != null && this.savedState != null && !this.savedState.sameEditable(this.record);
+
         /* The video's warm up and its end, on the game's ticks as the recap plays */
         this.export.update();
         this.updateTravel();
@@ -783,10 +822,19 @@ public class UIRecapEditor extends UIElement
         /* Written in the background; the notice says what came of it once it is on disk */
         mchorse.bbs_mod.ui.framework.UIContext context = this.getContext();
 
-        RecapStore.save(this.record, (written) ->
+        RecapRecord saved = this.record;
+        RecapRecord state = RecapRecord.fromData(saved.id, saved.toData());
+
+        RecapStore.save(saved, (written) ->
         {
             if (written)
             {
+                if (this.record == saved)
+                {
+                    this.savedState = state;
+                    this.unsaved = !state.sameEditable(saved);
+                }
+
                 context.notifySuccess(UIRecapKeys.key("editor.saved"));
             }
             else
@@ -933,6 +981,8 @@ public class UIRecapEditor extends UIElement
             return;
         }
 
+        this.timeline.writeRange(this.record);
+
         if (RecapClips.aimAtPlayer(this.record.clips))
         {
             this.timeline.fillData();
@@ -942,6 +992,113 @@ public class UIRecapEditor extends UIElement
         {
             this.save();
         }
+    }
+
+    /* The visibility filter and the player list */
+
+    public mchorse.bbs_mod.recap.RecapData getData()
+    {
+        return this.data;
+    }
+
+    private void openFilter()
+    {
+        mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay.addOverlay(this.getContext(), new UIRecapFilterPanel(this), 340, 360);
+    }
+
+    private void openPlayers()
+    {
+        mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay.addOverlay(this.getContext(), new UIRecapPlayersPanel(this), 300, 340);
+    }
+
+    /** Something was switched in the filter or the player list: shown, kept and a step of the history. */
+    public void visibilityChanged()
+    {
+        if (this.record == null)
+        {
+            return;
+        }
+
+        mchorse.bbs_mod.recap.RecapParticles.clearSpawned();
+        this.view.fill(this.record);
+        this.commitTimeline();
+    }
+
+    /**
+     * Takes the camera to a player. One who is not there at the cursor is gone to where it first
+     * is: the cursor moves to the moment.
+     */
+    public void visitPlayer(String id)
+    {
+        if (this.showPlayerAt(id))
+        {
+            RecapScene.visit(id);
+        }
+    }
+
+    public void lookThroughPlayer(String id)
+    {
+        if (this.showPlayerAt(id))
+        {
+            RecapScene.lookThrough(id);
+        }
+    }
+
+    private boolean showPlayerAt(String id)
+    {
+        if (RecapScene.entityFeet(id) != null)
+        {
+            return true;
+        }
+
+        if (this.data.entities != null)
+        {
+            for (mchorse.bbs_mod.recap.RecapEntities.Track track : this.data.entities.getTracks())
+            {
+                if (track.uuid.equals(id))
+                {
+                    this.seek(track.first);
+
+                    break;
+                }
+            }
+        }
+
+        if (RecapScene.entityFeet(id) != null)
+        {
+            return true;
+        }
+
+        this.getContext().notifyInfo(UIRecapKeys.key("players.absent"));
+
+        return false;
+    }
+
+    public void markPickedKey()
+    {
+        this.timeline.markPickedKey();
+    }
+
+    /* Recorded entities */
+
+    /**
+     * The card of the entity {@code id}, opened by the right button on it; with none under it, the
+     * studio's own camera is let go of.
+     */
+    public void openEntityMenu(String id)
+    {
+        if (id == null)
+        {
+            RecapScene.clearOwnView();
+
+            return;
+        }
+
+        net.minecraft.entity.Entity entity = RecapScene.drawnEntity(id);
+        boolean recorder = RecapScene.RECORDER.equals(id);
+        String account = recorder && entity != null ? entity.getUuidAsString() : id;
+
+        this.getContext().replaceContextMenu(new UIRecapEntityMenu(this, id, account, recorder || entity instanceof net.minecraft.entity.player.PlayerEntity, entity));
     }
 
     /* Flight */
@@ -1085,6 +1242,7 @@ public class UIRecapEditor extends UIElement
     {
         if (this.record != null && this.record.markers.remove(Integer.valueOf(this.cursor)))
         {
+            this.record.markerNames.remove(this.cursor);
             this.save();
             this.info.fill(this.record);
             this.remember(UIRecapKeys.text("history.marker_remove") + " " + RecapTime.format(this.cursor), null);
@@ -1699,16 +1857,16 @@ public class UIRecapEditor extends UIElement
         }
 
         RecapStyle.backdrop(context.batcher, this.area);
-        RecapStyle.surface(context.batcher, this.area.x, this.area.y, this.area.ex(), this.area.y + TOP - 4, 0, false);
+        RecapStyle.bar(context.batcher, this.area.x + MARGIN, this.area.y + BAR_TOP, this.area.ex() - MARGIN, this.area.y + BAR_Y + 18 + BAR_PAD, BAR_PAD);
 
         if (this.record != null)
         {
             FontRenderer font = context.batcher.getFont();
             /* After back, rename, save, video and, when shown, the dimension button; before undo, redo and history */
-            int left = MARGIN + (this.travelButton != null && this.travelButton.isVisible() ? 132 : 106);
-            String name = font.limitToWidth(this.record.name, Math.max(20, this.area.w - left - (MARGIN + 82)));
+            int left = BAR_X + (this.travelButton != null && this.travelButton.isVisible() ? 132 : 106);
+            String name = font.limitToWidth(this.record.name, Math.max(20, this.area.w - left - (BAR_X + 130)));
 
-            context.batcher.text(name, this.area.x + left, this.area.y + 8, RecapStyle.text(), false);
+            context.batcher.text(name, this.area.x + left, this.area.y + BAR_Y + 5, RecapStyle.text(), false);
         }
 
         super.render(context);

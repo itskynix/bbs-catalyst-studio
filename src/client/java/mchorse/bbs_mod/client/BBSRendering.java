@@ -1025,6 +1025,7 @@ public class BBSRendering
             mchorse.bbs_mod.recap.RecapScene.renderStage(worldRenderContext);
             mchorse.bbs_mod.recap.RecapScene.renderActor(worldRenderContext);
             mchorse.bbs_mod.recap.RecapScene.renderEntities(worldRenderContext);
+            mchorse.bbs_mod.recap.RecapPathPreview.render(worldRenderContext);
         }
         finally
         {

@@ -24,14 +24,12 @@ public enum RecapOption
     SKY("sky", Group.SCENE),
     NAME_TAGS("name_tags", Group.SCENE),
     BEACON_BEAMS("beacon_beams", Group.SCENE),
+    CAMERA_PATHS("camera_paths", Group.SCENE),
 
     FOG("fog", Group.OVERRIDE, 128, 0, 512),
     FOG_COLOR("fog_color", Group.OVERRIDE, 0xc0d8ff, 0, 0xffffff),
-    FOV("fov", Group.OVERRIDE, 70, 30, 130),
     TIME_OF_DAY("time_of_day", Group.OVERRIDE, 6000, 0, 23999),
     NIGHT_VISION("night_vision", Group.OVERRIDE),
-    CAMERA_SHAKE("camera_shake", Group.OVERRIDE, 20, 0, 100),
-    CAMERA_ROLL("camera_roll", Group.OVERRIDE, 0, -180, 180),
     WEATHER("weather", Group.OVERRIDE, 0, 0, 2),
     THIRDS_GUIDE("thirds_guide", Group.OVERRIDE);
 

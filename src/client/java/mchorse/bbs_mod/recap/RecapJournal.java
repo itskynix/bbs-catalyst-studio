@@ -212,22 +212,40 @@ public final class RecapJournal
         }
     }
 
+    private static void sweepTemporary(File folder, long cutoff)
+    {
+        File[] tmps = folder.listFiles((d, name) -> name.endsWith(".tmp"));
+
+        if (tmps != null)
+        {
+            for (File tmp : tmps)
+            {
+                if (tmp.lastModified() < cutoff)
+                {
+                    tmp.delete();
+                }
+            }
+        }
+    }
+
     /** Cleans up orphaned temporary files from hard crashes without touching active files. */
     private static void sweepStaleArtifacts()
     {
         try
         {
-            File recaps = RecapStore.folder();
-            File[] tmps = recaps.listFiles((d, name) -> name.endsWith(".tmp"));
             long cutoff = System.currentTimeMillis() - 60_000L;
 
-            if (tmps != null)
+            for (File home : RecapStore.homes())
             {
-                for (File tmp : tmps)
+                sweepTemporary(home, cutoff);
+
+                File[] folders = home.listFiles((file) -> file.isDirectory() && !file.getName().startsWith("."));
+
+                if (folders != null)
                 {
-                    if (tmp.lastModified() < cutoff)
+                    for (File folder : folders)
                     {
-                        tmp.delete();
+                        sweepTemporary(folder, cutoff);
                     }
                 }
             }

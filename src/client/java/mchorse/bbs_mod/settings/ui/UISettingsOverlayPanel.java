@@ -601,6 +601,16 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
             return false;
         }
 
+        /* Recap Studio's moment settings only where they have something to say */
+        if (value == BBSSettings.recapSmartBefore || value == BBSSettings.recapSmartAfter)
+        {
+            return BBSSettings.recapSmart.get();
+        }
+        else if (value == BBSSettings.recapCreativeMoments)
+        {
+            return BBSSettings.recapSmart.get() || BBSSettings.recapAutoMarkers.get();
+        }
+
         if (value == BBSSettings.editorPreviewCustomWidth || value == BBSSettings.editorPreviewCustomHeight)
         {
             return BBSSettings.editorPreviewSizeMode.get() == 1;
@@ -613,10 +623,33 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
         return true;
     }
 
+    /* Which of the switches other rows depend on were on when the list was built */
+    private int dependencies = -1;
+
+    /** Builds the list again when a switch that shows or hides other rows has been flipped. */
+    private void followDependencies()
+    {
+        int now = (BBSSettings.recapSmart.get() ? 1 : 0) | (BBSSettings.recapAutoMarkers.get() ? 2 : 0);
+
+        if (now != this.dependencies)
+        {
+            boolean built = this.dependencies >= 0;
+
+            this.dependencies = now;
+
+            if (built)
+            {
+                this.refresh();
+            }
+        }
+    }
+
     @Override
     protected void renderBackground(UIContext context)
     {
         super.renderBackground(context);
+
+        this.followDependencies();
 
         int x = this.content.area.x;
         int y = this.content.area.y;

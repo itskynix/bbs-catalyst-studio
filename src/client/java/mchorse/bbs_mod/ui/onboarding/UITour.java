@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.onboarding;
 
+import mchorse.bbs_mod.ui.framework.elements.windows.UITheme;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -289,8 +290,17 @@ public class UITour extends UIElement
 
         Area c = this.card.area;
 
-        context.batcher.dropShadow(c.x, c.y, c.ex(), c.ey(), 8, BBSSettings.panelShadowOpaqueColor(), BBSSettings.panelShadowTransparentColor());
-        context.batcher.box(c.x, c.y, c.ex(), c.ey(), BBSSettings.raisedSurface());
-        context.batcher.box(c.x, c.y, c.x + 2, c.ey(), Colors.A100 | primary);
+        boolean glass = UITheme.floating(context, c.x, c.y, c.ex(), c.ey());
+
+        if (!glass)
+        {
+            context.batcher.dropShadow(c.x, c.y, c.ex(), c.ey(), 8, BBSSettings.panelShadowOpaqueColor(), BBSSettings.panelShadowTransparentColor());
+            context.batcher.box(c.x, c.y, c.ex(), c.ey(), BBSSettings.raisedSurface());
+        }
+
+        /* The accent stripe stays clear of the glass card's round corners */
+        int inset = glass ? 6 : 0;
+
+        context.batcher.box(c.x, c.y + inset, c.x + 2, c.ey() - inset, Colors.A100 | primary);
     }
 }

@@ -27,7 +27,7 @@ public final class RecapWorlds
     /** How long, in client ticks, a requested recap waits for its world before it is forgotten. */
     private static final int PENDING_TIMEOUT = 20 * 120;
 
-    private static String pending;
+    private static RecapRecord pending;
     private static int pendingTicks;
     private static int readyTicks;
 
@@ -89,7 +89,7 @@ public final class RecapWorlds
     {
         MinecraftClient mc = MinecraftClient.getInstance();
 
-        pending = record.id;
+        pending = record;
         pendingTicks = 0;
         readyTicks = 0;
 
@@ -196,7 +196,7 @@ public final class RecapWorlds
             return;
         }
 
-        RecapRecord record = RecapStore.get(pending);
+        RecapRecord record = RecapStore.reload(pending);
 
         pending = null;
 

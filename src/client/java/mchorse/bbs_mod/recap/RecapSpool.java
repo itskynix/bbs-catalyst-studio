@@ -183,7 +183,9 @@ public final class RecapSpool
                 int startTick = raw.readInt();
                 int ticks = raw.readInt();
 
-                try (DataInputStream in = new DataInputStream(new BufferedInputStream(new InflaterInputStream(raw, new Inflater(), 1 << 16), 1 << 16)))
+                Inflater inflater = new Inflater();
+
+                try (DataInputStream in = new DataInputStream(new BufferedInputStream(new InflaterInputStream(raw, inflater, 1 << 16), 1 << 16)))
                 {
                     Slice slice = new Slice(startTick);
 
@@ -200,6 +202,10 @@ public final class RecapSpool
                     slice.baseline.append(RecapBaseline.readFromStream(in));
 
                     return slice;
+                }
+                finally
+                {
+                    inflater.end();
                 }
             }
             catch (Throwable e)

@@ -251,6 +251,12 @@ public class UIScreen extends Screen implements IFileDropListener
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta)
     {
+        /* The game draws once while it puts a new world in place: nothing of a studio then */
+        if (mchorse.bbs_mod.recap.RecapTravel.isSwitching())
+        {
+            return;
+        }
+
         /* Text is drawn with vanilla's programs, which are shared with the
          * world's text, so the pixel art ones are only allowed for the span
          * where BBS's UI is what's being drawn */

@@ -30,18 +30,30 @@ public class LivingEntityFilmUseMixin
     @Inject(method = "getActiveItem", at = @At("HEAD"), cancellable = true)
     private void bbsFilmGetActiveItem(CallbackInfoReturnable<ItemStack> info)
     {
-        if (LivePlayerItemUse.answersFor((LivingEntity) (Object) this))
+        LivingEntity self = (LivingEntity) (Object) this;
+
+        if (LivePlayerItemUse.answersFor(self))
         {
             info.setReturnValue(LivePlayerItemUse.getStack());
+        }
+        else if (mchorse.bbs_mod.recap.RecapScene.isLendingItemUse(self))
+        {
+            info.setReturnValue(mchorse.bbs_mod.recap.RecapScene.lentUseStack());
         }
     }
 
     @Inject(method = "getItemUseTimeLeft", at = @At("HEAD"), cancellable = true)
     private void bbsFilmGetItemUseTimeLeft(CallbackInfoReturnable<Integer> info)
     {
-        if (LivePlayerItemUse.answersFor((LivingEntity) (Object) this))
+        LivingEntity self = (LivingEntity) (Object) this;
+
+        if (LivePlayerItemUse.answersFor(self))
         {
             info.setReturnValue(LivePlayerItemUse.getTimeLeft());
+        }
+        else if (mchorse.bbs_mod.recap.RecapScene.isLendingItemUse(self))
+        {
+            info.setReturnValue(mchorse.bbs_mod.recap.RecapScene.lentUseTimeLeft());
         }
     }
 }

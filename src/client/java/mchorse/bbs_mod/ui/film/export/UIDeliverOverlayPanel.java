@@ -260,7 +260,7 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
     private void setupVideoTab()
     {
         // 0. Render Range controls
-        boolean hasInOut = this.filmPanel != null && this.filmPanel.cameraEditor.clips.hasInOut();
+        boolean hasInOut = this.filmPanel != null ? this.filmPanel.cameraEditor.clips.hasInOut() : this.target != null && this.target.getDeliverRange() != null;
         if (hasInOut)
         {
             this.currentProfile.setRangeType(VideoExportProfile.RangeType.IN_OUT);
@@ -293,6 +293,17 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
                             this.updateRangeUI();
                         });
                     }
+                }
+
+                if (this.target != null && this.target.getDeliverRange() != null)
+                {
+                    int[] range = this.target.getDeliverRange();
+
+                    menu.action(Icons.LEFT_HANDLE, IKey.raw(key("range_in_out").get() + " (" + range[0] + " - " + range[1] + ")"), () ->
+                    {
+                        this.currentProfile.setRangeType(VideoExportProfile.RangeType.IN_OUT);
+                        this.updateRangeUI();
+                    });
                 }
 
                 menu.action(Icons.EDIT, key("range_custom"), () ->
