@@ -12,7 +12,6 @@ import mchorse.bbs_mod.physics.structure.DestructionState;
 
 import java.util.*;
 
-/** Renderer-owned caches: one current remainder and lazily baked individual debris blocks. */
 public final class DestructionRender
 {
     private final StructureForm form;

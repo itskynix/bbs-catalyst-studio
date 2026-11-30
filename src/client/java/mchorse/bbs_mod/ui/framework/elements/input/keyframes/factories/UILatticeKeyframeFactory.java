@@ -13,11 +13,6 @@ import mchorse.bbs_mod.utils.keyframes.factories.LatticeKeyframeFactory;
 
 import java.util.Arrays;
 
-/**
- * Editor for the {@code lattice_points} keyframe track: the control points of the form's lattice at
- * that moment. A point of the stored 3x3x3 grid is picked by its position along each axis (1 to 3;
- * a 2x2x2 lattice uses 1 and 3) and its shift is edited, on every selected keyframe at once.
- */
 public class UILatticeKeyframeFactory extends UIKeyframeFactory<float[]>
 {
     public UITrackpad cellX;
@@ -76,7 +71,6 @@ public class UILatticeKeyframeFactory extends UIKeyframeFactory<float[]>
         return trackpad;
     }
 
-    /** The first float of the picked point in the stored grid */
     private int slot()
     {
         int i = (int) Math.round(this.cellX.getValue()) - 1;

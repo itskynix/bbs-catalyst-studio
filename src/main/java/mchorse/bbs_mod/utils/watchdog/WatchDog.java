@@ -119,10 +119,6 @@ public class WatchDog implements Runnable
         }
     }
 
-    /**
-     * @return {@code true} if everything is fine, {@code false} if watch dog has to be
-     * stopped.
-     */
     private boolean pollEvents()
     {
         WatchKey key;

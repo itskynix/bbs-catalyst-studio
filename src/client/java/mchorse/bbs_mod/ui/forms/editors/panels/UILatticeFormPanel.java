@@ -35,25 +35,16 @@ import org.joml.Vector4f;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * The lattice tab: a free-form deformation grid (2x2x2 or 3x3x3 control points) around the model or
- * one bone of it. A control point is picked by clicking it in the preview or from the list here, and
- * the gizmo moves it; the model bends with it as it is dragged. What bends the model is in
- * {@code CubicCubeRenderer} and {@code LatticeDeform}.
- */
 public class UILatticeFormPanel<T extends Form & ILatticeForm> extends UIFormPanel<T> implements FormEditorTool
 {
-    /** How near a click has to be to a control point, in pixels */
     private static final float PICK_RADIUS = 12F;
 
-    /** What the gizmo moves: the selected control point, as translation in the actor's frame; filled from the form, written back when it differs */
     private final Transform proxy = new Transform();
     private final Vector3f filled = new Vector3f();
     public UIPropTransform transform;
 
     private int selected;
 
-    /* The preview's view of the lattice, as it last drew it: form space to clip space, and the area */
     private final Matrix4f view = new Matrix4f();
     private final Area viewArea = new Area();
     private boolean viewReady;
@@ -71,7 +62,6 @@ public class UILatticeFormPanel<T extends Form & ILatticeForm> extends UIFormPan
     public UITrackpad offsetY;
     public UITrackpad offsetZ;
 
-    /** What the gizmo moves: a control point, the middle of the whole lattice, or the bulge sphere */
     public static final int GIZMO_POINT = 0;
     public static final int GIZMO_CENTER = 1;
     public static final int GIZMO_SPHERE = 2;
@@ -145,7 +135,6 @@ public class UILatticeFormPanel<T extends Form & ILatticeForm> extends UIFormPan
         this.offsetY.tooltip(key("offset_y"));
         this.offsetZ.tooltip(key("offset_z"));
 
-        /* What the pads show follows the value, a track moving it included */
         UITrackpad[] offsets = {this.offsetX, this.offsetY, this.offsetZ};
 
         for (int axis = 0; axis < 3; axis++)
@@ -232,7 +221,6 @@ public class UILatticeFormPanel<T extends Form & ILatticeForm> extends UIFormPan
         this.transform = new UIPropTransform().callbacks(null, this::readProxy).noScale();
         this.transform.setRotationVisible(false);
         this.transform.setTransform(this.proxy);
-        /* Only the gizmo works it, the pads above show the same; it sits in the tab so a drag has a context */
         this.transform.setVisible(false);
 
         this.options.add(
@@ -265,7 +253,6 @@ public class UILatticeFormPanel<T extends Form & ILatticeForm> extends UIFormPan
         ValueLattice lattice = ((ILatticeForm) form).getLattice();
         boolean model = form instanceof ModelForm;
 
-        /* Only a model has bones to aim the lattice at; a block and an item are one piece */
         this.target.setEnabled(model);
         this.allModel.setEnabled(model);
 
@@ -285,7 +272,6 @@ public class UILatticeFormPanel<T extends Form & ILatticeForm> extends UIFormPan
         return ((ILatticeForm) this.form).getLattice();
     }
 
-    /** One of the quick shapes, written over the whole lattice (and the lattice switched on, so it shows) */
     private void preset(int preset)
     {
         Vector3f[] box = this.form == null ? null : LatticeDeform.box(this.latticeForm());
@@ -302,13 +288,11 @@ public class UILatticeFormPanel<T extends Form & ILatticeForm> extends UIFormPan
         UIUtils.playClick();
     }
 
-    /** The selected control point's index, for the preview to draw it larger */
     public int getSelected()
     {
         return this.selected;
     }
 
-    /** Show the selected control point in the pads and hand it to the gizmo */
     private void syncSelection()
     {
         if (this.form == null)
@@ -337,9 +321,6 @@ public class UILatticeFormPanel<T extends Form & ILatticeForm> extends UIFormPan
         this.transform.refreshFields();
     }
 
-    /* The gizmo */
-
-    /** Which of the three the gizmo is on */
     public int getGizmoMode()
     {
         return this.gizmoTarget.getValue();
@@ -385,7 +366,6 @@ public class UILatticeFormPanel<T extends Form & ILatticeForm> extends UIFormPan
         this.proxy.scale.set(1F, 1F, 1F);
     }
 
-    /** The bulge sphere: one of its numbers, and the sphere switched on the first time (put in the middle of the lattice) */
     private void writeBulge(int index, float value)
     {
         if (this.form == null)
@@ -412,7 +392,6 @@ public class UILatticeFormPanel<T extends Form & ILatticeForm> extends UIFormPan
 
         float[] sphere = this.lattice().bulge.getOriginalValue();
 
-        /* Switched on with no strength: a push to start from, so there is something to see */
         if (on && sphere[4] == 0F)
         {
             this.bulgeCenter.callback.accept(this.bulgeCenter);
@@ -420,7 +399,6 @@ public class UILatticeFormPanel<T extends Form & ILatticeForm> extends UIFormPan
         }
     }
 
-    /** A drag of the gizmo, into the thing it moves */
     private void readProxy()
     {
         if (this.form == null || this.proxy.translate.distanceSquared(this.filled) <= 1.0E-12F)
@@ -442,7 +420,6 @@ public class UILatticeFormPanel<T extends Form & ILatticeForm> extends UIFormPan
         }
         else if (mode == GIZMO_CENTER)
         {
-            /* The whole cage goes with it: its box moves by how far the middle was dragged */
             Vector3f by = new Vector3f(moved).sub(this.filled);
 
             this.lattice().shiftX.set(this.lattice().shiftX.get() + by.x);
@@ -486,7 +463,6 @@ public class UILatticeFormPanel<T extends Form & ILatticeForm> extends UIFormPan
             return null;
         }
 
-        /* Asked every frame the gizmo is drawn: carry a drag to the form, or the form to the proxy */
         if (this.proxy.translate.distanceSquared(this.filled) > 1.0E-12F)
         {
             this.readProxy();
@@ -519,9 +495,6 @@ public class UILatticeFormPanel<T extends Form & ILatticeForm> extends UIFormPan
         return new Matrix4f(frame).translate(position);
     }
 
-    /* Picking a control point in the preview */
-
-    /** The preview hands over its view as it draws: form space to clip space, and the area it is drawn in */
     public void setView(Matrix4f matrix, Area area)
     {
         this.view.set(matrix);
@@ -529,7 +502,6 @@ public class UILatticeFormPanel<T extends Form & ILatticeForm> extends UIFormPan
         this.viewReady = true;
     }
 
-    /** A click in the preview: the control point under it becomes the selected one. False when none is, or it is the selected one (the gizmo's) */
     public boolean pickPoint(UIContext context)
     {
         if (context.mouseButton != 0 || this.getGizmoMode() != GIZMO_POINT || !this.viewReady || this.form == null || !this.lattice().enabled.get() || !this.viewArea.isInside(context))
@@ -577,8 +549,6 @@ public class UILatticeFormPanel<T extends Form & ILatticeForm> extends UIFormPan
 
         return true;
     }
-
-    /* The target bone */
 
     private void pickBone()
     {

@@ -12,10 +12,6 @@ import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
 
-/**
- * One document tab: icon, label and a close button. The active and hover fills behind it
- * are the strip's, so it only draws its content.
- */
 public class UIDataTabElement extends UIClickable<UIDataTabElement>
 {
     private static final int RIGHT_GAP = 0;

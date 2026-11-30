@@ -17,14 +17,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-/**
- * The moments of play worth marking, watched a game tick at a time: a long fall got away from, a
- * brush with death survived, a death, an advancement, the dragon's death and the end of the game.
- * A survival counts only once its window has passed alive, so it is told of after the fact, with how
- * many ticks ago the moment was. Each kind keeps a pause before it counts again.
- *
- * <p>Nothing here records: it only says what happened, in game ticks.</p>
- */
 public class RecapMoments
 {
     public enum Kind
@@ -32,7 +24,6 @@ public class RecapMoments
         FALL("fall", 2), LOW_HEALTH("low_health", 1), DEATH("death", 3), ADVANCEMENT("advancement", 0), DRAGON("dragon", 4), VICTORY("victory", 5);
 
         private final String id;
-        /** Which of the moments sharing one recap gives it its name: the highest. */
         public final int rank;
 
         Kind(String id, int rank)
@@ -42,7 +33,6 @@ public class RecapMoments
         }
     }
 
-    /** What happened, how to name its marker and a recap made of it, and how many ticks ago. */
     public record Moment(Kind kind, String label, String title, int age)
     {}
 
@@ -75,10 +65,6 @@ public class RecapMoments
         this.world = null;
     }
 
-    /**
-     * Whether moments count in a game mode: never while spectating, in creative only when the user
-     * asks for it, and always otherwise.
-     */
     public static boolean allows(GameMode mode, boolean creativeToo)
     {
         if (mode == GameMode.SPECTATOR)
@@ -99,8 +85,6 @@ public class RecapMoments
 
     private void add(List<Moment> moments, Kind kind, String label, String title, int age)
     {
-        /* The one door every automatic moment passes: nothing is marked or saved by itself in a mode
-         * that is not played, and a moment turned away starts no pause */
         if (!allowedNow())
         {
             return;
@@ -125,7 +109,6 @@ public class RecapMoments
         return L10n.lang("bbs.recap.moment_name." + kind.id).get();
     }
 
-    /** The marker of an advancement just earned, unless one was marked a moment ago. */
     public List<Moment> advancement(String title)
     {
         List<Moment> moments = new ArrayList<>();
@@ -136,7 +119,6 @@ public class RecapMoments
         return moments;
     }
 
-    /** The end of the game, seen by its screen, which may hold the world still: asked even while paused. */
     public List<Moment> screen(MinecraftClient mc)
     {
         List<Moment> moments = new ArrayList<>();
@@ -152,7 +134,6 @@ public class RecapMoments
         return moments;
     }
 
-    /** One game tick of the world going on. */
     public List<Moment> tick(MinecraftClient mc)
     {
         List<Moment> moments = new ArrayList<>();
@@ -168,7 +149,6 @@ public class RecapMoments
         double y = player.getY();
         float health = player.getHealth();
 
-        /* A new world, a portal or a teleport is no fall */
         if (this.world != mc.world || (!Double.isNaN(this.previousY) && Math.abs(y - this.previousY) > 12D))
         {
             this.peak = y;
@@ -186,7 +166,6 @@ public class RecapMoments
                 this.add(moments, Kind.DEATH, name(Kind.DEATH), title(Kind.DEATH), 0);
             }
 
-            /* Ending in death, nothing was got away from */
             this.fallAt = this.lowAt = -1;
             this.peak = y;
         }

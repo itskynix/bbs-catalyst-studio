@@ -165,12 +165,10 @@ public class GeoAnimationParser
         {
             JsonObject object = element.getAsJsonObject();
 
-            /* Hermite support */
             if (object.has("lerp_mode") && object.get("lerp_mode").isJsonPrimitive() && object.get("lerp_mode").getAsString().equals("catmullrom"))
             {
                 vector.interp = Interpolations.HERMITE;
             }
-            /* GeckoLib's partial easing support */
             else if (object.has("easing") && object.get("easing").isJsonPrimitive())
             {
                 vector.interp = AnimationInterpolation.byName(object.get("easing").getAsString());

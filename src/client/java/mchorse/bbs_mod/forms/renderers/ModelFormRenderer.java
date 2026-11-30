@@ -111,15 +111,10 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
     private ModelInstance lastModel;
     private boolean renderingArm;
 
-    /** Set by render3D for the one draw it makes while the form dissolves; renderModel reads it. */
     private boolean dissolving;
 
     private IEntity entity = new StubEntity();
 
-    /**
-     * Render the bind pose alone — no actions, no default pose, no form pose: what the model editor
-     * edits the model's geometry against.
-     */
     private boolean rest;
 
     @Override
@@ -175,7 +170,6 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
     public static ModelInstance getModel(ModelForm form)
     {
-        /* Mesh swap: one keyframe on "damaged" takes the form from the intact model to the wrecked one. */
         if (form.damaged.get() && form.damagedModel.get() != null && !form.damagedModel.get().isEmpty())
         {
             ModelInstance wrecked = BBSModClient.getModels().getModel(form.damagedModel.get());
@@ -229,7 +223,6 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
         if (Float.isFinite(this.form.gazeX) && Float.isFinite(this.form.gazeY))
         {
-            /* Additive on top of whatever is keyed: clearing the target just stops this. */
             pose.getOrCreate("pupil_l").translate.add(this.form.gazeX, this.form.gazeY, 0F);
             pose.getOrCreate("pupil_r").translate.add(this.form.gazeX, this.form.gazeY, 0F);
         }
@@ -271,24 +264,10 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         this.rest = rest;
     }
 
-    /**
-     * The channels phase of the bone pipeline (rest &rarr; actions &rarr; pose): resets every bone
-     * to its bind pose, applies the animator's actions, then the form's pose stack. After this the
-     * channels are the FK truth; the constraint stages (IK &rarr; physics &rarr; limits) run on top
-     * of it separately (render: the apply* trio; matrix capture: its explicit IK solve) and
-     * write only evaluated orientations, never the channels.
-     */
     private void evaluateChannels(IEntity entity, ModelInstance model, float transition)
     {
-        /* The asset already holds this exact evaluation (same form, entity, transition, frame
-         * and pose version) — every render pass of a frame used to redo it: the main render,
-         * the shadow displacement's two samples, the stencil pass, the Iris shadow pass.
-         * Skipping rewinds the constraint stack's orient/offset writes to the channels-phase
-         * snapshot, because IK/physics blend FROM the evaluated state and must not stack on
-         * their own previous output. Both skeleton flavours keep such a snapshot. */
         if (this.rest)
         {
-            /* Nothing stamped: the cached evaluation is of the posed model, and leaving rest must not restore it. */
             model.model.resetPose();
             model.clearChannels();
 
@@ -310,8 +289,6 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
         model.model.resetPose();
 
-        /* The states a CEM pack asks about that only the form can answer — sitting, tamed, angry. Read
-         * here rather than kept in sync, so a keyframe on one of them lands the frame it changes. */
         if (this.animator instanceof CemAnimator cem)
         {
             cem.status.read(this.form);
@@ -319,16 +296,11 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
         this.animator.applyActions(entity, model, transition);
 
-        /* The config's default pose sits under the form's, the same additive layer: the posture the
-         * model has before anything of the form is applied, whichever animator drove it. */
         model.model.applyPose(model.getDefaultPose());
         model.model.applyPose(this.getPose());
 
-        /* Vehicle IK last: the wheels, steering and body follow the actor's motion over whatever pose it has */
         this.vehicle.apply(model.model, this.form, entity, transition);
 
-        /* A rider of a model without the procedural animator (which seats riders itself): its walk
-         * would swing the legs however fast the vehicle goes, so they are folded onto the seat */
         if (entity != null && entity.isRiding() && !(this.animator instanceof ProceduralAnimator))
         {
             VehicleIkState.seatLegs(model.model);
@@ -352,7 +324,6 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
         if (model == null || this.lastModel == model)
         {
-            /* Update the config */
             if (this.animator != null && !Objects.equals(actionsConfig, this.lastConfigs))
             {
                 this.animator.setup(model, actionsConfig, true);
@@ -372,10 +343,6 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         this.lastModel = model;
     }
 
-    /**
-     * The animator stage for a model: a .jem's live CEM program drives it, otherwise the config's
-     * choice between vanilla-like procedural and keyframe actions.
-     */
     private static IAnimator createAnimator(ModelInstance model)
     {
         if (model.cemAnimation != null)
@@ -385,7 +352,6 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
                 return new CemAnimator(model.cemAnimation, new CemVanillaStage(model.cemAnimation.jem));
             }
 
-            /* CEM drove the bones' visibility and nothing else resets it: switched off, every bone shows again. */
             for (ModelGroup group : model.model.getAllGroups())
             {
                 group.visible = true;
@@ -450,7 +416,6 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
             this.renderModel(this.entity, mainShader, stack, model, LightmapTextureManager.pack(15, 15), OverlayTexture.DEFAULT_UV, contextColor, formColor, true, null, context.getTransition(), null);
 
-            /* Render body parts */
             stack.push();
             stack.peek().getNormalMatrix().getScale(Vectors.EMPTY_3F);
             stack.peek().getNormalMatrix().scale(1F / Vectors.EMPTY_3F.x, -1F / Vectors.EMPTY_3F.y, 1F / Vectors.EMPTY_3F.z);
@@ -495,20 +460,12 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
             newStack.peek().getNormalMatrix().scale(1F / Vectors.EMPTY_3F.x, -1F / Vectors.EMPTY_3F.y, 1F / Vectors.EMPTY_3F.z);
         }
 
-        /* Strictly the world frame: it's what places the model in the world for the simulating subsystems
-         * (bone physics resolves gravity, wind and its collisions against it), so falling back to the render
-         * stack when there is no world stack — the first person arm — resolved them against the camera
-         * instead, and gravity pulled toward the bottom of the screen. Without a world frame there is no
-         * honest answer, so they run model-local, as they do in the UI. */
         Matrix4f baseTransform = ui || world == null ? null : new Matrix4f(world.peek().getPositionMatrix());
 
         this.applyIK(model, baseTransform, target, transition);
         this.applyPhysics(target, model, transition, baseTransform);
         this.applyConstraints(model, target, transition);
 
-        /* Default texture for materials without their own: the form's texture override, else the
-         * model's default. Per-material textures (folder defaults now, animation tracks later)
-         * layer on top via the resolver. */
         Link defaultTexture = this.form.texture.get();
 
         if (defaultTexture == null)
@@ -518,16 +475,9 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
         final Link resolvedDefault = defaultTexture;
 
-        /* A model with at most one material ignores the material system entirely: a single texture
-         * (form.texture, else the model's base texture) covers the whole model, regardless of any
-         * per-material folder/Kd default, editor pick, or animation track. Only with multiple materials
-         * is the Default ambiguous - it's hidden in the editor then and must not affect them here either,
-         * so they fall back to the model base texture. */
         final boolean ignoreMaterials = model.materials.size() <= 1;
         final Link materialFallback = ignoreMaterials ? resolvedDefault : model.getTexture();
 
-        /* Dissolve and shatter: only ever the form's own visible draw - not the picking pass, not the
-         * editor's preview, not the first person arm */
         FormFxValues fx = this.form == null ? null : this.form.fx;
         boolean shatter = fx != null && fx.isShattering() && stencilMap == null && !ui && !this.renderingArm;
         boolean dissolve = this.dissolving && fx != null && stencilMap == null && !ui;
@@ -548,8 +498,6 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
                 return resolvedDefault;
             }
 
-            /* Resolution order: animated per-material track > editor-picked static per-material
-             * texture > the material's loaded default (folder/Kd) > the model base texture. */
             Link override = this.form.materialTextureOverrides.get(material);
 
             if (override != null)
@@ -571,7 +519,6 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         {
             LatticeDeform deform = LatticeDeform.of(this.form);
 
-            /* Bent once, drawn from the GPU: a model that can be baked rides its bent VAOs, anything else is bent on the CPU as it draws */
             model.bakedVaos = deform != null && model.canBake() ? LatticeBake.get(this.form, model, deform) : null;
             model.lattice = model.bakedVaos == null ? deform : null;
             model.render(newStack, program, finalColor, light, overlay, stencilMap, this.form.shapeKeys.get(), resolver);
@@ -607,9 +554,6 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
             RenderSystem.enableCull();
         }
 
-        /* Render items and cape. The capture allocates ~4 matrices per bone, and its only readers here
-         * are the item/armor/cape block right below (skipped in the picking pass entirely) and
-         * renderBodyParts afterwards - so a model with neither pays for neither. */
         boolean hasCape = this.form != null && this.form.hasCape.get();
         boolean hasEquipment = !model.getItemsMain().isEmpty() || !model.getItemsOff().isEmpty() || !model.getArmorSlots().isEmpty();
         boolean hasBodyParts = this.form != null && !this.form.parts.getAllTyped().isEmpty();
@@ -642,13 +586,6 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         }
     }
 
-    /**
-     * The channels phase for a reader outside the render: poses the model for the entity the
-     * way the render does (rest &rarr; actions &rarr; pose) and leaves it there — the FK truth
-     * the constraint stack starts from. {@code null} when the form has no model. A reader's
-     * sample is never a repeat of the frame's evaluation, so the frame stamp is dropped first
-     * and the evaluation always runs.
-     */
     public ModelInstance evaluateChannels(IEntity entity, float transition)
     {
         this.ensureAnimator(transition);
@@ -666,21 +603,12 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         return model;
     }
 
-    /**
-     * The IK stage on the model as it stands (see {@link #evaluateChannels(IEntity, float)}):
-     * the form's chains solved onto the bones' orientations, exactly as the render does before
-     * drawing. {@code entityWorld} is the frame the film stands the entity in — what
-     * {@code FilmEntityRenderer} renders it under — so the film's world-space targets are brought
-     * into the model the way the render brings them; {@code null} solves against the model alone.
-     */
     public void solveIK(ModelInstance model, Matrix4f entityWorld, float transition)
     {
         Matrix4f base = null;
 
         if (entityWorld != null)
         {
-            /* The model's frame as the render establishes it: the entity's, then the form's own
-             * transform and the model's scale, then the half turn every model renders under. */
             base = new Matrix4f(entityWorld);
 
             this.applyTransforms(base, transition);
@@ -694,8 +622,6 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
     {
         model.form = this.form;
 
-        /* Foot grounding reads the terrain, so it needs the actor's world; without one
-         * (UI, bake, the matrices pass) grounded chains solve as ungrounded. */
         GroundDetector.Context ground = baseTransform != null && entity != null ? GroundDetector.Context.of(entity.getWorld(), baseTransform, entity, transition) : null;
 
         boolean hasOverrides = baseTransform != null && this.form != null
@@ -720,7 +646,6 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         ModelIKRuntime.apply(model, local.isEmpty() ? null : local, poleLocal.isEmpty() ? null : poleLocal, ground);
     }
 
-    /** World-space target overrides into the model's local space (the space the solver and pivot frames use). */
     private static Map<String, Vector3f> toModelSpace(Map<String, Vector3f> world, Matrix4f inv)
     {
         Map<String, Vector3f> local = new HashMap<>(world.size() * 2);
@@ -756,7 +681,6 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         ModelConstraintsRuntime.apply(model, target, transition);
     }
 
-    /** @param offset moves the piece on its bone, before the slot's own placement; null for none */
     private void renderArmor(IEntity target, MatrixStack stack, ArmorType type, ArmorSlot armorSlot, Color color, int overlay, int light, mchorse.bbs_mod.utils.pose.Transform offset)
     {
         Matrix4f matrix = this.getArmorBoneMatrix(armorSlot.group, type);
@@ -782,8 +706,6 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
             {
                 CustomVertexConsumerProvider.hijackVertexFormat((l) -> RenderSystem.enableBlend());
 
-                /* Translucent armor layers ride the deferred sorted pass (see
-                 * CustomVertexConsumerProvider#draw(RenderLayer)); only reached outside picking. */
                 Vector3f armorOrigin = stack.peek().getPositionMatrix().getTranslation(new Vector3f());
 
                 FormTranslucentQueue.setSortOrigin(new Matrix4f(RenderSystem.getModelViewMatrix()).transformPosition(armorOrigin));
@@ -934,10 +856,6 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
             return;
         }
 
-        /* The film's use state makes the vanilla item model predicates fire in
-         * the third person too: a drawn bow bends and shows its arrow, a shield
-         * blocks, a trident lifts. The donor must hold the very stack instance
-         * being rendered - the predicates compare by identity. */
         ItemUsePose.Use use = ThirdPersonItemUse.get(target, slot == EquipmentSlot.MAINHAND);
         LivingEntity holder = use == null ? liveHolder(target) : ItemPredicateDonor.get(itemStack, use);
 
@@ -958,17 +876,12 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
                 CustomVertexConsumerProvider.hijackVertexFormat((l) -> RenderSystem.enableBlend());
 
-                /* Translucent item layers (potions, glass blocks in hand) ride the deferred
-                 * sorted pass; only reached outside picking. */
                 Vector3f itemOrigin = stack.peek().getPositionMatrix().getTranslation(new Vector3f());
 
                 FormTranslucentQueue.setSortOrigin(new Matrix4f(RenderSystem.getModelViewMatrix()).transformPosition(itemOrigin));
 
                 consumers.setSubstitute(BBSRendering.getColorConsumer(color));
 
-                /* For some reason, due to Sodium and my color consumer, in some cases items like Trident,
-                 * shield, etc. not get rendered, but if in another arm there is another item, it does render...
-                 * So, I render a 0 size oak button to circumvent that bug! */
                 if (model.model instanceof BOBJModel)
                 {
                     stack.push();
@@ -992,12 +905,6 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         }
     }
 
-    /**
-     * Outside of a film - a player morphed into a form, or the one being
-     * recorded - the entity holding the item is real and knows what it is doing,
-     * so vanilla's model predicates get it as is. The film's own actors never
-     * reach here: their state comes from the clips through the donor above.
-     */
     private static LivingEntity liveHolder(IEntity target)
     {
         return target instanceof MCEntity mc && mc.getMcEntity() instanceof LivingEntity living ? living : null;
@@ -1014,13 +921,6 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         return super.renderArm(matrices, light, player, hand);
     }
 
-    /**
-     * Vanilla's frame for an empty first-person hand — {@code HeldItemRenderer#renderArmHoldingItem}
-     * with no swing and no equip progress, up to where {@code PlayerEntityRenderer#renderArm} (and so
-     * {@link #renderArm} above) is entered. This is what the model editor's first-person preview
-     * multiplies before {@link #renderFirstPersonHand}, so the preview matches the game. The main hand
-     * is the right arm; a left-handed player is not modelled here.
-     */
     public static void applyFirstPersonArm(MatrixStack stack, boolean mainHand)
     {
         float f = mainHand ? 1F : -1F;
@@ -1034,12 +934,6 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         stack.translate(f * 5.6F, 0F, 0F);
     }
 
-    /**
-     * The armor sleeve over a first-person hand: the chestplate's arm piece on the model's arm
-     * slot, in the frame {@link #renderFirstPersonHand} drew the hand in and right after it, since it
-     * reads the bones that pass captured. The vanilla first person has no sleeve; the POV hands do.
-     * False when the model has no first-person or armor slot for that arm.
-     */
     public boolean renderFirstPersonArmor(IEntity target, MatrixStack matrices, int light, Hand hand, mchorse.bbs_mod.utils.pose.Transform offset)
     {
         ModelInstance model = this.getModel();
@@ -1067,12 +961,6 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         return true;
     }
 
-    /**
-     * The model's first-person hand: only the branch under the slot's bone, placed by the slot's
-     * transform in the arm frame the caller has set up (the game's own, or
-     * {@link #applyFirstPersonArm}). Shared by the in-game arm and the model editor's preview.
-     * Returns false when the model has no slot for that hand.
-     */
     public boolean renderFirstPersonHand(MatrixStack matrices, int light, Hand hand)
     {
         this.ensureAnimator(0F);
@@ -1113,9 +1001,6 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
                 group.visible = visible;
             }
 
-            /* The cached channel evaluation is of the posed model, and this reset leaves the
-             * bind pose behind: a stamp left standing would have the next pass restore only
-             * the constraint writes on top of it - see evaluateChannels' own rest branch. */
             model.model.resetPose();
             model.clearChannels();
 
@@ -1134,8 +1019,6 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
             this.renderingArm = true;
 
-            /* Vanilla's renderArm zeroes the arm's pitch: the first person arm
-             * is never bent by the use poses, they belong to the third person. */
             ItemUsePose.setSuppressed(true);
 
             try
@@ -1193,26 +1076,8 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
             BBSModClient.getTextures().bindTexture(FormPbr.resolveAlbedo(this.form, "", texture, textureObject));
 
-            /* Deliberately the wider question - "is a pack loaded at all" - and not
-             * isIrisWorldShadersEnabled(). What hangs off this below is the alpha handling, and
-             * that has to stay put where a pack can see the result. Inside a framebuffer form
-             * the pack stops shading, but the pixels still end up in its world: dropping the
-             * cutout degrade there turns blending back on, the parts land in the buffer
-             * premultiplied with alpha squared, and the quad multiplies by alpha once more. */
             boolean irisWorld = BBSRendering.isIrisShadersEnabled() && BBSRendering.isRenderingWorld();
 
-            /* Under shaders we can't split opaque/translucent per pixel (Iris strips our PassMode),
-             * so a texture with semi-transparent texels would either hide what's behind it or drop
-             * the whole model out of Photon's translucent handling. Degrade gracefully to alpha
-             * cutout: the cutout program's baked alpha test turns fully-transparent texels into
-             * proper holes and draws the rest as a solid, normally-shaded entity. Only for texture
-             * translucency at full colour — a uniform colour fade must stay translucent, or the
-             * cutout test would erase the whole faded model.
-             *
-             * The material tab's explicit render layer overrides the heuristic: SOLID and CUTOUT
-             * draw immediately with blending off (CUTOUT rides the cutout program's alpha test
-             * under Iris; without Iris the BBS shader's own discard covers it), TRANSLUCENT forbids
-             * the cutout degrade so the model stays in the pack's translucent phase. */
             int renderLayer = this.form.renderLayer.get();
             boolean cutout = renderLayer == Form.LAYER_AUTO
                 ? irisWorld && textureObject != null && textureObject.hasTranslucency()
@@ -1220,14 +1085,10 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
                 : renderLayer == Form.LAYER_CUTOUT && irisWorld;
             boolean noBlend = cutout || renderLayer == Form.LAYER_SOLID
                 || (renderLayer == Form.LAYER_CUTOUT && !irisWorld);
-            /* A dissolve is the BBS model shader's, so only a draw that goes through it can burn. The
-             * deferred translucent pass would replay it after the dissolve was ended, hence it draws now. */
             boolean dissolve = !context.isPicking() && this.form.fx.isDissolving() && FormFx.supportsDissolve()
                 && !cutout && !BBSRendering.isIrisWorldShadersEnabled() && model.isVAORendered();
             boolean suspendQueue = irisWorld || renderLayer == Form.LAYER_SOLID || renderLayer == Form.LAYER_CUTOUT || dissolve;
 
-            /* The program, unlike the alpha handling above, does follow whether the pack is
-             * shading this very draw: off-screen it has stopped, and our own is the better one. */
             Supplier<ShaderProgram> mainShader = cutout
                 ? GameRenderer::getRenderTypeEntityCutoutProgram
                 : (BBSRendering.isIrisWorldShadersEnabled() || !model.isVAORendered())
@@ -1250,19 +1111,11 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
             if (suspendQueue)
             {
-                /* Under Iris the model always draws right now, in the phase its program is meant
-                 * for. The end-of-frame replay runs after a deferred pack's shading composite —
-                 * Photon never shades it and the model vanishes (a 1% colour fade used to fall
-                 * into that path). Vanilla translucent entities don't sort either: vanilla-level
-                 * blending is the ceiling under shaders, the sorted queue stays a no-shader
-                 * feature. The explicit SOLID/CUTOUT layers opt out of the queue too. */
                 wasActive = FormTranslucentQueue.suspend();
             }
 
             if (noBlend)
             {
-                /* Blend off to match the vanilla cutout render type: semi-transparent texels
-                 * draw solid instead of smearing over the gbuffer. */
                 RenderSystem.disableBlend();
             }
 
@@ -1322,7 +1175,6 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
     private void captureMatrices(ModelInstance model)
     {
-        /* this.bones.clear()? */
         model.captureMatrices(this.bones);
     }
 
@@ -1399,17 +1251,10 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
         matrices.put(prefix, mm, oo);
 
-        /* Collect bones and add them to matrix list */
         if (this.animator != null && model != null)
         {
             this.evaluateChannels(entity, model, transition);
 
-            /* Solve IK here too, so a bone anchored to an IK-driven bone (a head pinned to
-             * body_upper) rides the solved pose — these matrices feed the anchor system, the
-             * gizmo and trackers, which otherwise see the FK-only pose the render path moved
-             * past. The live-drag world-space target overrides need a base transform this
-             * local pass doesn't carry, so the config/`ik`-track solve runs (controllers
-             * keyed into the pose are already baked in and reached). */
             model.form = this.form;
             ModelIKRuntime.apply(model, null, null);
             FormPoseEvents.MODEL_POSE.invoker().apply(this.form, entity, model, transition, null, FormPoseEvents.Pass.MATRICES);
@@ -1436,7 +1281,6 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
             matrices.put(StringUtils.combinePaths(prefix, entry.getKey()), matrix, o, entry.getValue().evaluatedRotation());
         }
 
-        /* Recursively do the same thing with body parts */
         for (BodyPart part : this.form.parts.getAllTyped())
         {
             Form form = part.getForm();
@@ -1469,12 +1313,6 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         this.bones.clear();
     }
 
-    /**
-     * Form-local displacement that drags the shadow under the model's perceived position: how far the
-     * model has moved from its bind pose, counting BOTH the form's own transform (its keyframes) and
-     * the anchor bone's root motion. Falls back to the base form-transform displacement when there's
-     * no model or no anchor bone, so every form still shifts its shadow by its transform.
-     */
     @Override
     public Vector3f getShadowDisplacement(IEntity entity, float transition)
     {
@@ -1503,12 +1341,6 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         return current.sub(rest);
     }
 
-    /**
-     * Capture a bone's origin translation in form-local space, either in the current animated pose
-     * ({@code rest = false}) or the model's rest/bind pose ({@code rest = true}). Mirrors the root-form
-     * portion of {@link #collectMatrices} so both samples share the same frame and the form's own
-     * transform cancels out when they are subtracted.
-     */
     private Vector3f sampleBoneOrigin(IEntity entity, float transition, String bone, boolean rest)
     {
         ModelInstance model = this.getModel();
@@ -1522,11 +1354,6 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
         stack.push();
 
-        /* The current sample includes the form's own transform (so its keyframes move the shadow); the
-         * rest sample omits it and stays in the bind pose, so subtracting the two yields the full
-         * displacement of the model from rest — form transform plus anchor-bone root motion. The
-         * model's default scale is static, though, so it must be applied to BOTH samples or it won't
-         * cancel and the bind pose ends up at a different height (a constant ~1/16 shadow sink). */
         if (rest)
         {
             Vector3f scale = model.getScale();
@@ -1540,9 +1367,6 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
         if (rest || this.animator == null)
         {
-            /* Same as above: the rest sample wipes the live channels the posed evaluation left,
-             * so the stamp must go with them - otherwise the render that follows this sampling
-             * hits the cache and draws the bind pose (the form's pose silently gone). */
             model.model.resetPose();
             model.clearChannels();
         }
@@ -1571,7 +1395,6 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         return result;
     }
 
-    /** The vehicle IK of this form: driven by the actor's motion, tick by tick */
     private final VehicleIkState vehicle = new VehicleIkState();
 
     public VehicleIkState getVehicle()

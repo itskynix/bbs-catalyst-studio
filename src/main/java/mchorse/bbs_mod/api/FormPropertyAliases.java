@@ -5,10 +5,6 @@ import mchorse.bbs_mod.film.replays.tracks.TrackKind;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Read aliases for migrating addon form values AND their animation tracks to namespaced ids.
- * Register on both sides during addon initialization, before loading documents. Writes use only
- * the canonical id. A canonical value/track wins when both spellings occur in the same document.
- * A document must be loaded and saved with the addon installed once to migrate legacy data. */
 public final class FormPropertyAliases
 {
     private static final Map<String, String> ALIASES = new HashMap<>();

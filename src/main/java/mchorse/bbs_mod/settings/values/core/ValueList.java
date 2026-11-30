@@ -54,12 +54,6 @@ public abstract class ValueList <T extends BaseValue> extends BaseValueGroup
         return this.list;
     }
 
-    /**
-     * Looked up by the elements' own ids rather than by parsing the key as a position. For
-     * positional lists the two are the same thing ({@link #sync()} keeps id = index); for
-     * {@link ValueStableList} the id is the element's permanent identity and parsing would be
-     * wrong.
-     */
     @Override
     public BaseValue get(String key)
     {
@@ -147,7 +141,6 @@ public abstract class ValueList <T extends BaseValue> extends BaseValueGroup
         }
     }
 
-    /** A list is born empty, so that is what it goes back to. */
     @Override
     public void reset()
     {

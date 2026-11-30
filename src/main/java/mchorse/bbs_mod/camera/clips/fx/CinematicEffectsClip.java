@@ -4,12 +4,6 @@ import mchorse.bbs_mod.utils.clips.Clip;
 
 import java.util.List;
 
-/**
- * The post-process effects clip. Two things live in it: a bag of film and lens effects, each driven
- * by its own keyframe channel (a channel at zero, or without keyframes, leaves its effect off), and
- * the effect stack - any number of effects from the {@link PostEffect} library, drawn after them in
- * stack order. Only what was keyframed or stacked costs anything to draw.
- */
 public class CinematicEffectsClip extends FxClip
 {
     public final Channel vhs = this.channel("vhs", 0D);
@@ -40,7 +34,6 @@ public class CinematicEffectsClip extends FxClip
     public final Channel heatSpeed = this.channel("heat_speed", 1D);
     public final Channel heatScale = this.channel("heat_scale", 1D);
 
-    /** The effects added from the library, in the order they are drawn */
     public final PostEffectStack stack = new PostEffectStack("effect_stack");
 
     public CinematicEffectsClip()
@@ -49,7 +42,6 @@ public class CinematicEffectsClip extends FxClip
 
         this.add(this.stack);
 
-        /* Starts on the most useful effect, so a fresh clip is visibly doing something */
         this.chromaIntensity.channel.insert(0, 0.4D);
     }
 

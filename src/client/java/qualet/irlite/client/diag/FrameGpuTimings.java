@@ -6,7 +6,6 @@ import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.LongConsumer;
 
-/** Joins asynchronous query results by issue frame, never by readback time. */
 final class FrameGpuTimings
 {
     private static final int MAX_PENDING_FRAMES = 128;
@@ -54,7 +53,7 @@ final class FrameGpuTimings
     void resolved(long frame, String pass, long nanos)
     {
         Frame f = frames.get(frame);
-        if (f == null) return; // retired session or bounded eviction
+        if (f == null) return;
         if (nanos < 0) f.invalid = true;
         else f.nanos.merge(pass, nanos, Long::sum);
         f.pending--;

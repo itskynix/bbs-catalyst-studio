@@ -49,7 +49,6 @@ public abstract class UIActionClip <T extends ActionClip> extends UIClip<T>
     protected void addEnvelopes()
     {}
 
-    /** Hang the copy/paste/from-look verbs on a block action's three coordinate fields. */
     protected void addBlockPositionContext(UITrackpad x, UITrackpad y, UITrackpad z, ValueInt vx, ValueInt vy, ValueInt vz)
     {
         this.addBlockPositionContext(

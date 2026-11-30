@@ -32,7 +32,6 @@ dependencies {
 	modCompileOnly "maven.modrinth:distanthorizons:2.3.0-b-1.21.1"
 }
 
-/* Mixins that target classes of Sodium and Iris that no longer exist in the versions for 1.21.1 */
 sourceSets.client.java {
 	exclude 'mchorse/bbs_mod/mixin/client/sodium/SodiumBufferBuilderAccessor.java'
 	exclude 'mchorse/bbs_mod/mixin/client/iris/EntityVertexMixin.java'

@@ -11,11 +11,6 @@ import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import org.lwjgl.glfw.GLFW;
 
-/**
- * Thin UI wrapper around a {@link PanelVideoExportSession}. Owns the overlay
- * presence (warm-up countdown, ESC-to-cancel) and delegates the export
- * lifecycle to the session.
- */
 public class UIFilmRecorder extends UIElement
 {
     public UIFilmPanel editor;
@@ -107,10 +102,6 @@ public class UIFilmRecorder extends UIElement
         this.session.start(duration, id, w, h, profile, movieName);
     }
 
-    /**
-     * Add the recorder to the overlay and disable the main UI. Called by the
-     * session as recording is set up.
-     */
     void attachOverlay()
     {
         UIContext context = this.editor.getContext();
@@ -133,10 +124,6 @@ public class UIFilmRecorder extends UIElement
         context.menu.overlay.resize();
     }
 
-    /**
-     * Remove the recorder from the overlay and re-enable the main UI. Called by
-     * the session during teardown.
-     */
     void detachOverlay()
     {
         UIContext context = this.editor.getContext();

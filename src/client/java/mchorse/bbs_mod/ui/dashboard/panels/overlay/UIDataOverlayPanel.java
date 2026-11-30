@@ -19,7 +19,6 @@ public class UIDataOverlayPanel <T extends ValueGroup> extends UICRUDOverlayPane
 {
     protected UIDataDashboardPanel<T> panel;
 
-    /** Clipboard-only (no presets): the panel's saved files are already its "presets". */
     protected UICopyPasteController copyPasteController;
 
     public UIDataOverlayPanel(IKey title, UIDataDashboardPanel<T> panel, Consumer<String> callback)
@@ -36,8 +35,6 @@ public class UIDataOverlayPanel <T extends ValueGroup> extends UICRUDOverlayPane
 
         this.namesList.context((menu) ->
         {
-            /* The entries that create data follow the header buttons; copying and opening the folder are
-             * read-only, so they stay available even when the panel is a pure picker. */
             boolean editable = this.showActionButtons();
 
             if (editable)
@@ -45,9 +42,6 @@ public class UIDataOverlayPanel <T extends ValueGroup> extends UICRUDOverlayPane
                 menu.action(Icons.FOLDER, UIKeys.PANELS_MODALS_ADD_FOLDER_TITLE, this::addNewFolder);
             }
 
-            /* Copying stays available even in a pure picker; pasting creates data, so it is
-             * offered only where the panel can create. The controller supplies the standard
-             * labels and the greying-out other editors' menus already have. */
             if (editable)
             {
                 this.copyPasteController.installClipboard(menu, 0, 0);
@@ -68,8 +62,6 @@ public class UIDataOverlayPanel <T extends ValueGroup> extends UICRUDOverlayPane
             }
         });
     }
-
-    /* CRUD */
 
     @Override
     protected IKey getNewDataTitle()

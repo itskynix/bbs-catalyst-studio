@@ -12,7 +12,6 @@ import org.joml.Vector3f;
 import mchorse.bbs_mod.physics.actions.DeathActionClip;
 import java.util.EnumSet;
 
-/** World-space translation edits the contact; rotation edits only the incoming direction. */
 public final class DeathGizmo extends UIPropTransform
 {
     public static final String TARGET_PREFIX = "bbs_physics:death/";

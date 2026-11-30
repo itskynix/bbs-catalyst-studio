@@ -15,7 +15,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Presentation only: disabled physics keeps its animation capability and saved channels. */
 public final class PhysicsTracks
 {
     public static final String DISABLED_SECTION = "bbs_physics/disabled/";
@@ -30,8 +29,6 @@ public final class PhysicsTracks
 
     public static void filter(List<TrackDescriptor> tracks)
     {
-        /* BBS 2.8 separates animation capability from field visibility. Filtering the catalog
-         * instead of isAnimatable keeps existing channels editable and playable after a toggle. */
         tracks.removeIf(track -> isPhysics(track.property()) && !track.property().isVisible()
             && (track.channel() == null || track.channel().getKeyframes().isEmpty()));
     }
@@ -51,7 +48,6 @@ public final class PhysicsTracks
             sheet.section = sections.computeIfAbsent(id, key ->
             {
                 IKey title = active ? PhysicsKeys.PHYSICS_TITLE : L10n.lang("bbs_physics.tracks.disabled");
-                /* All-parts mode must still identify whose physics these tracks belong to. */
                 IKey label = path.isEmpty() ? title : () -> title.get() + " · " + sheet.form.getDisplayName();
                 var type = PhysicsForms.getType(sheet.form);
                 var icon = !active ? Icons.PHYSICS : switch (type)
@@ -73,7 +69,6 @@ public final class PhysicsTracks
             groups.computeIfAbsent(id, key -> new ArrayList<>()).add(sheet);
         }
 
-        /* Sections must be contiguous even when body and model properties interleave. */
         sheets.removeIf(sheet -> sheet.descriptor != null && isPhysics(sheet.property));
         groups.values().forEach(sheets::addAll);
     }

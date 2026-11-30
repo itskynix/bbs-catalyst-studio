@@ -20,12 +20,6 @@ import java.util.function.Consumer;
 import java.util.function.DoubleConsumer;
 import java.util.function.Function;
 
-/**
- * The smart editing tools of the Tools menu. Every one of them works on what is already on the
- * machine: the samples of a sound, or the pictures of a video decoded by the ffmpeg the mod already
- * uses. Nothing goes over the network. Slow reading happens on a thread of its own; the changes to the
- * timeline are made back on the render thread, under one undo step.
- */
 public class CatalystAiTools
 {
     private final UICatalystPanel panel;
@@ -34,8 +28,6 @@ public class CatalystAiTools
     {
         this.panel = panel;
     }
-
-    /* ── Helpers ── */
 
     private CatalystComposition comp()
     {
@@ -67,7 +59,6 @@ public class CatalystAiTools
         this.panel.getContext().notifySuccess(IKey.raw(what.get() + ": " + count));
     }
 
-    /** The frame of the timeline a moment of the clip's source sound falls on */
     private int toFrame(CatalystLayer layer, double sourceSeconds, int fps)
     {
         return layer.startFrame + (int) Math.round(sourceSeconds * fps - (layer.mediaOffset + layer.audioOffset));
@@ -78,14 +69,12 @@ public class CatalystAiTools
         return (layer.mediaOffset + layer.audioOffset) / (double) fps;
     }
 
-    /** A clip with a sound of its own to read: a sound clip, or a video that plays its own */
     private boolean hasSource(CatalystLayer layer)
     {
         return (layer.layerType == CatalystLayer.LayerType.AUDIO || (layer.layerType == CatalystLayer.LayerType.VIDEO && !layer.muteOwnAudio))
             && layer.resourcePath != null && !layer.resourcePath.trim().isEmpty() && !CatalystMedia.isOffline(layer);
     }
 
-    /** The clip and the clips linked to it: they are cut together */
     private List<CatalystLayer> group(CatalystComposition comp, CatalystLayer layer)
     {
         List<CatalystLayer> group = new ArrayList<>();
@@ -106,7 +95,6 @@ public class CatalystAiTools
         return group;
     }
 
-    /** Cuts every clip of the group at a frame; the second halves come back, and each linked pair of them gets a link of its own */
     private List<CatalystLayer> split(CatalystComposition comp, List<CatalystLayer> group, int frame, Map<String, String> links)
     {
         List<CatalystLayer> seconds = new ArrayList<>();
@@ -137,7 +125,6 @@ public class CatalystAiTools
         return seconds;
     }
 
-    /** Whether a clip, where it is now, sits on another clip of its track */
     private boolean collides(CatalystComposition comp, CatalystLayer layer, Set<CatalystLayer> ignore)
     {
         for (CatalystLayer other : comp.layers)
@@ -152,7 +139,6 @@ public class CatalystAiTools
         return false;
     }
 
-    /** Reads on a thread of its own and hands the result back to the render thread */
     private <T> void background(IKey name, List<CatalystLayer> sweep, Function<DoubleConsumer, T> work, Consumer<T> done)
     {
         int from = Integer.MAX_VALUE;
@@ -172,7 +158,6 @@ public class CatalystAiTools
 
             try
             {
-                /* Asking for progress is also where a stop is noticed: it ends the reading with an exception */
                 result = work.apply((p) ->
                 {
                     if (this.panel.isAiCancelled())
@@ -209,8 +194,6 @@ public class CatalystAiTools
         thread.start();
     }
 
-    /* ── 1. Auto cut: the silences go ── */
-
     public void autoCut()
     {
         if (this.panel.isAiBusy())
@@ -246,7 +229,6 @@ public class CatalystAiTools
 
             this.background(UIKeys.CATALYST_NLE_AI_AUTO_CUT, sources, (progress) ->
             {
-                /* For each clip, its silences as stretches of the timeline's frames, the last first */
                 Map<CatalystLayer, List<int[]>> found = new HashMap<>();
 
                 for (int at = 0; at < sources.size(); at++)
@@ -301,7 +283,6 @@ public class CatalystAiTools
         });
     }
 
-    /** Takes the stretch a to b out of the clips of the group, and the clips after it on their tracks glide left to close it */
     private boolean cutOut(CatalystComposition comp, List<CatalystLayer> group, int a, int b)
     {
         CatalystLayer lead = group.get(0);
@@ -344,9 +325,6 @@ public class CatalystAiTools
         return true;
     }
 
-    /* ── 2 and 3. J cut and L cut ── */
-
-    /** The clip that starts the cut: the later of two picked clips, or the one picked, or the one starting nearest the playhead */
     private CatalystLayer clipAfterCut(CatalystComposition comp)
     {
         List<CatalystLayer> visual = new ArrayList<>();
@@ -380,7 +358,6 @@ public class CatalystAiTools
         return best;
     }
 
-    /** The clip that ends at the cut: the earlier of two picked clips, or the one picked, or the one ending nearest the playhead */
     private CatalystLayer clipBeforeCut(CatalystComposition comp)
     {
         List<CatalystLayer> visual = new ArrayList<>();
@@ -416,7 +393,6 @@ public class CatalystAiTools
         return best;
     }
 
-    /** The sound clip that goes with a picture clip: the clip linked to it, or the clip itself when it is a sound */
     private CatalystLayer soundOf(CatalystComposition comp, CatalystLayer layer)
     {
         if (layer.isAudioClip())
@@ -445,10 +421,6 @@ public class CatalystAiTools
         this.extend(false);
     }
 
-    /**
-     * J cut ({@code early}): the sound of the clip after the cut starts before the picture does, fading in.
-     * L cut: the sound of the clip before the cut goes on after the picture has changed, fading out.
-     */
     private void extend(boolean early)
     {
         if (this.panel.isAiBusy())
@@ -489,7 +461,6 @@ public class CatalystAiTools
         {
             int frames = (int) Math.round(values[0]);
 
-            /* How much of the source there is to show: before its start, or after its end */
             if (early)
             {
                 frames = Math.min(frames, Math.max(0, sound.mediaOffset));
@@ -508,7 +479,6 @@ public class CatalystAiTools
 
             this.panel.pushUndo();
 
-            /* It may no longer fit on its track: the lowest track that has room takes it */
             comp.layers.remove(sound);
 
             int oldStart = sound.startFrame;
@@ -529,7 +499,6 @@ public class CatalystAiTools
 
             comp.layers.add(sound);
 
-            /* The soft ramp over the stretch that was added */
             float volume = sound.volume;
 
             sound.animVolume = true;
@@ -548,8 +517,6 @@ public class CatalystAiTools
             this.panel.toolsDone();
         });
     }
-
-    /* ── 4. Beat sync ── */
 
     public void beatSync()
     {
@@ -648,7 +615,6 @@ public class CatalystAiTools
                     }
                 }
 
-                /* The picked pictures start on the beat nearest to them, when it is no more than half a second away and nothing is in the way */
                 if (values[1] > 0D)
                 {
                     for (CatalystLayer layer : pictures)
@@ -704,8 +670,6 @@ public class CatalystAiTools
         });
     }
 
-    /* ── 5. Ducking ── */
-
     public void ducking()
     {
         if (this.panel.isAiBusy())
@@ -755,7 +719,6 @@ public class CatalystAiTools
 
             this.background(UIKeys.CATALYST_NLE_AI_DUCKING, speech, (progress) ->
             {
-                /* Where somebody speaks, as frames of the timeline */
                 List<int[]> spans = new ArrayList<>();
 
                 for (int at = 0; at < speech.size(); at++)
@@ -792,7 +755,6 @@ public class CatalystAiTools
                 int ramp = Math.max(1, Math.round(0.25F * fps));
                 float duck = (float) Math.pow(10D, values[0] / 20D);
 
-                /* Speech that comes close after speech is one stretch, so the music does not bounce between them */
                 spans.sort((x, y) -> Integer.compare(x[0], y[0]));
 
                 List<int[]> merged = new ArrayList<>();
@@ -846,8 +808,6 @@ public class CatalystAiTools
             });
         });
     }
-
-    /* ── 6. Scene cut detection ── */
 
     public void sceneCuts()
     {
@@ -936,11 +896,6 @@ public class CatalystAiTools
         });
     }
 
-    /**
-     * The frames of the timeline where the picture of a stretch of a video jumps: it is decoded as
-     * small grey frames, and a frame is a cut when its brightness or its histogram is far from the one before
-     * and far above what the last few frames moved by, so a pan is not taken for a cut.
-     */
     private static List<Integer> detectScenes(String path, double from, double length, double threshold, int startFrame, int fps, DoubleConsumer progress)
     {
         List<Integer> frames = new ArrayList<>();
@@ -1071,13 +1026,6 @@ public class CatalystAiTools
         return true;
     }
 
-    /* ── 7. Close all gaps ── */
-
-    /**
-     * Every track is gone over from the left, and each clip that has a gap before it slides left to meet
-     * the clip before it, gliding. A clip's linked partners slide the same way, when they have room;
-     * the first clip of a track stays where it is.
-     */
     public void closeAllGaps()
     {
         if (this.panel.isAiBusy())

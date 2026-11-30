@@ -12,9 +12,6 @@ import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 
-/**
- * Editor for the {@code physics} keyframe track: chains are keyed by their root bone.
- */
 public class UIPhysicsKeyframeFactory extends UIChainKeyframeFactory<PhysicsControl, PhysicsControls>
 {
     public UISliderTrackpad weight;

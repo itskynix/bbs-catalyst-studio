@@ -48,11 +48,6 @@ public class UIAnchorKeyframeFactory extends UIKeyframeFactory<Anchor>
     private UIIconToggles constraints;
     public UIPropTransform transform;
 
-    /**
-     * Pick a replay by its stable id. The rows still show the replay's list position — that is
-     * how the animator counts actors — but what the choice hands back (and what the data stores)
-     * is the id, so the reference survives reordering.
-     */
     public static void displayActors(UIContext context, Map<String, IEntity> entities, String value, Consumer<String> callback)
     {
         List<UIFilmPanel> children = context.menu.main.getChildren(UIFilmPanel.class);
@@ -103,8 +98,6 @@ public class UIAnchorKeyframeFactory extends UIKeyframeFactory<Anchor>
             return;
         }
 
-        /* The picker groups attachments by their form (body part tree) instead of the
-         * old alphabetical strip that shuffled every part's bones together. */
         UIBonePickerContextMenu picker = new UIBonePickerContextMenu(consumer);
 
         picker.attachments(form, attachments).set(value);
@@ -123,9 +116,6 @@ public class UIAnchorKeyframeFactory extends UIKeyframeFactory<Anchor>
         });
         this.transferProp = new UIButton(UIKeys.GENERIC_KEYFRAMES_ANCHOR_TRANSFER_PROP, (b) -> this.transferProp());
         this.transferProp.tooltip(UIKeys.GENERIC_KEYFRAMES_ANCHOR_TRANSFER_PROP_TOOLTIP);
-        /* Which components of the target's frame the form rides, as one strip: the same three icons
-         * the gizmo and the body part editor use for the same three ideas. The anchor's flags are
-         * plain fields rather than values, so the cells are bound by getter and setter. */
         this.keepTransform = new UIToggle(UIKeys.GENERIC_KEYFRAMES_ANCHOR_KEEP_TRANSFORM, BBSSettings.anchorKeepTransform.get(), (b) -> BBSSettings.anchorKeepTransform.set(b.getValue()));
         this.keepTransform.tooltip(UIKeys.GENERIC_KEYFRAMES_ANCHOR_KEEP_TRANSFORM_TOOLTIP);
         this.inherit = new UIIconToggles(null)
@@ -249,7 +239,6 @@ public class UIAnchorKeyframeFactory extends UIKeyframeFactory<Anchor>
         to.replay = targetActor;
         to.attachment = targetAttachment;
 
-        /* Force seamless rebase onto new target world frame */
         AnchorRebase.keepWorldTransform(entities, entities.get(replay.getId()), replay, 0F, from, to);
 
         if (Math.abs(currentTick - this.keyframe.getTick()) > 0.5F && this.keyframe.getParent() instanceof KeyframeChannel<?> rawChannel)
@@ -276,16 +265,6 @@ public class UIAnchorKeyframeFactory extends UIKeyframeFactory<Anchor>
         }
     }
 
-    /**
-     * Change what this anchor hangs off. Every such change goes through here so
-     * {@link BBSSettings#anchorKeepTransform} can compensate for it: the anchor's transform is
-     * rebased onto the new target ({@link AnchorRebase}) so the form stays where it is instead of
-     * being thrown into whichever frame the new target happens to sit in.
-     *
-     * <p>The rebase is measured on copies before the edit and written inside it, so the retarget
-     * and its compensation are one undo step — an undo that put back the target but kept the
-     * compensating transform would leave the form somewhere neither value ever meant.</p>
-     */
     private void retarget(Consumer<Anchor> change)
     {
         Anchor from = this.keyframe.getValue().copy();
@@ -309,18 +288,10 @@ public class UIAnchorKeyframeFactory extends UIKeyframeFactory<Anchor>
 
         if (rebased)
         {
-            /* The fields hold the same transform object the rebase wrote through, but they were
-             * filled from its old numbers. */
             this.transform.setTransform(this.keyframe.getValue().transform);
         }
     }
 
-    /**
-     * Rebase against the replay this anchor belongs to. Only a root form's anchor is animatable
-     * (see {@code TrackCatalog}), so the edited keyframe is always the selected replay's own —
-     * and the entity is what carries the live pose everything is measured from, which is why
-     * there is nothing to compensate against when the replay isn't in the scene right now.
-     */
     private boolean rebase(Anchor from, Anchor to)
     {
         UIFilmPanel panel = this.getPanel();

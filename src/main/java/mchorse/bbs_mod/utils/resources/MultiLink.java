@@ -8,13 +8,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-/**
- * Multiple resource location class
- * 
- * This bad boy allows constructing a single texture out of several 
- * {@link Link}s. It doesn't really make sense for other
- * types of resources beside pictures.
- */
 public class MultiLink extends Link implements IWritableLink
 {
     public List<FilteredLink> children = new ArrayList<>();

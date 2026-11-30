@@ -5,18 +5,6 @@ import mchorse.bbs_mod.utils.colors.Color;
 
 import java.util.Objects;
 
-/**
- * How a keyframe looks on a timeline: its shape, its own colour and whether that shape reads as a
- * solid blob or as a ring around a dark core.
- *
- * <p>Every keyframe owns one, and a fresh keyframe copies the one configured in the settings. The
- * colour is nullable on purpose: absent means "whatever colour the track is", which is what almost
- * every keyframe wants and what lets a recoloured track recolour its keyframes along with it.</p>
- *
- * <p>It writes itself into the keyframe's own map rather than into a nested one, so films saved
- * before the style became an object still load: the {@code shape} and {@code color} keys are the
- * same keys {@link Keyframe} used to write by hand.</p>
- */
 public class KeyframeStyle
 {
     private KeyframeShape shape = KeyframeShape.SQUARE;
@@ -69,10 +57,6 @@ public class KeyframeStyle
         this.filled = style.filled;
     }
 
-    /**
-     * Back to what a keyframe looks like with nothing configured - which is also what an absent
-     * entry in saved data means, so {@link #fromData(MapType)} starts here.
-     */
     public void reset()
     {
         this.shape = KeyframeShape.SQUARE;

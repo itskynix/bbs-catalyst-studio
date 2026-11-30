@@ -1,10 +1,5 @@
 package mchorse.bbs_mod.settings.values.ui;
 
-/**
- * The physics debug overlay's look, drawn by {@code ModelPhysicsDebug}. The
- * whole chain is shown by default; the wind element's size is the arrow length
- * per unit of force.
- */
 public class ValuePhysicsDebug extends ValueModelDebug
 {
     public final ValueDebugElement root = this.element("root", false, 0xffa82c, 0.45F, ValueDebugElement.SHAPE_RING);

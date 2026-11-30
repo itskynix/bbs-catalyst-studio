@@ -13,21 +13,12 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Compiles the form's IK chain TOPOLOGY against a model: which bones each chain spans, with the
- * dead references validated away. Only the structure is compiled — the animatable scalars are
- * read live from the bone's {@code ik} property at solve time, so a film track or an edit shows
- * up without any cache to invalidate. (The old compiler baked the scalars in and cached by the
- * identity of the config blob; with the blob gone there is nothing to parse and nothing to key
- * a cache by — the walk over a handful of chains is cheap enough to run per frame.)
- */
 final class ModelIKCache
 {
     private ModelIKCache()
     {
     }
 
-    /** One chain's structure: its tip, what it reaches for, and the bones it spans root-to-tip. */
     public record CompiledChain(String tip, String target, String poleTarget, boolean tipRotation, boolean stretch, boolean squash, boolean classic, boolean rootTranslation, boolean fkFollow, boolean groundClamping, List<String> chainRootToEffector)
     {
     }
@@ -36,9 +27,6 @@ final class ModelIKCache
     {
     }
 
-    /* One-slot per-frame memo: the walk is cheap once, but it used to run 2-4 times per form
-     * per frame (render's IK, the matrix collection's IK, the debug overlay). Same frame, same
-     * form, same model - same topology; a config edit lands next frame via the epoch. */
     private static IModel lastModel;
     private static ModelForm lastForm;
     private static long lastEpoch;
@@ -98,14 +86,11 @@ final class ModelIKCache
             String tip = bone.getId();
             String target = bone.ikTarget.get();
 
-            /* The head is pure FK, whatever the stored chain says. */
             if (BoneIKIO.isFkOnly(tip))
             {
                 continue;
             }
 
-            /* An enabled=false chain still compiles: enabled is an animatable scalar now, so a
-             * film track may switch the chain on mid-shot — the solve gates on it per frame. */
             if (!model.getAllGroupKeys().contains(tip) || !model.getAllGroupKeys().contains(target))
             {
                 continue;
@@ -118,22 +103,11 @@ final class ModelIKCache
                 continue;
             }
 
-            /* Cycle validation, loud: a target that is one of the chain's OWN
-             * bones is an absurd rig — the solve's variables move the very point
-             * it chases — so such a chain does not compile at all (the panel
-             * marks it). A target merely HANGING somewhere under a chain bone is
-             * legal and deterministic: frames are collected from the FK pose
-             * (orient resets every frame), so the goal is the target's FK spot,
-             * never last frame's solve — there is no feedback loop to forbid. */
             if (chainIds.contains(target))
             {
                 continue;
             }
 
-            /* A pole target that does not resolve to a real bone — or that is a
-             * chain bone itself (the same absurdity, steering the bend from a
-             * point the bend moves) — falls back to the empty pole target: the
-             * rest-side virtual pole. */
             String poleTarget = bone.ikPoleTarget.get();
 
             if (!poleTarget.isEmpty()
@@ -159,17 +133,11 @@ final class ModelIKCache
             joints == null ? Collections.emptyMap() : joints);
     }
 
-    /** The chain ids the given tip/length setting spans — for the panel's cycle check. */
     public static List<String> chainIdsFor(IModel model, String tip, int chainLength)
     {
         return buildChainIds(model, tip, chainLength);
     }
 
-    /**
-     * Walks up the hierarchy from {@code tip}, collecting up to {@code chainLength}
-     * bones ({@code 0} = all the way to the root), and returns them ordered
-     * root-to-tip.
-     */
     private static List<String> buildChainIds(IModel model, String tip, int chainLength)
     {
         List<String> list = new ArrayList<>();

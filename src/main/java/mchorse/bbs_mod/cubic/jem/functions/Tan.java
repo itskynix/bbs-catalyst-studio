@@ -4,9 +4,6 @@ import mchorse.bbs_mod.math.IExpression;
 import mchorse.bbs_mod.math.MathBuilder;
 import mchorse.bbs_mod.math.functions.NNFunction;
 
-/**
- * CEM {@code tan(x)} — tangent of x (radians).
- */
 public class Tan extends NNFunction
 {
     public Tan(MathBuilder builder, IExpression[] expressions, String name) throws Exception

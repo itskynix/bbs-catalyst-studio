@@ -13,13 +13,11 @@ public interface ICursor
         return false;
     }
 
-    /** The timeline steps during snapped playback; paused Shift scrubbing keeps its fraction. */
     public default float getTimelineCursor(float transition)
     {
         return this.isRunning() && BBSSettings.editorSnapToTicks.get() ? this.getCursor() : this.getCursor(transition);
     }
 
-    /** Render/sample time, including the fraction between simulation ticks. */
     public default float getCursor(float transition)
     {
         return this.getCursor();
@@ -30,7 +28,6 @@ public interface ICursor
         this.setCursor(Math.round(tick));
     }
 
-    /** Authoring time; simulation and clip boundaries still use whole ticks. */
     public default float getKeyframeCursor(float transition)
     {
         return BBSSettings.editorSnapToTicks.get() ? this.getCursor() : this.getCursor(transition);

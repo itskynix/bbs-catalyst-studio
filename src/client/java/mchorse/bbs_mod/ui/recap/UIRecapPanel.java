@@ -9,10 +9,6 @@ import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDashboardPanel;
 import mchorse.bbs_mod.ui.framework.UIContext;
 
-/**
- * Recap Studio: the picker of saved recaps, and the editor of the one that was picked. It needs no
- * world to list, rename or delete recaps.
- */
 public class UIRecapPanel extends UIDashboardPanel implements mchorse.bbs_mod.ui.dashboard.utils.IUIOrbitKeysHandler, mchorse.bbs_mod.ui.dashboard.menu.IGlobalMenuProvider
 {
     public final UIRecapHome home;
@@ -80,11 +76,6 @@ public class UIRecapPanel extends UIDashboardPanel implements mchorse.bbs_mod.ui
         }
     }
 
-    /**
-     * The editor keeps the world running, as the film studio does: the viewport shows it live and
-     * the recap plays on the game's ticks. The picker pauses as any menu.
-     */
-    /** The window and layout menu of the bar on top: the editor's panels and layouts, as the film studio's. */
     @Override
     public boolean hasWindowMenu()
     {
@@ -97,7 +88,6 @@ public class UIRecapPanel extends UIDashboardPanel implements mchorse.bbs_mod.ui
         this.editor.fillWindowMenu(menu);
     }
 
-    /** The File menu: save, the video, and the way to the dimension of the cursor's moment, while a recap is open. */
     @Override
     public void fillFileMenu(mchorse.bbs_mod.ui.utils.context.ContextMenuManager menu)
     {
@@ -107,7 +97,6 @@ public class UIRecapPanel extends UIDashboardPanel implements mchorse.bbs_mod.ui
         }
     }
 
-    /** Escape lands a flight first, pointer given back, rather than closing the studio from under it. */
     @Override
     public boolean handleKeyPressed(UIContext context)
     {
@@ -143,7 +132,6 @@ public class UIRecapPanel extends UIDashboardPanel implements mchorse.bbs_mod.ui
         }
     }
 
-    /** The picture being rendered, fitted to the screen on black, behind the render monitor. */
     private void renderExportedPicture(UIContext context)
     {
         net.minecraft.client.gl.Framebuffer world = BBSRendering.getFramebuffer();
@@ -165,7 +153,6 @@ public class UIRecapPanel extends UIDashboardPanel implements mchorse.bbs_mod.ui
         context.batcher.opaqueTexturedBox(world.getColorAttachment(), Colors.WHITE, x, y, size.x, size.y, 0, world.textureHeight, world.textureWidth, 0, world.textureWidth, world.textureHeight);
     }
 
-    /** F1 does not take the studio away from a video being made. */
     @Override
     public boolean canToggleVisibility()
     {

@@ -1,12 +1,5 @@
 package mchorse.bbs_mod.obj;
 
-/**
- * Index group class
- * 
- * This class represents an index group. Used in {@link OBJFace} class to 
- * represent an index group for looking up vertices from the collected 
- * arrays. 
- */
 class OBJIndexGroup
 {
     public static final int NO_VALUE = -1;

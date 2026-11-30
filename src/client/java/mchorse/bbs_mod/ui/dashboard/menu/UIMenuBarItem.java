@@ -9,7 +9,6 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.function.Consumer;
 
-/** One title in the menu bar — File, Edit... — that opens its drop-down on a click. */
 public class UIMenuBarItem extends UIClickable<UIMenuBarItem>
 {
     public static final int HEIGHT = 18;

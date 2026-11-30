@@ -21,9 +21,6 @@ public class WorldMixin
         {
             ActionManager actions = BBSMod.getActions();
 
-            /* Asked before the state and the block entity are looked up, not after: this runs on
-             * every block change on the server, and reading them is two chunk lookups that were
-             * being paid for even with nothing being filmed and the feature turned off. */
             if (actions == null || !actions.isTracking())
             {
                 return;

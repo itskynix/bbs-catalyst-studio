@@ -38,13 +38,11 @@ public final class WelcomeManager
 
     public static boolean hasSeenWelcomeScreen()
     {
-        // 1. Check BBSSettings (welcome_seen)
         if (BBSSettings.onboardingWelcomeSeen != null && BBSSettings.onboardingWelcomeSeen.get())
         {
             return true;
         }
 
-        // 2. Check .minecraft/bbs/config.json
         File file = getBbsConfigFile();
         if (file.exists())
         {
@@ -72,7 +70,6 @@ public final class WelcomeManager
         return false;
     }
 
-    /** Whether the changelog of this version was shown in the Central Hub already (kept in bbs/config.json) */
     public static boolean hasSeenChangelog(String version)
     {
         File file = getBbsConfigFile();
@@ -129,7 +126,6 @@ public final class WelcomeManager
 
     public static void setSeenWelcomeScreen(boolean seen)
     {
-        // 1. Update BBSSettings
         if (BBSSettings.onboardingWelcomeSeen != null)
         {
             BBSSettings.onboardingWelcomeSeen.set(seen);
@@ -143,7 +139,6 @@ public final class WelcomeManager
             }
         }
 
-        // 2. Update .minecraft/bbs/config.json
         File file = getBbsConfigFile();
         try
         {

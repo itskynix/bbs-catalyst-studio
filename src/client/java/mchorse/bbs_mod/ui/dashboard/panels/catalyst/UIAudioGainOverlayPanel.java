@@ -19,13 +19,6 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 
-/**
- * The gain window of the sound clips that are picked: a slider from -24 to +24 dB with the factor it
- * stands for, a button back to 0 dB, and two ways to use it. Applied directly, the gain is put on the
- * clips as the slider moves, so their waveforms and the playback follow it; normalizing instead brings
- * the loudest sample of each clip to the level on the slider, which takes a moment to find.
- * Enter keeps it, Esc puts the clips back as they were.
- */
 public class UIAudioGainOverlayPanel extends UIOverlayPanel
 {
     private final UICatalystPanel panel;
@@ -124,7 +117,6 @@ public class UIAudioGainOverlayPanel extends UIOverlayPanel
         }
     }
 
-    /** The slider moved: applied directly, the clips take the gain at once */
     private void changed()
     {
         this.updateFactor();
@@ -186,7 +178,6 @@ public class UIAudioGainOverlayPanel extends UIOverlayPanel
         this.close.clickItself();
     }
 
-    /** Each clip's own loudest sample is found in the background, and the gain that brings it to the target is put on it */
     private void normalize(float targetDb)
     {
         CatalystComposition comp = this.panel.getActiveComposition();

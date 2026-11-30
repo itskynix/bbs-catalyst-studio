@@ -81,11 +81,6 @@ public class UIFilmPlayerSettingsOverlayPanel extends UIMessageBarOverlayPanel
         this.content.add(this.editor);
     }
 
-    /**
-     * Key the player's hotbar as it is right now into the first person replay at the cursor.
-     * The film has no inventory of its own anymore - the hotbar is nine channels on the
-     * replay - so this is where "give the film my items" now writes to.
-     */
     private void recordHotbar()
     {
         Replay replay = this.film.getFirstPersonReplay();

@@ -25,26 +25,12 @@ import org.lwjgl.opengl.GL30;
 
 import java.util.List;
 
-/**
- * The film preview cut into one to four panes, each with a camera of its own.
- *
- * <p>The world is drawn once per frame, from one camera. With several panes it is drawn from a
- * different pane's camera on different frames: the focused pane on two frames of three, the others
- * taking the third in turn, and each frame is copied into the buffer of the pane it was drawn for.
- * Nothing about the single pane changes: while the layout is {@link ViewportLayout#SINGLE}, or one pane
- * is maximized, none of this runs and the preview shows the world's frame as it always has.</p>
- *
- * <p>The focused pane is the live one: the controller's camera mode and the orbit hold its state, so
- * every input, flight and gizmo works on it as before. The other panes' state is swapped in for the
- * frame drawn for them and swapped out again as that frame ends.</p>
- */
 public final class ViewportSet
 {
     public static final int MAX = 4;
 
     private static final ViewportPane[] PANES = {new ViewportPane(0), new ViewportPane(1), new ViewportPane(2), new ViewportPane(3)};
 
-    /** Stands for the film's own camera while a video is written, whatever the panes show */
     private static final ViewportPane RECORD = new ViewportPane(-1);
 
     private static final long DOUBLE_CLICK_MS = 350L;
@@ -54,7 +40,6 @@ public final class ViewportSet
     private static int maximized = -1;
     private static boolean initialized;
 
-    /* The frame schedule and the frame being drawn */
     private static int frame;
     private static int turn;
     private static ViewportPane slice;
@@ -65,10 +50,8 @@ public final class ViewportSet
     private static mchorse.bbs_mod.ui.utils.camera.OrbitViewportController.OrbitState savedOrbit;
     private static ViewportPane lastSlice;
 
-    /** The focused pane's camera as the world saw it; the world camera itself is whoever was drawn last */
     private static final Camera focusedCamera = new Camera();
 
-    /** The top edge of the preview, which the first row of panes sits on */
     private static int top;
 
     private static ViewportPane clickedTitle;
@@ -76,8 +59,6 @@ public final class ViewportSet
 
     private ViewportSet()
     {}
-
-    /* State */
 
     public static ViewportLayout getLayout()
     {
@@ -89,7 +70,6 @@ public final class ViewportSet
         return PANES[focused];
     }
 
-    /** The camera of the focused pane as the world last drew it */
     public static Camera getFocusedCamera()
     {
         return focusedCamera;
@@ -100,13 +80,11 @@ public final class ViewportSet
         return BBSModClient.getVideoRecorder().isRecording();
     }
 
-    /** The panes cut the preview up right now: more than one is showing and no video is being written */
     public static boolean isMulti()
     {
         return layout != ViewportLayout.SINGLE && maximized < 0 && !recording();
     }
 
-    /** Whether the panes' titles are up, which a maximized pane keeps so that it can be put back */
     public static boolean showHeaders()
     {
         return layout != ViewportLayout.SINGLE && !recording();
@@ -122,7 +100,6 @@ public final class ViewportSet
         return maximized >= 0 ? PANES[maximized] : PANES[k];
     }
 
-    /** Where the focused pane is, inside the preview's own bounds */
     public static Area focusedRect(Area fallback)
     {
         Area rect = PANES[focused].rect;
@@ -130,21 +107,16 @@ public final class ViewportSet
         return isMulti() && rect.w > 0 && rect.h > 0 ? rect : fallback;
     }
 
-    /** Whether the pane the world is being drawn for is the one the editor works on, or the frame is a plain one */
     public static boolean tracksFocusedView()
     {
         return slice == null || sliceFocused;
     }
 
-    /** The post effects belong to the film's camera pane; helper panes are drawn plain and fast */
     public static boolean skipPostEffects()
     {
         return slice != null && sliceAuxiliary;
     }
 
-    /* Layout and focus */
-
-    /** A film editor is opened anew: it starts with one pane, and the panes of the last one are let go */
     public static void reset()
     {
         slice = null;
@@ -171,7 +143,6 @@ public final class ViewportSet
 
         if (layout == ViewportLayout.SINGLE)
         {
-            /* The live view becomes pane 0, and the others start from where it stands */
             ViewportPane first = PANES[0];
 
             first.pov = controller.getPovMode();
@@ -200,7 +171,6 @@ public final class ViewportSet
 
         if (next == ViewportLayout.SINGLE)
         {
-            /* Whatever pane was focused is the preview's view now, as it stands */
             focused = 0;
 
             for (ViewportPane pane : PANES)
@@ -214,7 +184,6 @@ public final class ViewportSet
         }
     }
 
-    /** Makes a pane the live one: the editor's camera mode, orbit and zoom become its own */
     public static void focus(int index, UIFilmPreview preview)
     {
         if (index == focused || index < 0 || index >= MAX)
@@ -260,7 +229,6 @@ public final class ViewportSet
         maximized = pane.index;
     }
 
-    /** A pane's camera is picked: the live pane takes it as the editor's camera mode, the others keep it for their frames */
     public static void select(ViewportPane pane, ViewportCameraSource source, CameraClip clip, UIFilmPreview preview)
     {
         pane.pov = source.pov;
@@ -272,9 +240,6 @@ public final class ViewportSet
         }
     }
 
-    /* Layout of the panes on the screen */
-
-    /** Where the panes go inside the preview, to be called whenever the preview is drawn or clicked */
     public static void place(Area bounds)
     {
         top = bounds.y;
@@ -326,8 +291,6 @@ public final class ViewportSet
         return layout == ViewportLayout.SINGLE ? 1 : visibleCount();
     }
 
-    /* Titles */
-
     private static int povOf(ViewportPane pane, UIFilmPreview preview)
     {
         return pane.index == focused ? preview.getFilmPanel().getController().getPovMode() : pane.pov;
@@ -338,7 +301,6 @@ public final class ViewportSet
         return ViewportCameraSource.of(povOf(pane, preview), pane.clip != null);
     }
 
-    /** What a clip is called on the timeline: its title, or its kind when it has none */
     private static String baseName(UIFilmPanel panel, CameraClip clip)
     {
         String title = clip.title.get();
@@ -351,7 +313,6 @@ public final class ViewportSet
         return UIKeys.C_CLIP.get(panel.cameraEditor.clips.getFactory().getType(clip)).get();
     }
 
-    /** The clip's name, with its layer and tick added when another clip has the same one, so that the two can be told apart */
     public static String clipName(UIFilmPanel panel, List<CameraClip> clips, CameraClip clip)
     {
         String name = baseName(panel, clip);
@@ -387,7 +348,6 @@ public final class ViewportSet
         return source.label.get();
     }
 
-    /** Whether another showing pane already has this camera: the film's, an actor's eyes or the clip */
     private static boolean taken(ViewportPane self, ViewportCameraSource kind, CameraClip clip, UIFilmPreview preview)
     {
         if (kind == ViewportCameraSource.FREE_ORBIT)
@@ -415,7 +375,6 @@ public final class ViewportSet
         return false;
     }
 
-    /** A pane falls back to its own free camera */
     private static void demote(ViewportPane pane, UIFilmPreview preview)
     {
         pane.pov = UIFilmController.CAMERA_MODE_ORBIT;
@@ -427,10 +386,6 @@ public final class ViewportSet
         }
     }
 
-    /**
-     * Two panes may not show the same camera. A clip that is gone from the film, or a camera that a
-     * second showing pane has too, sends that pane to its free camera; the live pane keeps its own.
-     */
     private static void validate(UIFilmPreview preview)
     {
         List<CameraClip> clips = cameraClips(preview.getFilmPanel());
@@ -515,10 +470,6 @@ public final class ViewportSet
         }
     }
 
-    /**
-     * Where the titles go. The top row's sit under the floating toolbar when that is in their way, all
-     * of them at the same height; each is its label and the arrow of its camera menu.
-     */
     public static void layoutHeaders(UIContext context, UIFilmPreview preview, Area toolbar)
     {
         validate(preview);
@@ -553,7 +504,6 @@ public final class ViewportSet
         }
     }
 
-    /** The title in the pane's top left corner with the arrow of its camera menu, and the frame of the live pane */
     public static void renderHeader(UIContext context, ViewportPane pane, UIFilmPreview preview)
     {
         boolean live = pane.index == focused;
@@ -575,7 +525,6 @@ public final class ViewportSet
 
         if (live && layout != ViewportLayout.SINGLE)
         {
-            /* A frame of one and a half pixels: the full colour and, inside it, half of it */
             int accent = BBSSettings.primaryColor(Colors.A100);
 
             context.batcher.outline(rect.x, rect.y, rect.ex(), rect.ey(), accent);
@@ -583,10 +532,6 @@ public final class ViewportSet
         }
     }
 
-    /**
-     * A click on a pane. A click on its title twice in a row maximizes it, or puts it back; the arrow opens its
-     * camera menu; anywhere else it only becomes the live pane, and the click is spent on that.
-     */
     public static boolean click(UIContext context, UIFilmPreview preview)
     {
         if (!showHeaders() || context.mouseButton > 1)
@@ -638,7 +583,6 @@ public final class ViewportSet
         return false;
     }
 
-    /** The pane under the mouse becomes the live one before the wheel or a drag goes to it */
     public static void focusUnder(UIContext context, UIFilmPreview preview)
     {
         if (!isMulti())
@@ -709,7 +653,6 @@ public final class ViewportSet
         });
     }
 
-    /** The layout button's menu */
     public static void openLayoutMenu(UIContext context, UIFilmPreview preview)
     {
         context.replaceContextMenu((menu) ->
@@ -721,8 +664,6 @@ public final class ViewportSet
         });
     }
 
-    /* The world's frames */
-
     private static UIFilmPanel panel()
     {
         if (UIScreen.getCurrentMenu() instanceof UIDashboard dashboard && dashboard.getPanels().panel instanceof UIFilmPanel film && film.preview != null && film.getController() != null)
@@ -733,7 +674,6 @@ public final class ViewportSet
         return null;
     }
 
-    /** The world is about to be drawn: which pane's camera is it drawn from this time */
     public static void worldBegin()
     {
         worldEnd();
@@ -756,7 +696,6 @@ public final class ViewportSet
 
         if (recording())
         {
-            /* A video is the film's camera, whatever the panes show */
             target = RECORD;
         }
         else if (!multi)
@@ -808,7 +747,6 @@ public final class ViewportSet
         runner.ticksOverride = pov == UIFilmController.CAMERA_MODE_CAMERA && clip != null ? clipTick(panel, clip) : -1;
     }
 
-    /** The focused pane on two frames of three, the others in turn on the third */
     private static ViewportPane schedule()
     {
         int n = visibleCount();
@@ -851,7 +789,6 @@ public final class ViewportSet
         return Math.max(start, Math.min(end, panel.getCursor()));
     }
 
-    /** The frame was drawn: the editor's own camera state comes back, and the frame waits to be copied */
     public static void worldEnd()
     {
         if (slice == null)
@@ -888,7 +825,6 @@ public final class ViewportSet
         savedOrbit = null;
     }
 
-    /** At the interface's turn: the frame the world just drew goes into the buffer of the pane it was drawn for */
     public static void capture(Framebuffer source)
     {
         worldEnd();

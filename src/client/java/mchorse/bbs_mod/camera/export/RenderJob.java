@@ -3,9 +3,6 @@ package mchorse.bbs_mod.camera.export;
 import java.io.File;
 import java.util.UUID;
 
-/**
- * Represents a single video render job in the Render Queue.
- */
 public class RenderJob
 {
     public enum Status

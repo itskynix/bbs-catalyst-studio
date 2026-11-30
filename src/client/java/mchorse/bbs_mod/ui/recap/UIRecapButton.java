@@ -8,7 +8,6 @@ import mchorse.bbs_mod.ui.utils.icons.Icon;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
-/** An icon button drawn in the Interface Theme's own material, for the recap editor's controls. */
 public class UIRecapButton extends UIClickable<UIRecapButton>
 {
     private final Supplier<Icon> icon;
@@ -30,7 +29,6 @@ public class UIRecapButton extends UIClickable<UIRecapButton>
         return this;
     }
 
-    /** Whether it can be pressed, asked again every frame: undo with nothing to undo is dimmed. */
     public UIRecapButton active(BooleanSupplier active)
     {
         this.active = active;

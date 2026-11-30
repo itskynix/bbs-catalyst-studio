@@ -79,7 +79,6 @@ public class UIReplaysEditorUtils
 {
     private static final int BONE_TRACK_HUE_COUNT = 12;
 
-    /** Overlay counts are global; both timeline editors use the same creation action. */
     public static void addOverlayTrackAction(ContextMenuManager menu, UIKeyframeSheet sheet, Consumer<TrackId> refresh)
     {
         if (sheet == null) return;
@@ -103,14 +102,6 @@ public class UIReplaysEditorUtils
         });
     }
 
-    /**
-     * Key the pose at the tick, following what the timeline is showing: a pose track with its limbs
-     * unfolded is keyed limb by limb, a folded one is keyed as a whole pose. The per-limb tracks are
-     * where the pose actually lives once it has been split, but keying every bone of a form the user
-     * has folded away (or never split at all) buries the timeline in keyframes nobody asked for.
-     *
-     * @param expandedPoseIds which pose tracks are unfolded, from {@link UIReplaysEditor#getExpandedPoseTabIds()}.
-     */
     public static void insertPoseKeyframesAtTick(Replay replay, float tick, FoldState<String> expandedPoseIds)
     {
         if (replay == null)
@@ -143,13 +134,11 @@ public class UIReplaysEditorUtils
         });
     }
 
-    /** The pose track a per-limb track hangs under - the same id {@code flushForm} groups them by. */
     private static String poseTrackIdOf(TrackId track)
     {
         return TrackId.property(track.formPath(), FormProperties.POSE_PROPERTY).toKey();
     }
 
-    /** The form's own pose track, as opposed to a per-limb one or a pose overlay. */
     private static boolean isWholePoseTrack(TrackId track, KeyframeChannel<?> channel)
     {
         return track.is(TrackKind.PROPERTY)
@@ -168,8 +157,6 @@ public class UIReplaysEditorUtils
         }
         else
         {
-            /* Nothing on the track yet, so the pose the form is standing in is the one to keep -
-             * an empty keyframe would snap every bone to the factory defaults instead. */
             BaseValue property = form == null ? null : FormUtils.getProperty(form, channel.getId());
             Object value = property instanceof BaseValueBasic basic ? basic.get() : null;
 
@@ -181,11 +168,6 @@ public class UIReplaysEditorUtils
         channel.insertInheriting(tick, pose);
     }
 
-    /**
-     * Turn a form's catalog into timeline rows, hanging the tracks that fold under another one off
-     * their parent row. The catalog decides what exists and where it sits; this only builds widgets,
-     * which is why both timelines — a replay's and an animation state's — go through it.
-     */
     public static void buildSheets(List<TrackDescriptor> catalog, List<UIKeyframeSheet> sheets)
     {
         Map<TrackId, UIKeyframeSheet> rows = new HashMap<>();
@@ -210,14 +192,8 @@ public class UIReplaysEditorUtils
         groupSections(sheets);
     }
 
-    /** A fold of the form's own tracks: the row it draws, and which property tracks go under it */
     private record TrackGroup(String id, IKey title, Icon icon, int color, Set<String> tracks) {}
 
-    /**
-     * The groups the form's effect and deformation tracks fold into, in the order they are told
-     * apart: the 2D mask and 3D slice, the burning away, the breaking apart, the wreck swap, and the
-     * lattice with its centre, points and bulge sphere.
-     */
     private static final List<TrackGroup> TRACK_GROUPS = List.of(
         new TrackGroup("mask_slice", UIKeys.FORMS_EDITORS_MASK_SLICE_SECTION, Icons.CUT, 0x8a6cff, Set.of(
             "mask_rotation_x", "mask_rotation_y", "mask_rotation_z",
@@ -257,11 +233,6 @@ public class UIReplaysEditorUtils
         return null;
     }
 
-    /**
-     * A form that does not use a modification gets no rows for it: the lattice tracks of a model
-     * with neither the lattice nor the bulge on, and the wreck tracks of a model with no wrecked
-     * model picked. A track that already holds keyframes always stays, so nothing keyed is hidden.
-     */
     private static void hideUnusedEffects(List<UIKeyframeSheet> sheets)
     {
         sheets.removeIf((sheet) ->
@@ -279,18 +250,12 @@ public class UIReplaysEditorUtils
             {
                 case "lattice" -> !(owner instanceof ILatticeForm lattice) || (!lattice.getLattice().enabled.get() && !lattice.getLattice().bulgeEnabled.get());
                 case "damaged" -> !(owner instanceof ModelForm model) || model.damagedModel.get().isEmpty();
-                /* The count is always there to be keyed; the rest wait for a copy to exist */
                 case "illusions" -> !sheet.descriptor.id().subject().equals("illusions_count") && owner != null && owner.illusions.count.get() <= 0;
                 default -> false;
             };
         });
     }
 
-    /**
-     * Folds every form's effect and deformation tracks under a row of their own per group, so the
-     * dozens of rows they make don't spread through the form's other properties. A section is a row
-     * the dope sheet draws above its first member, so the members are gathered right after it.
-     */
     private static void groupSections(List<UIKeyframeSheet> sheets)
     {
         Map<String, UIKeyframeSheet.Section> sections = new HashMap<>();
@@ -321,7 +286,6 @@ public class UIReplaysEditorUtils
         }
     }
 
-    /** Remove links to filtered rows while keeping their surviving children accessible. */
     public static void pruneTree(List<UIKeyframeSheet> sheets)
     {
         Set<UIKeyframeSheet> present = new HashSet<>(sheets);
@@ -337,13 +301,6 @@ public class UIReplaysEditorUtils
         }
     }
 
-    /**
-     * Run an edit over the keyframes it should land on: every selected keyframe of every track
-     * holding this kind of value, or — with auto-keyframing on — the keyframe each track has at
-     * the playhead, created from the interpolated value if it has none. The ONE place the film's
-     * value editors decide which keyframe they write into, so auto-keyframing reaches all of them
-     * without any of them knowing.
-     */
     public static <T> void forEachSelectedKeyframe(UIKeyframes editor, Keyframe<?> keyframe, Consumer<Keyframe<T>> consumer)
     {
         if (editor == null || keyframe == null)
@@ -416,12 +373,6 @@ public class UIReplaysEditorUtils
         return null;
     }
 
-    /**
-     * The transform the film's gizmo edits right now: whatever the keyframe editor offers
-     * for the selected bone or track, and — when nothing there claims it — the replay's own
-     * placement. Same fallback rule as {@link UIFilmController#isReplayGizmo}, so what is
-     * drawn and what a drag writes to can never be two different things.
-     */
     public static UIPropTransform getFilmGizmoTransform(UIFilmPanel panel, float transition)
     {
         if (panel.getController().getEditTarget().is(FilmTarget.Kind.ROOT))
@@ -442,7 +393,6 @@ public class UIReplaysEditorUtils
 
     public static boolean startFilmGizmo(UIFilmPanel panel, UIContext context, int stencilIndex, float gizmoTransition)
     {
-        /* Another player is recording the picked replay: its transforms and poses are read only */
         if (panel.isFlying() || panel.getSelectedReplayRecording() != null)
         {
             return false;
@@ -459,9 +409,6 @@ public class UIReplaysEditorUtils
 
         boolean started = Gizmo.INSTANCE.start(stencilIndex, context.mouseX, context.mouseY, transform, drag);
 
-        /* Only once the gesture is real, and only for the replay's own placement: the drag is
-         * about to write x/y/z and the angles, so put the tracks it writes to on the timeline.
-         * A refused handle must not move the timeline out from under the user. */
         if (started && transform instanceof UIReplayPropTransform)
         {
             panel.replayEditor.showReplayTracks();
@@ -474,11 +421,6 @@ public class UIReplaysEditorUtils
     {
         float transition = panel.replayEditor.getContext() == null ? 0F : panel.replayEditor.getContext().getTransition();
 
-        /* The replay's own placement is a target of its own, refreshed every frame so a
-         * gesture always starts from the pose on screen. It is configured beside the
-         * keyframe editor's transform rather than instead of it: the two never hold the
-         * gizmo at the same time, but a track can own the value pads without owning the
-         * gizmo (a form-transform property track), and that one must keep its wiring. */
         UIReplayPropTransform replayTransform = panel.replayEditor.replayTransform;
 
         replayTransform.syncFromReplay(
@@ -509,10 +451,6 @@ public class UIReplaysEditorUtils
             panel.replayEditor.getContext() == null ? 0F : panel.replayEditor.getContext().getTransition()
         ));
 
-        /* World-space copy/paste only makes sense for an actor's bone in the scene, so the world
-         * matrix provider is wired solely for the pose editor's transform (other tracks leave it off
-         * and the world context actions stay hidden there). The replay's own placement has no
-         * keyframe editor behind it at all, which is also why this is read defensively. */
         UIKeyframeEditor hotkeyEditor = panel.replayEditor.keyframeEditor;
         boolean pose = hotkeyEditor != null && hotkeyEditor.editor instanceof UIPoseKeyframeFactory;
 
@@ -520,12 +458,6 @@ public class UIReplaysEditorUtils
         transform.rotationConstrained(pose ? () -> isFilmBoneRotationConstrained(panel) : null);
     }
 
-    /**
-     * Whether the film pose editor's current bone rotation is owned by an
-     * enabled IK chain of its (possibly nested) model form — the gizmo then
-     * refuses rotation gestures and dims its rings (see
-     * {@link ModelIKRuntime#isRotationConstrained}).
-     */
     private static boolean isFilmBoneRotationConstrained(UIFilmPanel panel)
     {
         UIKeyframeEditor keyframeEditor = panel.replayEditor.keyframeEditor;
@@ -557,12 +489,6 @@ public class UIReplaysEditorUtils
         return instance != null && ModelIKRuntime.isRotationConstrained(instance.model, modelForm, StringUtils.fileName(bone.a));
     }
 
-    /**
-     * Ray gizmo context for the film viewport: {@link GizmoDrag#fromRenderedGizmo} plus the
-     * numeric samplers, driven by the composite bone matrix so replay {@code bodyYaw}, anchor
-     * parents and other film-only transforms match what the renderer draws. Also the one place
-     * the film's GLOBAL frame is set on the drag — the replay's own facing.
-     */
     public static GizmoDrag buildFilmGizmoDrag(
         UIFilmPanel panel,
         Camera camera,
@@ -580,11 +506,6 @@ public class UIReplaysEditorUtils
 
         IEntity entity = panel.getController().getCurrentEntity();
 
-        /* The GLOBAL frame of a film edit is the edited replay's own facing, not
-         * the map's axes — set before any early return, since it is the gizmo's
-         * frame for every track (it doesn't depend on the bone or the sampled
-         * matrices below). The drawn handles get the same axes in
-         * BaseFilmController#renderAxes; the two must not drift apart. */
         drag.setGlobalAxes(FilmMatrices.getReplayWorldAxes(entity, transition));
 
         if (transform == null || transform.getTransform() == null)
@@ -611,8 +532,6 @@ public class UIReplaysEditorUtils
 
         if (bone == null || bone.a == null || replay == null || entity == null)
         {
-            /* The anchor track has no model bone: its transform parents the whole
-             * form, so sample the form's resolved anchor matrix instead. */
             if (keyframeEditor.isFormAnchorTrack() && replay != null && entity != null)
             {
                 buildAnchorGizmoDrag(panel, camera, drag, transform, replay, entity, transition);
@@ -633,12 +552,6 @@ public class UIReplaysEditorUtils
             true
         ));
 
-        /* Both of the bone's frames — its own and its parent's — so the snapshot can
-         * answer for either instead of only for the one the handles were drawn in: the
-         * axis-key walk moves a live gesture between LOCAL and PARENT
-         * (UIPropTransform#setEditingAxis). Same composite the gizmo is placed on, read
-         * with and without the bone's own rotation, and after the restore above so both
-         * describe the unperturbed pose. */
         drag.setFrameAxes(
             FilmMatrices.getGizmoBoneCompositeMatrix(
                 panel.getController().getEntities(), entity, replay,
@@ -650,30 +563,11 @@ public class UIReplaysEditorUtils
             )
         );
 
-        /* After the restore, so the evaluated channels the base reads reflect
-         * the unperturbed pose (the helper re-collects the capture itself). */
         drag.setAdditiveRotationBase(filmPoseRotationBase(keyframeEditor, entity, transition, bone.a));
 
         return drag;
     }
 
-    /**
-     * Ray context for a drag on the replay's own placement. Everything here is analytic
-     * rather than sampled: the composition behind a record is just
-     * {@code translate(x, y, z) · Ry(-yaw) · Rx(pitch)}, so there is nothing to measure
-     * numerically the way a bone's chain has to be.
-     *
-     * <ul>
-     * <li>The translate Jacobian stays the identity {@link GizmoDrag} defaults to — one
-     *     channel unit is one block.</li>
-     * <li>The rotate axes are the drawn gizmo's own axes. The gizmo is placed on
-     *     {@code Ry(-bodyYaw)}, so its Y column is the world's up (which is what the yaw
-     *     channels turn about) and its X column is the actor's right (which is what pitch
-     *     turns about) — exactly the rings the user grabs.</li>
-     * <li>Both frames are that same placement: a record sits in no container, so its own
-     *     frame and its "parent" frame are one and the same.</li>
-     * </ul>
-     */
     private static void buildReplayGizmoDrag(Camera camera, GizmoDrag drag, IEntity entity, float transition)
     {
         drag.setRotateAxes(drag.gizmoWorldAxes);
@@ -685,13 +579,6 @@ public class UIReplaysEditorUtils
         drag.setFrameAxes(placement, placement);
     }
 
-    /**
-     * The additive euler base under the edited pose/overlay track for the current bone: the
-     * pose stack merges per-channel, so drag deltas must compose at the bone's EFFECTIVE
-     * angles, not the overlay's own near-zero ones. Taken from the bone's evaluated channels
-     * in the render capture (actions and rest rotation folded in), minus the edited track's own
-     * contribution. {@code null} when the track isn't a pose one or the merge isn't additive.
-     */
     private static Vector3f filmPoseRotationBase(UIKeyframeEditor keyframeEditor, IEntity entity, float transition, String bonePath)
     {
         if (!(keyframeEditor.editor instanceof UIPoseKeyframeFactory))
@@ -718,13 +605,6 @@ public class UIReplaysEditorUtils
         return FormUtils.additivePoseRotationBase(valuePose, StringUtils.fileName(bonePath), evaluated);
     }
 
-    /**
-     * Numeric Jacobian / rotate-axes for the anchor gizmo: the sampler returns
-     * the form's resolved anchor matrix ({@link BaseFilmController#getGizmoAnchorCompositeMatrix},
-     * the same {@code target} the form renders with), so perturbing the keyframe's
-     * {@code anchor.transform} reveals how it moves the form in world space —
-     * exactly mirroring the bone path in {@link #buildFilmGizmoDrag}.
-     */
     private static void buildAnchorGizmoDrag(
         UIFilmPanel panel,
         Camera camera,
@@ -746,12 +626,6 @@ public class UIReplaysEditorUtils
         ));
     }
 
-    /**
-     * Measure a gizmo's axes by perturbing what it drives: every probe pushes the keyframe state
-     * onto the form so the matrix cache reflects that sample, and the pose is put back afterwards.
-     * The composite the sampler returns is what the form is actually drawn with, so the numeric
-     * Jacobian answers in world space.
-     */
     private static void sampleGizmoAxes(UIFilmPanel panel, GizmoDrag drag, UIPropTransform transform, Replay replay, IEntity entity, float transition, Supplier<Matrix4f> composite)
     {
         Supplier<Matrix4f> matrixSampler = () ->
@@ -769,11 +643,9 @@ public class UIReplaysEditorUtils
             () -> matrixSampler.get().getTranslation(new Vector3f())
         ));
 
-        /* Restore the form to its unperturbed state */
         applyFormProperties(panel, replay, entity, transition);
     }
 
-    /** Lay the replay's properties onto its form at the cursor, the pose everything here measures from. */
     private static void applyFormProperties(UIFilmPanel panel, Replay replay, IEntity entity, float transition)
     {
         Form form = entity.getForm();
@@ -783,8 +655,6 @@ public class UIReplaysEditorUtils
             replay.properties.applyProperties(form, replay.getTick(panel.getCursor()) + panel.getRunner().getTransition(transition));
         }
     }
-
-    /* Picking form and form properties */
 
     public static void pickForm(UIKeyframeEditor keyframeEditor, ICursor cursor, Form form, String bone)
     {
@@ -822,11 +692,6 @@ public class UIReplaysEditorUtils
             return;
         }
 
-        /* Ctrl multi-select: toggle the bone in the live pose editor without changing the
-         * selected keyframe. Selecting a keyframe recreates the factory (see
-         * UIKeyframeEditor#pickKeyframe), which resets the pose editor — so it caps the
-         * multi-selection. When a pose factory is already up and owns this bone, just
-         * toggle it and stop, so the selection accumulates. */
         if (!insert && Window.isCtrlPressed()
             && keyframeEditor.editor instanceof UIPoseKeyframeFactory poseFactory
             && poseFactory.poseEditor.hasBone(bone))
@@ -875,17 +740,12 @@ public class UIReplaysEditorUtils
                 return;
             }
 
-            /* When the per-limb bone track is empty/absent, resolveBoneSheet falls back
-             * to the form's pose track. Insert there instead of doing nothing: select
-             * the keyframe already at the cursor, or add a fresh one. */
             if (isPoseSheet(sheet, path))
             {
                 insertIntoPropertySheet(keyframeEditor, bone, sheet);
                 return;
             }
 
-            /* Non-empty per-limb track: keep suppressing per-limb inserts while a pose
-             * keyframe of this form is the active selection. */
             IUIKeyframeGraph graph = keyframeEditor.view.getGraph();
             Keyframe selected = graph.getSelected();
             UIKeyframeSheet currentSheet = selected != null ? graph.getSheet(selected) : null;
@@ -914,7 +774,6 @@ public class UIReplaysEditorUtils
 
         if (sheet == null)
         {
-            /* Fallback: match by id ignoring case (stencil may return "head", sheet id may be "pose.bones.Head") */
             for (UIKeyframeSheet s : graph.getSheets())
             {
                 if (s.id != null && s.id.equalsIgnoreCase(boneKey))
@@ -927,10 +786,6 @@ public class UIReplaysEditorUtils
 
         if (sheet != null)
         {
-            /* Per-limb bone tracks are optional and frequently empty; when the matched track has no
-             * keyframes, fall back to the form's main pose track so the click still selects the
-             * closest pose keyframe (as a non-per-limb bone like the torso already does) instead of
-             * doing nothing unless a pose keyframe happens to be selected already. */
             if (sheet.channel.isEmpty())
             {
                 UIKeyframeSheet poseSheet = getPreferredPropertySheet(graph, formPath, "pose");
@@ -962,9 +817,6 @@ public class UIReplaysEditorUtils
 
     private static UIKeyframeSheet getPreferredPropertySheet(IUIKeyframeGraph graph, String formPath, String property)
     {
-        /* Prefer the property track the user is actually working in - the currently selected keyframe, then
-         * the last selected sheet (remembered across clicks) - so picks and inserts stay on that track (e.g.
-         * an overlay) instead of snapping back to the form's base track. */
         Keyframe selected = graph.getSelected();
         UIKeyframeSheet current = selected != null ? graph.getSheet(selected) : null;
 
@@ -1047,11 +899,6 @@ public class UIReplaysEditorUtils
         return null;
     }
 
-    /**
-     * Insert into a pose or transform track: select the keyframe already sitting at the cursor
-     * (so the gesture never duplicates it), otherwise add a fresh one. For pose tracks,
-     * the bone is also highlighted in the pose editor.
-     */
     private static void insertIntoPropertySheet(UIKeyframeEditor keyframeEditor, String bone, UIKeyframeSheet sheet)
     {
         IUIKeyframeGraph graph = keyframeEditor.view.getGraph();
@@ -1088,13 +935,11 @@ public class UIReplaysEditorUtils
 
         String prefix = formPath.isEmpty() ? "" : formPath + FormUtils.PATH_SEPARATOR;
 
-        /* Match the base property exactly to exclude per-bone tracks, plus all its overlays. */
         return sheet.id.equals(prefix + property) || sheet.id.startsWith(prefix + property + "_overlay");
     }
 
     private static void forceSelectInSheet(IUIKeyframeGraph graph, UIKeyframeSheet sheet, Keyframe keyframe)
     {
-        /* World-pick must deterministically activate exactly clicked sheet/keyframe */
         graph.clearSelection();
         sheet.selection.add(keyframe);
         graph.pickKeyframe(keyframe);
@@ -1107,8 +952,6 @@ public class UIReplaysEditorUtils
             poseFactory.poseEditor.selectBone(bone);
         }
     }
-
-    /* Converting Blockbench model keyframes to pose keyframes */
 
     public static void animationToPoseKeyframes(
         UIKeyframeEditor keyframeEditor, UIKeyframeSheet sheet,
@@ -1206,7 +1049,6 @@ public class UIReplaysEditorUtils
             return false;
         }
 
-        /* Keep rest keys for animated bones, but do not create tracks for untouched bones. */
         bones.removeIf(bone -> selectedKeyframes.stream().noneMatch(keyframe ->
         {
             PoseTransform transform = keyframe.getValue().get(bone);
@@ -1219,7 +1061,6 @@ public class UIReplaysEditorUtils
             return false;
         }
 
-        /* Capture the whole track collection before creating channels, so undo also removes them. */
         BaseValue.edit(properties, target ->
         {
             for (Keyframe<Pose> keyframe : selectedKeyframes)
@@ -1236,7 +1077,6 @@ public class UIReplaysEditorUtils
                         continue;
                     }
 
-                    /* Include rest keys so the bone can return to its original pose. */
                     PoseTransform transform = pose.get(bone);
                     PoseTransform copy = transform == null ? new PoseTransform() : (PoseTransform) transform.copy();
                     int index = limbChannel.insert(tick, copy);
@@ -1284,22 +1124,11 @@ public class UIReplaysEditorUtils
         });
     }
 
-    /* Offer bone hierarchy options */
-
-    /** Leaf bone pick for {@link #pickFormWithOffers}; {@code insert}
-     *  distinguishes a left-click select from a middle-click insert. */
     public interface FormPicker
     {
         void pick(Form form, String bone, boolean insert);
     }
 
-    /**
-     * Shared viewport bone-pick gesture for the film / replay editor: left / Ctrl+middle
-     * select, right inserts, Shift offers the hierarchy. Ctrl+click toggles the bone in
-     * the pose editor's multi-selection (handled at the leaf), so it no longer opens the
-     * adjacent-bones menu here. The leaf {@code picker} supplies the editor-specific
-     * selection. Returns whether the click was consumed.
-     */
     public static boolean pickFormWithOffers(UIContext context, Pair<Form, String> pair, FormPicker picker)
     {
         boolean select = context.mouseButton == 0 || (context.mouseButton == 2 && Window.isCtrlPressed());
@@ -1310,8 +1139,6 @@ public class UIReplaysEditorUtils
             return false;
         }
 
-        /* Shift keeps the hierarchy menu; Ctrl now falls straight through to the pick,
-         * where the modifier turns the selection additive (multi-bone). */
         if (Window.isShiftPressed())
         {
             offerHierarchy(context, pair.a, pair.b, (bone) -> picker.pick(pair.a, bone, insert));

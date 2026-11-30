@@ -9,19 +9,10 @@ import mchorse.bbs_mod.utils.keyframes.Keyframe;
 
 import java.util.Arrays;
 
-/**
- * Keyframe value holding the control point offsets of a form's lattice: 27 points of 3 floats (the
- * stored 3x3x3 grid, see {@code ValueLattice}). Every number is interpolated on its own through the
- * keyframe's curve, so the lattice squashes, stretches and breathes between its keys; a key shorter
- * than the grid (an older save) reads as zeros for the rest.
- */
 public class LatticeKeyframeFactory implements IKeyframeFactory<float[]>
 {
-    /** The lattice's control points: 27 of 3 floats */
     public static final int LENGTH = 27 * 3;
-    /** The bulge sphere: centre x, y, z, radius, strength */
     public static final int BULGE_LENGTH = 5;
-    /** The lattice's centre: x, y, z, an offset in blocks */
     public static final int CENTER_LENGTH = 3;
 
     private final int length;
@@ -65,7 +56,6 @@ public class LatticeKeyframeFactory implements IKeyframeFactory<float[]>
     {
         float[] empty = new float[this.length];
 
-        /* A bulge sphere starts a half block wide and with no strength */
         if (this.length == BULGE_LENGTH)
         {
             empty[3] = 0.5F;

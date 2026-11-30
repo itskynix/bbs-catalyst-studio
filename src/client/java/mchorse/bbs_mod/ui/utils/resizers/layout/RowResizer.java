@@ -14,41 +14,18 @@ public class RowResizer extends AutomaticResizer
     private int x;
     private int w;
 
-    /**
-     * Visible children without an explicit width, i.e. the ones that share the leftover
-     */
     private int count;
 
-    /**
-     * Visible children in this pass. Counted once in {@link #apply(Area)}: rebuilding the
-     * child list per child made a row of N elements cost N² lookups
-     */
     private int visible;
 
-    /**
-     * Preferred element to use in the row for the width adjustments caused by
-     * integer arithmetics, -1 = to the size() / 2
-     */
     private int preferred = -1;
 
-    /**
-     * Default width for row elements if not specified by resizer
-     */
     private int width;
 
-    /**
-     * Whether the area should be resized according to the sum or row elements
-     */
     private boolean resize;
 
-    /**
-     * Whether the elements would be placed from right to left
-     */
     private boolean reverse;
 
-    /**
-     * Scroll mode, this will automatically calculate the scroll area
-     */
     private boolean scroll;
 
     public static RowResizer apply(UIElement element, int margin)
@@ -132,7 +109,6 @@ public class RowResizer extends AutomaticResizer
     @Override
     public void apply(Area area, IResizer resizer, ChildResizer child)
     {
-        /* Same as in the column: a hidden child keeps no slot in the row */
         if (!child.element.isVisible())
         {
             area.set(this.parent.area.x, this.parent.area.y, 0, 0);
@@ -145,18 +121,14 @@ public class RowResizer extends AutomaticResizer
         int w = this.count > 0 ? (original - this.w) / this.count : 0;
         int x = this.parent.area.x + this.padding + this.x + child.element.margin.left;
 
-        /* If it's reverse, start adding from the right side */
         if (this.reverse)
         {
             x = this.parent.area.ex() - this.padding - this.x - child.element.margin.right;
         }
 
-        /* If resizer specifies its custom width, use that one instead */
         int cw = resizer == null ? 0 : resizer.getW();
         int ch = resizer == null ? this.height : resizer.getH();
 
-        /* A row has no leftover to divide vertically — every child starts at its top — so an
-         * element marked with expand() simply takes the whole height of the row */
         if (child.element.isExpanding())
         {
             ch = this.parent.area.h - this.padding * 2 - child.element.margin.vertical();
@@ -169,11 +141,8 @@ public class RowResizer extends AutomaticResizer
 
         cw = cw > 0 ? cw : w;
 
-        /* Readjust the middle element width to balance out int imprecision */
         int preferred = this.preferred == -1 ? c / 2 : this.preferred;
 
-        /* Only when something actually shared the leftover; a row of fixed-width icons in a
-         * wider strip must not have its middle icon stretched to fill the gap */
         if (this.i == preferred && this.count > 0 && !this.resize && this.width <= 0)
         {
             int diff = original - this.w - w * this.count;
@@ -184,7 +153,6 @@ public class RowResizer extends AutomaticResizer
             }
         }
 
-        /* Subtract the width from the X position */
         if (this.reverse)
         {
             x -= cw;

@@ -28,30 +28,18 @@ import java.util.function.IntSupplier;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
-/**
- * The edit page's timeline: video tracks above a divider (V1 lowest, right over it), audio tracks
- * below it (A1 first), each with a header of its badge and its lock, visibility or mute and solo
- * switches. Clips sit side by side on a track and move across tracks of their kind; their edges trim
- * them, the blade cuts them in two where it is clicked, and with snapping on, edges stick to other
- * clips' edges, the playhead and the markers.
- *
- * <p>The ruler on top scrubs the playhead. The wheel scrolls the tracks, Shift+wheel scrolls in time
- * and Ctrl+wheel zooms around the mouse.</p>
- */
 public class UINleTimeline extends UIElement
 {
     public enum Tool { SELECT, TRIM, BLADE }
 
     public static final int HEADER_W = 84;
     public static final int RULER_H = 20;
-    /** The height of the video and of the audio tracks; Alt + wheel over a track changes its kind's */
     public int videoH = 24;
     public int audioH = 26;
     private static final int MIN_TRACK_H = 18;
     private static final int MAX_TRACK_H = 120;
     public static final int DIVIDER_H = 4;
 
-    /* The header's switches: lock, visibility or mute, solo - 18 pixels each from these x */
     private static final int LOCK_X = 30;
     private static final int MUTE_X = 48;
     private static final int SOLO_X = 66;
@@ -72,7 +60,6 @@ public class UINleTimeline extends UIElement
     private final IntSupplier playhead;
     private final IntConsumer seek;
 
-    /** Before the first change of a gesture, for undo; after it, to save */
     public Runnable onPreModify;
     public Runnable onModified;
     public Runnable onSelectionChanged;
@@ -81,14 +68,12 @@ public class UINleTimeline extends UIElement
     public boolean snapping = true;
     public boolean linkedSelection = true;
 
-    /** Pixels per frame, and the frame at the left edge of the lanes */
     public double zoom = 3D;
     public double scrollX = 0D;
     private int scrollY = 0;
 
     private final Set<CatalystLayer> selection = new LinkedHashSet<>();
 
-    /* The gesture in progress */
     private int drag = DRAG_NONE;
     private boolean dragChanged;
     private CatalystLayer grabbed;
@@ -99,42 +84,31 @@ public class UINleTimeline extends UIElement
     private int snapLine = -1;
     private final Map<CatalystLayer, int[]> initial = new HashMap<>();
 
-    /* The last move that left every clip clear of the others, where a blocked one stops */
     private int lastValidDelta;
     private int lastValidTrack;
 
-    /** Set by the page: whether a clip's picture or sound is still being made ready; its top edge then shows a throbber */
     public Predicate<CatalystLayer> loading = (layer) -> false;
-    /** Set by the page: whether a video clip has its frames buffered; the strip over the ruler is green for it, red when not */
     public Predicate<CatalystLayer> buffered = (layer) -> true;
 
-    /** Set by the page: the selected clips are moved into a timeline of their own and one nested clip stands in */
     public java.util.function.Consumer<Set<CatalystLayer>> onNest;
-    /** Set by the page: a double click on a nested clip opens the timeline inside it */
     public java.util.function.Consumer<CatalystLayer> onOpenNested;
-    /** Set by the page: the gain window for the picked sound clips */
     public Runnable onGain;
-    /** Set by the page: true while a tool is at work and the timeline is not to be touched */
     public java.util.function.BooleanSupplier interactionLocked = () -> false;
 
-    /* The marker on the ruler that is being dragged, and the two clips the right click found that could be one again */
     private CatalystComposition.CatalystMarker dragMarker;
     private CatalystLayer[] joinPair;
 
     private CatalystLayer lastClickClip;
     private long lastClickAt;
 
-    /* The gap between two clips of a track that is selected: its track kind (0 video, 1 audio), the track (-1 none) and its frames */
     private int gapAudio;
     private int gapTrack = -1;
     private int gapStart;
     private int gapEnd;
 
-    /* Clips that were pulled left by a ripple draw where they were and glide to where they are: {frames behind, start in ms} */
     private final Map<CatalystLayer, double[]> glide = new HashMap<>();
     private static final double GLIDE_MS = 170D;
 
-    /* The box drawn over empty space: where it began and where the mouse is now, in screen space */
     private int marqueeX;
     private int marqueeY;
     private int marqueeToX;
@@ -148,8 +122,6 @@ public class UINleTimeline extends UIElement
         this.playhead = playhead;
         this.seek = seek;
     }
-
-    /* ── Geometry ── */
 
     public int lanesLeft()
     {
@@ -176,7 +148,6 @@ public class UINleTimeline extends UIElement
         return comp.videoTracks.size() * this.videoH + DIVIDER_H + comp.audioTracks.size() * this.audioH;
     }
 
-    /** The top of a track's row on screen */
     public int rowY(CatalystComposition comp, boolean audio, int track)
     {
         if (audio)
@@ -192,7 +163,6 @@ public class UINleTimeline extends UIElement
         return audio ? this.audioH : this.videoH;
     }
 
-    /** The track under a y on screen: {audio ? 1 : 0, index}, or null over the divider or past the rows */
     private int[] rowAt(CatalystComposition comp, int y)
     {
         int top = this.lanesTop();
@@ -224,7 +194,6 @@ public class UINleTimeline extends UIElement
 
         int frame = this.fromGraphTickExact(x);
 
-        /* Later clips are drawn over earlier ones, so they are hit first */
         for (int i = comp.layers.size() - 1; i >= 0; i--)
         {
             CatalystLayer layer = comp.layers.get(i);
@@ -242,8 +211,6 @@ public class UINleTimeline extends UIElement
     {
         return (int) Math.floor((x - this.lanesLeft()) / this.zoom + this.scrollX);
     }
-
-    /* ── Selection ── */
 
     public Set<CatalystLayer> getSelectedLayers()
     {
@@ -282,7 +249,6 @@ public class UINleTimeline extends UIElement
         }
     }
 
-    /** Linked selection: the clips on other tracks that start and end with this one go along */
     private void addLinked(CatalystLayer layer)
     {
         CatalystComposition comp = this.composition.get();
@@ -295,7 +261,6 @@ public class UINleTimeline extends UIElement
         this.selection.addAll(this.linkedTo(comp, layer));
     }
 
-    /** The clips linked to this one: the audio made from a video's sound, and the other way round */
     private List<CatalystLayer> linkedTo(CatalystComposition comp, CatalystLayer layer)
     {
         List<CatalystLayer> linked = new ArrayList<>();
@@ -326,8 +291,6 @@ public class UINleTimeline extends UIElement
         }
     }
 
-    /* ── Edits ── */
-
     private void preModify()
     {
         if (!this.dragChanged)
@@ -356,7 +319,6 @@ public class UINleTimeline extends UIElement
         return layer.locked || (track != null && track.locked);
     }
 
-    /** Cuts the clips under the playhead in two there: the selected ones, or with none selected every unlocked one */
     public void cutSelected()
     {
         this.splitAt(this.playhead.getAsInt(), this.selection.isEmpty() ? null : this.selection);
@@ -420,7 +382,6 @@ public class UINleTimeline extends UIElement
         this.deleteSelected(false);
     }
 
-    /** Deletes the selected clips; a ripple delete also pulls what is after each one on its track into the gap */
     public void deleteSelected(boolean ripple)
     {
         CatalystComposition comp = this.composition.get();
@@ -435,7 +396,6 @@ public class UINleTimeline extends UIElement
             this.onPreModify.run();
         }
 
-        /* Last first, so a gap closed further left doesn't move the ones still to go */
         List<CatalystLayer> doomed = new ArrayList<>(this.selection);
 
         doomed.sort((a, b) -> Integer.compare(b.startFrame, a.startFrame));
@@ -460,7 +420,6 @@ public class UINleTimeline extends UIElement
         this.modified();
     }
 
-    /** Moves every clip of a track that starts at or after {@code from} left by {@code amount} */
     private void closeGap(CatalystComposition comp, boolean audio, int track, int from, int amount)
     {
         for (CatalystLayer other : comp.layers)
@@ -476,7 +435,6 @@ public class UINleTimeline extends UIElement
         }
     }
 
-    /** The clip was just moved {@code frames} to the left: it is drawn that far to the right and eases back */
     private void glideBy(CatalystLayer layer, int frames)
     {
         if (frames > 0)
@@ -485,7 +443,6 @@ public class UINleTimeline extends UIElement
         }
     }
 
-    /** How many frames to the right of its place a clip is drawn right now */
     private double glideOffset(CatalystLayer layer)
     {
         double[] g = this.glide.get(layer);
@@ -507,7 +464,6 @@ public class UINleTimeline extends UIElement
         return g[0] * Math.pow(1D - t, 3D);
     }
 
-    /** The gap between clips on a track at a frame: {start, end}, or null when there is no clip after it or the track is locked */
     private int[] gapAt(CatalystComposition comp, boolean audio, int track, int frame)
     {
         List<CatalystTrack> tracks = comp.tracks(audio);
@@ -546,13 +502,11 @@ public class UINleTimeline extends UIElement
         return after == Integer.MAX_VALUE || after <= before ? null : new int[] {before, after};
     }
 
-    /** Whether a gap is selected */
     public boolean hasGapSelected()
     {
         return this.gapTrack >= 0;
     }
 
-    /** Closes the selected gap: the clips after it on its track slide left, softly. True if there was one */
     public boolean closeSelectedGap()
     {
         CatalystComposition comp = this.composition.get();
@@ -574,12 +528,6 @@ public class UINleTimeline extends UIElement
         return true;
     }
 
-    /**
-     * The ripple trims at the playhead, on the clips under it (the selected ones, or with none
-     * selected every unlocked one): {@code start} cuts away what is before the playhead and pulls
-     * the clip and everything after it back to where it began; otherwise what is after the playhead
-     * goes and everything after the clip closes up.
-     */
     public void rippleTrim(boolean start)
     {
         CatalystComposition comp = this.composition.get();
@@ -618,7 +566,6 @@ public class UINleTimeline extends UIElement
 
             if (start)
             {
-                /* The part after the playhead is what stays: it takes the clip's place and its start */
                 CatalystLayer kept = layer.splitAt(frame);
 
                 if (kept == null)
@@ -706,7 +653,6 @@ public class UINleTimeline extends UIElement
         this.modified();
     }
 
-    /** Adds a track of a kind on top of its kind's tracks */
     public void addTrack(boolean audio)
     {
         CatalystComposition comp = this.composition.get();
@@ -725,7 +671,6 @@ public class UINleTimeline extends UIElement
         this.modified();
     }
 
-    /** Removes the last track of a kind when nothing is on it and at least one is left */
     public void removeTrack(boolean audio)
     {
         CatalystComposition comp = this.composition.get();
@@ -754,7 +699,6 @@ public class UINleTimeline extends UIElement
         this.modified();
     }
 
-    /** The first track of the clip's kind with room for it over [start, start + duration), adding one when they are all taken */
     public int freeTrack(CatalystComposition comp, boolean audio, int start, int duration)
     {
         List<CatalystTrack> tracks = comp.tracks(audio);
@@ -784,8 +728,6 @@ public class UINleTimeline extends UIElement
         return tracks.size() - 1;
     }
 
-    /* ── Snapping ── */
-
     public int snapTick(int frame)
     {
         int[] snapped = this.snap(frame, null);
@@ -793,7 +735,6 @@ public class UINleTimeline extends UIElement
         return snapped[0];
     }
 
-    /** {snapped frame, the frame it snapped to or -1} - to clip edges (but the moving ones), the playhead, markers and 0 */
     private int[] snap(int frame, Set<CatalystLayer> skip)
     {
         CatalystComposition comp = this.composition.get();
@@ -840,8 +781,6 @@ public class UINleTimeline extends UIElement
         return new int[] {best, bestDistance <= reach ? best : -1};
     }
 
-    /* ── Input ── */
-
     @Override
     protected boolean subMouseClicked(UIContext context)
     {
@@ -869,7 +808,6 @@ public class UINleTimeline extends UIElement
             return true;
         }
 
-        /* The ruler: a marker is dragged and has its settings on a right click, an empty place scrubs and offers a new marker */
         if (my < this.area.y + RULER_H)
         {
             if (mx >= this.lanesLeft())
@@ -910,7 +848,6 @@ public class UINleTimeline extends UIElement
 
         int[] row = this.rowAt(comp, my);
 
-        /* Track headers */
         if (mx < this.lanesLeft())
         {
             if (row != null)
@@ -935,7 +872,6 @@ public class UINleTimeline extends UIElement
             }
             else if (clip == null && row != null)
             {
-                /* Right click on a gap selects it, so the menu can close it */
                 int[] gap = this.gapAt(comp, row[0] == 1, row[1], this.fromGraphTickExact(mx));
 
                 this.clearSelection();
@@ -963,7 +899,6 @@ public class UINleTimeline extends UIElement
 
         if (clip == null)
         {
-            /* Empty space: a box that selects what it touches, adding to the selection with Ctrl or Shift */
             boolean add = Window.isCtrlPressed() || Window.isShiftPressed();
 
             this.marqueeBase.clear();
@@ -977,7 +912,6 @@ public class UINleTimeline extends UIElement
                 this.clearSelection();
             }
 
-            /* The empty stretch between two clips of a track is selected, to be closed up */
             this.gapTrack = -1;
 
             if (row != null)
@@ -1024,7 +958,6 @@ public class UINleTimeline extends UIElement
             return true;
         }
 
-        /* A double click on a nested clip opens the timeline inside it */
         long clickedAt = System.currentTimeMillis();
 
         if (clip.isNested() && clip == this.lastClickClip && clickedAt - this.lastClickAt < 350L && this.onOpenNested != null)
@@ -1057,7 +990,6 @@ public class UINleTimeline extends UIElement
             return true;
         }
 
-        /* Which part of the clip: an edge trims it, the body moves it. The trim tool trims from either half */
         int x1 = this.toGraphX(clip.startFrame);
         int x2 = this.toGraphX(clip.startFrame + clip.duration);
         int edge = this.tool == Tool.TRIM ? Math.max(EDGE_PX, (x2 - x1) / 2) : EDGE_PX;
@@ -1210,7 +1142,6 @@ public class UINleTimeline extends UIElement
         });
     }
 
-    /** A new generated clip (text, adjustment, solid) at a frame, on the track if it has room there */
     public CatalystLayer addClip(CatalystLayer.LayerType type, int frame, int track)
     {
         CatalystComposition comp = this.composition.get();
@@ -1294,7 +1225,6 @@ public class UINleTimeline extends UIElement
 
         if (Window.isAltPressed())
         {
-            /* The height of the tracks of the kind under the mouse: more room for waveforms and names */
             int[] row = this.rowAt(comp, context.mouseY);
             boolean audio = row != null ? row[0] == 1 : context.mouseY > this.lanesTop() + comp.videoTracks.size() * this.videoH;
             int step = wheel > 0 ? 4 : -4;
@@ -1313,7 +1243,6 @@ public class UINleTimeline extends UIElement
 
         if (Window.isCtrlPressed())
         {
-            /* Zoom around the frame under the mouse */
             double anchor = (context.mouseX - this.lanesLeft()) / this.zoom + this.scrollX;
 
             this.setZoom(this.zoom * (wheel > 0 ? 1.2D : 1D / 1.2D));
@@ -1340,7 +1269,6 @@ public class UINleTimeline extends UIElement
         this.zoom = Math.max(0.05D, Math.min(40D, zoom));
     }
 
-    /** The zoom as 0 to 1 along a logarithmic scale, for the toolbar's slider */
     public double getZoomFactor()
     {
         return (Math.log(this.zoom) - Math.log(0.05D)) / (Math.log(40D) - Math.log(0.05D));
@@ -1351,7 +1279,6 @@ public class UINleTimeline extends UIElement
         this.setZoom(Math.exp(Math.log(0.05D) + Math.max(0D, Math.min(1D, factor)) * (Math.log(40D) - Math.log(0.05D))));
     }
 
-    /** Steps the playhead to the previous (-1) or next (1) clip edge */
     public void jumpToEdge(int direction)
     {
         CatalystComposition comp = this.composition.get();
@@ -1378,8 +1305,6 @@ public class UINleTimeline extends UIElement
             this.seek.accept(best);
         }
     }
-
-    /* ── Dragging ── */
 
     private void updateDrag(UIContext context, CatalystComposition comp)
     {
@@ -1416,7 +1341,6 @@ public class UINleTimeline extends UIElement
             int frame = Math.max(0, this.fromGraphTickExact(mx));
             int old = this.dragMarker.frame;
 
-            /* Out of the way of its own snap */
             this.dragMarker.frame = -1000000;
             this.snapLine = -1;
 
@@ -1447,7 +1371,6 @@ public class UINleTimeline extends UIElement
             this.marqueeToX = mx;
             this.marqueeToY = context.mouseY;
 
-            /* A click that barely moves is a click on nothing, not a box */
             if (this.marqueeMoved || Math.abs(mx - this.marqueeX) + Math.abs(context.mouseY - this.marqueeY) >= 4)
             {
                 this.marqueeMoved = true;
@@ -1477,7 +1400,6 @@ public class UINleTimeline extends UIElement
 
     private void moveClips(UIContext context, CatalystComposition comp, int[] start, int delta)
     {
-        /* Snap the grabbed clip's start or end, whichever is closer to something */
         int newStart = start[0] + delta;
         int[] snapStart = this.snap(newStart, this.initial.keySet());
         int[] snapEnd = this.snap(newStart + start[1], this.initial.keySet());
@@ -1495,13 +1417,11 @@ public class UINleTimeline extends UIElement
             this.snapLine = snapEnd[1];
         }
 
-        /* No clip goes before the start of the timeline */
         for (int[] values : this.initial.values())
         {
             delta = Math.max(delta, -values[0]);
         }
 
-        /* Across tracks: the same number of tracks for every moving clip, if they all have one to go to */
         int[] row = this.rowAt(comp, context.mouseY);
         int trackDelta = 0;
 
@@ -1523,8 +1443,6 @@ public class UINleTimeline extends UIElement
             }
         }
 
-        /* Clips don't go over other clips on their track: a blocked move stops at the neighbour's edge,
-         * or stays on its track when the other one is taken there */
         if (this.movedCollides(comp, delta, trackDelta))
         {
             if (trackDelta != this.lastValidTrack && !this.movedCollides(comp, delta, this.lastValidTrack))
@@ -1586,7 +1504,6 @@ public class UINleTimeline extends UIElement
         }
     }
 
-    /** The grabbed clip's linked partners take the same trim: their start moved by one amount, their end by the other */
     private void trimPartners(int startDelta, int endDelta)
     {
         for (Map.Entry<CatalystLayer, int[]> entry : this.initial.entrySet())
@@ -1605,7 +1522,6 @@ public class UINleTimeline extends UIElement
         }
     }
 
-    /** Whether the moving clips, moved by {@code delta} frames and {@code trackDelta} tracks, would lie over a clip that stays */
     private boolean movedCollides(CatalystComposition comp, int delta, int trackDelta)
     {
         for (Map.Entry<CatalystLayer, int[]> entry : this.initial.entrySet())
@@ -1621,7 +1537,6 @@ public class UINleTimeline extends UIElement
         return false;
     }
 
-    /** Whether [start, start + duration) on a track of the clip's kind meets a clip other than the ignored ones */
     private boolean overlaps(CatalystComposition comp, CatalystLayer layer, int track, int start, int duration, Set<CatalystLayer> ignore)
     {
         for (CatalystLayer other : comp.layers)
@@ -1644,7 +1559,6 @@ public class UINleTimeline extends UIElement
     {
         CatalystLayer layer = this.grabbed;
 
-        /* The neighbours on the track: a trim stops at their edges */
         int previousEnd = 0;
         int nextStart = Integer.MAX_VALUE;
 
@@ -1673,7 +1587,6 @@ public class UINleTimeline extends UIElement
         {
             int[] snapped = this.snap(start[0] + delta, this.initial.keySet());
             int newStart = snapped[0];
-            /* Media can't be pulled out before its first frame */
             int earliest = media ? start[0] - start[2] : 0;
 
             newStart = Math.max(Math.max(previousEnd, earliest), Math.min(end - 1, newStart));
@@ -1693,7 +1606,6 @@ public class UINleTimeline extends UIElement
             int[] snapped = this.snap(end + delta, this.initial.keySet());
             int newEnd = Math.max(start[0] + 1, Math.min(nextStart, snapped[0]));
 
-            /* Nor past its last one */
             if (media)
             {
                 newEnd = Math.min(newEnd, start[0] + layer.mediaDuration - start[2]);
@@ -1709,8 +1621,6 @@ public class UINleTimeline extends UIElement
             }
         }
     }
-
-    /* ── Rendering ── */
 
     @Override
     public void render(UIContext context)
@@ -1805,7 +1715,6 @@ public class UINleTimeline extends UIElement
             }
         }
 
-        /* The divider between the video and the audio tracks */
         int divider = this.lanesTop() + comp.videoTracks.size() * this.videoH;
 
         context.batcher.box(this.area.x, divider, this.area.ex(), divider + DIVIDER_H, 0xff0b0e13);
@@ -1859,7 +1768,6 @@ public class UINleTimeline extends UIElement
 
                     try
                     {
-                        /* The gain scales the wave: twice as loud draws twice as tall, kept inside the clip */
                         int waveH = Math.max(2, Math.round((h - 4) * Math.min(2.5F, layer.gainFactor())));
 
                         context.batcher.clip(x1, y, x2 - x1, h, context);
@@ -1875,7 +1783,6 @@ public class UINleTimeline extends UIElement
                 }
             }
 
-            /* The transition in, as a wedge over the start */
             if (!layer.transitionIn.isEmpty())
             {
                 int tw = Math.min(x2 - x1, (int) Math.round(layer.transitionFrames * this.zoom));
@@ -1888,7 +1795,6 @@ public class UINleTimeline extends UIElement
                 }
             }
 
-            /* How far this clip sits from the clip it is linked to, when they have come apart */
             int shift = this.syncShift(comp, layer);
             String badge = shift == 0 ? null : (shift > 0 ? "+" : "") + shift;
             int badgeW = badge == null ? 0 : font.getWidth(badge) + 8;
@@ -1926,7 +1832,6 @@ public class UINleTimeline extends UIElement
             }
         }
 
-        /* The selected gap: a hatched, outlined stretch where the clips will close up */
         if (this.gapTrack >= 0 && this.gapTrack < comp.tracks(this.gapAudio == 1).size())
         {
             int gx1 = this.toGraphX(this.gapStart);
@@ -1953,7 +1858,6 @@ public class UINleTimeline extends UIElement
             RoundedDraw.outline(context.batcher, gx1, gy, gx2, gy + gh, 3, RoundedDraw.ALL, Colors.A100 | BBSSettings.primaryColor.get());
         }
 
-        /* A locked track: dimmed and hatched, so it reads as out of reach */
         for (int kind = 0; kind < 2; kind++)
         {
             List<CatalystTrack> tracks = comp.tracks(kind == 1);
@@ -2056,7 +1960,6 @@ public class UINleTimeline extends UIElement
         context.batcher.box(this.area.x, y, this.area.ex(), y + RULER_H, 0xff1a1f2a);
         context.batcher.box(this.area.x, y + RULER_H - 1, this.area.ex(), y + RULER_H, 0xff262d3a);
 
-        /* A tick step that leaves room for a label: whole seconds when zoomed out, frames when in */
         int[] steps = {1, 2, 5, 10, fps / 2, fps, fps * 2, fps * 5, fps * 10, fps * 30, fps * 60, fps * 300};
         int step = steps[steps.length - 1];
 
@@ -2096,8 +1999,6 @@ public class UINleTimeline extends UIElement
             RoundedDraw.fill(context.batcher, x - 4, y + RULER_H - 10, x + 5, y + RULER_H - 2, 2, RoundedDraw.ALL, Colors.A100 | marker.color);
         }
 
-        /* The render strip along the very top: green where a video clip has its frames buffered, red where it has not
-         * (just cut, not played yet, offline) */
         for (CatalystLayer layer : comp.layers)
         {
             if (layer.layerType != CatalystLayer.LayerType.VIDEO)
@@ -2120,7 +2021,6 @@ public class UINleTimeline extends UIElement
 
         context.batcher.unclip(context);
 
-        /* Corner over the headers: the timeline's name */
         context.batcher.box(this.area.x, y, this.lanesLeft(), y + RULER_H, 0xff181d27);
         context.batcher.text(font.limitToWidth(comp.name, HEADER_W - 10), this.area.x + 6, y + 6, 0xffc8d0dc, false);
     }
@@ -2140,10 +2040,6 @@ public class UINleTimeline extends UIElement
         RoundedDraw.fill(context.batcher, x - 5, this.area.y + 2, x + 6, this.area.y + 12, 2, RoundedDraw.ALL, color);
     }
 
-    /** HH:MM:SS:FF */
-    /* ── Markers and joining ── */
-
-    /** The marker whose mark on the ruler is under the mouse */
     private CatalystComposition.CatalystMarker markerAt(CatalystComposition comp, int mx, int my)
     {
         if (my < this.area.y + RULER_H - 16)
@@ -2202,7 +2098,6 @@ public class UINleTimeline extends UIElement
         });
     }
 
-    /** Two clips that were cut from one stretch of one file, side by side on a track: they play on as they were */
     private boolean joinable(CatalystComposition comp, CatalystLayer a, CatalystLayer b)
     {
         return a != b && (a.layerType == CatalystLayer.LayerType.VIDEO || a.layerType == CatalystLayer.LayerType.AUDIO) && a.layerType == b.layerType
@@ -2211,7 +2106,6 @@ public class UINleTimeline extends UIElement
             && !this.isLocked(comp, a) && !this.isLocked(comp, b);
     }
 
-    /** The pair to join: two picked clips, or the two that meet at the cut line under the mouse */
     private CatalystLayer[] joinPairAt(CatalystComposition comp, int[] row, int mx)
     {
         List<CatalystLayer> picked = new ArrayList<>(this.selection);
@@ -2250,7 +2144,6 @@ public class UINleTimeline extends UIElement
         return null;
     }
 
-    /** The two become one clip, and so do the sound clips linked to them, keys and all */
     public void joinClips(CatalystLayer a, CatalystLayer b)
     {
         CatalystComposition comp = this.composition.get();
@@ -2293,9 +2186,6 @@ public class UINleTimeline extends UIElement
         this.modified();
     }
 
-    /* ── For the smart tools and the gain window ── */
-
-    /** Whether a clip is out of reach: locked itself or on a locked track */
     public boolean isClipLocked(CatalystLayer layer)
     {
         CatalystComposition comp = this.composition.get();
@@ -2303,13 +2193,11 @@ public class UINleTimeline extends UIElement
         return comp != null && this.isLocked(comp, layer);
     }
 
-    /** Closes a gap on a track from a frame on: the clips after it slide left, gliding */
     public void closeGapAt(CatalystComposition comp, boolean audio, int track, int from, int amount)
     {
         this.closeGap(comp, audio, track, from, amount);
     }
 
-    /** Slides a clip along the timeline with its keys; going left it glides there */
     public void shiftClip(CatalystLayer layer, int delta)
     {
         layer.moveKeyframes(delta);
@@ -2321,7 +2209,6 @@ public class UINleTimeline extends UIElement
         }
     }
 
-    /** Whether a sound clip is among the picked */
     private boolean soundSelected()
     {
         for (CatalystLayer layer : this.selection)
@@ -2335,9 +2222,6 @@ public class UINleTimeline extends UIElement
         return false;
     }
 
-    /* ── Box selection, loading and sync marks ── */
-
-    /** Selects the clips the box touches, on top of what was selected when it began (with Ctrl or Shift) */
     private void updateMarquee(CatalystComposition comp)
     {
         this.gapTrack = -1;
@@ -2382,7 +2266,6 @@ public class UINleTimeline extends UIElement
         }
     }
 
-    /** The glass blue box, over the lanes only */
     private void renderMarquee(UIContext context)
     {
         if (this.drag != DRAG_MARQUEE || !this.marqueeMoved)
@@ -2407,11 +2290,6 @@ public class UINleTimeline extends UIElement
         context.batcher.outline(x1, y1, x2, y2, 0xcc7cc4ff);
     }
 
-    /**
-     * How many frames this clip starts after the clip it is linked to (negative: before it), 0 when they
-     * start together or it has no link. A clip cut in two gets a fresh link of its own for each half, so
-     * the pairs a cut makes start together and show nothing.
-     */
     private int syncShift(CatalystComposition comp, CatalystLayer layer)
     {
         if (layer.linkId.isEmpty())
@@ -2435,7 +2313,6 @@ public class UINleTimeline extends UIElement
         return 0;
     }
 
-    /** A thin line along the clip's top edge with a light segment running over it, and the word for it when there is room */
     private void renderThrobber(UIContext context, FontRenderer font, int x1, int x2, int y)
     {
         int width = x2 - x1;
@@ -2455,7 +2332,6 @@ public class UINleTimeline extends UIElement
         }
     }
 
-    /** Whether any selected clip has a link */
     private boolean selectionLinked()
     {
         for (CatalystLayer layer : this.selection)
@@ -2469,7 +2345,6 @@ public class UINleTimeline extends UIElement
         return false;
     }
 
-    /** Breaks the links of the selected clips, and of the clips they were linked to: they are separate from here on */
     public void unlinkSelected()
     {
         CatalystComposition comp = this.composition.get();

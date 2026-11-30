@@ -24,7 +24,6 @@ public class UIFormPalette extends UIElement implements IUIFormList
     public UIFormList list;
     public UIFormEditor editor;
 
-    /** The podium view of the list; only the pickers opened through {@link #open} have it */
     public UIMorphStudioScreen studio;
 
     public Consumer<Form> callback;
@@ -36,7 +35,6 @@ public class UIFormPalette extends UIElement implements IUIFormList
     private boolean canModify;
     private boolean classic;
 
-    /** The picker comes up in the view it was left in last */
     private static boolean lastClassic;
 
     public static UIFormPalette open(UIElement parent, boolean editing, Form form, Consumer<Form> callback)
@@ -96,7 +94,6 @@ public class UIFormPalette extends UIElement implements IUIFormList
         });
     }
 
-    /** Gives this palette the podium picker; the classic list stays one click away. */
     public UIFormPalette withStudio()
     {
         if (this.studio != null || this.immersive || this.cantExit)
@@ -147,7 +144,6 @@ public class UIFormPalette extends UIElement implements IUIFormList
         return this;
     }
 
-    /** What the picker is called: character form, model block form... */
     public UIFormPalette title(IKey title)
     {
         if (this.studio != null)
@@ -249,10 +245,6 @@ public class UIFormPalette extends UIElement implements IUIFormList
         }
     }
 
-    /**
-     * In the morphing panel there is nothing to close — the palette is the panel — so a
-     * double-click goes straight into editing the form instead.
-     */
     @Override
     public void confirm()
     {
@@ -287,8 +279,6 @@ public class UIFormPalette extends UIElement implements IUIFormList
         {
             Form form = this.editor.finish();
 
-            /* The editor can be entered without going through the select branch above (edit()
-             * refused, or an outside opener) — finishing must not NPE on a missing selection. */
             if (this.canModify && this.lastSelected != null && this.lastSelected.category.canModify(form))
             {
                 int index = this.lastSelected.category.getForms().indexOf(this.lastSelected.selected);
@@ -367,8 +357,6 @@ public class UIFormPalette extends UIElement implements IUIFormList
             }
         }
 
-        /* Panels are the deep surface, so inputs take the raised (lighter) surface to stand out -
-         * same as the film editor. Sections flip this back to false for their own inner inputs. */
         boolean lightInputs = BBSSettings.lightInputs;
 
         BBSSettings.lightInputs = true;

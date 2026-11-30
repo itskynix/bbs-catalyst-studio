@@ -22,11 +22,6 @@ public abstract class CameraMixin
     @Shadow protected abstract void setRotation(float yaw, float pitch);
     @Shadow protected abstract void setPos(double x, double y, double z);
 
-    /**
-     * With the free camera on, the game believes the camera is in the third person - which is
-     * what makes it draw the player's body, even if the player is in first person. The body then
-     * stays where the player was left, seen from wherever the camera flies.
-     */
     @ModifyVariable(method = "update", at = @At("HEAD"), argsOnly = true, ordinal = 0)
     private boolean bbs$freeCamThirdPerson(boolean thirdPerson)
     {
@@ -52,8 +47,6 @@ public abstract class CameraMixin
             return;
         }
 
-        /* Seated in a film's vehicle: the body sits on the seat, the view is where the driver's
-         * camera was set and rides its spring over steps (see VehicleRide#sit) */
         Vec3d offset = VehicleRide.getCameraOffset(focusedEntity, thirdPerson, tickDelta);
 
         if (offset != null)

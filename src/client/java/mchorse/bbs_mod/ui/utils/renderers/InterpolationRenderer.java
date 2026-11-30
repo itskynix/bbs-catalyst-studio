@@ -18,10 +18,6 @@ public class InterpolationRenderer
 
     private static Color color = new Color();
 
-    /**
-     * Render the interpolation preview card in an already placed
-     * {@link #PREVIEW_WIDTH}×{@link #PREVIEW_HEIGHT} area.
-     */
     public static void renderInterpolationPreview(IInterp interp, UIContext context, Area area, int duration)
     {
         if (interp == null)
@@ -62,24 +58,20 @@ public class InterpolationRenderer
 
         LineBuilder grid = new LineBuilder(0.25F);
 
-        /* Border */
         grid.add(x, y);
         grid.add(x, y + h);
         grid.add(x + w, y + h);
         grid.add(x + w, y);
         grid.add(x, y);
 
-        /* Vertical middle */
         grid.push();
         grid.add(x + w / 2, y);
         grid.add(x + w / 2, y + h);
 
-        /* Horizontal middle */
         grid.push();
         grid.add(x, y + h / 2);
         grid.add(x + w, y + h / 2);
 
-        /* Padding */
         grid.push();
         grid.add(x, y + h - padding);
         grid.add(x + w, y + h - padding);
@@ -94,7 +86,6 @@ public class InterpolationRenderer
 
         context.batcher.clip(x - 6, y - 6, w + 18, h + 12, context);
 
-        /* Area under the curve: a column per pixel, fading out towards the baseline */
         int rgb = fg.getRGBColor();
         int base = y + h - padding;
 
@@ -111,7 +102,6 @@ public class InterpolationRenderer
             }
         }
 
-        /* Render the interpolation graph */
         LineBuilder line = new LineBuilder(1.5F);
 
         for (int i = 0; i <= iterations * 2; i++)
@@ -127,7 +117,6 @@ public class InterpolationRenderer
 
         line.render(context.batcher, SolidColorLineRenderer.get(fg));
 
-        /* Keyframe pins on both ends */
         renderPin(context, x, y + h - padding, rgb);
         renderPin(context, x + w, y + padding, rgb);
 
@@ -138,7 +127,6 @@ public class InterpolationRenderer
 
         context.batcher.box(px - 2, py - 2, px + 2, py + 2, Colors.A100 + fg.getRGBColor());
 
-        /* The same moment as a dot riding the curve itself: x = t, y = curve(t) */
         int cx = x + (int) (factor * w);
 
         context.batcher.box(cx - 4, py - 4, cx + 5, py + 5, Colors.setA(Colors.WHITE, 0.25F));
@@ -146,7 +134,6 @@ public class InterpolationRenderer
         context.batcher.unclip(context);
     }
 
-    /** A keyframe diamond with a dark rim. */
     public static void renderPin(UIContext context, int cx, int cy, int rgb)
     {
         for (int dy = -5; dy <= 5; dy++)
@@ -164,7 +151,6 @@ public class InterpolationRenderer
         }
     }
 
-    /** A round handle knob; bigger and brighter while hovered or dragged. */
     public static void renderKnob(UIContext context, int cx, int cy, int rgb, boolean active)
     {
         int r = active ? 5 : 4;

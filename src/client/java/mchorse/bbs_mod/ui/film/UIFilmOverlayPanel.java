@@ -91,7 +91,6 @@ public class UIFilmOverlayPanel extends UIDataOverlayPanel<Film>
 
                     list.close();
 
-                    /* Read before saving the open film: saving can replace the latest backup. */
                     String folder = id.substring(0, id.lastIndexOf('/') + 1);
                     UIPromptOverlayPanel prompt = new UIPromptOverlayPanel(
                         UIKeys.FILM_BACKUPS_RESTORE, UIKeys.FILM_BACKUPS_DESCRIPTION, (value) ->

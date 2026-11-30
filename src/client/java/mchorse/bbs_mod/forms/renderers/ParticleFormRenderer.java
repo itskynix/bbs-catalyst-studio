@@ -179,8 +179,6 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
 
         if (this.emitter != null)
         {
-            /* Rewind the emitter if it was paused and resumed in order to make
-             * particle effects with once emitter */
             if (this.restart)
             {
                 this.emitter.stop();

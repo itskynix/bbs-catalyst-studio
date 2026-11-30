@@ -15,9 +15,6 @@ import org.lwjgl.opengl.GL30;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Snapshot world guides before Iris can light, overwrite or discard them. Draw them
- * after renderWorld, while BBS still owns its film/export framebuffer. Preview and
- * picking draws stay immediate, as do guides inside framebuffer forms. */
 public final class WorldLightGuideOverlay
 {
     private record Guide(Matrix4f pose, Matrix4f modelView, Matrix4f projection,
@@ -36,8 +33,6 @@ public final class WorldLightGuideOverlay
 
     static boolean defer(MatrixStack stack, Color color, float range, float outer, float inner, boolean spot)
     {
-        // A loaded pack alone is insufficient: nested framebuffer forms keep their
-        // world context type but suspend the Iris override while drawing offscreen.
         if (!BBSRendering.isIrisWorldShadersEnabled())
         {
             return false;
@@ -104,7 +99,6 @@ public final class WorldLightGuideOverlay
         {
             pending.clear();
             modelView.pop();
-            // The applied matrix can differ from the stack top (BBS's UI does this).
             modelView.push();
             modelView.peek().getPositionMatrix().set(oldModelView);
             RenderSystem.applyModelViewMatrix();

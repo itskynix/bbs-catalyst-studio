@@ -8,27 +8,16 @@ public class InterpContext
     public double b;
     public double x;
 
-    /* Hermite */
     public double a0;
     public double b0;
     public boolean isStart;
     public boolean isEnd;
 
-    /* Extra variables */
     public final EasingArgs args = new EasingArgs();
 
-    /**
-     * Keyframe segment's length and starting tick. Zero duration means that the
-     * interpolation was invoked outside of a keyframe segment, so there are no
-     * ticks to align to.
-     *
-     * These are deliberately not reset by {@link #set(double, double, double, double, double)},
-     * because segments fill them in before the factory sets up the values.
-     */
     public double duration;
     public double startTick;
 
-    /* NURBS Weights */
     public double w0;
     public double w1;
     public double w2;

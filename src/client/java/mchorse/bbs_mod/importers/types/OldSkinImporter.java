@@ -22,10 +22,8 @@ public class OldSkinImporter implements IImporter
             float s = source.width / 64F;
             Pixels destination = Pixels.fromSize((int) (64F * s), (int) (64F * s));
 
-            /* Copy the entire skin */
             drawImage(source, destination, 0, 0, 64, 32, 0, 0, 64, 32, s);
 
-            /* Arm */
             drawImage(source, destination, 24, 48, 20, 52, 4, 16, 8, 20, s);
             drawImage(source, destination, 28, 48, 24, 52, 8, 16, 12, 20, s);
             drawImage(source, destination, 20, 52, 16, 64, 8, 20, 12, 32, s);
@@ -33,7 +31,6 @@ public class OldSkinImporter implements IImporter
             drawImage(source, destination, 28, 52, 24, 64, 0, 20, 4, 32, s);
             drawImage(source, destination, 32, 52, 28, 64, 12, 20, 16, 32, s);
 
-            /* Leg */
             drawImage(source, destination, 40, 48, 36, 52, 44, 16, 48, 20, s);
             drawImage(source, destination, 44, 48, 40, 52, 48, 16, 52, 20, s);
             drawImage(source, destination, 36, 52, 32, 64, 48, 20, 52, 32, s);

@@ -105,9 +105,6 @@ public class Window
         return DataToString.mapFromString(getClipboard());
     }
 
-    /**
-     * Get a data map from clipboard with verification key.
-     */
     public static MapType getClipboardMap(String verificationKey)
     {
         MapType data = DataToString.mapFromString(getClipboard());
@@ -149,10 +146,6 @@ public class Window
         }
     }
 
-    /**
-     * Save given data to clipboard with a verification key that could be
-     * used in {@link #getClipboardMap(String)} to decode data.
-     */
     public static void setClipboard(MapType data, String verificationKey)
     {
         if (data != null)
@@ -168,22 +161,8 @@ public class Window
         GLFW.glfwSetCursorPos(getWindow(), x, y);
     }
 
-    /**
-     * Who is holding the pointer hidden. The mouse is an input rather than a cursor for more
-     * than one thing - a driven actor, the flight camera's free look - and they can want it at
-     * the same time, so each asks by its own key and the pointer only comes back once the last
-     * of them has let go.
-     */
     private static final Set<Object> cursorHolders = new HashSet<>();
 
-    /**
-     * Hide or show the pointer on behalf of the given holder. Hidden is how the game itself
-     * holds the mouse: no cursor drawn, and the travel isn't stopped by the edge of the screen.
-     *
-     * <p>Safe to call every frame, and worth calling every frame while it's needed: the mode
-     * only reaches GLFW when it actually differs, and Minecraft shows the pointer again
-     * whenever a screen opens, so a holder that outlives that puts it back on the next frame.</p>
-     */
     public static void setCursorHidden(Object holder, boolean hidden)
     {
         if (hidden)
@@ -197,8 +176,6 @@ public class Window
 
         boolean hide = !cursorHolders.isEmpty();
 
-        /* Without a screen up the pointer is Minecraft's, hidden for the game - showing it
-         * again is only ever this code's business over a screen. */
         if (!hide && MinecraftClient.getInstance().currentScreen == null)
         {
             return;

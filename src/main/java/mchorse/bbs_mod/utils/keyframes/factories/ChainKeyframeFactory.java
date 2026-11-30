@@ -10,16 +10,10 @@ import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import java.util.HashSet;
 import java.util.Set;
 
-/**
- * Keyframe factory for a solver track's per-chain scalars. Interpolation runs over the union of
- * the chains the surrounding keyframes mention, the way the pose track interpolates over bones,
- * so a chain that appears on only one side still eases in from its defaults.
- */
 public abstract class ChainKeyframeFactory <C extends ChainControl<C>, S extends ChainControls<C, S>> implements IKeyframeFactory<S>
 {
     private final Set<String> keys = new HashSet<>();
 
-    /** Reused across frames: interpolation happens every frame and its result is read at once. */
     private final S interpolated = this.createEmpty();
 
     @Override

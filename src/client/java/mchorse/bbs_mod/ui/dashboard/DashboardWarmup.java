@@ -29,27 +29,21 @@ import net.minecraft.client.gui.screen.world.LevelLoadingScreen;
  */
 public class DashboardWarmup
 {
-    /** How much of a tick building may take while the world is still loading. */
     private static final long BUDGET = 20L * 1_000_000L;
 
-    /** Ticks in the world before the leftovers are picked up — joining is busy enough on its own. */
     private static final int DELAY = 40;
 
-    /** Ticks between leftover steps. A step costs tens of milliseconds, and two shouldn't land in one tick. */
     private static final int EVERY = 5;
 
     private static int ticks;
     private static boolean done;
 
-    /** The dashboard doesn't survive leaving the world, so neither does its warming up. */
     public static void reset()
     {
         ticks = 0;
         done = false;
     }
 
-    /** Keep the terrain screen visible while the end-of-tick warmup finishes the panels.
-     * Without a usable world, allow vanilla's timeout to close the screen as usual. */
     public static boolean shouldKeepLoading(MinecraftClient mc)
     {
         return !done && mc.world != null && mc.player != null && mc.getCameraEntity() != null;
@@ -57,8 +51,6 @@ public class DashboardWarmup
 
     public static void tick(MinecraftClient mc)
     {
-        /* The world and the player being there is what makes building a panel safe — the
-         * earliest loading screens come up before either of them exists */
         if (done || mc.world == null || mc.player == null || mc.getCameraEntity() == null)
         {
             return;
@@ -77,8 +69,6 @@ public class DashboardWarmup
             return;
         }
 
-        /* Out in the world: a screen of any kind is either the user waiting on something or the
-         * dashboard itself being used — neither is a moment to spend on building */
         if (mc.currentScreen != null || mc.isPaused())
         {
             return;
@@ -94,13 +84,11 @@ public class DashboardWarmup
         done = !buildStep();
     }
 
-    /** Returns whether anything is left to build after this step. */
     private static boolean buildStep()
     {
         return BBSModClient.getUnfinishedDashboard().buildNextStep();
     }
 
-    /** Whether the screen up is one of the game's own loading screens, i.e. the world isn't ready yet. */
     private static boolean isLoading(Screen screen)
     {
         return screen instanceof DownloadingTerrainScreen

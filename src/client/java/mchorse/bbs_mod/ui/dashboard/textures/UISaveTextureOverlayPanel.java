@@ -28,12 +28,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
 
-/**
- * "Save as" for a texture: pick the folder in the tree on the left, the name on the right —
- * with the folder's own textures listed above it so an existing one can be picked to
- * overwrite (after a word of warning), and a thumbnail of what's about to be written.
- * Enter saves, Escape cancels.
- */
 public class UISaveTextureOverlayPanel extends UIOverlayPanel implements IFolderTreeHost
 {
     private static final int TREE_WIDTH = 170;
@@ -51,9 +45,6 @@ public class UISaveTextureOverlayPanel extends UIOverlayPanel implements IFolder
 
     private Link folder = new Link("", "");
 
-    /**
-     * @param writer writes the texture to the link; true when it did (the dialog closes then)
-     */
     public UISaveTextureOverlayPanel(UITextureEditor editor, Predicate<Link> writer)
     {
         super(UIKeys.TEXTURES_SAVE_AS);
@@ -62,8 +53,6 @@ public class UISaveTextureOverlayPanel extends UIOverlayPanel implements IFolder
         this.writer = writer;
 
         this.tree = new UIFolderTree(this);
-        /* Picking a texture takes its name (that is what saving over it means); opening one
-         * goes straight through to saving, the way Enter in the name box does */
         this.files = new UITexturePickGrid((entry) -> this.pickFile(entry), (entry) ->
         {
             this.pickFile(entry);
@@ -78,19 +67,13 @@ public class UISaveTextureOverlayPanel extends UIOverlayPanel implements IFolder
 
         this.right = new UIElement();
 
-        /* Tree down the left, the rest in a column to its right, both inset from the edges */
         this.tree.relative(this.content).xy(PAD, PAD).w(TREE_WIDTH).h(1F, -PAD * 2);
         this.right.relative(this.content).x(TREE_WIDTH + PAD * 2).y(PAD).w(1F, -TREE_WIDTH - PAD * 3).h(1F, -PAD * 2);
 
-        /* Where it goes (20), the folder's textures (down to the name box), the name (20), then
-         * the thumbnail row with the save button — each part 5 apart. The grid is told where the
-         * name box begins instead of restating the heights of everything below it. */
         this.name.relative(this.right).x(0).y(1F, -PREVIEW - 5).w(1F).h(20).anchorY(1F);
         this.save.relative(this.right).x(1F).y(1F, -(PREVIEW - 20) / 2).w(100).h(20).anchor(1F, 1F);
         this.files.relative(this.right).xy(0, 20).w(1F).hTo(this.name.area, 0F, -5);
 
-        /* The grid comes last: hTo reads the name box's area of this pass only if it was laid out
-         * before the grid, and children are laid out in the order they were added. */
         this.right.add(this.name, this.save, this.files);
         this.content.add(this.tree, this.right);
 
@@ -110,8 +93,6 @@ public class UISaveTextureOverlayPanel extends UIOverlayPanel implements IFolder
         this.name.textbox.selectFilename();
     }
 
-    /* IFolderTreeHost */
-
     @Override
     public void navigate(Link folder)
     {
@@ -126,7 +107,6 @@ public class UISaveTextureOverlayPanel extends UIOverlayPanel implements IFolder
         return TextureEntry.folderLink(folder).equals(this.folder);
     }
 
-    /** A pinned texture here means "save over this one": its folder and its name are taken. */
     @Override
     public void openPinned(Link link)
     {
@@ -134,7 +114,6 @@ public class UISaveTextureOverlayPanel extends UIOverlayPanel implements IFolder
         this.name.setText(StringUtils.fileName(link.path));
     }
 
-    /** A picked cell means "save over this one": its name goes into the box. */
     private void pickFile(TextureEntry entry)
     {
         if (entry != null)
@@ -163,8 +142,6 @@ public class UISaveTextureOverlayPanel extends UIOverlayPanel implements IFolder
         this.files.setEntries(entries);
         this.save.setEnabled(TextureFiles.isFolder(this.folder));
     }
-
-    /* Saving */
 
     private Link target()
     {
@@ -231,15 +208,12 @@ public class UISaveTextureOverlayPanel extends UIOverlayPanel implements IFolder
         int x = this.right.area.x;
         int y = this.right.area.y;
 
-        /* Where the file goes, in grey - and fainter still where nothing can be written, the
-         * same way the browser fades what lives inside the mod */
         String where = this.folder.source.isEmpty() ? UIKeys.TEXTURES_SAVE_DIALOG_PICK_FOLDER.get() : this.folder.toString();
         boolean writable = TextureFiles.isFolder(this.folder);
         int color = writable ? Colors.LIGHTER_GRAY : Colors.mulA(Colors.LIGHTER_GRAY, TextureCellRenderer.READ_ONLY_ALPHA);
 
         context.batcher.text(font.limitToWidth(where, this.right.area.w - (x - this.right.area.x)), x, y + 4, color);
 
-        /* What's about to be written */
         Texture texture = this.editor.getTemporaryTexture();
 
         if (texture != null && texture.width > 0)

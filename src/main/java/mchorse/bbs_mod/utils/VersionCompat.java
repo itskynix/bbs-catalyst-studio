@@ -88,9 +88,7 @@ public class VersionCompat
     public static ItemStack stackFromNbt(NbtElement nbt)
     {
         //? if >=1.21 {
-        /*/^ Stacks saved up to 1.20 have a Count byte and a tag. The item and the count carry over, the
-         * tag stays as the stack's custom data; components it used to stand for are not rebuilt. ^/
-        if (nbt instanceof NbtCompound legacy && legacy.contains("Count") && !legacy.contains("count"))
+        /*if (nbt instanceof NbtCompound legacy && legacy.contains("Count") && !legacy.contains("count"))
         {
             NbtCompound upgraded = new NbtCompound();
 
@@ -114,8 +112,6 @@ public class VersionCompat
         //?}
     }
 
-    /* Block entities */
-
     public static NbtCompound createNbtWithId(BlockEntity entity)
     {
         //? if >=1.21 {
@@ -134,9 +130,6 @@ public class VersionCompat
         //?}
     }
 
-    /* Item stack data */
-
-    /** The mod's own data on the stack: NBT up to 1.20, the custom data component after. May be null. */
     public static NbtCompound getStackData(ItemStack stack)
     {
         //? if >=1.21 {
@@ -148,7 +141,6 @@ public class VersionCompat
         //?}
     }
 
-    /** Same as {@link #getStackData(ItemStack)}, but never null; write it back with {@link #setStackData(ItemStack, NbtCompound)}. */
     public static NbtCompound getOrCreateStackData(ItemStack stack)
     {
         NbtCompound nbt = getStackData(stack);
@@ -165,7 +157,6 @@ public class VersionCompat
         //?}
     }
 
-    /** The block entity data that a placed block item restores (BlockEntityTag before 1.20.5). May be null. */
     public static NbtCompound getBlockEntityData(ItemStack stack)
     {
         //? if >=1.21 {
@@ -186,8 +177,6 @@ public class VersionCompat
         //?}
     }
 
-    /* Entities */
-
     public static void setStepHeight(LivingEntity entity, float stepHeight)
     {
         //? if >=1.21 {
@@ -202,7 +191,6 @@ public class VersionCompat
         //?}
     }
 
-    /** Ticks the entity has been gliding with an elytra. */
     public static int getGlideTicks(LivingEntity entity)
     {
         //? if >=1.21 {
@@ -211,8 +199,6 @@ public class VersionCompat
         return entity.getRoll();
         //?}
     }
-
-    /* Names, glint and the give command */
 
     public static boolean hasCustomName(ItemStack stack)
     {
@@ -232,7 +218,6 @@ public class VersionCompat
         //?}
     }
 
-    /** Makes the stack shimmer like an enchanted one without enchanting it. */
     public static void setGlint(ItemStack stack)
     {
         //? if >=1.21 {
@@ -258,7 +243,6 @@ public class VersionCompat
         //?}
     }
 
-    /** What follows the item id in a give command: NBT up to 1.20.4, the component list after. May be empty. */
     public static String giveSuffix(ItemStack stack)
     {
         //? if >=1.21 {
@@ -294,15 +278,11 @@ public class VersionCompat
         //?}
     }
 
-    /* Attributes */
-
     public interface ModifierVisitor
     {
-        /** The operation is 0 for addition, 1 for multiplying the base, 2 for multiplying the total. */
         void accept(int operation, double value);
     }
 
-    /** Visits the attack speed modifiers a stack gives to the main hand. */
     public static void forEachAttackSpeedModifier(ItemStack stack, ModifierVisitor visitor)
     {
         //? if >=1.21 {
@@ -332,8 +312,6 @@ public class VersionCompat
         //?}
     }
 
-    /* Food */
-
     public static boolean isFood(ItemStack stack)
     {
         //? if >=1.21 {
@@ -343,7 +321,6 @@ public class VersionCompat
         //?}
     }
 
-    /** Food that is eaten in half the usual time. */
     public static boolean isSnack(ItemStack stack)
     {
         //? if >=1.21 {
@@ -357,8 +334,6 @@ public class VersionCompat
         //?}
     }
 
-    /* Items in use */
-
     public static int getMaxUseTime(ItemStack stack, LivingEntity user)
     {
         //? if >=1.21 {
@@ -368,7 +343,6 @@ public class VersionCompat
         //?}
     }
 
-    /** The user may be null when none is at hand; the enchantments that shorten the pull are ignored then. */
     public static int getPullTime(ItemStack stack, LivingEntity user)
     {
         //? if >=1.21 {
@@ -378,7 +352,6 @@ public class VersionCompat
         //?}
     }
 
-    /** Riptide level of the stack, 0 when it has none. */
     public static int getRiptideLevel(ItemStack stack, LivingEntity user)
     {
         //? if >=1.21 {

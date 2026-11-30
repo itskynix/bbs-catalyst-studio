@@ -9,7 +9,6 @@ import mchorse.bbs_mod.physics.client.collision.CollisionWireframe;
 import mchorse.bbs_mod.physics.client.collision.JointWireframe;
 import mchorse.bbs_mod.physics.ragdoll.DeathReplay;
 
-/** Hit markers from the film and frozen collider poses captured when an impact really fired. */
 public final class DeathImpactRenderer
 {
     private DeathImpactRenderer() {}
@@ -36,7 +35,6 @@ public final class DeathImpactRenderer
             stack.push();
             stack.translate(point.x - camera.getPos().x, point.y - camera.getPos().y, point.z - camera.getPos().z);
             JointWireframe.draw(stack, new Vector3f(), null, color);
-            // Length represents the common velocity kick over 0.25 seconds, not the bullet path.
             arrow(stack, new Vector3f(velocity).mul(0.25F), alpha);
             var impact = scene.getDeathImpact(clip);
             if (impact != null)
@@ -50,7 +48,6 @@ public final class DeathImpactRenderer
             stack.pop();
 
             if (impact == null) continue;
-            // This is the part's pose AT CONTACT, not the solver's current (possibly future) pose.
             for (SceneBody body : scene.getBodies())
             {
                 if (body.id != impact.bodyId()) continue;

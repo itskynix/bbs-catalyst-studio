@@ -4,19 +4,11 @@ import mchorse.bbs_mod.utils.colors.Color;
 import net.minecraft.client.render.VertexConsumer;
 import org.joml.Matrix4f;
 
-/**
- * Per-pixel and per-voxel text effects, built on the pixels {@link TextDepthMesh} reads back from a
- * glyph: the burning-away of a letter ({@link #dissolve}) and its breaking into flying cubes
- * ({@link #shatter}). Both write flat-coloured triangles into a buffer the caller draws; nothing here
- * touches the graphics state.
- */
 public class TextFx
 {
     public static final int DISSOLVE_LINEAR = 0;
     public static final int DISSOLVE_PERLIN = 1;
     public static final int DISSOLVE_LUMA = 2;
-
-    /* Noise */
 
     private static int hash(int a, int b, int c)
     {
@@ -31,7 +23,6 @@ public class TextFx
         return h;
     }
 
-    /** A number from 0 to 1 that is the same every time for the same seed and slot. */
     public static float random(int seed, int x, int y, int slot)
     {
         return (hash(seed + slot * 7919, x, y) & 0xFFFFFF) / (float) 0x1000000;
@@ -58,24 +49,11 @@ public class TextFx
         return a + (b - a) * fy;
     }
 
-    /** Three octaves of value noise, 0 to 1. */
     public static float fbm(float x, float y)
     {
         return noise(x, y) * 0.55F + noise(x * 2.1F + 17F, y * 2.1F + 5F) * 0.3F + noise(x * 4.3F + 3F, y * 4.3F + 29F) * 0.15F;
     }
 
-    /* Dissolve */
-
-    /**
-     * The front of a glyph with its pixels burning away. Each pixel has a value from 0 to 1 - by its
-     * place along the line, by a noise map, or by its brightness - and goes when the progress passes it;
-     * the ones the progress has only just reached glow in the burn colour for a stretch of {@code edge}.
-     *
-     * @param worldX where the glyph starts, in text units, so the noise runs on across glyphs
-     * @param worldY where its line starts
-     * @param start how far along its line the glyph starts, 0 to 1
-     * @param span the width of the line, in text units
-     */
     public static void dissolve(VertexConsumer builder, TextDepthMesh mesh, Matrix4f matrix, float dx, float dy, float depth, Color fill, float alpha, float brightness, int mode, float progress, float edge, Color burn, float frequency, float worldX, float worldY, float start, float span)
     {
         float threshold = progress * (1F + edge);
@@ -98,13 +76,9 @@ public class TextFx
             }
         }
 
-        /* How much the brightness of this glyph has to say: none for a single colour (the noise
-         * alone then spreads it over the whole run), all of it once its shades are far apart */
         float contrast = Math.max(0F, Math.min(1F, (lumaMax - lumaMin) / 0.5F));
         int h = mesh.maskHeight;
 
-        /* Which pixels are still there, worked out before any is drawn: with depth, a pixel's sides
-         * are drawn only where its neighbour has gone (or never was) */
         if (alive.length < w * h)
         {
             alive = new byte[w * h];
@@ -133,10 +107,6 @@ public class TextFx
                 }
                 else if (mode == DISSOLVE_LUMA)
                 {
-                    /* The brightest burn first, by the glyph's own shades as the fill colours them. Text
-                     * is mostly one colour: taken as it was (luma of the raw pixel against white),
-                     * every pixel had the same brightness and the whole glyph was gone a fifth of the
-                     * way in, the rest of the run showing nothing */
                     float noise = Math.max(0F, Math.min(1F, (fbm((worldX + lx) * frequency, (worldY + ly) * frequency) - 0.2F) / 0.6F));
                     float shade = lumaMax > lumaMin ? (luma(argb, fill) - lumaMin) / (lumaMax - lumaMin) : 0.5F;
 
@@ -176,14 +146,10 @@ public class TextFx
                 float pr = burning ? burn.r : ((argb >> 16) & 0xFF) / 255F * fill.r * brightness;
                 float pg = burning ? burn.g : ((argb >> 8) & 0xFF) / 255F * fill.g * brightness;
                 float pb = burning ? burn.b : (argb & 0xFF) / 255F * fill.b * brightness;
-                /* The burn is a colour, not a fade: an alpha saved with it (a transparent one, from
-                 * the picker that had none) must not hide the burning edge */
                 float pa = alpha;
                 float x2 = lx + unit;
                 float y2 = ly + unit;
 
-                /* The front (and back) of a run of pixels in the same state and colour is one face:
-                 * finer pixels must not mean as many more faces */
                 if (i == 0 || alive[j * w + i - 1] != state || mesh.mask[j * w + i - 1] != argb)
                 {
                     int end = i + 1;
@@ -208,8 +174,6 @@ public class TextFx
                     continue;
                 }
 
-                /* The text's depth stays while it burns: each pixel left is a little block, its
-                 * sides where nothing is next to it (the way the solid body shades) */
                 float z = -depth;
 
                 if (!isAlive(i - 1, j, w, h))
@@ -235,7 +199,6 @@ public class TextFx
         }
     }
 
-    /** Per pixel of the glyph being dissolved: 0 gone, 1 there, 2 burning. Render thread only, reused. */
     private static byte[] alive = new byte[0];
 
     private static boolean isAlive(int i, int j, int w, int h)
@@ -243,7 +206,6 @@ public class TextFx
         return i >= 0 && j >= 0 && i < w && j < h && alive[j * w + i] != 0;
     }
 
-    /** The brightness of a glyph pixel as it is drawn: its colour times the fill. */
     private static float luma(int argb, Color fill)
     {
         float r = ((argb >> 16) & 0xFF) / 255F * fill.r;
@@ -253,18 +215,6 @@ public class TextFx
         return 0.299F * r + 0.587F * g + 0.114F * b;
     }
 
-    /* Shatter */
-
-    /**
-     * A glyph as a pile of small cubes that fly apart: each takes its own direction, drifts, falls,
-     * spins, and shrinks away to nothing as the progress reaches 1. At 0 the cubes tile the glyph
-     * exactly. Cubes start a little apart from each other, so it is not one blast.
-     *
-     * @param thickness the depth of the cubes, in text units
-     * @param spread how far, in text units, a cube flies by the end
-     * @param seed tells one glyph's cubes from another's
-     * @param temp a matrix to work in
-     */
     public static void shatter(VertexConsumer builder, TextDepthMesh mesh, Matrix4f matrix, float dx, float dy, float thickness, Color fill, float alpha, float brightness, float progress, float spread, int seed, Matrix4f temp)
     {
         int w = mesh.maskWidth;
@@ -276,7 +226,6 @@ public class TextFx
             solid += (mesh.mask[i] >>> 24) >= 128 ? 1 : 0;
         }
 
-        /* A glyph is never more than a few dozen cubes, however fine its pixels */
         int cell = Math.max(1, (int) Math.round(Math.sqrt(solid / 48D)));
         float unit = 1F / mesh.maskScale;
         float half = cell * unit / 2F;
@@ -344,7 +293,6 @@ public class TextFx
         }
     }
 
-    /** A box around the origin, each face lit by the way it faces. */
     private static void box(VertexConsumer builder, Matrix4f m, float h, float hz, float r, float g, float b, float a)
     {
         quad(builder, m, -h, -h, hz, h, -h, hz, h, h, hz, -h, h, hz, r, g, b, a);

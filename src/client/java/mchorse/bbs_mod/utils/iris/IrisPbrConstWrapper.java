@@ -6,11 +6,6 @@ import net.minecraft.resource.ResourceManager;
 
 import java.io.IOException;
 
-/**
- * Tracked stand-in for a PBR-slider albedo variant (see {@code TextureManager#getVariant}):
- * registered with Iris' texture tracker under the variant's GL id, so {@link IrisPbrConstLoader}
- * receives the slider snapshot when the pack asks for that albedo's normal/specular maps.
- */
 public class IrisPbrConstWrapper extends AbstractTexture
 {
     public final Link albedo;
@@ -46,6 +41,5 @@ public class IrisPbrConstWrapper extends AbstractTexture
     @Override
     public void close()
     {
-        /* The variant texture is owned by the texture manager. */
     }
 }

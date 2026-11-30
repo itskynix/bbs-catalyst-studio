@@ -26,7 +26,6 @@ public class MouseMixin
         return false;
     }
 
-    /** The world free camera turns with the mouse instead of the player. */
     @Inject(method = "updateMouse", at = @At("HEAD"), cancellable = true)
     public void freeCamLook(CallbackInfo ci)
     {
@@ -51,7 +50,6 @@ public class MouseMixin
         ci.cancel();
     }
 
-    /** The wheel sets the free camera's speed, not the hotbar. */
     @Inject(method = "onMouseScroll", at = @At("HEAD"), cancellable = true)
     public void freeCamScroll(long window, double horizontal, double vertical, CallbackInfo ci)
     {
@@ -72,7 +70,6 @@ public class MouseMixin
         }
     }
 
-    /** A notch the physics gun spends on the distance of what it holds must not reach the hotbar. */
     @Inject(method = "onMouseScroll", at = @At("HEAD"), cancellable = true)
     public void physicsToolScroll(long window, double horizontal, double vertical, CallbackInfo ci)
     {
@@ -82,7 +79,6 @@ public class MouseMixin
         }
     }
 
-    /** A notch the structure wand spends on its box must not reach the hotbar. */
     @Inject(method = "onMouseScroll", at = @At("HEAD"), cancellable = true)
     public void wandScroll(long window, double horizontal, double vertical, CallbackInfo ci)
     {

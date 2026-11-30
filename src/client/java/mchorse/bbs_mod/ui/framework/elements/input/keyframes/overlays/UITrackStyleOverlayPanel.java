@@ -11,11 +11,6 @@ import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlayPanel;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-/**
- * Renaming and recolouring of a single timeline track. The edit is keyed by the track's kind
- * ({@link UIKeyframeSheet#getFilterKey()}) and stored in the settings, so it survives the session
- * and shows up on that track in every film.
- */
 public class UITrackStyleOverlayPanel extends UIOverlayPanel
 {
     public UITextbox name;
@@ -63,7 +58,6 @@ public class UITrackStyleOverlayPanel extends UIOverlayPanel
 
         this.content.add(column);
 
-        /* The picker lives next to the overlay, not inside it, so it would outlive the panel */
         this.onClose((e) -> this.color.picker.removeFromParent());
     }
 
@@ -72,7 +66,6 @@ public class UITrackStyleOverlayPanel extends UIOverlayPanel
         BBSSettings.trackStyles.reset(this.sheet.getFilterKey());
 
         this.name.setText("");
-        /* setColor() doesn't fire the picker's callback, so this can't write the override back */
         this.color.setColor(this.sheet.defaultColor);
 
         this.update();

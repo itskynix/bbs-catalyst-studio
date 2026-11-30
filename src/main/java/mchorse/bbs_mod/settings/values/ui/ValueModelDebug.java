@@ -7,15 +7,6 @@ import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * The look of a model debug overlay (see the IK and physics subclasses),
- * edited through the debug toggle's context menu: the overlay's own switch,
- * whether it draws through the model, dashed chain lines, a global opacity,
- * and an ordered list of its elements. The chain wires and joint dots are
- * shared here but their defaults are supplied per subclass; the accent markers
- * come from the subclasses. The lines element's size is the thickness — zero
- * means hairlines.
- */
 public class ValueModelDebug extends ValueGroup
 {
     public final ValueBoolean enabled = new ValueBoolean("enabled", false);
@@ -41,13 +32,11 @@ public class ValueModelDebug extends ValueGroup
         this.joints = this.element("joints", jointsVisible, jointsColor, jointsSize, ValueDebugElement.SHAPE_SPHERE);
     }
 
-    /** A line-like element (no shape) — its size is a thickness or a length gain. */
     protected ValueDebugElement line(String id, boolean visible, int color, float size, float min, float max)
     {
         return this.register(new ValueDebugElement(id, visible, color, size, min, max, -1));
     }
 
-    /** A visible marker with a shape. */
     protected ValueDebugElement element(String id, int color, float size, int shape)
     {
         return this.element(id, true, color, size, shape);

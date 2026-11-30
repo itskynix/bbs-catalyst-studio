@@ -13,19 +13,8 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * The strip along the very top of the dashboard: one tab per thing open, whichever editor it is
- * in. It owns no documents. A tab is either a Central Hub (an editor not picked yet), or an
- * editor panel together with the {@link DataTab} of that panel's own {@link UITabList} it shows —
- * so what a tab holds, and how it is saved, closed or renamed, stays the panel's business and the
- * strip only keeps the order and points at things.
- *
- * <p>Tabs the panels open by themselves (a scene opened from a list, say) are picked up from the
- * panel the next time the strip is told things changed, so no editor needs to know this exists.</p>
- */
 public class UIGlobalTabs implements IUITabs
 {
-    /** A tab: a Central Hub when {@link #panel} is null. {@link #tab} is null for panels without tabs of their own. */
     private static class Entry
     {
         public UIDashboardPanel panel;
@@ -51,7 +40,6 @@ public class UIGlobalTabs implements IUITabs
     private UIDataTabs bar;
     private int current;
 
-    /** Set while the strip itself moves between panels, so that does not read as a panel opening a tab. */
     private boolean busy;
 
     public UIGlobalTabs(UIDashboard dashboard)
@@ -68,9 +56,6 @@ public class UIGlobalTabs implements IUITabs
         this.sync();
     }
 
-    /* Keeping up with the panels */
-
-    /** The panels changed something (a tab opened, closed, a document loaded): catch up. */
     public void sync()
     {
         if (!this.busy)
@@ -84,7 +69,6 @@ public class UIGlobalTabs implements IUITabs
         }
     }
 
-    /** The dashboard now shows another panel. */
     public void onPanelChanged()
     {
         this.sync();
@@ -92,14 +76,12 @@ public class UIGlobalTabs implements IUITabs
 
     private void reconcile()
     {
-        /* A panel closed a tab on its own */
         this.entries.removeIf((entry) -> entry.tab != null && entry.panel instanceof UIEditorDashboardPanel editor && !editor.tabs.contains(entry.tab));
 
         UIDashboardPanel panel = this.dashboard.getPanels().panel;
 
         if (panel instanceof UIEditorDashboardPanel editor && UICentralHubScreen.isWorkspace(editor.getClass()))
         {
-            /* What the panel on screen holds, and has a name for, belongs in the strip */
             for (DataTab tab : editor.tabs)
             {
                 if (tab == editor.tabs.getCurrent() || tab.dataId != null)
@@ -175,7 +157,6 @@ public class UIGlobalTabs implements IUITabs
         return false;
     }
 
-    /** Whether the dashboard is showing what this entry stands for. */
     private boolean isShown(Entry entry)
     {
         UIDashboardPanel shown = this.dashboard.getPanels().panel;
@@ -193,16 +174,12 @@ public class UIGlobalTabs implements IUITabs
         return entry.tab == null || (entry.panel instanceof UIEditorDashboardPanel editor && editor.tabs.getCurrent() == entry.tab);
     }
 
-    /* The Central Hub: where a tab becomes an editor */
-
-    /** Open a new "Central Hub" tab and go to it — what + and Ctrl+N do. */
     public void openCentralHubTab()
     {
         this.entries.add(new Entry(null, null));
         this.activate(this.entries.size() - 1);
     }
 
-    /** A card was picked: the Central Hub tab being looked at turns into that editor. */
     public void pick(Class<? extends UIDashboardPanel> target)
     {
         UIDashboardPanel panel = this.dashboard.getPanel(target);
@@ -228,7 +205,6 @@ public class UIGlobalTabs implements IUITabs
 
         this.activate(index);
 
-        /* Its own landing screen, not what was open there last */
         if (entry.tab != null && entry.tab.dataId == null && panel instanceof UIEditorDashboardPanel editor)
         {
             editor.syncLanding();
@@ -265,8 +241,6 @@ public class UIGlobalTabs implements IUITabs
         this.sync();
     }
 
-    /* Removing */
-
     private void remove(Entry entry)
     {
         this.entries.remove(entry);
@@ -286,8 +260,6 @@ public class UIGlobalTabs implements IUITabs
 
         this.activate(Math.max(0, Math.min(preferred, this.entries.size() - 1)));
     }
-
-    /* IUITabs */
 
     @Override
     public boolean areTabsEnabled()
@@ -375,7 +347,6 @@ public class UIGlobalTabs implements IUITabs
         return CENTRAL_HUB;
     }
 
-    /** Never "new": the + button is always there, wherever you are. */
     @Override
     public boolean isNewTab(int index)
     {

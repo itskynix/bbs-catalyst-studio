@@ -16,13 +16,6 @@ import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-/**
- * The POV model editor: the replay's first-person arms in a 16:9 view, the rig's bones beside it,
- * and the picked bone's visibility and transform. The view is locked to the eye unless the free
- * camera is on, in which case it orbits, so the arms can be seen from outside while being placed.
- * A bone can be picked in the view as well as in the list, and dragged by its gizmo's handles.
- * Every edit lands on the replay's {@code pov.rig}, which the film's hand pass reads.
- */
 public class UIPovModelEditor extends UIOverlayPanel
 {
     private static final int SIDEBAR = 200;
@@ -89,11 +82,9 @@ public class UIPovModelEditor extends UIOverlayPanel
         this.resetBone = new UIIcon(Icons.REFRESH, (b) -> this.resetBone());
         this.resetBone.tooltip(UIKeys.FILM_REPLAY_POV_EDITOR_RESET);
 
-        /* The gizmo's handles move the bone, or turn it */
         this.gizmoMode = new UIIcon(() -> this.viewport.isRotating() ? Icons.ORBIT : Icons.ALL_DIRECTIONS, (b) -> this.viewport.setRotating(!this.viewport.isRotating()));
         this.gizmoMode.tooltip(() -> (this.viewport.isRotating() ? UIKeys.FILM_REPLAY_POV_EDITOR_ROTATE : UIKeys.FILM_REPLAY_POV_EDITOR_TRANSLATE).get());
 
-        /* A bone picked in the view is picked in the list; a drag shows in the fields as it goes */
         this.viewport.callbacks((bone) ->
         {
             this.pick(bone);

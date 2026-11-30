@@ -4,11 +4,6 @@ import mchorse.bbs_mod.math.IExpression;
 import mchorse.bbs_mod.math.MathBuilder;
 import mchorse.bbs_mod.math.functions.NNFunction;
 
-/**
- * CEM {@code if(cond, val, [cond2, val2, ...], val_else)} — selects a value based on one or more
- * conditions, falling back to the trailing else value. Also serves CEM's {@code ifb} (boolean
- * variant); both just return the selected value.
- */
 public class If extends NNFunction
 {
     public If(MathBuilder builder, IExpression[] expressions, String name) throws Exception

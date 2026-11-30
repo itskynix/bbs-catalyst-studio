@@ -9,7 +9,6 @@ import mchorse.bbs_mod.settings.values.core.ValueString;
 
 public class ParticleForm extends Form
 {
-    /** Also what its main tab in the form editor wears — see {@link Form#getIcon()}. */
     public static final Icon ICON = Icons.MATERIAL;
 
     public final ValueString effect = new ValueString("effect", null);

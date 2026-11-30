@@ -12,10 +12,6 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Data model for a Catalyst Editor project.
- * Contains composition timeline parameters: name, FPS, duration in seconds/frames, resolution, and composition tabs.
- */
 public class CatalystProject
 {
     public String name = "New Project";
@@ -74,13 +70,11 @@ public class CatalystProject
         return newAsset;
     }
 
-    /** Whether a clip's source is a file on disk (video, audio, image) rather than a film id or text */
     public static boolean usesFile(CatalystLayer layer)
     {
         return layer.layerType == CatalystLayer.LayerType.VIDEO || layer.layerType == CatalystLayer.LayerType.AUDIO || layer.layerType == CatalystLayer.LayerType.IMAGE;
     }
 
-    /** Whether a media path points at nothing: an absolute path with no file there. Paths inside the assets (links) are not judged. */
     public static boolean isMissing(String path)
     {
         if (path == null || path.trim().isEmpty())
@@ -93,7 +87,6 @@ public class CatalystProject
         return file.isAbsolute() && !file.isFile();
     }
 
-    /** The media paths the project uses - pool entries and clips - that are missing on disk, each once */
     public List<String> collectMissingMedia()
     {
         java.util.LinkedHashSet<String> missing = new java.util.LinkedHashSet<>();
@@ -120,7 +113,6 @@ public class CatalystProject
         return new ArrayList<>(missing);
     }
 
-    /** Points every pool entry and clip that used {@code oldPath} at {@code newFile} */
     public void relinkMedia(String oldPath, File newFile)
     {
         String replacement = newFile.getAbsolutePath().replace('\\', '/');
@@ -289,7 +281,6 @@ public class CatalystProject
         return null;
     }
 
-    /** A new timeline of the project's size, added without being switched to: for nesting clips into it */
     public CatalystComposition newComposition(String name)
     {
         CatalystComposition comp = new CatalystComposition(name, this.fps, this.duration);
@@ -304,7 +295,6 @@ public class CatalystProject
         return comp;
     }
 
-    /** Whether {@code outer} plays {@code inner}, straight or through other nested timelines */
     public boolean nestsInside(CatalystComposition outer, CatalystComposition inner)
     {
         return this.nestsInside(outer, inner, 0);
@@ -335,7 +325,6 @@ public class CatalystProject
         return false;
     }
 
-    /** A timeline can go into another one unless that would make it play itself, however far round */
     public boolean canNest(CatalystComposition host, CatalystComposition child)
     {
         return host != null && child != null && host != child && !this.nestsInside(child, host);
@@ -356,7 +345,7 @@ public class CatalystProject
     {
         if (this.compositions.size() <= 1)
         {
-            return false; // Cannot remove the last remaining composition
+            return false;
         }
 
         if (index >= 0 && index < this.compositions.size())

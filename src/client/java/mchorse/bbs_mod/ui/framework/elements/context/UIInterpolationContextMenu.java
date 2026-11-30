@@ -49,7 +49,6 @@ public class UIInterpolationContextMenu extends UIContextMenu
     private static final int LABEL_WIDTH = 36;
     private static final int COLUMNS = WIDTH / 20;
 
-    /** CSS "ease": what a fresh cubic bezier starts as. */
     private static final double[] DEFAULT_CURVE = {0.25D, 0.1D, 0.25D, 1D};
 
     public UIElement grid;
@@ -64,7 +63,6 @@ public class UIInterpolationContextMenu extends UIContextMenu
     public UIElement presetGrid;
     private int gridHeight;
 
-    /** Which handle (0 = out, 1 = in) is being dragged on the canvas, or -1. */
     private int dragging = -1;
 
     private Runnable callback;
@@ -206,13 +204,10 @@ public class UIInterpolationContextMenu extends UIContextMenu
             this.setupKeybind(value, icon);
         }
 
-        /* Label column on the left, the four boxes (and copy / paste) right of it */
         UIElement vs = UI.column(UI.row(this.v1, this.v2, this.copy), UI.row(this.v3, this.v4, this.paste));
 
         vs.relative(this).xy(PADDING + LABEL_WIDTH, PADDING + GRAPH_HEIGHT + MARGIN).w(w - LABEL_WIDTH);
 
-        /* The built-in icons fill their own grid; the saved presets follow in a grid of their own, so
-         * they are there whichever interpolation is picked */
         this.gridHeight = (int) Math.ceil(interpolation.getMap().size() / (float) COLUMNS) * 20;
         this.grid.h(this.gridHeight);
 
@@ -223,7 +218,6 @@ public class UIInterpolationContextMenu extends UIContextMenu
         this.rebuildPresets();
     }
 
-    /** (Re)creates the saved preset buttons, wrapping every {@link #COLUMNS}, with the + button always last. */
     private void rebuildPresets()
     {
         this.presetGrid.removeAll();
@@ -254,7 +248,6 @@ public class UIInterpolationContextMenu extends UIContextMenu
         }
     }
 
-    /** Makes the interpolation a cubic bezier with these control points, as one change. */
     private void applyCurve(double x1, double y1, double x2, double y2)
     {
         MapType data = new MapType();
@@ -285,7 +278,6 @@ public class UIInterpolationContextMenu extends UIContextMenu
             return;
         }
 
-        /* The four values only describe a curve for the cubic bezier; otherwise the default curve is what gets named */
         boolean bezier = this.isBezier();
         double x1 = bezier ? this.interpolation.getV1() : DEFAULT_CURVE[0];
         double y1 = bezier ? this.interpolation.getV2() : DEFAULT_CURVE[1];
@@ -309,8 +301,6 @@ public class UIInterpolationContextMenu extends UIContextMenu
 
         UIOverlay.addOverlay(context, panel);
     }
-
-    /* Handles of the cubic bezier on the canvas */
 
     private boolean isBezier()
     {
@@ -405,7 +395,6 @@ public class UIInterpolationContextMenu extends UIContextMenu
         this.accept();
     }
 
-    /** A saved curve in the grid, drawn as its own tiny preview. Click to apply. */
     private class UIPresetButton extends UIElement
     {
         private final CustomInterpolations.Preset preset;
@@ -550,7 +539,6 @@ public class UIInterpolationContextMenu extends UIContextMenu
 
         if (bezier)
         {
-            /* Faint tags on the boxes themselves: X1 | Y1 on top, X2 | Y2 below */
             this.renderBoxTag(context, this.v1, "X1", dim);
             this.renderBoxTag(context, this.v2, "Y1", dim);
             this.renderBoxTag(context, this.v3, "X2", dim);

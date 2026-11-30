@@ -28,29 +28,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.UnaryOperator;
 
-/**
- * The ragdoll modifier's body: which bones fall, and how the selected one bends.
- *
- * <p>The tick in the list is the whole reason the collision tab went back to being its own tab. A
- * marked-up bone is a shape; whether the ragdoll claims it is a separate answer, and an author who
- * wants a body that keeps walking while its head comes off needs to give it. An unticked bone is not
- * excluded from physics — it stays a kinematic body, riding the animation and shoving what it
- * touches — it simply does not fall.</p>
- *
- * <p>A bone with no markup has no tick to give: it has no shape, so there is no body to claim. That
- * is the whole of the old "this bone is not marked up in Collision" warning, said by the absence of
- * a control instead of by a line of grey text.</p>
- *
- * <p>Only the rows the selected joint actually uses are built. A cone has a spread and a twist; a
- * hinge has an axis and two limits; a weld has neither. Showing all of them and greying out two
- * thirds was most of what made this panel unreadable.</p>
- *
- * <p><b>Everything here writes into the whole selection</b> ({@link UIBoneSection}): ten fingers get
- * their hinge, their axis and their limits in one pass, and each keeps its own reading of the edit —
- * "twist to −20" is applied to every selected joint's own twist, not copied off the first one's.
- * Bones the selection caught that carry no shape, or that the ragdoll does not claim, are passed
- * over: a joint written onto a bone with no body would be a setting that never becomes anything.</p>
- */
 public class UIRagdollSection extends UIBoneSection
 {
     public UILabel boneTitle;
@@ -110,8 +87,6 @@ public class UIRagdollSection extends UIBoneSection
         this.kind.tooltip(PhysicsKeys.RAGDOLL_KIND_TOOLTIP);
         this.kindRow = UI.labelRow(PhysicsKeys.RAGDOLL_KIND, this.kind);
 
-        /* The first knob sets both half-angles — a round cone, the common case — and the second
-         * pulls one of them apart from it: an elbow, a knee, a hip. */
         this.swing = this.degrees(0D, 180D, (joint, v) -> joint.withSwing(v));
         this.swing.tooltip(PhysicsKeys.RAGDOLL_SWING_TOOLTIP);
         this.swingPlane = this.degrees(0D, 180D, (joint, v) -> joint.withSwingPlane(v));
@@ -150,11 +125,6 @@ public class UIRagdollSection extends UIBoneSection
         });
     }
 
-    /**
-     * A joint limit in degrees. Its own factory rather than the shared knob, because these are
-     * angles: they step in fives and read as whole degrees, where the shared one steps in
-     * hundredths for the 0..1 knobs everything else is made of.
-     */
     private UITrackpad degrees(double min, double max, JointEdit edit)
     {
         UITrackpad pad = new UITrackpad((v) ->
@@ -170,17 +140,11 @@ public class UIRagdollSection extends UIBoneSection
         return pad;
     }
 
-    /* Editing */
-
     private RagdollJoint joint()
     {
         return this.ragdoll.get(this.bone);
     }
 
-    /**
-     * The bones a knob writes into: the selection, minus whatever it caught that has no joint to
-     * describe. See the class note.
-     */
     private List<String> jointed()
     {
         List<String> bones = new ArrayList<>();
@@ -196,7 +160,6 @@ public class UIRagdollSection extends UIBoneSection
         return bones;
     }
 
-    /** One edit, applied to each selected joint in terms of that joint's own current values. */
     private void editJoint(UnaryOperator<RagdollJoint> edit)
     {
         if (this.model == null || this.bone.isEmpty())
@@ -214,11 +177,6 @@ public class UIRagdollSection extends UIBoneSection
         this.setRagdoll(ragdoll);
     }
 
-    /**
-     * Takes bones into the ragdoll or leaves them out. Only a marked-up bone can be claimed — an
-     * unmarked one has no shape, so there is no body either way, and a tick on it would be a promise
-     * the markup cannot keep.
-     */
     @Override
     protected void setParticipation(List<String> bones, boolean ticked)
     {
@@ -261,11 +219,6 @@ public class UIRagdollSection extends UIBoneSection
         }
     }
 
-    /**
-     * The attachment picker: automatic, or any bone that is itself a ragdoll part. A joint to a body
-     * that does not exist is not a thing that can be wanted, so bones without markup — and bones the
-     * author left out of the ragdoll — are not offered.
-     */
     private void openAttachMenu()
     {
         if (this.model == null || this.form == null || this.bone.isEmpty())
@@ -275,9 +228,6 @@ public class UIRagdollSection extends UIBoneSection
 
         String current = this.joint().attachTo();
 
-        /* The bone showing in the panel is kept off the list, since nothing hangs off itself — but
-         * with a selection it is very often the thing the rest should hang off (four fingers onto
-         * the hand, the hand among them), so then it is offered and {@link #attachTo} skips it. */
         boolean many = this.jointed().size() > 1;
 
         this.getContext().replaceContextMenu((menu) ->
@@ -300,11 +250,6 @@ public class UIRagdollSection extends UIBoneSection
         });
     }
 
-    /**
-     * Hangs every selected joint off {@code target} — except {@code target} itself, which the
-     * selection may well contain (attaching four fingers to the hand, with the hand among them) and
-     * which cannot hang off itself.
-     */
     private void attachTo(String target)
     {
         FormRagdoll ragdoll = this.ragdoll;
@@ -321,8 +266,6 @@ public class UIRagdollSection extends UIBoneSection
         this.updateLabels();
     }
 
-    /* Presets */
-
     private MapType toPresetData()
     {
         return RagdollIO.toData(this.ragdoll);
@@ -333,8 +276,6 @@ public class UIRagdollSection extends UIBoneSection
         this.setRagdoll(RagdollIO.fromData(map));
         this.updateLabels();
     }
-
-    /* Syncing the UI */
 
     public void setForm(Form form)
     {
@@ -387,9 +328,6 @@ public class UIRagdollSection extends UIBoneSection
 
         this.attachTo.label = joint.attachTo().isEmpty() ? PhysicsKeys.RAGDOLL_ATTACH_AUTO : IKey.constant(joint.attachTo());
 
-        /* The title says how far the knobs reach: the bone they are showing, and how many more go
-         * with it. A panel that named one bone while writing into twelve would be lying by
-         * omission at exactly the moment it matters. */
         int reach = this.jointed().size();
 
         this.boneTitle.label = this.bone.isEmpty()
@@ -399,7 +337,6 @@ public class UIRagdollSection extends UIBoneSection
         this.rebuild(joint);
     }
 
-    /** Only the rows this joint has. See the class note: the greyed-out two thirds are gone. */
     private void rebuild(RagdollJoint joint)
     {
         boolean editable = this.model != null && !this.bone.isEmpty() && this.isMarked(this.bone) && this.ragdoll.isPart(this.bone);
@@ -435,7 +372,6 @@ public class UIRagdollSection extends UIBoneSection
         this.relayout();
     }
 
-    /** One edit of a joint by a single number. */
     private interface JointEdit
     {
         RagdollJoint apply(RagdollJoint joint, float value);

@@ -16,15 +16,6 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
-/**
- * The landing screen's list of what was opened last. A click opens the row under the cursor;
- * the arrow keys walk the list and Enter opens the chosen one, so the way back into yesterday's
- * work needs no mouse.
- *
- * <p>A row is the document's icon, its name, the folder it sits in and how long ago it was
- * opened — the name in white, the rest dimmed. Hover and selection look the way they do in
- * every other list of the mod.</p>
- */
 public class UIRecentDataList extends UIList<Entry>
 {
     public static final int ROW = 20;
@@ -51,7 +42,6 @@ public class UIRecentDataList extends UIList<Entry>
         return this.exists(index) ? this.list.get(index) : null;
     }
 
-    /** How long ago a moment was, in the shortest words that still read: "5 min", "yesterday", "3 wk". */
     public static String ago(long time)
     {
         long minutes = Math.max(0L, System.currentTimeMillis() - time) / 60_000L;
@@ -100,7 +90,6 @@ public class UIRecentDataList extends UIList<Entry>
     @Override
     protected boolean subKeyPressed(UIContext context)
     {
-        /* Someone is typing somewhere; the arrows are theirs. */
         if (context.isFocused() || this.list.isEmpty() || context.getKeyAction() == KeyAction.RELEASED)
         {
             return false;

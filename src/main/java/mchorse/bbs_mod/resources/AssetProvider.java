@@ -49,7 +49,6 @@ public class AssetProvider
             return null;
         }
 
-        /* 1. Windows drive letter in source, e.g. source="C", path="/Users/..." */
         if (link.source != null && link.source.length() == 1 && Character.isLetter(link.source.charAt(0)))
         {
             String p = link.path;
@@ -64,7 +63,6 @@ public class AssetProvider
             }
         }
 
-        /* 2. Direct path in link.path */
         if (link.path != null && !link.path.isEmpty())
         {
             File f = new File(link.path);
@@ -74,7 +72,6 @@ public class AssetProvider
             }
         }
 
-        /* 3. Recombined source:path */
         if (link.source != null && link.path != null)
         {
             File f = new File(link.source + ":" + link.path);
@@ -87,10 +84,6 @@ public class AssetProvider
         return null;
     }
 
-    /**
-     * Whether any pack can answer for this link. Asking first is how a caller tells "there is no
-     * such file" from "the file is broken" — {@link #getAsset(Link)} throws for both.
-     */
     public boolean hasAsset(Link link)
     {
         if (link == null)
@@ -184,10 +177,6 @@ public class AssetProvider
 
     public Collection<Link> getLinksFromPath(Link link, boolean recursive)
     {
-        /* Sorted, not hashed: loaders pick "the first .obj/.geo.json/.jem" out of this, and with a
-         * HashSet which file that was came down to hash order - a folder holding player.jem and
-         * player_cape.jem loaded whichever one landed first, and the same folder could answer
-         * differently on another machine. */
         Set<Link> links = new TreeSet<>(Comparator.comparing(Link::toString));
         List<ISourcePack> packs = this.getPacks(link.source);
 

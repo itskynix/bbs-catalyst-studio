@@ -66,7 +66,6 @@ import java.util.function.Supplier;
 
 public class UIClips extends UITimelineCanvas
 {
-    /* Constants */
     public static final IKey KEYS_CATEGORY = UIKeys.CAMERA_EDITOR_KEYS_CLIPS_TITLE;
 
     private static final int MARGIN = 10;
@@ -76,15 +75,12 @@ public class UIClips extends UITimelineCanvas
 
     private static final Area CLIP_AREA = new Area();
 
-    /* Main objects */
     private IUIClipsDelegate delegate;
     private Clips clips;
     private IFactory<Clip, ClipFactoryData> factory;
 
-    /* Navigation */
     public Scroll vertical = new Scroll(new Area());
 
-    /** Two presses on the same clip this close together (in ms) are a double click. */
     private static final long CLIP_DOUBLE_CLICK_MS = 300;
 
     private Clip lastClickedClip;
@@ -95,25 +91,19 @@ public class UIClips extends UITimelineCanvas
     private boolean scrubbing;
     private int grabMode;
 
-    /* Markers */
     private final UIMarkersController markers = new UIMarkersController(this::getFilmMarkers);
 
-    /* Looping */
     public int loopMin = 0;
     public int loopMax = 0;
     private int selectingLoop = -1;
 
-    /* Selection */
     private List<Integer> selection = new ArrayList<>();
 
-    /* Embedded view */
     private UIIcon embeddedClose;
     private UIElement embedded;
 
     private Vector3i addPreview;
     private int layers;
-    /** Set when a film is opened so the clip layers get centred vertically on the
-     *  next render — the scroll area only has a real size once laid out. */
     private boolean centerScrollOnRender;
 
     private UIClipRenderers renderers = new UIClipRenderers();
@@ -152,7 +142,6 @@ public class UIClips extends UITimelineCanvas
             int mouseX = context.mouseX;
             int mouseY = context.mouseY;
 
-            /* Right-click on a clip: auto-pick and select it so the clip context menu is shown! */
             Clip clipUnderMouse = this.getClipUnder(context, mouseX, mouseY);
             if (clipUnderMouse != null)
             {
@@ -167,8 +156,6 @@ public class UIClips extends UITimelineCanvas
 
             this.copyPasteController.install(menu, context, mouseX, mouseY);
 
-            /* The ruler is not a clip row — a click there scrubs instead of grabbing (see
-             * isInRuler), so the menu over it is about markers rather than about clips */
             if (this.addMarkerOptions(menu, mouseX, mouseY))
             {
                 return;
@@ -237,10 +224,6 @@ public class UIClips extends UITimelineCanvas
 
             if (this.copyPasteController.paste(context.mouseX, context.mouseY)) UIUtils.playClick();
         }).category(KEYS_CATEGORY).active(canUseKeybinds);
-        /* .inside() is load-bearing: the action opens the presets popup AT the mouse, so it only
-         * makes sense over this timeline. Without it the bind fired anywhere and, since this
-         * subtree is walked before the parameters dock, it swallowed Ctrl+Shift+V from the
-         * transform panel, where that combo is the flipped paste (see UITransform#getVector). */
         this.keys().register(Keys.PRESETS, () ->
         {
             UIContext context = this.getContext();
@@ -301,8 +284,6 @@ public class UIClips extends UITimelineCanvas
         if (!BBSSettings.editorClipAutoName.get()) return "";
         return this.renderers.get(clip).getDefaultLabel(this, clip);
     }
-
-    /* Tools */
 
     private void showAdds(int mouseX, int mouseY)
     {
@@ -464,9 +445,6 @@ public class UIClips extends UITimelineCanvas
         this.addClip(clip, tick, layer, duration);
     }
 
-    /**
-     * Add a new clip of given type at mouse coordinates.
-     */
     private void addClip(Clip clip, int tick, int layer, int duration)
     {
         clip.layer.set(layer);
@@ -497,9 +475,6 @@ public class UIClips extends UITimelineCanvas
         this.pasteClips(data, this.fromGraphTick(mouseX));
     }
 
-    /**
-     * Paste given clip data to timeline.
-     */
     private void pasteClips(MapType data, int tick)
     {
         this.clearSelection();
@@ -538,11 +513,6 @@ public class UIClips extends UITimelineCanvas
         }
     }
 
-    /**
-     * Get clips intersecting playhead cursor respecting selection state.
-     * If clips are selected, only selected clips intersecting cursor are returned.
-     * If no clips are selected, all clips intersecting cursor across all layers are returned.
-     */
     private List<Clip> getClipsUnderPlayhead(int cursor)
     {
         List<Clip> toProcess = new ArrayList<>();
@@ -571,9 +541,6 @@ public class UIClips extends UITimelineCanvas
         return toProcess;
     }
 
-    /**
-     * Breakdown currently selected clip(s) or all clips at playhead into two.
-     */
     private void cut()
     {
         int offset = this.cursorTick();
@@ -600,15 +567,10 @@ public class UIClips extends UITimelineCanvas
 
         this.clips.postNotify();
 
-        /* Auto-deselect after cut so rapid consecutive cuts at playhead work seamlessly */
         this.clearSelection();
         this.delegate.pickClip(null);
     }
 
-    /**
-     * Shift downstream clips on a single layer to the left with No-Overlap Guard.
-     * Prevents any downstream clip from violating the end boundary of the preceding clip on the same layer.
-     */
     private void rippleShiftLayer(int layer, int fromTick, int delta, Clip anchorClip)
     {
         if (delta <= 0)
@@ -661,10 +623,6 @@ public class UIClips extends UITimelineCanvas
         }
     }
 
-    /**
-     * Ripple trim head: trims clip(s) from start to playhead, offsets internal keyframes
-     * left by delta = playhead - start, and ripples subsequent clips on the same track left by delta.
-     */
     public void rippleTrimHead()
     {
         int cursor = this.cursorTick();
@@ -721,10 +679,6 @@ public class UIClips extends UITimelineCanvas
         }
     }
 
-    /**
-     * Ripple trim tail: trims clip(s) from playhead to end (delta = end - playhead),
-     * and ripples subsequent clips on the same track left by delta.
-     */
     public void rippleTrimTail()
     {
         int cursor = this.cursorTick();
@@ -769,9 +723,6 @@ public class UIClips extends UITimelineCanvas
         }
     }
 
-    /**
-     * Add available converters to context menu.
-     */
     private void addConverters(ContextMenuManager menu, UIContext context)
     {
         Clip clip = this.delegate.getClip();
@@ -807,9 +758,6 @@ public class UIClips extends UITimelineCanvas
         });
     }
 
-    /**
-     * Convert currently editing camera clip into given type.
-     */
     private void convertTo(Link type)
     {
         List<Clip> clipsFromSelection = this.getClipsFromSelection();
@@ -886,8 +834,6 @@ public class UIClips extends UITimelineCanvas
                     for (Keyframe<Double> keyframe : clip.yaw.getKeyframes())
                     {
                         keyframe.setValue(180D + keyframe.getValue());
-                        // keyframe.setLy(180F + keyframe.getLy());
-                        // keyframe.setRy(180F + keyframe.getRy());
                     }
 
                     double size = Math.max(
@@ -907,9 +853,6 @@ public class UIClips extends UITimelineCanvas
         });
     }
 
-    /**
-     * Move clips to cursor.
-     */
     private void shiftToCursor()
     {
         List<Clip> clips = this.getClipsFromSelection();
@@ -936,9 +879,6 @@ public class UIClips extends UITimelineCanvas
         this.delegate.fillData();
     }
 
-    /**
-     * Move duration of currently selected clip(s) to cursor.
-     */
     private void shiftDurationToCursor()
     {
         List<Clip> clips = this.getClipsFromSelection();
@@ -966,9 +906,6 @@ public class UIClips extends UITimelineCanvas
         this.delegate.fillData();
     }
 
-    /**
-     * Remove currently selected camera clip(s) from the camera work.
-     */
     private void removeSelected()
     {
         List<Clip> selectedClips = this.getClipsFromSelection();
@@ -986,10 +923,6 @@ public class UIClips extends UITimelineCanvas
         this.pickClip(null);
     }
 
-    /**
-     * Toggle enabled option of all selected clips (or clips under playhead if none selected).
-     * Grouped in a single preNotify/postNotify transaction for single-step Ctrl+Z undo.
-     */
     public void toggleEnabled()
     {
         List<Clip> clips = this.getClipsFromSelection();
@@ -1038,7 +971,6 @@ public class UIClips extends UITimelineCanvas
         this.selectWhere((clip) -> clip.tick.get() < cursor);
     }
 
-    /** Replace the selection with every clip the test accepts, and pick the first of them. */
     private void selectWhere(Predicate<Clip> test)
     {
         int i = 0;
@@ -1058,7 +990,6 @@ public class UIClips extends UITimelineCanvas
         this.delegate.pickClip(this.selection.isEmpty() ? null : this.clips.get(this.selection.get(0)));
     }
 
-    /** The layer the mouse is over, falling back to the selected clip's — negative when there is neither. */
     private int layerUnderMouse()
     {
         Clip clip = this.delegate.getClip();
@@ -1101,9 +1032,6 @@ public class UIClips extends UITimelineCanvas
         this.pickLastSelectedClip();
     }
 
-    /**
-     * Like {@link #selectBefore()} but only clips on the layer under the mouse (same rules as {@link #selectTrack()}).
-     */
     private void selectTrackBefore()
     {
         int layer = this.layerUnderMouse();
@@ -1118,9 +1046,6 @@ public class UIClips extends UITimelineCanvas
         this.selectWhere((c) -> c.layer.get() == layer && c.tick.get() < cursor);
     }
 
-    /**
-     * Like {@link #selectAfter()} but only clips on the layer under the mouse (same rules as {@link #selectTrack()}).
-     */
     private void selectTrackAfter()
     {
         int layer = this.layerUnderMouse();
@@ -1141,8 +1066,6 @@ public class UIClips extends UITimelineCanvas
 
         this.selectWhere((clip) -> clip.tick.get() + clip.duration.get() > cursor);
     }
-
-    /* Selection */
 
     private boolean isSelecting()
     {
@@ -1225,8 +1148,6 @@ public class UIClips extends UITimelineCanvas
         return this.selection.contains(clip);
     }
 
-    /* Getters and setters */
-
     public Clips getClips()
     {
         return this.clips;
@@ -1247,13 +1168,10 @@ public class UIClips extends UITimelineCanvas
         this.resetView();
     }
 
-    /* Nesting: the stack of compound clips the view has been entered into. Empty at the film's own timeline. */
-
     private final List<CompoundFxClip> nestOwners = new ArrayList<>();
     private final List<Clips> nestParents = new ArrayList<>();
     private int nestOffset;
 
-    /** The cursor in this timeline's own time: inside a compound clip, ticks count from its start. */
     private int cursorTick()
     {
         return this.delegate.getCursor() - this.nestOffset;
@@ -1269,7 +1187,6 @@ public class UIClips extends UITimelineCanvas
         return !this.nestOwners.isEmpty();
     }
 
-    /** DaVinci Compound Clip / Premiere Nest: swap the timeline for the compound clip's own. */
     public void enterCompound(CompoundFxClip compound)
     {
         if (compound == null || this.clips == null)
@@ -1284,7 +1201,6 @@ public class UIClips extends UITimelineCanvas
         UIUtils.playClick();
     }
 
-    /** Back out to {@code depth} levels of nesting (0 is the film's own timeline). */
     public void exitToDepth(int depth)
     {
         if (depth < 0 || depth >= this.nestOwners.size())
@@ -1332,7 +1248,6 @@ public class UIClips extends UITimelineCanvas
         return TimelineRulerRenderer.getRulerBottom(this.area) + 2;
     }
 
-    /** The crumbs left to right: the film's timeline, then every compound clip entered. */
     private List<String> getCrumbs()
     {
         List<String> crumbs = new ArrayList<>();
@@ -1386,7 +1301,6 @@ public class UIClips extends UITimelineCanvas
         }
     }
 
-    /** @return whether the click landed on a crumb (and took us back to it) */
     private boolean clickBreadcrumb(UIContext context, int mouseX, int mouseY)
     {
         if (!this.isNested() || mouseY < this.getBreadcrumbY() || mouseY >= this.getBreadcrumbY() + 16)
@@ -1415,12 +1329,6 @@ public class UIClips extends UITimelineCanvas
         return false;
     }
 
-    /**
-     * Centre the clip layers vertically in the viewport. Clip lanes are laid out
-     * from the bottom up, so the previous end-scroll could leave clips on higher
-     * layers above the visible area when a film opens — this brings the occupied
-     * layers into the middle instead.
-     */
     private void centerScroll()
     {
         if (this.clips == null)
@@ -1449,9 +1357,6 @@ public class UIClips extends UITimelineCanvas
             maxLayer = Math.max(maxLayer, layer);
         }
 
-        /* The on-screen Y of layer L is (bottom - (L+1)*h + scrollSize - viewportH
-         * - scroll); putting the occupied band [minLayer, maxLayer] centre at the
-         * viewport centre resolves to this scroll value (setScroll clamps it). */
         double scroll = this.vertical.scrollSize - (this.vertical.area.h + this.getLayerHeight() * (minLayer + maxLayer + 1)) / 2.0;
 
         this.vertical.setScroll(scroll);
@@ -1477,16 +1382,6 @@ public class UIClips extends UITimelineCanvas
         }
     }
 
-    /**
-     * Whether the mouse is over the ruler strip at the very top of the timeline.
-     * The ruler paints an opaque band that clips clip rendering to below it, but
-     * clips still occupy their logical rows there for hit-testing - so a click on
-     * the ruler must scrub the cursor rather than grab the clip hidden behind it
-     * (see {@link #handleLeftClick}).
-     *
-     * <p>The strip does have one inhabitant of its own: the film's markers take a
-     * click there before the scrub does, and the context menu over it is theirs.
-     */
     private boolean isInRuler(int mouseY)
     {
         return mouseY >= this.area.y && mouseY < TimelineRulerRenderer.getRulerBottom(this.area);
@@ -1538,7 +1433,6 @@ public class UIClips extends UITimelineCanvas
         }
     }
 
-    /** The tick under a pixel column, rounded to the nearest whole tick. */
     public int fromGraphTick(int mouseX)
     {
         return (int) Math.round(this.fromGraphX(mouseX));
@@ -1605,10 +1499,6 @@ public class UIClips extends UITimelineCanvas
         return Math.max(this.loopMin, this.loopMax);
     }
 
-    /**
-     * Mark clip (Auto In/Out): set In/Out points to bounds of selected clip(s),
-     * or clip(s) under playhead if none are selected.
-     */
     public void markClip()
     {
         List<Clip> targetClips = this.getClipsFromSelection();
@@ -1688,12 +1578,6 @@ public class UIClips extends UITimelineCanvas
         this.loopMax = Math.max(min, max);
     }
 
-    /* Markers */
-
-    /**
-     * @return The film's markers, or {@code null} — this timeline outlives any particular film and
-     * exists for a moment with none at all.
-     */
     private FilmMarkers getFilmMarkers()
     {
         Film film = this.delegate == null ? null : this.delegate.getFilm();
@@ -1706,10 +1590,6 @@ public class UIClips extends UITimelineCanvas
         return this.markers.getMarkerAt(this.area, this.xAxis, mouseX, mouseY, 0);
     }
 
-    /**
-     * @return Whether the mouse was over the ruler, in which case the marker options are all the
-     * menu gets.
-     */
     private boolean addMarkerOptions(ContextMenuManager menu, int mouseX, int mouseY)
     {
         FilmMarkers markers = this.getFilmMarkers();
@@ -1736,10 +1616,6 @@ public class UIClips extends UITimelineCanvas
         return true;
     }
 
-    /**
-     * Writes the dragged marker's tick once, at the end of the gesture: a write per pixel would
-     * bury the undo history under a hundred steps of the same drag.
-     */
     private void commitMarkerDrag()
     {
         FilmMarker marker = this.markers.getDragged();
@@ -1770,8 +1646,6 @@ public class UIClips extends UITimelineCanvas
         }
     }
 
-    /* Embedded view */
-
     public boolean hasEmbeddedView()
     {
         return this.embedded != null;
@@ -1797,8 +1671,6 @@ public class UIClips extends UITimelineCanvas
             this.resize();
         }
     }
-
-    /* Handling user input */
 
     @Override
     protected void afterResizeApplied()
@@ -1867,7 +1739,6 @@ public class UIClips extends UITimelineCanvas
         Area tempArea = new Area();
         List<Clip> clipList = this.clips.get();
 
-        /* 1. First check if any clip's edge handle is under the mouse (highest priority for resize/trim) */
         for (int i = clipList.size() - 1; i >= 0; i--)
         {
             Clip c = clipList.get(i);
@@ -1878,7 +1749,6 @@ public class UIClips extends UITimelineCanvas
             }
         }
 
-        /* 2. Check if mouse is inside any clip's visual box */
         for (int i = clipList.size() - 1; i >= 0; i--)
         {
             Clip c = clipList.get(i);
@@ -1889,23 +1759,16 @@ public class UIClips extends UITimelineCanvas
             }
         }
 
-        /* 3. Fallback to tick and layer coordinate */
         int tick = (int) Math.floor(this.xAxis.from(mouseX));
         int layerIndex = this.fromLayerY(mouseY);
         return this.clips.getClipAt(tick, layerIndex);
     }
 
-    /**
-     * Whether this press is the second of a double click on the same clip. Every press on a clip
-     * body is recorded; one with a modifier held is a selection gesture, not a double click, and
-     * neither is a press that comes too late or lands on another clip.
-     */
     private boolean isClipDoubleClick(Clip clip, boolean modified)
     {
         long now = System.currentTimeMillis();
         boolean doubled = !modified && clip == this.lastClickedClip && now - this.lastClipClickTime <= CLIP_DOUBLE_CLICK_MS;
 
-        /* A double click is spent: a third press starts counting again instead of pairing up */
         this.lastClickedClip = doubled || modified ? null : clip;
         this.lastClipClickTime = now;
 
@@ -1914,8 +1777,6 @@ public class UIClips extends UITimelineCanvas
 
     private boolean handleLeftClick(UIContext context, int mouseX, int mouseY, boolean ctrl, boolean shift, boolean alt)
     {
-        /* Clicks on the ruler are "solid": they scrub the cursor and never grab a
-         * clip whose logical row is hidden behind the ruler band (see isInRuler). */
         if (!this.hasEmbeddedView() && !this.isInRuler(mouseY))
         {
             Clip original = this.delegate.getClip();
@@ -1930,8 +1791,6 @@ public class UIClips extends UITimelineCanvas
 
                 if (this.grabMode != 0)
                 {
-                    /* Edge resize / trim: MUST ONLY trim the clicked/hovered clip!
-                     * Never trim ProCamera or other previously selected clips. */
                     this.setSelected(clip);
                     this.delegate.pickClip(clip);
 
@@ -1963,8 +1822,6 @@ public class UIClips extends UITimelineCanvas
 
                     if (this.isClipDoubleClick(clip, ctrl || shift || alt))
                     {
-                        /* A clip with a sub-editor opens it; any other clip has nothing to open and
-                         * the click falls through to the plain select-and-grab it always was. */
                         if (clip instanceof CompoundFxClip compound)
                         {
                             this.grabbing = false;
@@ -2001,7 +1858,6 @@ public class UIClips extends UITimelineCanvas
 
                 if (BBSSettings.editorSnapToMarkers.get())
                 {
-                    /* TODO: generalize this code. Check also other places getMult() */
                     int mult = this.xAxis.getMult() * 2;
                     int start = (int) this.xAxis.getMinValue();
                     int end = (int) this.xAxis.getMaxValue();
@@ -2047,8 +1903,6 @@ public class UIClips extends UITimelineCanvas
 
         if (!this.hasEmbeddedView() && !this.isInRuler(mouseY))
         {
-            /* DaVinci Resolve style: clicking empty track area deselects all clips (unless shift)
-             * and arms marquee selection directly on drag without requiring Shift */
             if (!shift)
             {
                 this.clearSelection();
@@ -2062,8 +1916,6 @@ public class UIClips extends UITimelineCanvas
 
         FilmMarker marker = this.hasEmbeddedView() ? null : this.getMarkerAt(mouseX, mouseY);
 
-        /* A marker on the ruler takes the click before the scrub does: it is the only thing
-         * living up there, and jumping to it is what clicking it is for */
         if (marker != null)
         {
             this.markers.beginDrag(marker);
@@ -2130,7 +1982,6 @@ public class UIClips extends UITimelineCanvas
         return super.subMouseScrolled(context);
     }
 
-    /** Shift the selection by whole ticks and layers, giving way to whatever it would run into. */
     private void moveSelectedBy(int dx, int dy)
     {
         List<Clip> selected = this.getClipsFromSelection();
@@ -2372,11 +2223,6 @@ public class UIClips extends UITimelineCanvas
         this.delegate.fillData();
     }
 
-    /**
-     * While dragging a clip's edge with shift held, adjust the envelope's fade
-     * instead of the clip length — the left handle drives fade in, the right handle
-     * fade out. The clip's own bounds stay put.
-     */
     private void dragEnvelope(boolean left, int mouseX)
     {
         Clip clip = this.grabbedClips.get(this.grabbedClips.size() - 1);
@@ -2385,7 +2231,6 @@ public class UIClips extends UITimelineCanvas
         int duration = data.z();
         int mouse = this.fromGraphTick(mouseX);
 
-        /* Pin the clip to its original bounds — an earlier frame may have resized it. */
         this.setClipData(clip, tick, data.y(), duration);
         clip.envelope.enabled.set(true);
 
@@ -2413,14 +2258,6 @@ public class UIClips extends UITimelineCanvas
         }
     }
 
-    /**
-     * Nudge the horizontal delta so the dragged edge lands on the closest snapping
-     * point. Only one edge snaps — the one nearest to where the drag started, i.e.
-     * the edge the user is actually positioning. Snapping every edge of every clip
-     * made the selection jump between unrelated targets. Candidates that would make
-     * the selection overlap another clip (or go out of bounds) are discarded, so the
-     * magnet only ever offers legal positions and never fights collision resolution.
-     */
     private int snapMove(List<Clip> others, int dx, int dy)
     {
         if (Window.isAltPressed())
@@ -2447,11 +2284,6 @@ public class UIClips extends UITimelineCanvas
         return delta;
     }
 
-    /**
-     * The tick of the grabbed clips' edge (left or right of any of them) that sits
-     * closest to where the drag began — this stays fixed for the whole drag so the
-     * snapping edge never switches mid-move.
-     */
     private int grabbedEdge()
     {
         int best = Integer.MAX_VALUE;
@@ -2507,11 +2339,6 @@ public class UIClips extends UITimelineCanvas
         this.setClipData(clip, tick, data.y(), newEnd - tick);
     }
 
-    /**
-     * Snap a single dragged edge to the closest snapping point (used while
-     * resizing). Neighbour clamping is applied by the caller, so this only picks
-     * the nearest point within reach.
-     */
     private int snapEdge(int tick)
     {
         if (Window.isAltPressed())
@@ -2539,9 +2366,6 @@ public class UIClips extends UITimelineCanvas
 
     private int[] resolveCollisions(List<Clip> others, List<Vector3i> data, int dx, int dy)
     {
-        /* Clamp each axis to its own bound first, so running into the timeline start
-         * (or the bottom layer) on one axis never drags the other axis back toward
-         * the origin — that coupling teleported clips home when dropped at the edge. */
         for (Vector3i v : data)
         {
             if (v.x() + dx < 0) dx = -v.x();
@@ -2640,9 +2464,6 @@ public class UIClips extends UITimelineCanvas
         }
     }
 
-    /**
-     * Render camera work (layers, clips, envelope previews, looping region, cursor, etc.)
-     */
     private void renderCameraWork(UIContext context)
     {
         Batcher2D batcher = context.batcher;
@@ -2705,8 +2526,6 @@ public class UIClips extends UITimelineCanvas
 
             Area clipArea = this.getClipArea(clip, CLIP_AREA, h);
 
-            /* A clip fully off the visible span was drawn anyway and only hidden by the
-             * scissor after all its work was done. The margin keeps edge handles alive. */
             if (clipArea.ex() < area.x - 20 || clipArea.x > area.ex() + 20)
             {
                 continue;
@@ -2746,7 +2565,6 @@ public class UIClips extends UITimelineCanvas
         batcher.unclip(context);
         batcher.clip(this.area, context);
 
-        /* Keep marker lines visible over the clips, below the playhead. */
         this.markers.render(context, this.area, this.xAxis, 0);
 
         float cursor = this.delegate.getTimelineCursor(context.getTransition()) - this.nestOffset;
@@ -2817,18 +2635,6 @@ public class UIClips extends UITimelineCanvas
         context.batcher.outline(x, y, d, y + h, Colors.WHITE);
     }
 
-    /**
-     * Paint the field before the first tick and after the last one.
-     *
-     * <p>It drops to the floor of the tonal ladder — nothing can be put there, so it is not a
-     * surface but the absence of one. The far edge is where the ruler stops labelling, so the
-     * two agree on where the camera work ends; with no clips at all the ruler runs the whole
-     * width and there is no outside to paint.</p>
-     *
-     * <p>Goes on after the layer rows, which run the full width of the view: painting it before
-     * them (or before the backdrop, as it used to be) means painting under them. That is what
-     * silently swallowed this strip when the surfaces stopped being translucent tints.</p>
-     */
     private void renderOutOfRange(Batcher2D batcher, int leftEdge)
     {
         int color = BBSSettings.sunkenSurface();
@@ -2853,9 +2659,6 @@ public class UIClips extends UITimelineCanvas
         }
     }
 
-    /**
-     * Render tick markers that help orient within camera work.
-     */
     private void renderTickMarkers(UIContext context, int y, int h)
     {
         int start = (int) this.xAxis.getMinValue();
@@ -2891,10 +2694,8 @@ public class UIClips extends UITimelineCanvas
             int clampedMinX = MathUtils.clamp(minX, this.area.x, this.area.ex());
             int clampedMaxX = MathUtils.clamp(maxX, this.area.x, this.area.ex());
 
-            // Semi-transparent highlighted band on ruler
             context.batcher.box(clampedMinX, this.area.y, clampedMaxX, rulerBottom, 0x442288ff);
 
-            // In point boundary marker: '[' bracket
             if (minX >= this.area.x && minX <= this.area.ex())
             {
                 context.batcher.box(minX, this.area.y, minX + 2, rulerBottom, 0xff00d4ff);
@@ -2902,7 +2703,6 @@ public class UIClips extends UITimelineCanvas
                 context.batcher.box(minX, rulerBottom - 3, minX + 6, rulerBottom, 0xff00d4ff);
             }
 
-            // Out point boundary marker: ']' bracket
             if (maxX >= this.area.x && maxX <= this.area.ex())
             {
                 context.batcher.box(maxX - 2, this.area.y, maxX, rulerBottom, 0xff00d4ff);
@@ -2912,17 +2712,11 @@ public class UIClips extends UITimelineCanvas
         }
     }
 
-    /**
-     * Render selection box.
-     */
     private void renderSelection(UIContext context)
     {
         this.marquee.render(context, 0, 0);
     }
 
-    /**
-     * Render looping region
-     */
     private void renderLoopingRegion(UIContext context, int y)
     {
         if (this.loopMin == this.loopMax)
@@ -2950,9 +2744,6 @@ public class UIClips extends UITimelineCanvas
         }
     }
 
-    /**
-     * Convert selected clips into a nested Compound FX clip (DaVinci Resolve Compound Clip style).
-     */
     public void convertToCompound()
     {
         List<Clip> selected = this.getClipsFromSelection();
@@ -3020,9 +2811,6 @@ public class UIClips extends UITimelineCanvas
         UIUtils.playClick();
     }
 
-    /**
-     * Decompose selected Compound FX clip(s) back into original standalone timeline clips.
-     */
     public void decomposeCompound(CompoundFxClip compound)
     {
         if (this.clips == null || this.clips.getIndex(compound) < 0)

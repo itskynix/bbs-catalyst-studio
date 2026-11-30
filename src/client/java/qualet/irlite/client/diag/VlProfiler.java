@@ -15,43 +15,10 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.text.Text;
 import org.lwjgl.opengl.GL33C;
 
-/**
- * Dev-only GPU profiler for the IRLite volumetric/light pipeline, enabled with
- * {@code -Dirlite.profileVl=true} (same boot-time pattern as irlite.profileShadows).
- *
- * <p>Level 1 — GL timer queries: every Iris fullscreen pass (deferred*, composite*,
- * begin*, prepare*, shadowcomp*) is bracketed with GL_TIME_ELAPSED via
- * CompositeRendererTimerMixin, and the mod-side shadow bake is bracketed around
- * FramePipeline.frame in GameRendererLightMixin (the bake runs strictly before the
- * Iris pass sequence, so the sibling brackets never nest). The bake bracket is
- * further PARTITIONED into sibling segments at the bakeInner seams by the
- * core-side {@code ShadowBakeProbe} (always installed; its hooks are no-ops
- * while the profiler is off):
- * bake-head (collect/prioritize + pre-loop setup) -> bake-spot -> bake-spot-pyr
- * -> bake-spot-evsm -> bake-point -> bake-point-pyr -> bake-point-evsm ->
- * bake-tail, with a derived "bake=SUM" cell
- * in the window line. The probe also feeds per-window WORK COUNTERS (full static
- * bakes per type+tier, overlay draws, static->live copies, faces baked/copied,
- * pyramid/EVSM flush sizes) printed as a second "[irlite] bake:" line. Results
- * are read back asynchronously from a query pool a few frames later — the
- * pipeline is never stalled — and aggregated into 1-second windows printed to
- * the log and mirrored onto a small HUD overlay.</p>
- *
- * <p>Level 2 — opt-in differential sweep ({@code -Dirlite.profileVlSweep=true}): cycles VlGlobals UBO flag
- * configs frame-by-frame to attribute the deferred2 (VL march) cost to shadows /
- * noise / morph / Hi-Z / cluster-cull, printing a table to the log and the chat.</p>
- */
 public final class VlProfiler
 {
-    /** Live gate for the whole profiler. Starts from -Dirlite.profileVl so the
-     *  old boot-time workflow still works, but the settings UI can flip it.
-     *  Volatile: written from the UI thread, read on the render thread. */
     private static volatile boolean enabled = Boolean.getBoolean("irlite.profileVl");
 
-    /** Toggle requested from the UI, applied at the top of the next frameTick.
-     *  Flipping mid-frame could strand an open GL_TIME_ELAPSED query (endPass
-     *  would early-return past its close), so the switch waits for the frame
-     *  boundary, where no bracket is ever open. */
     private static volatile Boolean pendingEnabled;
 
     public static boolean isEnabled()
@@ -59,7 +26,6 @@ public final class VlProfiler
         return enabled;
     }
 
-    /** Requested state, i.e. what a UI button should paint right now. */
     public static boolean isEnabledOrPending()
     {
         Boolean pending = pendingEnabled;
@@ -72,19 +38,10 @@ public final class VlProfiler
         pendingEnabled = !isEnabledOrPending();
     }
 
-    /** Synthetic pass name for the mod-side shadow bake bracket opened at
-     *  renderWorld HEAD. The core-side ShadowBakeProbe sections then switch it
-     *  to bake-spot/-spot-pyr/-spot-evsm/-point/-point-pyr/-point-evsm/-tail
-     *  siblings, so this name ends up covering only the pre-spot-loop head
-     *  (collect/prioritize, quality apply, beginBake) — the derived "bake"
-     *  total in the window line is the old whole-bracket number. */
     public static final String PASS_BAKE = "bake-head";
 
-    /** Every bake segment (the head bracket + the probe-switched siblings)
-     *  carries this prefix; the window flush sums them into the derived total. */
     private static final String BAKE_PREFIX = "bake-";
 
-    /** The Iris pass name of our VL march program (the sweep target). */
     public static final String PASS_VL = "deferred2";
 
     private static final int POOL_LIMIT = 4096;
@@ -92,20 +49,13 @@ public final class VlProfiler
     private static final boolean SWEEP = Boolean.getBoolean("irlite.profileVlSweep");
     private static final long WINDOW_NS = 1_000_000_000L;
 
-    /** Frames after which an unavailable FIFO head is presumed poisoned (a query
-     *  whose begin never took) and evicted so the drain can continue behind it. */
     private static final int STUCK_FRAMES = 120;
 
-    /** Iris Program -> pass name, filled at pipeline construction (createProgram
-     *  RETURN inject). Weak keys: programs are dropped wholesale on F3+R reload. */
     private static final Map<Object, String> PASS_NAMES = new WeakHashMap<>();
 
-    /** GL query ids not currently in flight (allocated lazily, never deleted). */
     private static final ArrayDeque<Integer> freeQueries = new ArrayDeque<>();
     private static int allocatedQueries;
 
-    /** In-flight queries, FIFO — timer queries complete in submission order, so
-     *  the drain can stop at the first unavailable result. */
     private static final ArrayDeque<Pending> pending = new ArrayDeque<>();
 
     private static int activeQuery = -1;
@@ -128,33 +78,17 @@ public final class VlProfiler
     private static long windowStart;
     private static volatile List<String> hudLines = List.of();
 
-    /** CPU-side per-window stats: nanoTime brackets around render-thread work
-     *  that issues no GL (light collect/prioritize/cluster build, SSBO upload)
-     *  plus the frame-to-frame delta ("frame" — real frame time, so the log
-     *  carries FPS next to the GPU pass costs). Flushed with the same 1-second
-     *  window as a separate "[irlite] cpu:" line. */
     private static final Map<String, TimingStats> cpuWindow = new HashMap<>();
     private static long lastFrameTickNs;
 
-    /** Per-window work counters fed by the core-side ShadowBakeProbe (bakes per
-     *  type+tier, faces copied/cleared, pyramid/EVSM flush sizes). Values are
-     *  WINDOW SUMS; the flush line prints the window's frame count next to them
-     *  so per-frame rates can be read off. Render thread only. */
     private static final Map<String, long[]> counters = new HashMap<>();
-    /** Frames seen since the last window flush (normalizes the counters). */
     private static int windowFrames;
 
-    // --- VRAM telemetry (GL_NVX_gpu_memory_info, NVIDIA only) ----------------
-    // One "[irlite] vram:" line per window: free dedicated VRAM + the driver's
-    // cumulative eviction count/size with per-window deltas. Diagnoses residency
-    // thrash: a growing filter-pass time at CONSTANT work + climbing evictions
-    // = the driver is demoting our atlas/EVSM textures, not an algorithm bug.
     private static final int NVX_DEDICATED_VIDMEM = 0x9047;
     private static final int NVX_TOTAL_AVAILABLE = 0x9048;
     private static final int NVX_CURRENT_AVAILABLE = 0x9049;
     private static final int NVX_EVICTION_COUNT = 0x904A;
     private static final int NVX_EVICTED_MEMORY = 0x904B;
-    /** null = not probed yet; probed once on the render thread. */
     private static Boolean nvxMemoryInfo;
     private static long lastEvictionCount = -1;
     private static long lastEvictedKb = -1;
@@ -176,18 +110,6 @@ public final class VlProfiler
         }
     }
 
-    /* ---- wiring from mixins ------------------------------------------------ */
-
-    /** CompositeRendererTimerMixin, at createProgram RETURN: remembers which Iris
-     *  Program object is which pass ("deferred2", "composite1", ...).
-     *
-     *  <p>Deliberately NOT gated on {@code enabled}: createProgram only runs at
-     *  shaderpack load, long before anyone toggles the overlay on. Skipping the
-     *  put while off left PASS_NAMES empty, so a later runtime enable timed every
-     *  composite pass under the single name "unnamed" — and because the stats
-     *  window is keyed by name, they all summed into one meaningless bucket
-     *  instead of reporting per-pass. The cost is a handful of WeakHashMap puts
-     *  per pack load; the entries die with the programs on F3+R either way.</p> */
     public static void registerPassName(Object program, String name)
     {
         if (program == null || name == null)
@@ -204,17 +126,10 @@ public final class VlProfiler
         return name == null ? "unnamed" : name;
     }
 
-    /**
-     * Once per frame, at renderWorld HEAD, before any bracket of this frame is
-     * opened: drains finished queries, advances the sweep state machine and
-     * flushes the 1-second stats window. All GL work happens on the render
-     * thread with the context current.
-     */
     public static void frameTick()
     {
         if (enabled)
         {
-            // An exception or a changed Iris anchor must not strand our timer.
             if (activeQuery != -1)
             {
                 frameTimings.invalidate(frameNo);
@@ -222,9 +137,6 @@ public final class VlProfiler
             }
             frameTimings.seal(frameNo);
         }
-        // Frame boundary: no GL bracket is open here, so this is the only safe
-        // place to flip the gate. Must run BEFORE the guard below, or turning
-        // the profiler back on would never take effect.
         Boolean requested = pendingEnabled;
 
         if (requested != null)
@@ -268,9 +180,6 @@ public final class VlProfiler
         drainCompleted();
         if (SWEEP) VlSweep.tick(frameNo);
         maybeFlushWindow();
-        // AFTER the flush: this tick's bake counters land after the flush too,
-        // so the window's tick count and its bake-frame span coincide exactly
-        // (incrementing before the flush over-counted the first window by one).
         windowFrames += 1;
     }
 
@@ -307,15 +216,6 @@ public final class VlProfiler
         if (SWEEP) VlSweep.reset();
     }
 
-    /**
-     * Core-side ShadowBakeProbe.section: close the current bake bracket and
-     * open the named sibling. Fired at the bakeInner seams while the mixin's
-     * bake-head bracket is active, so the whole bake stays covered by
-     * consecutive sibling brackets (GL_TIME_ELAPSED cannot nest). If the head
-     * bracket never opened this frame (F3 timer active, pool exhausted), both
-     * halves degrade to the same no-op/skip and the segment samples drop
-     * consistently.
-     */
     public static void switchPass(String name)
     {
         if (!enabled)
@@ -326,9 +226,6 @@ public final class VlProfiler
         beginPass(name);
     }
 
-    /** Render-thread CPU bracket (a nanoTime delta) accumulated into the
-     *  window; printed on the "[irlite] cpu:" line. For no-GL work only — GPU
-     *  brackets go through beginPass/endPass. */
     public static void cpuSample(String name, long ns)
     {
         if (!enabled)
@@ -339,7 +236,6 @@ public final class VlProfiler
         ProfileCapture.sample("cpu", frameNo, name, ns);
     }
 
-    /** Core-side ShadowBakeProbe.counter: accumulate into the 1-second window. */
     public static void counter(String key, int amount)
     {
         if (!enabled)
@@ -350,8 +246,6 @@ public final class VlProfiler
         ProfileCapture.sample("work", frameNo, key, amount);
     }
 
-    /** Opens a GL_TIME_ELAPSED bracket. No-ops (and drops the sample) if a
-     *  bracket is already active — timer queries cannot nest. */
     public static void beginPass(String name)
     {
         if (!enabled)
@@ -364,9 +258,6 @@ public final class VlProfiler
             frameTimings.invalidate(frameNo);
             return;
         }
-        // Vanilla GlTimer (F3 GPU% / debug recorder) owns GL_TIME_ELAPSED for the
-        // whole frame — a nested begin would GL_INVALID_OPERATION, and ending it
-        // would kill the vanilla query and poison our FIFO. Skip those frames.
         if (GL33C.glGetQueryi(GL33C.GL_TIME_ELAPSED, GL33C.GL_CURRENT_QUERY) != 0)
         {
             externalTimerSkips += 1;
@@ -383,8 +274,6 @@ public final class VlProfiler
         GL33C.glBeginQuery(GL33C.GL_TIME_ELAPSED, query);
         if (GL33C.glGetQueryi(GL33C.GL_TIME_ELAPSED, GL33C.GL_CURRENT_QUERY) != query)
         {
-            // The begin didn't take (an external timer raced in) — recycle the id
-            // and drop the sample instead of tracking a query that never began.
             freeQueries.addLast(query);
             droppedSamples += 1;
             frameTimings.invalidate(frameNo);
@@ -395,7 +284,6 @@ public final class VlProfiler
         frameTimings.issued(frameNo);
     }
 
-    /** Closes the currently active bracket, if any. */
     public static void endPass()
     {
         if (!enabled || activeQuery == -1)
@@ -404,7 +292,6 @@ public final class VlProfiler
         }
         if (GL33C.glGetQueryi(GL33C.GL_TIME_ELAPSED, GL33C.GL_CURRENT_QUERY) != activeQuery)
         {
-            // Never close a query owned by another profiler.
             GL33C.glDeleteQueries(activeQuery);
             allocatedQueries--;
             droppedSamples++;
@@ -419,12 +306,6 @@ public final class VlProfiler
         activePass = null;
     }
 
-    /**
-     * LightCollector.collect, right after the user-config VlGlobals push: while
-     * the sweep is measuring a non-baseline config it re-issues the push with
-     * that config's flag/morph override — last write wins before the upload.
-     * The next frame's ordinary push restores the user values automatically.
-     */
     public static void overrideVlGlobals()
     {
         if (!enabled || !SWEEP)
@@ -433,8 +314,6 @@ public final class VlProfiler
         }
         VlSweep.overrideVlGlobals();
     }
-
-    /* ---- query pool -------------------------------------------------------- */
 
     private static int allocQuery()
     {
@@ -458,9 +337,6 @@ public final class VlProfiler
         {
             if (GL33C.glGetQueryObjecti(head.query, GL33C.GL_QUERY_RESULT_AVAILABLE) == 0)
             {
-                // Self-heal: a head whose begin silently failed would report
-                // "unavailable" forever and dam the whole FIFO — evict it and
-                // keep draining the valid results queued behind it.
                 if (frameNo - head.frame > STUCK_FRAMES)
                 {
                     pending.pollFirst();
@@ -513,8 +389,6 @@ public final class VlProfiler
         if (SWEEP && nanos.containsKey(PASS_VL)) VlSweep.addSample(frame, nanos.get(PASS_VL));
     }
 
-    /* ---- 1-second window + HUD -------------------------------------------- */
-
     private static void maybeFlushWindow()
     {
         long now = System.nanoTime();
@@ -563,8 +437,6 @@ public final class VlProfiler
         }
         System.out.println(line);
 
-        // CPU line: frame time + the no-GL render-thread brackets, so a frame
-        // far slower than the GPU pass sum is attributable at a glance.
         if (!cpuWindow.isEmpty())
         {
             List<Map.Entry<String, TimingStats>> cpuEntries = new ArrayList<>(cpuWindow.entrySet());
@@ -582,8 +454,6 @@ public final class VlProfiler
                 }
                 firstCell = false;
             }
-            // Census: lights the shader loop actually paid for last frame
-            // (post-cap), vs merely registered. Gates the mask-redesign call.
             int uploaded = org.qualet.irl.light.LightRegistry.getUploadedCount();
             String uploadedCell = "uploaded " + uploaded;
             cpuLine.append(" | ").append(uploadedCell);
@@ -592,8 +462,6 @@ public final class VlProfiler
             cpuWindow.clear();
         }
 
-        // Second line: the bake work counters (window sums + the frame count
-        // to read per-frame rates off), mirrored onto the HUD in packed rows.
         if (!counters.isEmpty())
         {
             List<String> keys = new ArrayList<>(counters.keySet());
@@ -644,10 +512,6 @@ public final class VlProfiler
             name, stats.avgMs(), stats.medianMs(), stats.p95Ms());
     }
 
-    /** One-line VRAM/eviction snapshot via GL_NVX_gpu_memory_info, or null when
-     *  the extension is absent (non-NVIDIA). Values arrive in KiB; the eviction
-     *  count/size deltas are per window — a climbing delta while the filter
-     *  passes slow down at constant work is residency thrash, caught red-handed. */
     private static String vramLine()
     {
         if (nvxMemoryInfo == null)
@@ -673,8 +537,6 @@ public final class VlProfiler
             evictions, dEvictions, evictedKb >> 10, dEvictedKb >> 10);
     }
 
-    /** HudRenderCallback, registered unconditionally in IrliteClient — so it
-     *  carries its own gate now instead of relying on never being hooked up. */
     public static void renderHud(DrawContext ctx)
     {
         if (!enabled)
@@ -701,8 +563,6 @@ public final class VlProfiler
             y += 10;
         }
     }
-
-    /* ---- output helpers (also used by VlSweep) ----------------------------- */
 
     static void log(String message)
     {

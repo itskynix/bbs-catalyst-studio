@@ -10,7 +10,6 @@ import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.KeyframeSegment;
 
-/** One guide gesture, writing into the replay rather than its rendered form copy. */
 final class SpotGuideKeyframes
 {
     private final FormProperties properties;
@@ -52,8 +51,6 @@ final class SpotGuideKeyframes
 
     void write(float value, int tick)
     {
-        /* Snapshot the group BEFORE creating a channel, so undo removes a newly
-         * created track too and film sync receives its complete contents. */
         BaseValue.edit(this.properties, IValueListener.FLAG_BATCH, properties ->
         {
             if (this.autoKeyframe)

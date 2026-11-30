@@ -11,19 +11,10 @@ import mchorse.bbs_mod.utils.clips.Clips;
 
 import java.util.List;
 
-/**
- * Compound FX Clip: a nesting container (like DaVinci Resolve Compound Clip / Premiere Nest)
- * combining multiple cinematic post-processing effect clips (ColorGradeClip, VignetteClip,
- * GrainClip, LensDistortionClip, MotionBlurClip, etc.) into a single unified clip and track
- * with full envelope scaling, nesting sub-timeline, and preset import/export capabilities.
- */
 public class CompoundFxClip extends FxClip
 {
-    /* Nested child clips container */
     public final Clips children;
 
-    /* Standalone effect channels for backwards-compatibility and direct keyframing */
-    /* Color Grade */
     public final ValueBoolean enableColorGrade = new ValueBoolean("enable_color_grade", false);
     public final ValueInt tintColor = new ValueInt("tint_color", 0xFFFFFF);
     public final Channel tintAlpha = this.channel("cg_tint_alpha", 0D);
@@ -40,30 +31,25 @@ public class CompoundFxClip extends FxClip
     public final Channel gainG = this.channel("cg_gain_g", 1D);
     public final Channel gainB = this.channel("cg_gain_b", 1D);
 
-    /* Lens Distortion */
     public final ValueBoolean enableDistortion = new ValueBoolean("enable_distortion", false);
     public final Channel distortion = this.channel("ld_distortion", 0D);
     public final Channel distortionScale = this.channel("ld_scale", 1D);
 
-    /* Chromatic Aberration */
     public final ValueBoolean enableChroma = new ValueBoolean("enable_chroma", false);
     public final Channel chromaIntensity = this.channel("ca_intensity", 0D);
     public final Channel chromaAngle = this.channel("ca_angle", 0D);
     public final Channel chromaRadius = this.channel("ca_radius", 0.5D);
 
-    /* Vignette */
     public final ValueBoolean enableVignette = new ValueBoolean("enable_vignette", false);
     public final ValueInt vignetteColor = new ValueInt("vignette_color", 0x000000);
     public final Channel vignetteIntensity = this.channel("vg_intensity", 0D);
     public final Channel vignetteRadius = this.channel("vg_radius", 0.75D);
     public final Channel vignetteSoftness = this.channel("vg_softness", 0.5D);
 
-    /* Grain */
     public final ValueBoolean enableGrain = new ValueBoolean("enable_grain", false);
     public final Channel grainStrength = this.channel("gr_strength", 0D);
     public final Channel grainSize = this.channel("gr_size", 1D);
 
-    /* Motion Blur */
     public final ValueBoolean enableMotionBlur = new ValueBoolean("enable_motion_blur", false);
     public final ValueFloat motionBlurShutter = new ValueFloat("mb_shutter", 0.5F, 0F, 2F);
     public final Channel motionBlurIntensity = this.channel("mb_intensity", 0D);
@@ -94,7 +80,6 @@ public class CompoundFxClip extends FxClip
     @Override
     protected void collect(float t, float factor, List<FxOverlay> out)
     {
-        /* 1. Execute nested child clips (DaVinci/Premiere Compound Clip logic) */
         int localTick = (int) t;
 
         for (Clip child : this.children.get())
@@ -119,7 +104,6 @@ public class CompoundFxClip extends FxClip
             }
         }
 
-        /* 2. Direct standalone channels (if enabled) */
         if (this.enableColorGrade.get())
         {
             FxOverlay grade = new FxOverlay(FxOverlay.GRADE);

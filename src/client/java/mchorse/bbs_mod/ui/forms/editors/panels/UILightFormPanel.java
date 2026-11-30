@@ -13,10 +13,6 @@ import mchorse.bbs_mod.ui.utils.values.UIValues;
 
 import java.util.function.Supplier;
 
-/**
- * The light form's tab: its type, colour, intensity, radius and a spot light's cone. All of them are
- * tracks of the dope sheet too.
- */
 public class UILightFormPanel extends UIFormPanel<LightForm>
 {
     public final UICirculate type;

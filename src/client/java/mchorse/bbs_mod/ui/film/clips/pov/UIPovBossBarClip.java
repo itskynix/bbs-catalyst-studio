@@ -5,11 +5,6 @@ import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 
-/**
- * The boss bar clip's panel: the preset (a custom bar, or the dragon's, the wither's, a raid's),
- * and the dope sheet of its name, health, colour and style. The colour and the style are numbers
- * in the game's order, which the tooltips spell out.
- */
 public class UIPovBossBarClip extends UIPovClip<PovBossBarClip>
 {
     public UIButton preset;

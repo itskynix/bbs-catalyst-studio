@@ -9,14 +9,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Ragdoll setup on disk: {@code {"enabled": true, "excluded": [bone], "joints": {bone: {...}}}}.
- *
- * <p>Joints that are exactly the default are not written, and neither is an empty exclusion list, so
- * a model whose author only flipped the switch stores one flag and nothing else — and a form the
- * ragdoll was never enabled on stores nothing at all, staying byte-identical to one the addon never
- * saw.</p>
- */
 public final class RagdollIO
 {
     private static final String KEY_EXCLUDED = "excluded";
@@ -78,19 +70,16 @@ public final class RagdollIO
 
     private static final String[] KNOB_KEYS = {KEY_MASS, KEY_DAMPING, KEY_FRICTION, KEY_GRAVITY, KEY_MUSCLES, KEY_MUSCLE_DAMPING};
 
-    /** Whole, numbers included — what a preset or the clipboard carries. */
     public static MapType toData(FormRagdoll ragdoll)
     {
         return toData(ragdoll, true);
     }
 
-    /** Whether stored data still carries numbers from before they became form values. */
     public static boolean hasKnobs(BaseType data)
     {
         return ModifierIO.hasAny(data, KNOB_KEYS);
     }
 
-    /** @param knobs whether the keyframable numbers go in — see {@code BodyIO.toData} */
     public static MapType toData(FormRagdoll ragdoll, boolean knobs)
     {
         MapType map = new MapType();
@@ -132,7 +121,6 @@ public final class RagdollIO
         return map;
     }
 
-    /** Whether stored data says the ragdoll is on, without parsing the rest — the cheap check. */
     public static boolean isEnabled(BaseType data)
     {
         return ModifierIO.isEnabled(data);
@@ -145,7 +133,6 @@ public final class RagdollIO
         return new RagdollJoint(
             RagdollJointKind.byId(map.getString(KEY_KIND), fallback.kind()),
             map.getFloat(KEY_SWING, fallback.swing()),
-            /* Absent in files from before the second axis existed: the cone was round then. */
             map.getFloat(KEY_SWING_PLANE, map.getFloat(KEY_SWING, fallback.swing())),
             map.getFloat(KEY_TWIST_MIN, fallback.twistMin()),
             map.getFloat(KEY_TWIST_MAX, fallback.twistMax()),

@@ -24,18 +24,11 @@ import net.minecraft.entity.Entity;
 
 import java.util.List;
 
-/**
- * The card of one recorded entity, opened with the right button on it in the viewport: who it is,
- * the studio's camera and ears on it, how it shows in the picture and in a video, a player's
- * appearance, and what of its gear and body is drawn. Changes show at once; they are one step of
- * the history when the card closes.
- */
 public class UIRecapEntityMenu extends UIContextMenu
 {
     private static final int WIDTH = 220;
     private static final int MAX_HEIGHT = 340;
 
-    /** The outline colours offered, none first. */
     private static final int[] OUTLINES = {-1, 0xffffff, 0xffe14d, 0xff9a2e, 0xff4d4d, 0xd96bff, 0x4d8bff, 0x4dfff0, 0x6bff5a};
     private static final String[] OUTLINE_KEYS = {"none", "white", "yellow", "orange", "red", "purple", "blue", "aqua", "green"};
     private static final String[] GEAR_KEYS = {"main_hand", "off_hand", "feet", "legs", "chest", "head"};
@@ -46,9 +39,6 @@ public class UIRecapEntityMenu extends UIContextMenu
     private final UIScrollView rows;
     private boolean finished;
 
-    /**
-     * @param entity an entity drawn as this one is, for its kind and the parts of its model, or null
-     */
     public UIRecapEntityMenu(UIRecapEditor editor, String id, String accountId, boolean player, Entity entity)
     {
         super();
@@ -182,10 +172,6 @@ public class UIRecapEntityMenu extends UIContextMenu
         this.rows.add(owner, file, model, capeFile, reset, cape);
     }
 
-    /**
-     * The skin or the cape picked in the studio's own texture manager; the card makes way for it.
-     * Every pick shows at once, and the picture is copied beside the recaps.
-     */
     private void pickPicture(boolean cape)
     {
         UIContext context = this.getContext();
@@ -226,7 +212,6 @@ public class UIRecapEntityMenu extends UIContextMenu
         });
     }
 
-    /** The skin's layers one by one, and which hand is the main one. */
     private void layers()
     {
         UISection section = new UISection(key("layers"));
@@ -314,7 +299,6 @@ public class UIRecapEntityMenu extends UIContextMenu
         this.set(context.mouseX(), context.mouseY(), WIDTH, height).bounds(context.menu.overlay, 5);
     }
 
-    /** Closing is when the changes become a step of the history and go to the recap's file. */
     @Override
     public void removeFromParent()
     {

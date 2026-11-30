@@ -17,9 +17,6 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.List;
 
-/**
- * Modal detail overlay for a community asset in the Modern Store Hub.
- */
 public class UICommunityAssetDetailOverlay extends UIOverlayPanel
 {
     private final UICommunityHubPanel panel;
@@ -39,11 +36,9 @@ public class UICommunityAssetDetailOverlay extends UIOverlayPanel
         boolean isInstalled = entry.isInstalled();
         boolean hasUpdate = entry.hasUpdate();
 
-        /* Subtitle */
         String metaSubtitle = "v" + entry.version + " • by " + entry.author + " • " + entry.getFormattedSize();
         UILabel subtitleLabel = UI.label(IKey.raw(metaSubtitle), 12, Colors.A75 | Colors.WHITE);
 
-        /* Banner block */
         UIElement bannerBlock = new UIElement()
         {
             @Override
@@ -78,11 +73,9 @@ public class UICommunityAssetDetailOverlay extends UIOverlayPanel
         };
         bannerBlock.h(120);
 
-        /* Stats */
         String statsStr = "Downloads: " + entry.downloads + "   |   Likes: " + entry.likes + "   |   Files: " + entry.files.size();
         UILabel statsLabel = UI.label(IKey.raw(statsStr), 12, Colors.A75 | Colors.WHITE);
 
-        /* Action buttons row */
         IKey installText = hasUpdate ? IKey.raw("Update to v" + entry.version) : (isInstalled ? UIKeys.HUB_REINSTALL : UIKeys.HUB_INSTALL);
         UIButton installBtn = new UIButton(installText, (b) ->
         {
@@ -101,7 +94,6 @@ public class UICommunityAssetDetailOverlay extends UIOverlayPanel
 
         UIElement buttonsRow = UI.row(6, installBtn, uninstallBtn);
 
-        /* Description */
         UIElement descBlock = new UIElement()
         {
             @Override
@@ -123,7 +115,6 @@ public class UICommunityAssetDetailOverlay extends UIOverlayPanel
         int descLines = entry.description.length() / 35 + 2;
         descBlock.h(Math.max(30, descLines * 12));
 
-        /* Tags */
         UIElement tagsContainer = new UIElement()
         {
             @Override
@@ -152,7 +143,6 @@ public class UICommunityAssetDetailOverlay extends UIOverlayPanel
         };
         tagsContainer.h(entry.tags.isEmpty() ? 0 : 20);
 
-        /* Files Breakdown */
         UILabel filesTitle = UI.label(UIKeys.HUB_FILES_INCLUDED, 14, Colors.WHITE);
         UIElement filesBlock = new UIElement()
         {

@@ -47,31 +47,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Every track a form tree offers, in the order a timeline shows them.
- *
- * <p>What tracks a form has is a question about the form. It used to be answered by whoever was
- * drawing a timeline: the replay editor walked the form tree one way, the animation state editor
- * repeated the walk with a slightly different subset, and the per-form track filter built a throwaway
- * {@link FormProperties} to ask a third time. Each knew a different set of kinds — which is why the
- * state editor never showed bones or materials, and why the filter listed tracks the timeline didn't.</p>
- *
- * <p>The catalog answers once, as descriptors. A timeline turns those into rows; it no longer decides
- * what exists.</p>
- */
 public class TrackCatalog
 {
-    /** Hues bone tracks are coloured from, one per parent bone, so siblings share a colour. */
     private static final int BONE_TRACK_HUE_COUNT = 12;
 
-    /** Body part anchors are not worth animating, and the timeline has always hidden them. */
     private static final String ANCHOR = "anchor";
 
-    /**
-     * The catalog of a form nothing is animating yet — every track it <em>could</em> have, with no
-     * channels behind them. Answers "what tracks does this form have" for the per-form track filter,
-     * which used to build a throwaway {@link FormProperties} to ask.
-     */
     public static List<TrackDescriptor> of(Form root)
     {
         return of(root, null);
@@ -86,7 +67,6 @@ public class TrackCatalog
         return tracks;
     }
 
-    /** Only the selected form's own tracks; nested body parts are selected separately. */
     public static List<TrackDescriptor> forPart(Form root, FormProperties properties, String path)
     {
         List<TrackDescriptor> tracks = of(root, properties);
@@ -96,12 +76,6 @@ public class TrackCatalog
         return ordered(tracks);
     }
 
-    /**
-     * The catalog laid out the way a timeline draws it: every track that folds under another one
-     * follows it directly, so unfolding a parent reveals rows that are already in the right place.
-     * A track whose parent is not in the list (a form that has no texture track of its own, say)
-     * keeps its position rather than disappearing.
-     */
     public static List<TrackDescriptor> ordered(List<TrackDescriptor> tracks)
     {
         Map<TrackId, List<TrackDescriptor>> children = new HashMap<>();
@@ -122,12 +96,8 @@ public class TrackCatalog
 
         for (TrackDescriptor track : tracks)
         {
-            /* Roots only — everything else is reached from its parent, however deep it sits. A bone
-             * hangs off a bone that hangs off a bone, so anything that only took direct children
-             * would drop the whole skeleton below the first joint. */
             if (track.parent() == null || !present.containsKey(track.parent()))
             {
-                /* Pose and its overlays/bones precede the form's transform group. */
                 if (track.kind() == TrackKind.PROPERTY && track.id().subject().equals("transform"))
                 {
                     TrackDescriptor pose = present.get(TrackId.property(track.id().formPath(), FormProperties.POSE_PROPERTY));
@@ -175,14 +145,9 @@ public class TrackCatalog
         }
         else if (form instanceof MobForm mobForm)
         {
-            /* A mob form poses the vanilla model's parts, and those are a skeleton like any
-             * other - no disabled-bone config behind them, and no per-bone constraints. */
             bones(mobForm, MobFormRenderer.getRig(mobForm), null, path, properties, out);
         }
 
-        /* By the part's stable id, never by its position: the address a track is stored under is
-         * built the same way (see FormUtils.getPath), so listing by index would offer tracks whose
-         * paths resolve to nothing. */
         for (BodyPart part : form.parts.getAllTyped())
         {
             collect(root, part.getForm(), StringUtils.combinePaths(path, part.getId()), properties, out);
@@ -190,13 +155,10 @@ public class TrackCatalog
     }
 
 
-    /** The replay's channel for this track, made if absent; null when asked without a replay. */
     private static KeyframeChannel channel(FormProperties properties, TrackId id)
     {
         return properties == null ? null : properties.getOrCreate(id);
     }
-
-    /* The form's own properties */
 
     private static void properties(Form root, Form form, ModelInstance model, String path, FormProperties properties, List<TrackDescriptor> out)
     {
@@ -209,28 +171,22 @@ public class TrackCatalog
 
             String name = value.getId();
 
-            /* Shape key tracks only apply to models that actually expose shape keys. */
             if (form instanceof ModelForm modelForm && value == modelForm.shapeKeys
                 && (model == null || model.model.getShapeKeys().isEmpty()))
             {
                 continue;
             }
 
-            /* CEM states belong only to JEM models, including forms nested in body parts. */
             if (form instanceof ModelForm && name.startsWith("cem_") && (model == null || model.cemAnimation == null))
             {
                 continue;
             }
 
-            /* The root form's own anchor is animatable (it is what parents a replay to another one);
-             * a body part's anchor is what glues it to its parent, and animating that is meaningless. */
             if (ANCHOR.equals(name) && !path.isEmpty())
             {
                 continue;
             }
 
-            /* Only a property that can hold keyframes is a track — the rest of a form's values are
-             * static settings. Asked of the value itself, so it holds with or without a replay. */
             if (!(value instanceof BaseKeyframeFactoryValue))
             {
                 continue;
@@ -245,7 +201,6 @@ public class TrackCatalog
             }
 
             BaseValueBasic property = FormUtils.getProperty(root, id.toKey());
-            /* A post-process volume's slot is whatever effect sits in it now: named after that effect */
             IKey title = value instanceof mchorse.bbs_mod.forms.forms.PostProcessForm.SlotValue slot && form instanceof mchorse.bbs_mod.forms.forms.PostProcessForm volume
                 ? IKey.constant(volume.slotTrackName(slot))
                 : TrackStyle.label(id);
@@ -263,16 +218,12 @@ public class TrackCatalog
 
             if (TrackId.MATERIAL_PROP_OVERLAY.equals(name))
             {
-                /* A fresh overlay keyframe must visibly tint — the neutral value has zero strength,
-                 * and a keyframe that changes nothing reads as broken. */
                 track = track.seed(() -> opaqueOverlaySeed(property.get() instanceof Color color ? color : null));
             }
 
             out.add(track);
         }
     }
-
-    /* Bones */
 
     private static void bones(IPosedForm posedForm, IBoneHierarchy iModel, Collection<String> disabledBones, String path, FormProperties properties, List<TrackDescriptor> out)
     {
@@ -304,13 +255,8 @@ public class TrackCatalog
             TrackId id = TrackId.bone(path, bone);
             String title = bone;
 
-            /* A bone hangs off the bone it hangs off in the model, so folding an arm folds the whole
-             * arm. The root of the skeleton hangs off the form's pose track, which is the thing all
-             * of them are contributions to. */
             String ancestor = nearestShown(iModel, shown, parent);
 
-            /* No icon: a skeleton is most of the rows in the timeline, and the same limb icon on every
-             * one of them is a column of noise. Their colour already groups them by parent. */
             out.add(new TrackDescriptor(id, channel(properties, id), owner, IKey.constant(title),
                 null, color, new ValueTransform(id.toKey(), new PoseTransform()))
                 .under(ancestor == null ? pose : TrackId.bone(path, ancestor)));
@@ -322,12 +268,6 @@ public class TrackCatalog
         }
     }
 
-    /**
-     * The bone's rotation-limits track, folding under the bone's own row. Listed like the solver
-     * tracks are — only where it is set up: a bone whose constraint is enabled statically, or whose
-     * replay already holds the track. Every bone CAN be limited, but a row per bone would double
-     * the skeleton, which is already most of the timeline.
-     */
     private static void boneConstraint(ModelForm modelForm, String path, String bone, TrackId boneTrack, int color, FormProperties properties, List<TrackDescriptor> out)
     {
         FormBone formBone = modelForm.bones.getBone(bone);
@@ -350,11 +290,6 @@ public class TrackCatalog
             .under(boneTrack));
     }
 
-    /**
-     * The closest bone above this one that the timeline is actually showing. A hidden bone is not a
-     * row, so its children would have nothing to hang off; they attach to its nearest shown ancestor
-     * instead of falling out of the tree.
-     */
     private static String nearestShown(IBoneHierarchy model, Set<String> shown, String bone)
     {
         String current = bone;
@@ -372,14 +307,6 @@ public class TrackCatalog
         return null;
     }
 
-    /* Materials */
-
-    /**
-     * The whole-form PBR sliders (which every model has, even a single-material one), plus — for a
-     * real material set — one texture track and the appearance tracks per material. All of them fold
-     * under the form's own texture track, which is why their titles carry no {@code material/}
-     * segment: the track they fold under already says it.
-     */
     private static void materials(ModelForm modelForm, ModelInstance model, String path, FormProperties properties, List<TrackDescriptor> out)
     {
         if (model == null)
@@ -389,13 +316,8 @@ public class TrackCatalog
 
         TrackId texture = TrackId.property(path, "texture");
 
-        /* The whole-form material level (the "" key the material tab writes to when no material is
-         * selected) owns the PBR sliders of every model — including single-material ones, which have
-         * no per-material tracks at all. */
         pbr(modelForm, path, "", modelForm.materials.getMaterial(""), texture, properties, out);
 
-        /* A model with at most one material ignores the material system entirely (its single texture
-         * is driven by form.texture), so it exposes no per-material tracks — see the renderer. */
         if (model.materials.size() <= 1)
         {
             return;
@@ -410,9 +332,6 @@ public class TrackCatalog
 
             TrackId id = TrackId.materialTexture(path, material);
 
-            /* Seed the track's value with the material's current default texture (editor pick, else
-             * folder/Kd, else the form/model default) so a new keyframe starts there instead of null —
-             * the texture picker then opens at that texture rather than at the root. */
             Link fallback = modelForm.materialTextures.getLink(material);
 
             if (fallback == null)
@@ -424,18 +343,10 @@ public class TrackCatalog
                 Icons.MATERIAL, Colors.BLUE, new ValueLink(id.toKey(), fallback))
                 .under(texture));
 
-            /* A material's own properties fold under that material, not under the form's texture:
-             * one material's sliders have nothing to do with the next material's. */
             materialProps(modelForm, path, material, id, properties, out);
         }
     }
 
-    /**
-     * A material's appearance tracks. Each is layered over the static material value at playback, and
-     * seeded from it so a fresh keyframe starts at what the material currently shows — except the
-     * colour overlay, which seeds at FULL strength: the neutral value has zero strength, and a
-     * keyframe that changes nothing reads as broken.
-     */
     private static void materialProps(ModelForm modelForm, String path, String material, TrackId parent, FormProperties properties, List<TrackDescriptor> out)
     {
         FormMaterial staticMaterial = modelForm.materials.getMaterial(material);
@@ -470,14 +381,8 @@ public class TrackCatalog
         pbr(modelForm, path, material, staticMaterial, parent, properties, out);
     }
 
-    /**
-     * The five PBR slider tracks of a material level — used both per material and for the whole-form
-     * level (empty material name), which is where a single-material model's sliders live.
-     */
     private static void pbr(ModelForm modelForm, String path, String material, FormMaterial staticMaterial, TrackId parent, FormProperties properties, List<TrackDescriptor> out)
     {
-        /* The whole-form level names nothing: its sliders read as the form's own, which is what they
-         * are. A material's sliders keep the material name in front of them. */
         String prefix = material.isEmpty() ? "" : material + FormUtils.PATH_SEPARATOR;
 
         for (String slider : new String[] {
@@ -511,10 +416,6 @@ public class TrackCatalog
         };
     }
 
-    /**
-     * The colour overlay's new-keyframe value: the current one when it is already visible, at full
-     * strength otherwise — a fresh keyframe must tint, not silently do nothing.
-     */
     public static Color opaqueOverlaySeed(Color current)
     {
         Color seed = current == null ? new Color(1F, 1F, 1F, 1F) : current.copy();
@@ -526,8 +427,6 @@ public class TrackCatalog
 
         return seed;
     }
-
-    /* IK */
 
     private static void ik(ModelForm modelForm, ModelInstance model, String path, FormProperties properties, List<TrackDescriptor> out)
     {
@@ -542,9 +441,6 @@ public class TrackCatalog
 
         if (!controllers.isEmpty())
         {
-            /* One controls track per form: a single track whose value holds the per-chain scalars
-             * (weight, softness, pole, enabled), driving the bones' own `ik` properties at playback.
-             * It has no form property behind it, so the chains are listed from the form itself. */
             TrackId id = TrackId.ikControls(path);
 
             out.add(new TrackDescriptor(id, channel(properties, id), modelForm,
@@ -573,8 +469,6 @@ public class TrackCatalog
         }
     }
 
-    /* Physics */
-
     private static void physics(ModelForm modelForm, String path, FormProperties properties, List<TrackDescriptor> out)
     {
         boolean hasChains = false;
@@ -600,7 +494,6 @@ public class TrackCatalog
             IKey.constant("physics"), Icons.PHYSICS, Colors.GREEN, null)
             .seed(() -> physicsControls(modelForm)));
 
-        /* The wind is global to the form, so — unlike the physics controls — it is not keyed by chain. */
         TrackId wind = TrackId.windControls(path);
 
         out.add(new TrackDescriptor(wind, channel(properties, wind), modelForm,
@@ -620,11 +513,6 @@ public class TrackCatalog
         }
     }
 
-    /**
-     * A fully populated IK-controls value seeded from the bones' own `ik` properties, so a fresh
-     * keyframe matches what the editor shows instead of an empty container that drifts to
-     * defaults. Also what the track reads as before its first keyframe (the IK bake keys off it).
-     */
     public static IKControls ikControls(ModelForm modelForm)
     {
         IKControls controls = new IKControls();
@@ -640,7 +528,6 @@ public class TrackCatalog
         return controls;
     }
 
-    /** A physics-controls value seeded from the bones' own `physics` properties, one entry per chain root. */
     private static PhysicsControls physicsControls(ModelForm modelForm)
     {
         PhysicsControls controls = new PhysicsControls();

@@ -9,12 +9,6 @@ import mchorse.bbs_mod.ui.particles.UIParticleSchemePanel;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 
-/**
- * Shared base for the position ({@link UIParticleSchemeMotionSection}) and rotation
- * ({@link UIParticleSchemeRotationSection}) sections. Each owns one axis with an independent
- * dynamic/parametric toggle backed by {@link MotionComponents}. The two are linked so that changing
- * one axis re-syncs the other (the dynamic and parametric components are shared between them).
- */
 public abstract class UIParticleSchemeMotionAxisSection extends UIParticleSchemeSection
 {
     public UIIcons mode;
@@ -51,7 +45,6 @@ public abstract class UIParticleSchemeMotionAxisSection extends UIParticleScheme
 
         this.dirty();
 
-        /* Adding/removing a motion component is structural — restart so live particles adopt the new mode. */
         this.editor.restartEmitter();
     }
 
@@ -68,7 +61,6 @@ public abstract class UIParticleSchemeMotionAxisSection extends UIParticleScheme
     {
         super.setScheme(scheme);
 
-        /* Make sure the components backing the current modes exist (e.g. for a fresh particle). */
         MotionComponents.setModes(scheme, MotionComponents.isPositionParametric(scheme), MotionComponents.isRotationParametric(scheme));
 
         this.mode.setValue(this.isParametric() ? 1 : 0);
@@ -76,12 +68,9 @@ public abstract class UIParticleSchemeMotionAxisSection extends UIParticleScheme
         this.resizeParent();
     }
 
-    /** Whether this section's axis is currently in parametric mode. */
     protected abstract boolean isParametric();
 
-    /** Switch this section's axis to the given mode (preserving the other axis). */
     protected abstract void applyMode(boolean parametric);
 
-    /** Show/hide the mode-dependent fields. */
     protected abstract void fillFields();
 }

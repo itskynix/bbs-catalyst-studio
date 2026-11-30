@@ -16,10 +16,6 @@ import mchorse.bbs_mod.ui.utils.values.UIValues;
 
 import java.util.function.Supplier;
 
-/**
- * The navigation volume's panel: the box, the agent it is meant for, the button that scans the mesh
- * again, and how the mesh is shown with the P key.
- */
 public class UINavigationVolumeFormPanel extends UIFormPanel<NavigationVolumeForm>
 {
     public UINavigationVolumeFormPanel(UIForm editor)

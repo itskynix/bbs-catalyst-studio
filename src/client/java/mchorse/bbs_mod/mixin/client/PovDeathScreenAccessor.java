@@ -9,7 +9,6 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 
 import java.util.List;
 
-/** The death screen's message, score line and buttons: driven by a POV interface clip instead of the local player, and read by a live take */
 @Mixin(DeathScreen.class)
 public interface PovDeathScreenAccessor
 {

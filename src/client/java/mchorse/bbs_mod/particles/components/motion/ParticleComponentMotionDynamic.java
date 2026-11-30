@@ -45,7 +45,6 @@ public class ParticleComponentMotionDynamic extends ParticleComponentMotion impl
 
         MapType map = data.asMap();
 
-        /* Which axes this dynamic component owns is inferred from the present fields. */
         this.drivesPosition = map.has("linear_acceleration") || map.has("linear_drag_coefficient");
         this.drivesRotation = map.has("rotation_acceleration") || map.has("rotation_drag_coefficient");
 

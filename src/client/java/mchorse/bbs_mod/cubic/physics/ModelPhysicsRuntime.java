@@ -26,21 +26,12 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.WeakHashMap;
 
-/**
- * Orchestrates bone physics: owns the per-entity simulation state and feeds each chain to the
- * {@link ChainSolver}. The solver itself ({@link ChainSolver}, {@link ChainState}, {@link PhysicsForces})
- * holds the maths.
- */
 public final class ModelPhysicsRuntime
 {
     static final class InstanceState
     {
         public final Map<String, ChainState> chains = new HashMap<>();
 
-        /**
-         * The model the chains were last simulated against. States are keyed by form, not by model, so a
-         * form swapping its model has to drop the sim built on the old skeleton instead of reusing it.
-         */
         public String modelId;
 
         public InstanceState copy()
@@ -58,19 +49,8 @@ public final class ModelPhysicsRuntime
         }
     }
 
-    /**
-     * Simulation state per form, per entity. The form is identified by its path in the entity's form tree
-     * ({@link FormUtils#getPath}, the same identity the film's physics tracks are keyed by), because a
-     * {@link ModelInstance} is shared by every form using that model asset — keying by it collapsed body
-     * parts that mirror their target and share a model (paired wings, twin braids) onto one state, where
-     * the first one rendered simulated and the rest silently rendered its chains.
-     */
     private static final WeakHashMap<IEntity, Map<String, InstanceState>> STATES = new WeakHashMap<>();
 
-    /**
-     * The simulation as it stood when the running authoring gesture began, or {@code null} when no
-     * gesture is armed. See {@link #checkpoint()}.
-     */
     private static WeakHashMap<IEntity, Map<String, InstanceState>> CHECKPOINT;
 
     private ModelPhysicsRuntime()
@@ -83,20 +63,6 @@ public final class ModelPhysicsRuntime
         CHECKPOINT = null;
     }
 
-    /**
-     * Snapshots the whole simulation so a rejected authoring gesture can put it back.
-     *
-     * <p>A transform gesture writes the edited pose live, frame by frame, and the sim follows it —
-     * spinning a bone really does swing its chains and really does build up their velocity. Rejecting
-     * the gesture teleports the pose back in a single frame, and without this the chain stays where the
-     * drag flung it: the length constraints then yank it home over one tick and Verlet reads that yank
-     * as a huge velocity, so the whole accumulated drag comes back out as one lash. Rejecting is meant
-     * to mean "nothing happened", and that has to include the simulation the gesture drove.
-     *
-     * <p>Scoped globally rather than to the edited form because the gesture layer has no form identity
-     * — and it costs nothing, since a chain that did not simulate during the gesture is restored to the
-     * state it is already in (an editor with the film paused never advances an actor's age at all).
-     */
     public static void checkpoint()
     {
         WeakHashMap<IEntity, Map<String, InstanceState>> snapshot = new WeakHashMap<>();
@@ -123,16 +89,11 @@ public final class ModelPhysicsRuntime
         CHECKPOINT = snapshot;
     }
 
-    /** Forgets the armed checkpoint — the gesture was accepted, or ended without one. */
     public static void dropCheckpoint()
     {
         CHECKPOINT = null;
     }
 
-    /**
-     * Puts the simulation back to the armed {@link #checkpoint()} and forgets it. Chains that only
-     * appeared during the gesture are dropped, so they re-seed at the pose on their next frame.
-     */
     public static void rewindToCheckpoint()
     {
         WeakHashMap<IEntity, Map<String, InstanceState>> snapshot = CHECKPOINT;
@@ -150,8 +111,6 @@ public final class ModelPhysicsRuntime
 
     public static void invalidate(String modelId)
     {
-        /* The skeleton the checkpoint was taken against is gone, so putting it back would resurrect a
-         * sim built on it. Cheap to drop: a rewind then simply leaves the chains to re-seed. */
         CHECKPOINT = null;
 
         for (Map<String, InstanceState> byForm : STATES.values())
@@ -195,8 +154,6 @@ public final class ModelPhysicsRuntime
             state.modelId = instance.id;
         }
 
-        /* The wind is the form's own `wind` property now: its static value, or the wind track
-         * driving it (the property's runtime value) — one read, nothing to layer. */
         WindControl liveWind = form.wind.get();
         ModelPhysicsConfig.Wind wind = new ModelPhysicsConfig.Wind(liveWind.strength, liveWind.x, liveWind.y, liveWind.z, liveWind.turbulence, liveWind.turbulenceSpeed, liveWind.turbulenceScale, liveWind.local);
 
@@ -205,12 +162,6 @@ public final class ModelPhysicsRuntime
         applyCompiled(entity.getWorld(), entity.getAge(), transition, model, instance, compiled.chains(), wind, constraints, state, baseTransform);
     }
 
-    /**
-     * When the wind direction is local to the model, rotates it by the model's world orientation (the
-     * rotation baked into {@code baseTransform}, the same transform the chain positions live in), so the
-     * wind follows the model as it turns. The solver only ever sees a plain world-space direction. A
-     * world-space or inactive wind is returned unchanged.
-     */
     private static ModelPhysicsConfig.Wind resolveWindDirection(ModelPhysicsConfig.Wind wind, Matrix4f baseTransform)
     {
         if (wind == null || !wind.local() || !wind.active() || baseTransform == null)
@@ -274,8 +225,6 @@ public final class ModelPhysicsRuntime
             return;
         }
 
-        /* The chain's animatable scalars, read live from the root bone's `physics` property:
-         * the form's static setting, or the film's track when one drives the bone. */
         PhysicsControl control = PhysicsControl.DEFAULT;
 
         if (instance != null && instance.form instanceof ModelForm modelForm)
@@ -362,16 +311,12 @@ public final class ModelPhysicsRuntime
                 }
                 else if (targetWeight > 0F)
                 {
-                    /* The binding is fading in or out (it crossed a no-target keyframe). Easing the pin point
-                     * from the chain's current tip toward the full target by the fade amount lets the chain
-                     * travel there smoothly instead of snapping, with no soft-target mode in the solver. */
                     Vector3f tip = state.pos[state.pos.length - 1];
 
                     target = state.lastAge == Integer.MIN_VALUE
                         ? new Vector3f(worldPos)
                         : new Vector3f(tip).lerp(worldPos, targetWeight);
                 }
-                /* targetWeight <= 0: fully faded out — leave the chain free this frame. */
             }
         }
 

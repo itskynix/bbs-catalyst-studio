@@ -25,11 +25,6 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.function.Consumer;
 
-/**
- * The visibility filter: what of a recap is shown, a page for each of the kinds of entities, the
- * kinds of particles, the scene's layers and the writing on the screen, with a search over the
- * page and switching all of what it lists at once. The kinds the recording holds come first.
- */
 public class UIRecapFilterPanel extends UIOverlayPanel
 {
     private enum Page
@@ -44,7 +39,6 @@ public class UIRecapFilterPanel extends UIOverlayPanel
         }
     }
 
-    /** One switch of a page. */
     private record Entry(IKey label, boolean recorded, boolean shown, Consumer<Boolean> set)
     {}
 
@@ -100,7 +94,6 @@ public class UIRecapFilterPanel extends UIOverlayPanel
         return query.isEmpty() || id.toLowerCase(Locale.ROOT).contains(query) || label.get().toLowerCase(Locale.ROOT).contains(query);
     }
 
-    /** The page's switches that the search lets through. */
     private List<Entry> entries()
     {
         List<Entry> entries = new ArrayList<>();
@@ -138,7 +131,6 @@ public class UIRecapFilterPanel extends UIOverlayPanel
         }
         else if (!particles)
         {
-            /* The one who recorded is always there */
             recorded.add("minecraft:player");
 
             if (data.entities != null)
@@ -182,7 +174,6 @@ public class UIRecapFilterPanel extends UIOverlayPanel
         return entries;
     }
 
-    /** An entity's name in the game's language; a particle has none, so its id says what it is. */
     private IKey label(String id, boolean particle)
     {
         Identifier identifier = Identifier.tryParse(id);
@@ -211,7 +202,6 @@ public class UIRecapFilterPanel extends UIOverlayPanel
                 this.changed();
             });
 
-            /* What the recording never held stays dim */
             if (ids && !entry.recorded())
             {
                 toggle.color(Colors.GRAY);

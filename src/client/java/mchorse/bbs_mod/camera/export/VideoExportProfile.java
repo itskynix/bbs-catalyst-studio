@@ -6,11 +6,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * DaVinci Resolve "Deliver" style Video Export Profile.
- * Encapsulates container format, video codec, hardware acceleration backend,
- * resolution, framerate, rate control, bitrates, audio settings, and GIF palette options.
- */
 public class VideoExportProfile
 {
     private String id;
@@ -21,33 +16,24 @@ public class VideoExportProfile
     private VideoCodec codec = VideoCodec.H264;
     private HardwareEncoder hardwareEncoder = HardwareEncoder.AUTO;
 
-    /** Width in pixels, or <= 0 to use current render resolution. */
     private int width = 0;
-    /** Height in pixels, or <= 0 to use current render resolution. */
     private int height = 0;
-    /** Output framerate, or <= 0 to use current project framerate. */
     private double frameRate = 0;
 
     private RateControl rateControl = RateControl.CRF;
-    /** CRF / CQ quality value (lower is higher quality, e.g. 18 is visually lossless). */
     private int quality = 18;
-    /** Video bitrate in kbps (e.g. 20000 = 20 Mbps). */
     private int bitrate = 20000;
     private EncoderPreset preset = EncoderPreset.FAST;
     private String pixelFormat = "yuv420p";
 
     private AudioCodec audioCodec = AudioCodec.AAC;
-    /** Audio bitrate in kbps (e.g. 320). */
     private int audioBitrate = 320;
 
     private boolean exportVideo = true;
     private boolean exportAudio = true;
 
-    /** GIF specific framerate (typically 15-30 fps). */
     private int gifFps = 24;
-    /** GIF dithering mode (sierra2_4a, floyd_steinberg, bayer, none). */
     private String gifDither = "sierra2_4a";
-    /** GIF maximum palette colors (usually 256). */
     private int gifMaxColors = 256;
 
     public enum RangeType
@@ -85,7 +71,6 @@ public class VideoExportProfile
     private int customStartTick = 0;
     private int customEndTick = 0;
 
-    /** Extra FFmpeg command line arguments appended to the video stream. */
     private String customArguments = "";
 
     public VideoExportProfile(String id, String name, String description)
@@ -124,8 +109,6 @@ public class VideoExportProfile
 
         return copy;
     }
-
-    /* Getters and setters */
 
     public String getId()
     {
@@ -361,8 +344,6 @@ public class VideoExportProfile
         this.exportAudio = exportAudio;
     }
 
-    /* Serialization */
-
     public MapType toData()
     {
         MapType data = new MapType();
@@ -460,13 +441,10 @@ public class VideoExportProfile
         this.customEndTick = customEndTick;
     }
 
-    /* Built-in Presets (DaVinci Resolve Deliver Inspired) */
-
     public static List<VideoExportProfile> getBuiltInPresets()
     {
         List<VideoExportProfile> presets = new ArrayList<>();
 
-        // 1. YouTube 1080p60
         VideoExportProfile yt1080 = new VideoExportProfile("youtube_1080p", "YouTube 1080p", "High-Quality H.264 standard for YouTube (1080p, 60fps)");
         yt1080.setFormat(ExportFormat.MP4);
         yt1080.setCodec(VideoCodec.H264);
@@ -483,7 +461,6 @@ public class VideoExportProfile
         yt1080.setAudioBitrate(192);
         presets.add(yt1080);
 
-        // 2. YouTube 4K UHD
         VideoExportProfile yt4k = new VideoExportProfile("youtube_4k", "YouTube 4K UHD", "Ultra HD H.265/HEVC with high bitrate (3840x2160, 60fps)");
         yt4k.setFormat(ExportFormat.MP4);
         yt4k.setCodec(VideoCodec.H265);
@@ -500,24 +477,22 @@ public class VideoExportProfile
         yt4k.setAudioBitrate(256);
         presets.add(yt4k);
 
-        // 3. Apple ProRes 422 HQ Master
         VideoExportProfile prores = new VideoExportProfile("prores_master", "ProRes 422 HQ Master", "Industry standard editing & post-production master (10-bit)");
         prores.setFormat(ExportFormat.MOV);
         prores.setCodec(VideoCodec.PRORES);
         prores.setHardwareEncoder(HardwareEncoder.AUTO);
-        prores.setWidth(0); // keep project size
+        prores.setWidth(0);
         prores.setHeight(0);
-        prores.setFrameRate(0); // keep project fps
+        prores.setFrameRate(0);
         prores.setRateControl(RateControl.LOSSLESS);
         prores.setPixelFormat("yuv422p10le");
         prores.setAudioCodec(AudioCodec.PCM_16);
         presets.add(prores);
 
-        // 4. Discord / Web Small File
         VideoExportProfile discord = new VideoExportProfile("discord_web", "Discord / Web Fast", "High compression H.264 designed for chat sharing and small size (720p30)");
         discord.setFormat(ExportFormat.MP4);
         discord.setCodec(VideoCodec.H264);
-        discord.setHardwareEncoder(HardwareEncoder.CPU); // libx264 gives best small file efficiency
+        discord.setHardwareEncoder(HardwareEncoder.CPU);
         discord.setWidth(1280);
         discord.setHeight(720);
         discord.setFrameRate(30);
@@ -530,7 +505,6 @@ public class VideoExportProfile
         discord.setAudioBitrate(128);
         presets.add(discord);
 
-        // 5. Cinematic AV1 Next-Gen
         VideoExportProfile av1 = new VideoExportProfile("av1_cinematic", "Cinematic AV1", "Next-generation royalty-free codec with extreme compression efficiency");
         av1.setFormat(ExportFormat.MKV);
         av1.setCodec(VideoCodec.AV1);
@@ -546,7 +520,6 @@ public class VideoExportProfile
         av1.setAudioBitrate(160);
         presets.add(av1);
 
-        // 6. High-Quality Two-Pass Animated GIF
         VideoExportProfile gif = new VideoExportProfile("hq_gif", "Animated GIF (HQ Palette)", "High-quality animated GIF with custom 256-color palette and dithering");
         gif.setFormat(ExportFormat.GIF);
         gif.setCodec(VideoCodec.GIF);
@@ -559,7 +532,6 @@ public class VideoExportProfile
         gif.setAudioCodec(AudioCodec.NONE);
         presets.add(gif);
 
-        // 7. Lossless PNG Image Sequence
         VideoExportProfile pngSeq = new VideoExportProfile("png_sequence", "PNG Image Sequence", "Lossless individual frames formatted as image sequence (%NAME%_00001.png)");
         pngSeq.setFormat(ExportFormat.PNG_SEQUENCE);
         pngSeq.setCodec(VideoCodec.PNG);

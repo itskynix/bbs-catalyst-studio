@@ -19,10 +19,9 @@ import mchorse.bbs_mod.physics.actions.ImpulseActionClip;
 import mchorse.bbs_mod.physics.client.collision.CollisionWireframe;
 import mchorse.bbs_mod.physics.collision.CollisionKind;
 
-/** The three radius rings are handles themselves, independent of the move gizmo. */
 public final class ImpulseRadiusHandle extends UIElement implements IUITreeEventListener
 {
-    private static final int SEGMENTS = 24; // Same polygon as CollisionWireframe's sphere.
+    private static final int SEGMENTS = 24;
     private static ImpulseRadiusHandle active;
     private final UIFilmController controller;
     private final GizmoDrag projection = new GizmoDrag();
@@ -78,7 +77,6 @@ public final class ImpulseRadiusHandle extends UIElement implements IUITreeEvent
 
         Point center = clip.point.get();
         this.axis.set((float) (this.picked.x - center.x), (float) (this.picked.y - center.y), (float) (this.picked.z - center.z)).normalize();
-        /* A plane containing the radius, oriented towards the camera, also works in orthographic view. */
         this.projection.setup(this.controller.panel.getCamera(), this.controller.getGizmoArea(), this.picked);
         this.projection.rayDirection(context.mouseX, context.mouseY, this.normal);
         this.normal.fma(-this.normal.dot(this.axis), this.axis);
@@ -132,7 +130,6 @@ public final class ImpulseRadiusHandle extends UIElement implements IUITreeEvent
         current.sub(this.start);
         float radius = Math.max(0F, this.original + (float) (current.x * this.axis.x + current.y * this.axis.y + current.z * this.axis.z));
         if (!Float.isFinite(radius)) return;
-        /* Preview without invalidating physics or adding undo entries on every mouse movement. */
         this.previewRadius = radius;
         for (UIImpulseActionClip editor : this.controller.panel.getChildren(UIImpulseActionClip.class))
         {
@@ -140,7 +137,6 @@ public final class ImpulseRadiusHandle extends UIElement implements IUITreeEvent
         }
     }
 
-    /** Preview geometry never changes the value read by simulation or saved to the film. */
     public static float displayedRadius(ImpulseActionClip clip)
     {
         return active != null && active.dragging == clip ? active.previewRadius : clip.radius.get();
@@ -178,7 +174,7 @@ public final class ImpulseRadiusHandle extends UIElement implements IUITreeEvent
         Vector3d b = new Vector3d();
         Vector2f sa = new Vector2f();
         Vector2f sb = new Vector2f();
-        float best = 36F; // Six UI pixels, independent of distance and zoom.
+        float best = 36F;
         boolean hit = false;
         for (int ring = 0; ring < 3; ring++)
         {
@@ -220,7 +216,6 @@ public final class ImpulseRadiusHandle extends UIElement implements IUITreeEvent
         var camera = context.camera().getPos();
         stack.push();
         stack.translate(point.x - camera.x, point.y - camera.y, point.z - camera.z);
-        /* Selected editing handles stay visible, matching their screen-space picking. */
         RenderSystem.disableDepthTest();
         RenderSystem.depthMask(false);
         try

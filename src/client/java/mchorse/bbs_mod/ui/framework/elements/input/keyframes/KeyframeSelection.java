@@ -110,11 +110,6 @@ public class KeyframeSelection
         this.selected.remove(index);
     }
 
-    /**
-     * Keep the selection on the same keyframes after one was inserted into the channel at the
-     * given index. The selection is stored by index, so an insertion ahead of a selected keyframe
-     * would otherwise slide the selection onto its neighbour without a word.
-     */
     public void shiftAfterInsert(int index)
     {
         Set<Integer> shifted = new LinkedHashSet<>();
@@ -142,11 +137,6 @@ public class KeyframeSelection
         this.selected.clear();
     }
 
-    /**
-     * The selection stores indices, so a channel edited underneath it (a removed keyframe, an
-     * undone insertion) can leave indices that no longer resolve. Skip those, like
-     * {@link #getSelected()} does, instead of reporting "nothing selected" on the first stale one.
-     */
     public Keyframe getFirst()
     {
         for (Integer integer : this.selected)

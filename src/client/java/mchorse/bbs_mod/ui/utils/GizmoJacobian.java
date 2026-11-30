@@ -29,7 +29,6 @@ public class GizmoJacobian
             return new Matrix3f().set(normalized.invert().scale(1D / scale).get(new float[9]));
         }
 
-        /* Flattened forms have no depth derivative. Damping solves only the visible motion. */
         Matrix3d transpose = new Matrix3d(normalized).transpose();
         Matrix3d normal = new Matrix3d(transpose).mul(normalized);
 

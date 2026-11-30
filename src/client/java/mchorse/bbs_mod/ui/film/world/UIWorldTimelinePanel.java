@@ -9,9 +9,6 @@ import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.utils.UITimelinePanel;
 
-/**
- * World Editor / Timeline panel hosting {@link UIWorldTimeline} and the right-side {@link UIWorldEventBlockPanel}.
- */
 public class UIWorldTimelinePanel extends UITimelinePanel
 {
     public final UIFilmPanel filmPanel;

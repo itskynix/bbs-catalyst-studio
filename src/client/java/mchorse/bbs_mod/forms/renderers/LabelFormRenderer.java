@@ -53,7 +53,6 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
     {
         Matrix4f matrix4f = stack.peek().getPositionMatrix();
 
-        /* 1 - BR, 2 - BL, 3 - TL, 4 - TR */
         builder.vertex(matrix4f, x1, y1, z1).color(r, g, b, a).texture(0F, 0F)/*$ nx*/.next()/**/;
         builder.vertex(matrix4f, x2, y2, z2).color(r, g, b, a).texture(0F, 0F)/*$ nx*/.next()/**/;
         builder.vertex(matrix4f, x3, y3, z3).color(r, g, b, a).texture(0F, 0F)/*$ nx*/.next()/**/;
@@ -62,21 +61,16 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         builder.vertex(matrix4f, x4, y4, z4).color(r, g, b, a).texture(0F, 0F)/*$ nx*/.next()/**/;
     }
 
-    /** How far apart (in text pixels) the slices of the layered depth are, and how many there may be at most. */
     private static final float LAYER_STEP = 0.2F;
     private static final int LAYERS_MAX = 64;
 
-    /** How far (in text pixels) the solid body's front stands ahead of where the flat text would be. */
     private static final float FRONT_BIAS = 0.02F;
 
-    /** The plane of the slice the label is being drawn through (in the space vertices reach the consumers in), or null */
     private Vector4f slicePlane;
 
-    /** How many pixels tall the effects' pixels make the text at least, and how fine they get at most (per text unit) */
     private static final int FX_HEIGHT = 40;
     private static final int FX_MAX_DETAIL = 8;
 
-    /** The font size the game's own font is drawn at as it is (LabelForm's default size) */
     private static final int VANILLA_SIZE = 9;
 
     public LabelFormRenderer(LabelForm form)
@@ -84,11 +78,6 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         super(form);
     }
 
-    /**
-     * The label's own font, or the default one when it doesn't have (or can't load) one.
-     * The scale says how many screen pixels a unit of the layout covers where it's about
-     * to be drawn - see {@link FontManager#get(Link, int, float)}.
-     */
     private FontRenderer getFont(float scale)
     {
         FontRenderer font = BBSModClient.getFonts().get(this.form.font.get(), this.form.fontSize.get(), scale);
@@ -108,7 +97,6 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
     {
         int color = this.form.color.get().getARGBColor();
         String text = StringUtils.processColoredText(this.form.text.get());
-        /* The interface draws a unit of the layout over as many pixels as it is scaled by. */
         FontRenderer font = this.getFont((float) MinecraftClient.getInstance().getWindow().getScaleFactor());
         FontRenderer previous = context.batcher.setFont(font);
 
@@ -168,9 +156,6 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
         MatrixStackUtils.scaleStack(context.stack, scale, -scale, scale);
 
-        /* The game's own font (no font picked, or the picked one failed to load) has one size: the
-         * font size used to do nothing to it. It is scaled to the size instead, the default size
-         * being the font as it is. A picked font is laid out at the size by FontManager. */
         if (font == Batcher2D.getDefaultTextRenderer())
         {
             float size = this.form.fontSize.get() / (float) VANILLA_SIZE;
@@ -181,9 +166,6 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
             }
         }
 
-        /* A 3D slice: text is drawn by programs that don't know the plane, so the glyphs and the
-         * body are cut on the CPU. The vertices reach the consumers already through the stack, so
-         * the plane is taken back from eye space only through the applied model-view. */
         Vector4f eyePlane = context.isPicking() ? null : FormMasking.getSlicePlane();
         Function<VertexConsumer, VertexConsumer> previousSubstitute = consumers.getSubstitute();
 
@@ -209,15 +191,10 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
             light = 0;
         }
 
-        /* The whole label (text + background) records as ONE deferred group: its parts rely on
-         * each other's depth (glyphs over the background quad), so they replay together in
-         * original order, while the group as a whole sorts against other translucent forms. */
         boolean grouped = !context.isPicking() && FormTranslucentQueue.isActive();
 
         if (!context.isPicking() && !grouped)
         {
-            /* Drawn on the spot: with the depth test off the text sits on top of what is already there,
-             * and with it on it is pulled a little toward the camera against flicker on a surface. */
             if (occlusion)
             {
                 RenderSystem.enablePolygonOffset();
@@ -281,7 +258,6 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         Color color = new Color().set(context.color, true);
 
         FormColorBlend.blend(color, this.form.color.get());
-        /* Text is a flat fill, so the CPU mix is exactly what the overlay texture would do. */
         OverlayBlend.apply(color, this.form.overlayColor.get());
         shadowColor.mul(context.color);
 
@@ -416,9 +392,6 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         this.renderShadow(context, x, y, w, h);
     }
 
-    /* Lines and coloured parts */
-
-    /** The drawn lines: wrapped to the width when there is one, otherwise split where the text has new lines. */
     private List<String> layoutLines(TextRenderer renderer, String content)
     {
         List<String> lines = new ArrayList<>();
@@ -433,7 +406,6 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
             return lines;
         }
 
-        /* The formatting codes in force carry over onto the next line */
         StringBuilder active = new StringBuilder();
         StringBuilder line = new StringBuilder();
 
@@ -477,7 +449,6 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         }
     }
 
-    /** The colour of every visible letter, or an empty list when the label is in one colour. */
     private List<Integer> visibleColors()
     {
         List<LabelColorSpans.Span> spans = LabelColorSpans.parse(this.form.colorSpans.get());
@@ -485,7 +456,6 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         return spans.isEmpty() ? Collections.emptyList() : LabelColorSpans.visible(this.form.text.get(), spans);
     }
 
-    /** A stretch of a line in one colour, and how far into the line it starts. */
     private record Run(String text, float offset, Integer rgb) {}
 
     private List<Run> runs(TextRenderer renderer, String line, List<Integer> colors, int[] cursor)
@@ -540,7 +510,6 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         return runs;
     }
 
-    /** The label's fill, or a part's own colour with the label's opacity, with the same blending. */
     private Color fillColor(FormRenderingContext context, Integer rgb)
     {
         Color color = new Color().set(context.color, true);
@@ -552,15 +521,11 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         }
 
         FormColorBlend.blend(color, source);
-        /* Text is a flat fill, so the CPU mix is exactly what the overlay texture would do. */
         OverlayBlend.apply(color, this.form.overlayColor.get());
 
         return color;
     }
 
-    /* Advanced text: reveal, bend, depth and outline. Anything left at its default takes the plain path above. */
-
-    /** One drawn piece of the text: a whole line, or one character with the formatting in force at it. */
     private static class Glyph
     {
         final String text;
@@ -630,7 +595,6 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         int x = (int) (-w * this.form.anchorX.get());
         int y = (int) (-h * this.form.anchorY.get());
 
-        /* Cut the text into glyphs. Characters only when something needs them one by one. */
         boolean perCharacter = arc != 0F || mode != LabelForm.ANIMATION_NONE || !colors.isEmpty();
         List<Glyph> glyphs = new ArrayList<>();
         int characters = 0;
@@ -650,8 +614,6 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
                 continue;
             }
 
-            /* The formatting codes in force, repeated in front of each character: the game reads them in
-             * order, so a character drawn alone with them in front of it looks as it did in the line. */
             StringBuilder active = new StringBuilder();
             boolean inWord = false;
 
@@ -715,8 +677,6 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         Color side = new Color(fill.r * 0.6F, fill.g * 0.6F, fill.b * 0.6F, fill.a);
         Color outline = this.form.outlineColor.get().copy();
 
-        /* Picked without alpha, the colour used to be stored with none at all - and the outline went
-         * invisible for good. How see-through it is, is the opacity slider's business. */
         outline.a = 1F;
         Color shadow = this.form.shadowColor.get().copy();
 
@@ -727,7 +687,6 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         float outlineOpacity = this.form.outlineOpacity.get();
         float outlineWidth = this.form.outlineWidth.get();
         float depth = this.form.extrude.get() * fontHeight * 0.25F;
-        /* Slices close enough that they read as one side rather than a comb of copies, even at a slant */
         int layers = depth > 0F ? Math.max(1, Math.min(LAYERS_MAX, (int) Math.ceil(depth / LAYER_STEP))) : 0;
         int ring = outlineWidth <= 0F || outline.a * outlineOpacity <= 0F ? 0 : (outlineWidth <= 1.5F ? 8 : 16);
         float back = -0.3F - depth;
@@ -735,8 +694,6 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         Matrix4f base = context.stack.peek().getPositionMatrix();
         Matrix4f matrix = new Matrix4f();
 
-        /* Depth: one solid body per glyph instead of stacked slices. It needs the glyph pixels, so it is
-         * not available while picking, nor after the scratch drawing has failed - slices take over. */
         boolean solid = this.form.extrudeMode.get() == LabelForm.EXTRUDE_DEPTH && depth > 0F && !context.isPicking();
         Map<String, TextDepthMesh> meshes = new HashMap<>();
         boolean smooth = this.form.font.get() != null;
@@ -759,18 +716,11 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
             }
         }
 
-        /* Dissolve and shatter work on the pixels of the glyphs too (taken at one pixel to the text unit - the
-         * effect is as coarse as that anyway). They take the place of the fill, the slices and the solid body;
-         * if the pixels cannot be had, the text is drawn as it would be without them. */
         float shatterProgress = this.form.shatterProgress.get();
         float dissolveProgress = this.form.dissolveProgress.get();
         boolean shattering = shatterProgress > 0F;
         boolean dissolving = !shattering && dissolveProgress > 0F;
         Map<String, TextDepthMesh> fxMeshes = new HashMap<>();
-        /* The burning and the breaking work pixel by pixel: one pixel to a text unit made a small
-         * outline font burn away in blocks a quarter of a letter wide. An outline font is drawn
-         * finer for them, enough for the text to be about FX_HEIGHT pixels tall (the game's pixel
-         * font stays at its own pixels, which are its shape) */
         int fxDetail = smooth ? Math.max(1, Math.min(FX_MAX_DETAIL, (int) Math.ceil(FX_HEIGHT / (float) Math.max(fontHeight, 1)))) : 1;
 
         if ((shattering || dissolving) && !context.isPicking())
@@ -805,7 +755,6 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
         Bufs.Owned bodyOwner = solid || fx ? new Bufs.Owned(4096, VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR) : null;
         BufferBuilder body = bodyOwner == null ? null : bodyOwner.builder();
-        /* What the body and the effects are written through: cut by the slice, when there is one */
         VertexConsumer bodyOut = body == null || this.slicePlane == null ? body : new SliceClipVertexConsumer(body, this.slicePlane, 3);
         float brightness = 0.2F + 0.8F * Math.max(LightmapTextureManager.getBlockLightCoordinates(light), LightmapTextureManager.getSkyLightCoordinates(light)) / 15F;
 
@@ -822,21 +771,15 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
                 float local = (progress - start) / window;
 
-                /* Not yet its turn (or no number at all): nothing of it is drawn, not even in its place */
                 if (!(local > 0F))
                 {
                     continue;
                 }
 
-                /* Without a spring: the glyph's own stretch of the progress runs from 0 to exactly 1 by the time
-                 * the progress is 1, so every glyph sits in its place there; what the progress carries past 1
-                 * is added on top as it is, so an overshooting curve moves them all past their place and back. */
                 float spring = this.form.revealOvershoot.get();
 
                 if (spring > 0F)
                 {
-                    /* Back-out ease on the glyph's own stretch, which stagger staggers: it overshoots its place
-                     * around the tail of the stretch and is exactly in place (and opaque) from its end on. */
                     float t = Math.min(1F, local);
                     float s = spring * 1.70158F;
                     float k = t - 1F;
@@ -851,8 +794,6 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
                 }
             }
 
-            /* The position follows u as it comes (it may pass 1 - the spring, or a curve overshooting); only the
-             * opacity stops at full. */
             float gy = y + glyph.line * lineHeight + (1F - u) * this.form.revealOffset.get();
             float drawX;
             float drawY;
@@ -861,7 +802,6 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
             if (arc != 0F)
             {
-                /* Round the circle the line's width makes at this angle; each glyph turns with it */
                 float radius = glyph.lineWidth / (float) Math.toRadians(arc);
                 float theta = (glyph.x + glyph.width / 2F - glyph.lineCenter) / radius;
                 float cy = gy + fontHeight / 2F;
@@ -878,8 +818,6 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
                 drawY = gy;
             }
 
-            /* The text parts, nearest first: with the depth test on, every layer further back only shows where
-             * the ones in front left it bare. With it off nothing keeps them apart, so they go back to front. */
             List<Runnable> parts = new ArrayList<>();
             float px = drawX;
             float py = drawY;
@@ -983,7 +921,6 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         this.renderShadow(context, x, y, w, h, back - 0.2F);
     }
 
-    /** Put a glyph's solid body into the buffer: its mesh, moved to where the glyph is and stretched to the depth. */
     private void emitBody(VertexConsumer builder, TextDepthMesh mesh, Matrix4f matrix, float dx, float dy, float depth, Color color, float alpha, float brightness, int pass)
     {
         int[] order = {0, 1, 2, 0, 2, 3};
@@ -992,8 +929,6 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         {
             int o = i * TextDepthMesh.STRIDE;
 
-            /* Without a depth test the faces have to be put down back to front: pass 0 is the back,
-             * 1 the walls, 2 the front; -1 takes them all (the depth test sorts them out). */
             if (pass >= 0)
             {
                 float z = mesh.faces[o + 2];
@@ -1015,8 +950,6 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
             {
                 int c = o + corner * 3;
 
-                /* The front, and the front edges of the walls with it, a hair ahead of the rest: nothing
-                 * else of the text may share its depth and flicker through it */
                 float z = mesh.faces[c + 2] == 0F ? FRONT_BIAS : mesh.faces[c + 2] * depth;
 
                 builder.vertex(matrix, dx + mesh.faces[c], dy + mesh.faces[c + 1], z).color(r, g, b, alpha)/*$ nx*/.next()/**/;
@@ -1026,9 +959,6 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
     private void drawGlyph(TextRenderer renderer, CustomVertexConsumerProvider consumers, Matrix4f matrix, String text, float x, float y, float z, int color, int light)
     {
-        /* The game reads an alpha below 4/255 as "none given" and draws the text fully opaque, so a glyph
-         * that is all but invisible must not be drawn at all - it would flash solid for a few frames at
-         * the start of a reveal, in the place it is about to slide in from. */
         if ((color >>> 24) < 4)
         {
             return;
@@ -1077,7 +1007,6 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         context.stack.pop();
     }
 
-    /** Draw a finished flat-coloured buffer now, or hand it to the sorted queue when a group is open. */
     private void flush(BufferBuilder builder)
     {
         RenderSystem.enableBlend();
@@ -1094,13 +1023,6 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
         RenderSystem.setShader(GameRenderer::getPositionColorProgram);
 
-        /* The body is wound for no side in particular (the text's y is flipped on the way to the
-         * world, which turns every face around), so it must never meet back-face culling. The
-         * label switches culling off at its start, but a render layer drawn in between (the glyph
-         * text, its background) switches it back on as it ends - here, and again while the group
-         * replays, where children don't get a cull state of their own. With it on, the front and
-         * back faces and half the walls were thrown away: what was left of a big glyph looked cut
-         * off, and the thin walls of the pixel font were all that was left of it. */
         RenderSystem.disableCull();
 
         if (FormTranslucentQueue.isGroupOpen())

@@ -33,30 +33,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 
-/**
- * The vehicle IK of one model form: what its wheels, steering and body do, worked out from how the
- * actor carrying it moves and from the ground under it. Motion runs on the film's ticks (the actor's
- * previous and current place and yaw), so a re-rendered or exported take moves the same way, and
- * every value keeps its previous tick so the frames in between are interpolated.
- *
- * <ul>
- *     <li>Wheels roll by the distance travelled along the vehicle's forward axis over their radius.</li>
- *     <li>Front wheels steer by the bicycle model: the angle that turning rate needs at this speed
- *     (wheelbase {@link #WHEELBASE}), clamped to ±{@link #MAX_STEER}°; the steering wheel turns
- *     {@link #STEERING_RATIO} times as far.</li>
- *     <li>The whole vehicle, wheels and all, stands on the ground under its four wheels: tilted to
- *     the plane they make and settled onto it, each wheel then hanging into a hole or pushed up by a
- *     bump as far as its suspension goes. A drive (and the take it records) says what that ground is
- *     in the actor's own pitch and lean; a vehicle standing in a world finds it itself, every tick,
- *     on the client's clock when its film is paused.</li>
- *     <li>Over the wheels the body - the body bone and every part beside it that is not a wheel:
- *     doors, seats, the steering wheel, the hood - sways as one: nose down under braking, outward in
- *     a corner, lagging behind a step it is lifted over.</li>
- * </ul>
- *
- * Steering, body and ground settle through critically damped springs, so nothing snaps and a
- * straight line returns the wheel to centre without overshoot.
- */
 public class VehicleIkState
 {
     private static final float TICK = 0.05F;
@@ -64,26 +40,17 @@ public class VehicleIkState
     private static final float MAX_STEER = 35F;
     private static final float STEERING_RATIO = 3F;
     private static final float MAX_BODY = 6F;
-    /** How far the ground tilts a vehicle, in degrees */
     private static final float MAX_SLOPE = 30F;
-    /** How far the suspension takes up a step, in blocks */
     private static final float MAX_LIFT = 1.5F;
-    /** Faster than this (blocks per second) is a teleport or a cut, not driving */
     private static final float MAX_SPEED = 80F;
-    /** How far a wheel hangs below the plane of the others over a hole, and a bump pushes it up into its arch, in blocks */
     private static final float DROOP = 0.4F;
     private static final float BUMP = 0.3F;
-    /** How far below its wheels a standing vehicle looks for the ground, in blocks: a fall of that far is one it can fall */
     private static final double GROUND_REACH = 64D;
-    /** The pull on a vehicle with nothing under it, in blocks a tick a tick (the player's is twice this), and the fastest it falls, in blocks a tick */
     private static final float GRAVITY = 0.04F;
     private static final float TERMINAL = 3F;
-    /** The springs a standing vehicle settles on, per second: the body onto the ground, a wheel into a hole */
     private static final float SETTLE_OMEGA = 7F;
     private static final float WHEEL_OMEGA = 14F;
-    /** Client ticks a vehicle keeps finding its ground for after it was last drawn */
     private static final int UNSEEN_TICKS = 40;
-    /** A jump this far between two looks at the ground is a cut: the vehicle stands there at once */
     private static final double GROUND_CUT = 3D;
 
     private boolean primed;
@@ -96,8 +63,6 @@ public class VehicleIkState
     private float prevSteer;
     private float steerVelocity;
 
-    /* The body's sway, in degrees about the model's X (nose up) and Z: carrying the ground too
-     * while it is known (see tick), so the body lags behind a change of it on its springs */
     private float pitch;
     private float prevPitch;
     private float pitchVelocity;
@@ -106,17 +71,12 @@ public class VehicleIkState
     private float prevRoll;
     private float rollVelocity;
 
-    /* The body's height against the wheels, in blocks: a step taken up by the suspension */
     private float lift;
     private float prevLift;
     private float liftVelocity;
 
-    /** The diagnostic log of the vehicle IK tab: once a second, what every vehicle measured (never saved) */
     public static boolean debug;
 
-    /* Where this vehicle was at its last tick, kept here: the film controllers tick an actor with
-     * entity.update() first, which makes the previous position the current one, and only then tick
-     * its form - read from the entity, the motion was always zero */
     private boolean hasLast;
     private double lastX;
     private double lastY;
@@ -124,31 +84,22 @@ public class VehicleIkState
     private float lastYaw;
 
     private int debugTicks;
-    /** The driver's steering, -1 right to 1 left, or NaN when nobody drives it (see step) */
     private float steerInput = Float.NaN;
     private float lastTurn;
 
-    /* The ground a drive or a recorded take gives: the actor's own climb and lean, in degrees
-     * (nose up, left side up), by the film's ticks */
     private boolean known;
     private float knownPitch;
     private float prevKnownPitch;
     private float knownRoll;
     private float prevKnownRoll;
 
-    /* The ground under the four wheels as this vehicle finds it: the plane they make as turns about
-     * the model's X and Z (radians) and how far the vehicle settles onto it (blocks), then how far
-     * each wheel (FL, FR, RL, RR) hangs below that plane or is pushed up off it. Stepped on the
-     * film's tick while the film runs, on the client's otherwise (see tickGround) */
     private final float[] ground = new float[3];
     private final float[] prevGround = new float[3];
     private final float[] groundVelocity = new float[3];
     private final float[] droop = new float[4];
     private final float[] prevDroop = new float[4];
     private final float[] droopVelocity = new float[4];
-    /** How fast the vehicle falls onto the ground that opened under it, in blocks a tick (negative is down) */
     private float fall;
-    /** The ground's height in the world under each wheel at the last look; NaN with none found */
     private final double[] wheelGround = {Double.NaN, Double.NaN, Double.NaN, Double.NaN};
     private boolean groundPrimed;
     private boolean groundByFilm;
@@ -162,13 +113,9 @@ public class VehicleIkState
     private static final Set<VehicleIkState> GROUNDED = Collections.newSetFromMap(new WeakHashMap<>());
     private static long clientTicks;
 
-    /* The parts that open, by bone: how far open each is at the last tick and this one (0 shut,
-     * 1 open) and where it is going. Ticked by the client's clock, not the film's, so a door still
-     * swings in a paused film; see {@link #tickDoors()} */
     private final Map<String, float[]> doors = new HashMap<>();
 
     private static final Set<VehicleIkState> MOVING = Collections.newSetFromMap(new WeakHashMap<>());
-    /** A part swings fully open or shut in this many ticks (0.3 s) */
     private static final float DOOR_TICKS = 6F;
 
     public void tick(IEntity entity, ModelForm form)
@@ -194,9 +141,6 @@ public class VehicleIkState
         float yaw = entity.getBodyYaw();
         VehicleGeometry.Wheels wheels = VehicleGeometry.wheels(form);
 
-        /* A drive (and the replay it records) carries the ground in the actor's pitch and lean: the
-         * front axle up a step before the rear, as the wheelbase has it. The lean is in hundredths
-         * of a degree (the replay's roll channel holds whole numbers) */
         boolean known = form.pitchFromReplay.get() || VehicleRide.isRidden(entity);
         float oldX = this.known ? this.knownPitch * wheels.front : 0F;
         float oldZ = this.known ? -this.knownRoll * wheels.left : 0F;
@@ -209,8 +153,6 @@ public class VehicleIkState
 
         if (known != this.known || !this.hasLast)
         {
-            /* The body springs carry the known ground, and stop carrying it once it is the vehicle's
-             * own to find: moved over by the difference, the body stays where it was in the world */
             if (this.hasLast)
             {
                 this.pitch += newX - oldX;
@@ -226,8 +168,6 @@ public class VehicleIkState
 
         if (this.hasLast)
         {
-            /* Standing in a world, the ground carries the whole vehicle and the body springs take its
-             * motion only; anywhere else (a form previewed in a menu) the slope is worked out from it */
             float terrain = known ? newX : VehicleRide.isFilmActor(entity) ? 0F : Float.NaN;
 
             this.steerInput = VehicleRide.getSteering(entity);
@@ -240,7 +180,6 @@ public class VehicleIkState
         this.lastZ = z;
         this.lastYaw = yaw;
 
-        /* The ground under the wheels, by the film's clock while the film runs */
         this.see(entity, form);
         this.stepGround(true);
 
@@ -256,17 +195,9 @@ public class VehicleIkState
         }
     }
 
-    /**
-     * One tick of motion: how far the actor went, and its yaw now and a tick ago.
-     *
-     * @param terrain     the ground's climb (degrees about the model's X) the body springs carry, or NaN
-     *                    to work it out from the slope the actor moves along
-     * @param terrainRoll the same for the lean, about the model's Z
-     */
     private void step(double dx, double dy, double dz, float yaw, float prevYaw, ModelForm form, float terrain, float terrainRoll)
     {
         double yawRad = Math.toRadians(yaw);
-        /* Minecraft's forward for a yaw: -sin on X, cos on Z */
         float forward = (float) (dx * -Math.sin(yawRad) + dz * Math.cos(yawRad));
         float v = forward / TICK;
         float turn = wrapDegrees(yaw - prevYaw) / TICK;
@@ -275,15 +206,12 @@ public class VehicleIkState
 
         if (!this.primed || Math.abs(v) > MAX_SPEED || Math.abs(turn) > 720F || Math.abs(dy) > 3D)
         {
-            /* The first tick, or a jump in place: nothing to learn a motion from */
             this.primed = true;
             this.speed = Math.abs(v) > MAX_SPEED ? 0F : v;
 
             return;
         }
 
-        /* A step up or down in one tick (a block's edge): the wheels follow it, the body is caught
-         * by the suspension and rises after them instead of jumping - "tak tak" becomes a soft lift */
         if (Math.abs(dy) > 0.2D)
         {
             this.lift = MathUtils.clamp(this.lift - (float) dy, -MAX_LIFT, MAX_LIFT);
@@ -293,15 +221,10 @@ public class VehicleIkState
 
         this.speed = v;
 
-        /* Rolling: the arc a wheel of this radius covers over the distance travelled. Which way it
-         * rolls is the drawing's business (see apply), so the switch turns it at once. Rolled back
-         * against the travel: the models turn their wheels about X the other way round to the
-         * actor's forward, so this is what rolls them forward by default */
         float radius = Math.max(form.wheelRadius.get(), 0.05F);
 
         this.wheel -= v * TICK / radius;
 
-        /* Kept small, both together, so the in-between frames never interpolate across a jump */
         if (Math.abs(this.wheel) > MathUtils.PI * 8F)
         {
             float wrap = MathUtils.PI * 2F * (float) Math.floor(this.wheel / (MathUtils.PI * 2F));
@@ -314,12 +237,9 @@ public class VehicleIkState
 
         if (Math.abs(v) > 0.3F)
         {
-            /* Over the signed speed: backing up, the same turn takes the wheels the other way, so a
-             * turn the driver steered left still shows the wheels left */
             steerTarget = (float) Math.toDegrees(Math.atan(WHEELBASE * Math.toRadians(turn) / v));
         }
 
-        /* Driven: the wheels follow the driver's hands, standing still too (left takes it down) */
         if (!Float.isNaN(this.steerInput))
         {
             steerTarget = -this.steerInput * MAX_STEER;
@@ -328,7 +248,6 @@ public class VehicleIkState
         steerTarget = MathUtils.clamp(steerTarget * form.steeringMultiplier.get(), -MAX_STEER, MAX_STEER);
 
         float strength = form.suspensionStrength.get();
-        /* The nose follows the slope it drives on: up a ramp nose up, down a ramp nose down */
         float slope = !Float.isNaN(terrain) ? terrain : Math.abs(forward) > 0.01F && Math.abs(dy) <= 0.2D
             ? (float) Math.toDegrees(Math.atan2(dy, Math.abs(forward))) * Math.signum(forward)
             : 0F;
@@ -360,9 +279,6 @@ public class VehicleIkState
         this.liftVelocity = l[1];
     }
 
-    /* The ground */
-
-    /** Drawn (or ticked) as this actor's form: the ground is looked for under it from now on */
     private void see(IEntity entity, ModelForm form)
     {
         if (this.groundEntity == null || this.groundEntity.get() != entity)
@@ -375,7 +291,6 @@ public class VehicleIkState
         GROUNDED.add(this);
     }
 
-    /** One client tick of every vehicle standing in a world whose film did not tick it (a paused film) */
     public static void tickGround()
     {
         clientTicks += 1;
@@ -384,13 +299,11 @@ public class VehicleIkState
 
     private boolean tickGroundOnClient()
     {
-        /* Not drawn for a while (gone, or far away): it rests as it was until it is drawn again */
         if (++this.unseen > UNSEEN_TICKS)
         {
             return false;
         }
 
-        /* Its film ticked it on the last client tick: the film's clock has it */
         if (this.groundClock < clientTicks - 1L)
         {
             this.stepGround(false);
@@ -424,7 +337,6 @@ public class VehicleIkState
             this.groundX = entity.getX();
             this.groundZ = entity.getZ();
 
-            /* The first look, or a cut: it has stood there all along, there is nothing to settle */
             if (!this.groundPrimed || cut)
             {
                 this.groundPrimed = true;
@@ -446,8 +358,6 @@ public class VehicleIkState
         {
             if (i == 2 && found && target[2] < this.ground[2] - 0.002F)
             {
-                /* The ground is further down than the vehicle stands: nothing holds it, so it falls -
-                 * faster every tick, and stops where it lands. Its tilt follows what it falls onto */
                 this.fall = Math.max(this.fall - GRAVITY, -TERMINAL);
                 this.ground[2] = Math.max(this.ground[2] + this.fall, target[2]);
 
@@ -483,14 +393,6 @@ public class VehicleIkState
         }
     }
 
-    /**
-     * The ground under the four wheels, each found straight below where it touches, from the step
-     * height above it to {@link #GROUND_REACH} under: the plane they make (its climb and lean as
-     * turns about the model's X and Z, and how far the vehicle settles onto it) into {@code target},
-     * and how far each wheel then hangs below the plane the vehicle is drawn on or is pushed up off
-     * it into {@code hang}. A wheel over nothing hangs as far as its suspension lets it below the
-     * others. False when the actor does not stand in a world or there is no ground in reach.
-     */
     private boolean findGround(IEntity entity, ModelForm form, float[] target, float[] hang)
     {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -516,7 +418,6 @@ public class VehicleIkState
         for (int i = 0; i < 4; i++)
         {
             Vector3f point = wheels.points[i];
-            /* The actor's frame into the world: left (+X) is (cos, sin) for Minecraft's yaw, forward (+Z) is (-sin, cos) */
             double wx = x + point.x * cos - point.z * sin;
             double wz = z + point.x * sin + point.z * cos;
             double contact = y + point.y;
@@ -530,7 +431,6 @@ public class VehicleIkState
                 continue;
             }
 
-            /* Started in a block: the ground stands at least that high */
             d[i] = hit.isInsideBlock() ? reach : hit.getPos().y - contact;
             sum += d[i];
             valid += 1;
@@ -557,8 +457,6 @@ public class VehicleIkState
             this.wheelGround[i] = y + wheels.points[i].y + d[i];
         }
 
-        /* The plane through them by least squares, in the model's frame: X and Z turned half a turn
-         * from the actor's. Its slope b across and c along are the turns about Z and X */
         double mx = 0D;
         double mz = 0D;
         double md = 0D;
@@ -605,12 +503,10 @@ public class VehicleIkState
 
         float max = MathUtils.toRad(MAX_SLOPE);
 
-        /* A turn about X lifts the model's -Z end (the actor's front) for a plane rising that way */
         target[0] = MathUtils.clamp((float) Math.atan(-c), -max, max);
         target[1] = MathUtils.clamp((float) Math.atan(b), -max, max);
         target[2] = (float) MathUtils.clamp(md, -GROUND_REACH, reach);
 
-        /* The plane the vehicle is drawn on: this one, or the one its drive gives */
         double planeD = md;
 
         if (this.known)
@@ -630,10 +526,6 @@ public class VehicleIkState
         return true;
     }
 
-    /**
-     * The ground's height in the world under each wheel (FL, FR, RL, RR) as this vehicle last found
-     * it, or null when it found none: what a drive starts from, so getting in moves nothing.
-     */
     public double[] getWheelGround()
     {
         for (double height : this.wheelGround)
@@ -647,11 +539,6 @@ public class VehicleIkState
         return this.wheelGround.clone();
     }
 
-    /**
-     * Where a point of the body (in the actor's frame, as the model stands at rest) is drawn now:
-     * carried by the ground the whole vehicle stands on and the body's sway over it, at
-     * {@code partial} between the last tick and this one. What a seated rider sits on.
-     */
     public Vector3f carry(ModelForm form, Vector3f point, float partial)
     {
         Matrix4f[] frames = this.frames(form, partial, partial);
@@ -670,12 +557,6 @@ public class VehicleIkState
         return moved.set(-moved.x, moved.y, -moved.z);
     }
 
-    /**
-     * The ground the whole vehicle stands on and the body's sway over it, as transforms of the
-     * model's frame (blocks, before its half turn); null for one that does nothing. The ground turns
-     * about the middle of the wheels where they touch it, the body about the middle of the wheels at
-     * the body bone's height.
-     */
     private Matrix4f[] frames(ModelForm form, float transition, float tickDelta)
     {
         VehicleGeometry.Wheels wheels = VehicleGeometry.wheels(form);
@@ -688,8 +569,6 @@ public class VehicleIkState
 
         if (this.known)
         {
-            /* The climb straight from the actor, as it is drawn: the form ticks before its film
-             * moves the actor on, so what the tick kept of it is a tick behind */
             IEntity entity = this.groundEntity == null ? null : this.groundEntity.get();
             float climb = entity != null
                 ? entity.getPrevPitch() + (entity.getPitch() - entity.getPrevPitch()) * transition
@@ -698,7 +577,6 @@ public class VehicleIkState
             groundX = MathUtils.toRad(climb * wheels.front);
             groundZ = MathUtils.toRad(-(this.prevKnownRoll + (this.knownRoll - this.prevKnownRoll) * transition) * wheels.left);
             settle = 0F;
-            /* The body springs carry the known ground: what is left over is the body's own sway */
             pitch -= MathUtils.toDeg(groundX);
             roll -= MathUtils.toDeg(groundZ);
         }
@@ -740,8 +618,6 @@ public class VehicleIkState
         return frames;
     }
 
-    /* Springs and small things */
-
     private static float wrapDegrees(float degrees)
     {
         degrees %= 360F;
@@ -752,7 +628,6 @@ public class VehicleIkState
         return degrees;
     }
 
-    /** A critically damped spring over one tick, in small steps so it stays stable at any stiffness */
     private static void spring(float[] state, float target, float omega)
     {
         float step = TICK / 4F;
@@ -790,15 +665,6 @@ public class VehicleIkState
         Arrays.fill(this.wheelGround, Double.NaN);
     }
 
-    /* Drawing */
-
-    /**
-     * Lay the vehicle's motion over the posed model, on top of everything else: an additive pose,
-     * like the form's own, so keyed bone rotations still apply under it. The ground and the body's
-     * sway move whole groups of bones as one; each of those bones is turned about the common point
-     * and moved by what that turn does to its pivot, composed as quaternions so a door swung open
-     * still swings about its own hinge on a vehicle standing on a slope.
-     */
     public void apply(IModel model, ModelForm form, IEntity entity, float transition)
     {
         if (!form.vehicleIk.get() || model == null)
@@ -812,10 +678,7 @@ public class VehicleIkState
         }
 
         float wheel = (this.prevWheel + (this.wheel - this.prevWheel) * transition) * (form.invertWheelRoll.get() ? -1F : 1F);
-        /* Minecraft turns a left turn with the yaw going down, and the model's yaw turns the other way:
-         * the wheels and the steering wheel take the steering with its sign flipped */
         float steer = (float) -Math.toRadians(this.prevSteer + (this.steer - this.prevSteer) * transition);
-        /* The client's own partial tick: a paused film draws its actors at the start of the tick */
         float tickDelta = MinecraftClient.getInstance().getTickDelta();
         String[] wheels = {form.boneWheelFL.get(), form.boneWheelFR.get(), form.boneWheelRL.get(), form.boneWheelRR.get()};
         Pose pose = new Pose();
@@ -859,7 +722,6 @@ public class VehicleIkState
         }
         else if (frames[0] != null || frames[1] != null)
         {
-            /* A model of another kind has no groups to move together: its body bone takes the lot */
             Matrix4f all = frames[0] == null ? frames[1] : frames[1] == null ? frames[0] : new Matrix4f(frames[0]).mul(frames[1]);
             Vector3f angles = all.getNormalizedRotation(new Quaternionf()).getEulerAnglesZYX(new Vector3f());
 
@@ -871,8 +733,6 @@ public class VehicleIkState
             return;
         }
 
-        /* A pose layer also sets each bone's colour, overlay and lighting; this one is about moving
-         * only, so it carries over what the layers before it gave the bone instead of wiping it */
         for (ModelGroup group : model.getAllGroups())
         {
             PoseTransform transform = pose.transforms.get(group.id);
@@ -888,11 +748,6 @@ public class VehicleIkState
         model.applyPose(pose);
     }
 
-    /**
-     * The ground onto every top group (all of the model rides on it), the body's sway onto the body
-     * and every part beside it that holds no wheel (and back off a wheel inside the body), and each
-     * wheel's own travel onto the wheel.
-     */
     private void carryBones(Model model, ModelForm form, Pose pose, Matrix4f[] frames, float transition, float tickDelta)
     {
         Map<ModelGroup, Matrix4f> carried = new LinkedHashMap<>();
@@ -919,7 +774,6 @@ public class VehicleIkState
 
         if (frames[1] != null && body != null)
         {
-            /* The sway is in the model's frame; a bone moves in its parent's */
             Matrix4f parent = world(body.parent);
             Matrix4f sway = parent == null ? frames[1] : new Matrix4f(parent).invert().mul(frames[1]).mul(parent);
             Iterable<ModelGroup> siblings = body.parent == null ? model.getAllGroups() : body.parent.children;
@@ -932,7 +786,6 @@ public class VehicleIkState
                 }
             }
 
-            /* A wheel the body holds stays on the ground: the sway is taken back off it */
             Matrix4f back = new Matrix4f(frames[1]).invert();
 
             for (ModelGroup group : wheelGroups)
@@ -946,7 +799,6 @@ public class VehicleIkState
             }
         }
 
-        /* Each wheel down into a hole or up over a bump, along its parent's up */
         float t = this.groundByFilm ? transition : tickDelta;
 
         for (int i = 0; i < 4; i++)
@@ -965,7 +817,6 @@ public class VehicleIkState
         }
     }
 
-    /** Add a transform (in the bone's parent's frame) under what the bone is already carried by */
     private static void carry(Map<ModelGroup, Matrix4f> carried, ModelGroup group, Matrix4f matrix)
     {
         Matrix4f before = carried.get(group);
@@ -973,12 +824,6 @@ public class VehicleIkState
         carried.put(group, before == null ? new Matrix4f(matrix) : new Matrix4f(before).mul(matrix));
     }
 
-    /**
-     * Move a bone by a transform of its parent's frame: its pivot goes where the transform takes it
-     * (as a translation, in the pose's own terms - X mirrored), and the transform's turn goes on top
-     * of the bone's whole orientation, the vehicle IK's own turn of it (a wheel's roll, a door's
-     * swing) included, as one quaternion layer.
-     */
     private static void move(Pose pose, ModelGroup group, Matrix4f matrix)
     {
         PoseTransform transform = pose.getOrCreate(group.id);
@@ -995,7 +840,6 @@ public class VehicleIkState
             : !euler ? new Quaternionf(group.current.quat)
             : Matrices.toLocalRotationZYXDegrees(group.current.rotate);
         Vector3f own = transform.rotationMode == Transform.RotationMode.QUATERNION ? new Vector3f() : new Vector3f(transform.rotate);
-        /* What the bone would turn to with the vehicle IK's own turn alone, the way the pose adds it */
         Quaternionf turned = euler
             ? Matrices.toQuaternionZYXDegrees(group.current.rotate.x + MathUtils.toDeg(own.x), group.current.rotate.y + MathUtils.toDeg(own.y), group.current.rotate.z + MathUtils.toDeg(own.z))
             : new Quaternionf(base).mul(Matrices.toQuaternionZYXRadians(own.x, own.y, own.z));
@@ -1005,15 +849,12 @@ public class VehicleIkState
         transform.quat.set(layer);
         transform.rotationMode = Transform.RotationMode.QUATERNION;
 
-        /* A quaternion layer goes on top of the bone's orientation; one held as a quaternion is not
-         * in its euler channels, which is where that orientation is seeded from otherwise */
         if (!euler && group.orient == null)
         {
             group.orient = new Quaternionf(group.current.quat);
         }
     }
 
-    /** A bone's frame in the model's (blocks, before its half turn), as the renderer builds it; null for the model itself */
     private static Matrix4f world(ModelGroup group)
     {
         if (group == null)
@@ -1064,8 +905,6 @@ public class VehicleIkState
         return false;
     }
 
-    /* The parts that open */
-
     public boolean isOpen(String bone)
     {
         float[] door = this.doors.get(bone);
@@ -1073,7 +912,6 @@ public class VehicleIkState
         return door != null && door[2] > 0.5F;
     }
 
-    /** How far open a part is at this tick, eased the way it is drawn (0 shut, 1 open) */
     public float getOpenness(String bone)
     {
         float[] door = this.doors.get(bone);
@@ -1082,7 +920,6 @@ public class VehicleIkState
         return t * t * (3F - 2F * t);
     }
 
-    /** Whether a part is still on its way (opening or closing) */
     public boolean isMoving(String bone)
     {
         float[] door = this.doors.get(bone);
@@ -1106,11 +943,9 @@ public class VehicleIkState
         this.setOpen(bone, !this.isOpen(bone));
     }
 
-    /* The rider's legs, in a cubic model's degrees, as vanilla seats a rider: hips up, knees apart */
     private static final float SEAT_LEG_PITCH = 81F;
     private static final float SEAT_LEG_YAW = 18F;
 
-    /** Whether a bone is a leg, by its name (left_leg, RightLeg, sol_bacak ...): +1 on the left, -1 on the right, 0 for anything else */
     public static int legSide(String bone)
     {
         String flat = VehicleBoneDetector.flat(bone);
@@ -1128,10 +963,6 @@ public class VehicleIkState
         return 0;
     }
 
-    /**
-     * Fold a rider's legs onto the seat: the bones named as legs are set to the seated angle
-     * outright, over whatever the walk put there.
-     */
     public static void seatLegs(IModel model)
     {
         if (!(model instanceof Model cubic))
@@ -1149,18 +980,15 @@ public class VehicleIkState
             }
 
             group.current.rotate.set(SEAT_LEG_PITCH, SEAT_LEG_YAW * side, 0F);
-            /* The render follows the composed orientation once a layer set it: drop it for the angles above */
             group.orient = null;
         }
     }
 
-    /** Let go of a part at once, shut and still: something else (a recorded track) holds it now */
     public void forget(String bone)
     {
         this.doors.remove(bone);
     }
 
-    /** One tick of every part that is moving, in any vehicle */
     public static void tickDoors()
     {
         MOVING.removeIf((state) -> !state.stepDoors());

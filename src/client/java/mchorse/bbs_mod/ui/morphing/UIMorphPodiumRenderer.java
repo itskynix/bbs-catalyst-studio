@@ -24,11 +24,6 @@ import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
 import org.joml.Matrix4f;
 
-/**
- * Live 3D Podium preview renderer for the Modern Morphing Studio.
- * Features an illuminated 3D pedestal scene, concentric glowing rings,
- * idle turntable rotation, and smooth scale pop entrance transition.
- */
 public class UIMorphPodiumRenderer extends UIModelRenderer
 {
     public Form form;
@@ -63,7 +58,6 @@ public class UIMorphPodiumRenderer extends UIModelRenderer
         float dt = Math.min(0.1F, (now - this.lastTime) / 1000F);
         this.lastTime = now;
 
-        /* Podyum Turntable (Idle Rotation): Yavaş ve akıcı kendi ekseni etrafında dönüş */
         if (!this.isDragging())
         {
             this.idleYaw += dt * 25F;
@@ -80,7 +74,6 @@ public class UIMorphPodiumRenderer extends UIModelRenderer
             this.idleYaw = (float) Math.toDegrees(this.camera.rotation.y);
         }
 
-        /* Scale Pop (Giriş Animasyonu): 0.95 -> 1.0 yumuşak lerp geçişi */
         this.scalePop = Lerps.lerp(this.scalePop, 1.0F, 0.15F);
 
         super.render(context);
@@ -101,8 +94,8 @@ public class UIMorphPodiumRenderer extends UIModelRenderer
         float b = (primary & 0xFF) / 255F;
 
         int segments = 36;
-        float r1 = 0.85F; /* İç parlayan podyum halkası */
-        float r2 = 1.35F; /* Dış zemin çemberi */
+        float r1 = 0.85F;
+        float r2 = 1.35F;
 
         for (int i = 0; i < segments; i++)
         {
@@ -125,7 +118,6 @@ public class UIMorphPodiumRenderer extends UIModelRenderer
             builder.vertex(matrix4f, x2_1, 0, z2_1).color(r, g, b, 0.28F)/*$ nx*/.next()/**/;
             builder.vertex(matrix4f, x2_2, 0, z2_2).color(r, g, b, 0.28F)/*$ nx*/.next()/**/;
 
-            /* Radyal bağ çizgileri (8 yönde) */
             if (i % 4 == 0)
             {
                 builder.vertex(matrix4f, x1_1, 0, z1_1).color(r, g, b, 0.50F)/*$ nx*/.next()/**/;
@@ -163,7 +155,6 @@ public class UIMorphPodiumRenderer extends UIModelRenderer
             .camera(this.camera)
             .modelRenderer(context.getTick());
 
-        /* Tall models (a portal) must stay inside the podium, under the title bar */
         context.batcher.clip(this.area, context);
         FormUtilsClient.render(this.form, formContext);
         context.batcher.unclip(context);

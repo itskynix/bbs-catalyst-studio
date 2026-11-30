@@ -73,12 +73,6 @@ public class FormUtilsClient
 {
     private static final Logger LOGGER = LogUtils.getLogger();
 
-    /**
-     * Render failures already reported, keyed by form class, exception class and throw
-     * site. Rendering runs every frame, so an unguarded log buries the game in one
-     * repeating stack trace — which is why this used to be a silent catch, and why
-     * thousands of lines of IK, physics and material code could fail invisibly.
-     */
     private static final Set<String> reportedRenderFailures = new HashSet<>();
 
     private static Map<Class, IFormRendererFactory> map = new HashMap<>();
@@ -96,18 +90,10 @@ public class FormUtilsClient
             map.put(TexturedRenderLayers.getEntitySolid(), storage.get(RenderLayer.getSolid()));
             map.put(TexturedRenderLayers.getEntityCutout(), storage.get(RenderLayer.getCutout()));
             map.put(TexturedRenderLayers.getBannerPatterns(), storage.get(RenderLayer.getCutoutMipped()));
-            /* Dedicated buffers for the terrain block layers, so forms that render real blocks (the
-             * structure form) get them keyed — drawn together at draw() with correct depth — instead
-             * of falling through to the shared fallback buffer, which flushes on every layer switch
-             * and loses depth between opaque layers (e.g. cutout leaves drawing over solid blocks).
-             * Kept before the translucent layer so opaque draws first. Empty for forms that don't
-             * use terrain layers. */
             assignBufferBuilder(map, RenderLayer.getSolid());
             assignBufferBuilder(map, RenderLayer.getCutout());
             assignBufferBuilder(map, RenderLayer.getCutoutMipped());
             map.put(TexturedRenderLayers.getEntityTranslucentCull(), storage.get(RenderLayer.getTranslucent()));
-            /* Right behind the layer it stands in for while a block form carries a color overlay,
-             * so the swap does not move when the geometry draws. */
             assignBufferBuilder(map, BlockFormRenderer.OVERLAY_TRANSLUCENT_LAYER);
             assignBufferBuilder(map, TexturedRenderLayers.getShieldPatterns());
             assignBufferBuilder(map, TexturedRenderLayers.getBeds());
@@ -130,8 +116,6 @@ public class FormUtilsClient
             assignBufferBuilder(map, RenderLayer.getDirectEntityGlint());
             assignBufferBuilder(map, RenderLayer.getWaterMask());
             ModelLoader.BLOCK_DESTRUCTION_RENDER_LAYERS.forEach(renderLayer -> assignBufferBuilder(map, renderLayer));
-            /* Last: the structure form's color overlay is a second pass over the whole structure,
-             * so it has to flush after every layer the structure itself drew into. */
             assignBufferBuilder(map, BakedStructure.OVERLAY_LAYER);
         });
 
@@ -142,13 +126,6 @@ public class FormUtilsClient
         //?}
     }
 
-    /**
-     * Fills the registry. Called by BBS while it initialises, and followed by the event that
-     * lets addons add to it.
-     *
-     * <p>This used to be a static initialiser, which ran whenever something first touched the
-     * class — a moment nobody chose and an addon could not aim at.</p>
-     */
     public static void setup()
     {
         register(BillboardForm.class, BillboardFormRenderer::new);
@@ -177,7 +154,6 @@ public class FormUtilsClient
         register(mchorse.bbs_mod.forms.forms.FakeSpaceForm.class, mchorse.bbs_mod.forms.renderers.FakeSpaceFormRenderer::new);
         register(mchorse.bbs_mod.forms.forms.NavigationVolumeForm.class, mchorse.bbs_mod.forms.renderers.NavigationVolumeFormRenderer::new);
 
-        /* Its name in the form list, the scene and the dope sheet, in the player's language */
         HeightFogForm.displayNameSupplier = () -> mchorse.bbs_mod.l10n.L10n.lang("bbs.ui.forms.height_fog", "Volumetric Fog").get();
         mchorse.bbs_mod.forms.forms.PostProcessForm.displayNameSupplier = () -> mchorse.bbs_mod.l10n.L10n.lang("bbs.ui.forms.post_process_volume", "Post-Process Volume").get();
         mchorse.bbs_mod.forms.forms.PhysicsFieldForm.displayNameSupplier = () -> mchorse.bbs_mod.l10n.L10n.lang("bbs.ui.forms.physics_field", "Physics Field").get();
@@ -185,7 +161,6 @@ public class FormUtilsClient
         mchorse.bbs_mod.forms.forms.NavigationVolumeForm.displayNameSupplier = () -> mchorse.bbs_mod.l10n.L10n.lang("bbs.ui.forms.navigation_volume", "Navigation Volume").get();
         mchorse.bbs_mod.forms.forms.DecayForm.displayNameSupplier = () -> mchorse.bbs_mod.l10n.L10n.lang("bbs.ui.forms.decay", "Decay").get();
 
-        /* A volume's slot track: the effect in the slot, then which of its values */
         mchorse.bbs_mod.forms.forms.PostProcessForm.trackNameSupplier = (id, param) ->
         {
             mchorse.bbs_mod.camera.clips.fx.PostEffect effect = mchorse.bbs_mod.camera.clips.fx.PostEffect.get(id);
@@ -218,9 +193,6 @@ public class FormUtilsClient
 
     public static CustomVertexConsumerProvider getProvider()
     {
-        /* Built on first use rather than while the mod initialises: it allocates the render
-         * layers' buffers, and doing that before the game is ready is the kind of thing that
-         * goes wrong in the game instead of in the build. */
         if (customVertexConsumerProvider == null)
         {
             customVertexConsumerProvider = createProvider();
@@ -234,13 +206,6 @@ public class FormUtilsClient
         map.put(clazz, function);
     }
 
-    /**
-     * The renderer registered for a form's own class, or for the nearest class it extends.
-     *
-     * <p>Without the walk up, extending one of BBS's forms bought nothing: the subclass
-     * inherited the shape and the data and then drew as nothing at all, until it registered a
-     * renderer that was usually a copy of its parent's.</p>
-     */
     private static IFormRendererFactory findFactory(Class clazz)
     {
         while (clazz != null && clazz != Object.class)
@@ -304,7 +269,6 @@ public class FormUtilsClient
         BBSProfiler.end(BBSProfiler.Timer.UI_PREVIEWS);
     }
 
-    /** The form's picture alone; see {@link FormRenderer#renderPreview}. */
     public static void renderPreview(Form form, UIContext context, int x1, int y1, int x2, int y2)
     {
         BBSProfiler.count(BBSProfiler.Section.UI_PREVIEW_RENDERS);
@@ -322,8 +286,6 @@ public class FormUtilsClient
 
     public static void render(Form form, FormRenderingContext context)
     {
-        /* A form set to render last skips its turn here and draws when the pass closes its
-         * scope — through this very method, so the events fire once, at the real draw. */
         if (FormRenderLast.postpone(form, context))
         {
             return;
@@ -346,19 +308,12 @@ public class FormUtilsClient
                 reportRenderFailure(form, e);
             }
 
-            /* After the catch, so a listener that pushed something in BEFORE still gets to
-             * pop it when the form's own renderer threw. */
             FormRenderEvents.AFTER.invoker().onFormRender(form, context);
 
             currentForm.pop();
         }
     }
 
-    /**
-     * Reports the first occurrence of each distinct render failure and drops the repeats.
-     * The frame is still let through: a form that throws must not take the rest of the
-     * scene with it, which is what the swallow was for.
-     */
     private static void reportRenderFailure(Form form, Exception e)
     {
         StackTraceElement[] trace = e.getStackTrace();

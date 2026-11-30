@@ -11,10 +11,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * Leaving the world from the pause menu while a recording is unsaved asks first: leaving then
- * throws the recording away; staying closes the question and nothing else.
- */
 @Mixin(GameMenuScreen.class)
 public abstract class RecapQuitMixin
 {
@@ -39,7 +35,6 @@ public abstract class RecapQuitMixin
         {
             if (leave)
             {
-                /* Discarded first, so leaving has nothing to save and does not ask again */
                 RecapRecorder.cancel();
                 this.disconnect();
             }

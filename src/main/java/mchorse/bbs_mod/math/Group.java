@@ -1,11 +1,5 @@
 package mchorse.bbs_mod.math;
 
-/**
- * Group class
- * 
- * Simply wraps given {@link IExpression} into parenthesis in the
- * {@link #toString()} method.
- */
 public class Group implements IExpression
 {
     private IExpression expression;

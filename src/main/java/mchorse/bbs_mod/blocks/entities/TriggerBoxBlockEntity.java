@@ -36,12 +36,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.WeakHashMap;
 
-/**
- * A trigger volume: a box around the block, who it reacts to, and the flow it runs. The server
- * watches the box every tick of the world: an entity found inside that was not there a tick ago has
- * entered, one still inside stays, one gone has left. Every step is a game tick, nothing is timed by
- * the wall clock.
- */
 public class TriggerBoxBlockEntity extends BlockEntity
 {
     public static final String TARGET_ALL_LIVING = "all_living";
@@ -51,7 +45,6 @@ public class TriggerBoxBlockEntity extends BlockEntity
     public static final String ACTOR_PREFIX = "prefix";
     public static final String ACTOR_FILM = "film";
 
-    /** The boxes ticking on the server right now, for the events that come from elsewhere: a use, a break. */
     private static final Set<TriggerBoxBlockEntity> ACTIVE = Collections.newSetFromMap(new WeakHashMap<>());
 
     public float boxWidth = 3F;
@@ -63,14 +56,12 @@ public class TriggerBoxBlockEntity extends BlockEntity
     public boolean showOutline = true;
     public boolean showBox = true;
     public String target = TARGET_ALL_LIVING;
-    /** One Actor: by name or UUID prefix, or as an actor of a film (and replay) */
     public String actorMode = ACTOR_PREFIX;
     public String actorId = "";
     public String actorFilm = "";
     public String actorReplay = "";
     public FlowGraph graph = FlowGraph.createDefault();
 
-    /* Server state */
     private final FlowRuntime runtime = new FlowRuntime();
     private final Map<UUID, Integer> inside = new HashMap<>();
     private final Map<UUID, Float> health = new HashMap<>();
@@ -99,7 +90,6 @@ public class TriggerBoxBlockEntity extends BlockEntity
         return list;
     }
 
-    /** The volume in the world: centred on the block across, standing on its floor, moved by the offset. */
     public Box getWorldBox()
     {
         double cx = this.pos.getX() + 0.5D + this.offsetX;
@@ -126,7 +116,6 @@ public class TriggerBoxBlockEntity extends BlockEntity
         };
     }
 
-    /** Prefix mode: the UUID itself, or a name or custom name that starts with the text. */
     private boolean acceptsPrefix(Entity entity)
     {
         String prefix = this.actorId.trim();
@@ -140,7 +129,6 @@ public class TriggerBoxBlockEntity extends BlockEntity
             || (entity.getCustomName() != null && entity.getCustomName().getString().startsWith(prefix));
     }
 
-    /** Film mode: a BBS actor of that film, and of that replay when one is picked. */
     private boolean acceptsFilmActor(Entity entity)
     {
         if (!(entity instanceof mchorse.bbs_mod.entity.ActorEntity actor) || this.actorFilm.isEmpty())
@@ -212,14 +200,12 @@ public class TriggerBoxBlockEntity extends BlockEntity
                 {
                     this.inside.remove(uuid);
                     this.health.remove(uuid);
-                    /* Found in any world: a player who left through a portal still set OnExit off */
                     this.runtime.fire(world, FlowNodeTypes.ON_EXIT, FlowEntities.byReference(world.getServer(), uuid.toString()), 0);
                 }
             }
         }
     }
 
-    /** A player used a block or broke one: every box the spot is in, with that player inside, hears of it. */
     public static void onWorldEvent(World world, PlayerEntity player, BlockPos at, String event)
     {
         if (!(world instanceof ServerWorld serverWorld))
@@ -248,8 +234,6 @@ public class TriggerBoxBlockEntity extends BlockEntity
             ACTIVE.remove(this);
         }
     }
-
-    /* Data */
 
     public MapType toData()
     {
@@ -302,7 +286,6 @@ public class TriggerBoxBlockEntity extends BlockEntity
         return Math.max(0.1F, Math.min(64F, size));
     }
 
-    /** The editor's save, on the server: taken, stored, and sent back out to everyone watching. */
     public void apply(MapType data)
     {
         this.fromData(data);

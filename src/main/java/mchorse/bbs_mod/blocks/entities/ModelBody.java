@@ -11,23 +11,10 @@ import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.util.shape.VoxelShapes;
 import org.joml.Vector3f;
 
-/**
- * The physical side of a model block: its hitbox shape, whether entities and
- * the camera collide with it, its light level and sound material. Light and
- * sound are stored here as the source of truth (so they travel inside the
- * item's BlockEntityTag) and the server mirrors them into the block state,
- * where the engine actually reads them.
- */
 public class ModelBody implements IMapSerializable
 {
-    /**
-     * Vanilla's collision spliterator visits blocks overlapped by the entity's
-     * box expanded by one block in every direction, so a shape reaching past
-     * [-1..2] of its own cell simply stops colliding — clamp to that.
-     */
     private static final float SHAPE_LIMIT = 1F;
 
-    /** Below this size a box can be neither targeted nor collided with meaningfully. */
     private static final float MIN_SIZE = 0.01F;
 
     public enum HitboxMode
@@ -65,7 +52,6 @@ public class ModelBody implements IMapSerializable
     private int lightLevel;
     private ModelBlockSound sound = ModelBlockSound.STONE;
 
-    /** Vanilla-scale hardness (stone 1.5, obsidian 50); 0 keeps the instant break. */
     private float hardness;
 
     public HitboxMode getHitboxMode()
@@ -138,11 +124,6 @@ public class ModelBody implements IMapSerializable
         this.hardness = Math.max(hardness, 0F);
     }
 
-    /**
-     * The block's shape in cell coordinates (0..1 is the block's own cell).
-     * Never empty; CUBE returns the {@link VoxelShapes#fullCube()} singleton
-     * so callers can recognize it by reference and skip building unions.
-     */
     public VoxelShape buildShape(Form form, Transform transform)
     {
         if (this.hitboxMode == HitboxMode.FORM && form != null)

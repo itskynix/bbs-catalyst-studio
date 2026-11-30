@@ -8,12 +8,6 @@ import mchorse.bbs_mod.utils.undo.UndoManager;
 
 import java.util.function.Supplier;
 
-/**
- * A visual list of an {@link UndoManager}'s stack — clicking an entry undoes/redoes until the manager's
- * position reaches it. Panel-agnostic: it's handed the manager, the context supplier that undo/redo needs,
- * and an optional callback run after driving to the picked index. Editors whose widgets live-track the data
- * (the film timeline) pass {@code null}; ones with static widgets (the model editor) pass their rebuild.
- */
 public class UIUndoHistoryOverlay extends UIOverlayPanel
 {
     private UIUndoList<ValueGroup> list;

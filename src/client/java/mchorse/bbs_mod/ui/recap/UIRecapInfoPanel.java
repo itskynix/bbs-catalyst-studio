@@ -17,13 +17,8 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Supplier;
 
-/**
- * The record panel: what the recap is, and its marked moments, each a row that takes the cursor
- * there. Both groups fold.
- */
 public class UIRecapInfoPanel extends UIScrollView
 {
-    /** Which groups are folded, kept for the session. */
     static final Map<String, Boolean> FOLDS = new HashMap<>();
 
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd  HH:mm").withZone(ZoneId.systemDefault());
@@ -78,7 +73,6 @@ public class UIRecapInfoPanel extends UIScrollView
         return section;
     }
 
-    /** A name and a value, on one line. */
     private static UIElement line(String label, Supplier<String> value)
     {
         UIElement line = new UIElement()
@@ -99,7 +93,6 @@ public class UIRecapInfoPanel extends UIScrollView
         return line;
     }
 
-    /** A marked moment; clicked, the cursor goes there. */
     private class UIMarkerRow extends UIClickable<UIMarkerRow>
     {
         private final int number;

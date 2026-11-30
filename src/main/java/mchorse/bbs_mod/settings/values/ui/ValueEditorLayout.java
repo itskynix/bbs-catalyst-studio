@@ -13,20 +13,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
 
-/**
- * Dockable layout trees, keyed by layout id, plus a few editor sizes that predate them.
- *
- * <p>Ids are opaque to this class: an editor decides what it stores and under which name, so adding
- * one is a call site rather than another field with its own pair of accessors here. Whether two
- * editors share a tree or keep their own is likewise the editor's policy &mdash; this only records
- * which ids were marked as having their own, via {@link #setBound}.
- */
 public class ValueEditorLayout extends BaseValue
 {
-    /** Bumped when the stored shape changes; older data is migrated on read. */
     private static final int VERSION = 1;
 
-    /** Layout ids the film editor stores under. */
     public static final String FILM = "film";
     public static final String FILM_CAMERA = "film.camera";
     public static final String FILM_REPLAY = "film.replay";
@@ -35,28 +25,19 @@ public class ValueEditorLayout extends BaseValue
 
     private final Map<String, EditorLayoutNode> layouts = new LinkedHashMap<>();
     private final Set<String> bound = new HashSet<>();
-    /** Panels the user hid, per layout id; hidden ids are not re-added by the dock's ensure pass. */
     private final Map<String, Set<String>> hiddenByLayout = new LinkedHashMap<>();
-    /** Docks left in layout-editing mode, so unlock survives a restart. */
     private final Set<String> unlockedDocks = new HashSet<>();
 
     private float stateEditorSizeH = 0.7F;
     private float stateEditorSizeV = 0.25F;
     private int keyframeLabelWidth = 120;
 
-    /**
-     * Sidebar splitter positions keyed by splitter id (see {@code UISplitter}). The unit is the
-     * splitter's own &mdash; a fraction of its parent or pixels &mdash; so this stores floats and
-     * leaves the meaning, and the clamping, to the owner.
-     */
     private final Map<String, Float> splitSizes = new LinkedHashMap<>();
 
     public ValueEditorLayout(String id)
     {
         super(id);
     }
-
-    /* Layout trees */
 
     public EditorLayoutNode getLayout(String id, Supplier<EditorLayoutNode> defaultSupplier)
     {
@@ -80,16 +61,11 @@ public class ValueEditorLayout extends BaseValue
         });
     }
 
-    /** Whether this id keeps a layout of its own instead of sharing another one. */
     public boolean isBound(String id)
     {
         return this.bound.contains(id);
     }
 
-    /**
-     * Marks an id as keeping its own layout, seeding it from {@code seed} so binding starts from
-     * what was on screen. Unbinding discards the copy.
-     */
     public void setBound(String id, boolean isBound, EditorLayoutNode seed)
     {
         BaseValue.edit(this, (v) ->
@@ -153,8 +129,6 @@ public class ValueEditorLayout extends BaseValue
         });
     }
 
-    /* Editor sizes that are not layout trees, kept here because they ship in the same settings key */
-
     public void setStateEditorSizeH(float stateEditorSizeH)
     {
         BaseValue.edit(this, (v) -> this.stateEditorSizeH = stateEditorSizeH);
@@ -185,8 +159,6 @@ public class ValueEditorLayout extends BaseValue
         BaseValue.edit(this, (v) -> this.keyframeLabelWidth = MathUtils.clamp(keyframeLabelWidth, 40, 400));
     }
 
-    /* Splitter sizes */
-
     public float getSplitSize(String key, float defaultValue)
     {
         Float size = this.splitSizes.get(key);
@@ -198,8 +170,6 @@ public class ValueEditorLayout extends BaseValue
     {
         BaseValue.edit(this, (v) -> this.splitSizes.put(key, value));
     }
-
-    /* Serialization */
 
     @Override
     public BaseType toData()
@@ -364,7 +334,6 @@ public class ValueEditorLayout extends BaseValue
         }
     }
 
-    /** Reads the pre-{@link #VERSION} shape: one field per editor, plus the ratios that came before. */
     private void readLegacyLayouts(MapType map)
     {
         EditorLayoutNode particle = EditorLayoutNode.fromData(map.get("particle_layout"));
@@ -408,10 +377,6 @@ public class ValueEditorLayout extends BaseValue
         }
     }
 
-    /**
-     * Settings saved before the layout tree existed only knew two ratios: the main vertical split
-     * and the one below it. Rebuild the default tree with those two applied.
-     */
     private static EditorLayoutNode migrateLegacyFilmRatios(float mainRatio, float smallRatio)
     {
         EditorLayoutNode root = EditorLayoutNode.defaultFilmLayout();

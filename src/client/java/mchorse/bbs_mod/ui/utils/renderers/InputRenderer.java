@@ -17,14 +17,8 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
-/**
- * Mouse renderer
- * 
- * This class is responsible for rendering a mouse pointer on the screen 
- */
 public class InputRenderer
 {
-    /** Footprint of {@link #renderMouseButtons}, for callers laying anything out beside it. */
     public static final int MOUSE_WIDTH = 14;
     public static final int MOUSE_HEIGHT = 18;
 
@@ -43,7 +37,6 @@ public class InputRenderer
         disabledForFrame = true;
     }
 
-    /* Shift -6 and -8 to get it into the center */
     public static void renderMouseButtons(Batcher2D batcher, int x, int y, int scroll, boolean left, boolean right, boolean middle, boolean isScrolling)
     {
         batcher.icon(Icons.MOUSE_BODY, x - 1, y);
@@ -107,8 +100,6 @@ public class InputRenderer
             return;
         }
 
-        /* The keys are still worth showing while the pointer is gone - flying is a keyboard
-         * thing - but the mouse has nothing left to sit beside. */
         if (!menu.isPointerHidden())
         {
             this.renderMouse(menu.context.batcher, mouseX, mouseY);
@@ -120,9 +111,6 @@ public class InputRenderer
         }
     }
 
-    /**
-     * Draw mouse cursor
-     */
     private void renderMouse(Batcher2D batcher, int x, int y)
     {
         if (BBSSettings.enableCursorRendering.get())
@@ -168,9 +156,6 @@ public class InputRenderer
         }
     }
 
-    /**
-     * Render pressed key strokes
-     */
     private void renderKeys(UIBaseMenu menu, int mouseX, int mouseY)
     {
         float lqx = Math.round(mouseX / (float) menu.width);
@@ -241,14 +226,6 @@ public class InputRenderer
         this.lastQY = lqy;
     }
 
-    /**
-     * Register a key press for the on-screen key strokes.
-     *
-     * Every press counts, including the ones typed into a focused field: the
-     * key strokes are a recording aid, and a viewer who can't see a number
-     * being typed into a trackpad gets a worse picture than one who sees the
-     * digits, not a cleaner one.
-     */
     public void keyPressed(UIContext context, int key)
     {
         if (key < 0 || context == null)
@@ -292,9 +269,6 @@ public class InputRenderer
         this.pressedKeys.add(newKey);
     }
 
-    /**
-     * Information about pressed key strokes
-     */
     public static class PressedKey
     {
         public static int INDEX = 0;

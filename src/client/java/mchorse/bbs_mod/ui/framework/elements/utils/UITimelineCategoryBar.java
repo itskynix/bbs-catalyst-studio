@@ -7,7 +7,6 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 
 import java.util.List;
 
-/** A timeline's category buttons, wrapping into columns when height is limited. */
 public class UITimelineCategoryBar extends UIElement
 {
     public static final int BUTTON_SIZE = 20;
@@ -15,7 +14,6 @@ public class UITimelineCategoryBar extends UIElement
 
     private final int bottomSpace;
 
-    /** The rule under the first button, for a bar headed by a view that is not one of its categories. */
     private boolean separator = true;
 
     public UITimelineCategoryBar(int bottomSpace)
@@ -24,7 +22,6 @@ public class UITimelineCategoryBar extends UIElement
         this.w(BUTTON_SIZE).h(1F);
     }
 
-    /** A bar of equals: no rule under the first button. */
     public UITimelineCategoryBar noSeparator()
     {
         this.separator = false;

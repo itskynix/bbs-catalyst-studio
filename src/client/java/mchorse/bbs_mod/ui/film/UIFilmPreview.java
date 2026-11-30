@@ -71,12 +71,6 @@ import java.util.function.Function;
 
 public class UIFilmPreview extends UIElement
 {
-    /**
-     * Layers an addon put over the preview.
-     *
-     * <p>Factories rather than elements: a preview is built anew every time a film editor is
-     * opened, and an element belongs to exactly one of them.</p>
-     */
     private static final List<Function<UIFilmPreview, UIElement>> OVERLAYS = new ArrayList<>();
 
     private List<AudioClip> clips = new ArrayList<>();
@@ -98,25 +92,18 @@ public class UIFilmPreview extends UIElement
     public UIIcon loop;
     public UIIcon recordVideo;
 
-    /** The work light: dark scenes at full brightness in the preview, never in a recording */
     public UIIcon fullbright;
 
-    /** Cuts the preview into one to four panes, each with a camera of its own */
     public UIIcon viewportLayout;
 
     public UIIcon control;
     public UIIcon perspective;
 
-    /** Shows the actors on pure chroma green, the world taken away (see BBSRendering.setGreenScreen). */
     public UIIcon greenScreen;
-    /** Iris's shaders on and off; null without Iris, and then the wing has no slot for it. */
     public UIIcon shaders;
 
     private static final boolean IRIS_LOADED = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("iris");
 
-    /* Preview zoom and pan: only the picture on the screen is scaled and moved. The camera, its FOV
-     * and the render size stay as they are, and everything that maps the mouse into the scene reads
-     * getViewport(), which is the zoomed and panned picture - so picking and gizmos follow along. */
     private static final float MIN_ZOOM = 0.25F;
     private static final float MAX_ZOOM = 4F;
 
@@ -127,16 +114,12 @@ public class UIFilmPreview extends UIElement
     private int panLastX;
     private int panLastY;
 
-    /** Whether the icon bar is currently shown - see {@link #updateIconsVisibility(UIContext)} */
     private boolean iconsVisible = true;
 
-    /** The side of the axes crosshair's block, matching {@link RenderSystem#renderCrosshair}'s reach. */
     private static final int CURSOR_SIZE = 24;
 
-    /** Everything drawn over the frame goes through here - see {@link PreviewHud}. */
     private final PreviewHud hud = new PreviewHud();
 
-    /** Where the axes crosshair or the navigation ball landed this frame, for drawing and clicking. */
     private final Area navBlock = new Area();
 
     public UIFilmPreview(UIFilmPanel filmPanel)
@@ -191,7 +174,6 @@ public class UIFilmPreview extends UIElement
         this.rightWing = new UICapsule(false);
         this.rightWing.noCulling();
 
-        /* Left wing buttons: [Onion Skin, Teleport, Motion Path, Flight Mode] */
         this.onionSkin = new UIIcon(Icons.ONION_SKIN, (b) -> this.openOnionSkin());
         this.onionSkin.highlight(() -> this.panel.getController().getOnionSkin().enabled.get(), Direction.BOTTOM);
         this.onionSkin.tooltip(UIKeys.FILM_CONTROLLER_ONION_SKIN_TITLE);
@@ -259,7 +241,6 @@ public class UIFilmPreview extends UIElement
             }
         });
 
-        /* Center capsule button: [Prominent Play / Pause scaled from center] */
         this.plause = new UIIcon(() -> this.panel.isRunning() ? Icons.PAUSE : Icons.PLAY, (b) -> this.panel.togglePlayback())
         {
             @Override
@@ -286,7 +267,6 @@ public class UIFilmPreview extends UIElement
                     color = this.disabledColor;
                 }
 
-                /* Scaled Play / Pause icon centered in 26px capsule */
                 float size = 19F;
                 context.batcher.scaledIcon(icon, color, this.area.mx() - size / 2F, this.area.my() - size / 2F, size);
             }
@@ -311,7 +291,6 @@ public class UIFilmPreview extends UIElement
             });
         });
 
-        /* Right wing buttons: [Screenshot, Record / Replay, Loop, Video Export] */
         this.screenshot = new UIIcon(Icons.CAMERA, (b) -> this.takeScreenshot());
         this.screenshot.tooltip(UIKeys.FILM_SCREENSHOT);
         this.screenshot.context((menu) ->
@@ -389,7 +368,6 @@ public class UIFilmPreview extends UIElement
             });
         });
 
-        /* Compatibility buttons */
         this.control = new UIIcon(Icons.POSE, (b) -> this.panel.getController().toggleControl());
         this.control.highlight(() -> this.panel.getController().isControlling(), Direction.BOTTOM);
         this.control.tooltip(UIKeys.FILM_CONTROLLER_KEYS_TOGGLE_CONTROL);
@@ -451,7 +429,6 @@ public class UIFilmPreview extends UIElement
         this.viewportLayout.tooltip(UIKeys.FILM_VIEWPORT_LAYOUT);
         this.viewportLayout.noCulling();
 
-        /* Prevent culling on toolbar buttons */
         this.onionSkin.noCulling();
         this.teleport.noCulling();
         this.motionPath.noCulling();
@@ -461,7 +438,6 @@ public class UIFilmPreview extends UIElement
         this.loop.noCulling();
         this.recordVideo.noCulling();
 
-        /* Assemble the 3-part symmetric control center */
         this.leftWing.add(this.onionSkin, this.teleport, this.motionPath, this.flight, this.greenScreen, this.fullbright);
         this.centerCapsule.add(this.plause);
         this.rightWing.add(this.screenshot, this.recordReplay, this.loop, this.viewportLayout, this.recordVideo);
@@ -497,7 +473,6 @@ public class UIFilmPreview extends UIElement
         @Override
         public void resize()
         {
-            /* Explicitly managed by updateToolbarLayout() */
         }
 
         @Override
@@ -514,7 +489,6 @@ public class UIFilmPreview extends UIElement
 
             if (this.rounded)
             {
-                /* 2px rounded / softened corners for the central Play capsule */
                 context.batcher.dropShadow(a.x, a.y, a.ex(), a.ey(), 3, 0x00000000, 0x33000000);
                 context.batcher.box(a.x + 1, a.y, a.ex() - 1, a.ey(), bgColor);
                 context.batcher.box(a.x, a.y + 1, a.x + 1, a.ey() - 1, bgColor);
@@ -537,7 +511,6 @@ public class UIFilmPreview extends UIElement
                 context.batcher.outline(a.x, a.y, a.ex(), a.ey(), outlineColor);
             }
 
-            /* Subtle hover tile behind hovered buttons */
             for (IUIElement child : this.getChildren())
             {
                 if (child instanceof UIIcon && child.isEnabled())
@@ -579,7 +552,6 @@ public class UIFilmPreview extends UIElement
         }
     }
 
-    /** Puts a layer of an addon's over the preview — one that takes the mouse, not just draws. */
     public static void registerOverlay(Function<UIFilmPreview, UIElement> factory)
     {
         OVERLAYS.add(factory);
@@ -612,11 +584,6 @@ public class UIFilmPreview extends UIElement
         });
     }
 
-    /**
-     * Auto-keyframing: with it on, every value edit keys the playhead instead of rewriting the
-     * keyframe it was made on. Kept in the settings rather than on the film, so it stays where the
-     * animator left it across films and sessions, the way looping does.
-     */
     private void toggleAutoKeyframe()
     {
         BBSSettings.autoKeyframe.set(!BBSSettings.autoKeyframe.get());
@@ -641,10 +608,6 @@ public class UIFilmPreview extends UIElement
         }
     }
 
-    /**
-     * Whether an export can start at all: there has to be a camera, and ffmpeg has to be
-     * installed. Both refusals say so on screen, ffmpeg's with a link to the guide.
-     */
     private boolean canExport()
     {
         if (this.panel.checkShowNoCamera())
@@ -693,13 +656,11 @@ public class UIFilmPreview extends UIElement
         return this.panel;
     }
 
-    /** What the picture lives in: the whole preview, or the live pane of a split one */
     public Area bounds()
     {
         return ViewportSet.focusedRect(this.area);
     }
 
-    /** The zoom and pan of the live pane go to the pane that is giving up the focus */
     public void exportView(ViewportPane pane)
     {
         pane.zoom = this.zoom;
@@ -707,7 +668,6 @@ public class UIFilmPreview extends UIElement
         pane.panY = this.panY;
     }
 
-    /** And the pane that takes the focus brings its own */
     public void importView(ViewportPane pane)
     {
         this.zoom = pane.zoom;
@@ -716,7 +676,6 @@ public class UIFilmPreview extends UIElement
         this.panning = false;
     }
 
-    /** The picture fitted into a rectangle at the render's aspect ratio, before any zoom or pan. */
     private static Area fit(Area bounds)
     {
         int width = BBSRendering.getVideoWidth();
@@ -731,16 +690,11 @@ public class UIFilmPreview extends UIElement
         return area;
     }
 
-    /** The picture fitted into the preview at the render's aspect ratio, before any zoom or pan. */
     public Area getFrameArea()
     {
         return fit(this.bounds());
     }
 
-    /**
-     * Where the picture is on the screen: the fitted frame, scaled by the preview zoom around its
-     * centre and moved by the pan. It may reach past the preview, which clips it when drawing.
-     */
     public Area getViewport()
     {
         Area frame = this.getFrameArea();
@@ -765,7 +719,6 @@ public class UIFilmPreview extends UIElement
         return this.zoom;
     }
 
-    /** Back to the whole frame fitted into the preview, at 100%. */
     public void resetZoom()
     {
         this.zoom = 1F;
@@ -773,14 +726,12 @@ public class UIFilmPreview extends UIElement
         this.panning = false;
     }
 
-    /** Zooms by wheel steps around a point of the screen, which stays where it is under the cursor. */
     private void zoomAt(int mouseX, int mouseY, double wheel)
     {
         Area frame = this.getFrameArea();
         float old = this.zoom;
         float next = MathHelperCompat.clamp(old * (float) Math.pow(1.15D, wheel), MIN_ZOOM, MAX_ZOOM);
 
-        /* Snap through 100% so that the fitted frame is easy to land on again */
         if ((old < 1F && next > 1F) || (old > 1F && next < 1F) || Math.abs(next - 1F) < 0.02F)
         {
             next = 1F;
@@ -797,7 +748,6 @@ public class UIFilmPreview extends UIElement
         this.clampPan();
     }
 
-    /** Keeps at least a quarter of the frame on the preview, and centres it at 100% and below. */
     private void clampPan()
     {
         if (this.zoom <= 1F)
@@ -815,10 +765,6 @@ public class UIFilmPreview extends UIElement
         this.panY = MathHelperCompat.clamp(this.panY, -maxY, maxY);
     }
 
-    /**
-     * Whether the wheel and the middle button are already the camera's: the orbit zooms and pans
-     * with them, and flight uses them too. Then the preview takes them only with Alt held.
-     */
     private boolean cameraOwnsMouse()
     {
         UIFilmController controller = this.panel.getController();
@@ -834,10 +780,6 @@ public class UIFilmPreview extends UIElement
         }
     }
 
-    /**
-     * A physics tool takes the buttons before anything in or over the preview does: the panes, the overlays laid
-     * over the picture, picking, gizmos and the orbit. Only the toolbar keeps its own clicks.
-     */
     @Override
     protected IUIElement childrenMouseClicked(UIContext context)
     {
@@ -870,7 +812,6 @@ public class UIFilmPreview extends UIElement
         {
             ViewportSet.place(this.area);
 
-            /* A pane's title, its camera menu, or a click that only gives it the focus */
             if (this.area.isInside(context) && ViewportSet.click(context, this))
             {
                 return true;
@@ -884,7 +825,6 @@ public class UIFilmPreview extends UIElement
 
         Area area = this.getViewport();
 
-        /* Panning the zoomed picture: the middle button, unless the camera has it */
         if (context.mouseButton == 2 && this.bounds().isInside(context) && (Window.isAltPressed() || !this.cameraOwnsMouse()))
         {
             this.panning = true;
@@ -896,7 +836,6 @@ public class UIFilmPreview extends UIElement
 
         if (area.isInside(context) && this.bounds().isInside(context))
         {
-            /* The arrows and tabs of a POV screen in the frame turn its pages and tabs, as in the game */
             if (context.mouseButton == 0 && PovGuiRenderer.click((context.mouseX - area.x) / (float) area.w, (context.mouseY - area.y) / (float) area.h))
             {
                 return true;
@@ -950,7 +889,6 @@ public class UIFilmPreview extends UIElement
             return super.subMouseScrolled(context);
         }
 
-        /* The wheel goes to the pane under the mouse, which becomes the live one */
         ViewportSet.focusUnder(context, this);
 
         if (mchorse.bbs_mod.physics.PhysicsToolController.mouseScrolled(context))
@@ -958,7 +896,6 @@ public class UIFilmPreview extends UIElement
             return true;
         }
 
-        /* Alt always zooms the picture; without it the camera keeps the wheel where it uses it */
         if (Window.isAltPressed() || !this.cameraOwnsMouse())
         {
             this.zoomAt(context.mouseX, context.mouseY, context.mouseWheel);
@@ -976,7 +913,6 @@ public class UIFilmPreview extends UIElement
         return super.subMouseScrolled(context);
     }
 
-    /** Lays the wing's buttons out side by side, centred in it. */
     private static void layoutWing(UIElement wing, int x, int width, int y, int size)
     {
         List<UIIcon> buttons = new ArrayList<>();
@@ -1000,8 +936,6 @@ public class UIFilmPreview extends UIElement
 
     public void updateToolbarLayout()
     {
-        /* Both wings as wide as the fuller one, so the bar stays symmetric around the play
-         * button whichever buttons there are (the shader one only comes with Iris) */
         int slots = Math.max(this.leftWing.getChildren().size(), this.rightWing.getChildren().size());
         int leftWingW = slots * 18 + 2;
         int rightWingW = leftWingW;
@@ -1028,15 +962,12 @@ public class UIFilmPreview extends UIElement
         int btnH = 18;
         int btnY = wingY + (wingH - btnH) / 2;
 
-        /* Left wing: [Onion Skin, Teleport, Motion Path, Flight Mode, Green Screen] */
         layoutWing(this.leftWing, toolbarX, leftWingW, btnY, btnW);
 
-        /* Center play button: 22x22 centered inside 26x26 */
         int px = playX + (playW - 22) / 2;
         int py = playY + (playH - 22) / 2;
         this.plause.area.set(px, py, 22, 22);
 
-        /* Right wing: [Screenshot, Record/Replay, Loop, Video Export, Shaders (Iris only)] */
         layoutWing(this.rightWing, rightX, rightWingW, btnY, btnH);
     }
 
@@ -1047,11 +978,6 @@ public class UIFilmPreview extends UIElement
         this.updateToolbarLayout();
     }
 
-    /**
-     * The icon bar can be set to stay out of the way until the mouse comes over the
-     * preview. A context menu opened from an icon takes the mouse out of the preview,
-     * so while any menu is up the bar keeps the visibility it had when it opened.
-     */
     private void updateIconsVisibility(UIContext context)
     {
         if (BBSModClient.getVideoRecorder().isRecording())
@@ -1078,8 +1004,6 @@ public class UIFilmPreview extends UIElement
     @Override
     public void render(UIContext context)
     {
-        /* What the preview shows was drawn by the world pass; the panels that follow it are the
-         * interface's, so they get the interface's state whatever the pass left behind */
         GuiState.restoreInMenu();
 
         try
@@ -1097,7 +1021,6 @@ public class UIFilmPreview extends UIElement
         Framebuffer fb = BBSRendering.getFramebuffer();
         Texture texture = BBSRendering.getTexture();
 
-        /* The middle button is held: the picture follows the mouse */
         if (this.panning)
         {
             if (context.mouseX >= 0 && context.mouseY >= 0)
@@ -1111,7 +1034,6 @@ public class UIFilmPreview extends UIElement
             }
         }
 
-        /* Under a video export the frame is what is written: never zoomed */
         if (BBSModClient.getVideoRecorder().isRecording() && this.zoom != 1F)
         {
             this.resetZoom();
@@ -1125,7 +1047,6 @@ public class UIFilmPreview extends UIElement
             ViewportSet.place(this.area);
         }
 
-        /* Each frame of the world was drawn from one pane's camera: it goes into that pane's buffer now */
         if (multi)
         {
             ViewportSet.capture(fb);
@@ -1154,12 +1075,10 @@ public class UIFilmPreview extends UIElement
 
             ViewportPane live = ViewportSet.getFocused();
 
-            /* The live pane's own buffer stands in for the world's frame */
             fb = live.hasContent() ? live.getTarget() : null;
             texture = null;
         }
 
-        /* A zoomed picture reaches past the preview; only the preview's part of it is drawn */
         context.batcher.clip(this.bounds(), context);
 
         context.batcher.box(area.x, area.y, area.ex(), area.ey(), fogColor);
@@ -1176,8 +1095,6 @@ public class UIFilmPreview extends UIElement
         this.updateToolbarLayout();
         this.updateIconsVisibility(context);
 
-        /* The frame guides and the gizmos below belong to the picture and go with the zoom; the
-         * HUD belongs to the preview and stays on the fitted frame */
         this.hud.begin(frame);
 
         if (this.iconsVisible && this.icons.area.ey() > frame.y)
@@ -1185,11 +1102,6 @@ public class UIFilmPreview extends UIElement
             this.hud.reserve(PreviewHud.Anchor.TOP_CENTER, this.icons.area.ey() - frame.y);
         }
 
-        /* The navigation widget claims the bottom left corner before anything else does, so
-         * that whatever the editor stacks there later (the stick guide) ends up above it
-         * rather than on top of it. The ball replaces the axes crosshair when it is on, and
-         * the block is reserved for whichever of the two is showing. Its click test reads
-         * the same block, hence the field. */
         OrbitViewGizmo orbitGizmo = this.panel.getController().orbitGizmo;
         boolean ball = orbitGizmo.isActive();
         int navSize = ball ? orbitGizmo.getSize() : CURSOR_SIZE;
@@ -1337,16 +1249,12 @@ public class UIFilmPreview extends UIElement
             }
         }
 
-        /* Outside the bar's visibility: hiding the icons must not take away the one line
-         * that says how to leave control mode. */
         if (this.panel.getController().isControlling())
         {
             String s = UIKeys.FILM_CONTROLLER_CONTROL_MODE_TOOLTIP.format(KeyCodes.getName(Keys.FILM_CONTROLLER_TOGGLE_CONTROL.getMainKey())).get();
 
             this.hud.label(context, PreviewHud.Anchor.BOTTOM_CENTER, s, Colors.WHITE, Colors.A50);
         }
-        /* Free look holds the mouse the same way control mode does, so it owes the same line -
-         * the pointer is gone, and this is what says how to get it back. */
         else if (this.panel.dashboard.orbitUI.isFreeLook())
         {
             String s = UIKeys.FILM_CONTROLLER_FREE_LOOK_TOOLTIP.format(KeyCodes.getName(Keys.FLIGHT.getMainKey())).get();
@@ -1354,7 +1262,6 @@ public class UIFilmPreview extends UIElement
             this.hud.label(context, PreviewHud.Anchor.BOTTOM_CENTER, s, Colors.WHITE, Colors.A50);
         }
 
-        /* Everything the corners collected this frame goes down here, each zone's wash first. */
         this.hud.flush(context);
 
         this.renderLoadingGate(context, frame);
@@ -1364,7 +1271,6 @@ public class UIFilmPreview extends UIElement
         context.batcher.unclip(context);
     }
 
-    /** A pane that is not the live one: the last frame drawn for it, fitted into it, with its own zoom */
     private void renderOtherPane(UIContext context, ViewportPane pane, int fogColor)
     {
         Area frame = fit(pane.rect);
@@ -1394,10 +1300,8 @@ public class UIFilmPreview extends UIElement
             return;
         }
 
-        /* 1. Semi-transparent dark scrim over preview viewport */
         context.batcher.box(area.x, area.y, area.ex(), area.ey(), Colors.A50 | 0x000000);
 
-        /* 2. Centered Loading Badge */
         String baseText = UIKeys.FILM_PREVIEW_LOADING_SCENE.get();
         long now = System.currentTimeMillis();
         int dotIndex = (int) ((now / 350L) % 4);
@@ -1413,14 +1317,13 @@ public class UIFilmPreview extends UIElement
         context.batcher.box(bx, by, bx + badgeW, by + badgeH, Colors.A75 | 0x141414);
         context.batcher.outline(bx, by, bx + badgeW, by + badgeH, Colors.A50 | 0x484848);
 
-        /* Icon + Text */
         context.batcher.icon(Icons.REFRESH, bx + 8, by + (badgeH - 16) / 2);
         context.batcher.text(label, bx + 28, by + (badgeH - font.getHeight()) / 2, Colors.WHITE);
     }
 
     private void renderCursor(UIContext context)
     {
-        net.minecraft.client.render.Camera /* NECESSARY */ mcCamera = MinecraftClient.getInstance().gameRenderer.getCamera();
+        net.minecraft.client.render.Camera mcCamera = MinecraftClient.getInstance().gameRenderer.getCamera();
         ModelViewStack.push();
 
         ModelViewStack.multiply(context.batcher.getContext().getMatrices().peek().getPositionMatrix());

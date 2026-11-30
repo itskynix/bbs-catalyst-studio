@@ -7,7 +7,6 @@ import com.github.stephengold.joltjni.Vec3;
 import com.github.stephengold.joltjni.enumerate.EMotionType;
 import org.joml.Vector3f;
 
-/** Convert an authored velocity change into a mass-scaled Jolt impulse at a contact point. */
 public final class PointImpact
 {
     public static void apply(BodyInterface bodies, Body body, RVec3 point, Vector3f velocity)

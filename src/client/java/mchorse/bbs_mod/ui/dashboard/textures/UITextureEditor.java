@@ -39,10 +39,6 @@ public class UITextureEditor extends UIPixelsEditor
         super();
     }
 
-    /**
-     * Saves the document straight to its current path with a success notification and no
-     * dialog. Bound to the save icon's left click in {@link UITexturePainter}.
-     */
     public void saveCurrentTexture()
     {
         Link link = this.getTexture();
@@ -60,10 +56,6 @@ public class UITextureEditor extends UIPixelsEditor
         }
     }
 
-    /**
-     * Opens the "save as" path prompt, letting the user write the document under a different
-     * path. Bound to the save icon's context menu in {@link UITexturePainter}.
-     */
     public void openSaveOverlay()
     {
         if (this.getTexture() == null)
@@ -86,14 +78,12 @@ public class UITextureEditor extends UIPixelsEditor
         UIOverlay.addOverlay(this.getContext(), panel, 530, 340);
     }
 
-    /** Called from UITexturePainter resize icon. Opens the resize overlay. */
     public void openResizeOverlay()
     {
         if (this.document == null || this.document.layers.isEmpty())
         {
             return;
         }
-        /* The whole document is resized — the strip, not the frame on show */
         UIResizeTextureOverlayPanel overlayPanel = new UIResizeTextureOverlayPanel(this.document.width, this.document.height, (size) ->
         {
             boolean editing = this.isEditing();
@@ -108,7 +98,6 @@ public class UITextureEditor extends UIPixelsEditor
         UIOverlay.addOverlay(this.getContext(), overlayPanel);
     }
 
-    /** Called from UITexturePainter extract icon. Opens the extract frames overlay. */
     public void openExtractOverlay()
     {
         if (this.getTexture() == null || this.getPixels() == null)
@@ -134,10 +123,6 @@ public class UITextureEditor extends UIPixelsEditor
         return this;
     }
 
-    /**
-     * Invoked when a successful save changes the active document's path (Save As),
-     * so the owning tab container can update its link and drop any duplicate tab.
-     */
     public UITextureEditor renameCallback(Consumer<Link> renameCallback)
     {
         this.renameCallback = renameCallback;
@@ -164,7 +149,6 @@ public class UITextureEditor extends UIPixelsEditor
     {
         this.dirty = dirty;
 
-        /* Whatever dirties the document is a change for the caches to notice (the preview's frames) */
         if (dirty && this.document != null)
         {
             this.document.revision++;
@@ -191,8 +175,6 @@ public class UITextureEditor extends UIPixelsEditor
 
     public void fillColor(Vector2i pixel, Color color, boolean colorReplace)
     {
-        /* pixel is in document space; the active layer's buffer is shifted by its move-tool offset,
-         * so subtract the offset to index the layer and add it back for document-space checks. */
         int ox = this.getActiveOffsetX();
         int oy = this.getActiveOffsetY();
 
@@ -301,20 +283,11 @@ public class UITextureEditor extends UIPixelsEditor
         }
     }
 
-    /*
-     * The animation: the frames are the order of showing, the images are the strip's rows. Every
-     * operation here is one undo step, and the frame on show follows what was done.
-     */
-
     public boolean isAnimated()
     {
         return this.document != null && this.document.animation != null;
     }
 
-    /**
-     * Turn the animation on — the whole texture becomes the one image, shown as the one frame —
-     * or off: the order is forgotten (and the {@code .mcmeta} goes on save); the pixels stay.
-     */
     public void setAnimated(boolean animated)
     {
         if (this.document == null || animated == this.isAnimated())
@@ -332,7 +305,6 @@ public class UITextureEditor extends UIPixelsEditor
         this.setFrame(0);
     }
 
-    /** A new blank frame at {@code position} of the order — a fresh image at the end of the strip — shown at once. */
     public void insertFrame(int position)
     {
         if (!this.isAnimated())
@@ -353,7 +325,6 @@ public class UITextureEditor extends UIPixelsEditor
         this.setFrame(at);
     }
 
-    /** Copies of the given frames, each right after its original and with an image of its own; the copies, the first of them shown. */
     public List<TextureAnimation.Frame> duplicateFrames(List<TextureAnimation.Frame> selected)
     {
         List<TextureAnimation.Frame> copies = new ArrayList<>();
@@ -369,7 +340,6 @@ public class UITextureEditor extends UIPixelsEditor
         {
             this.document.bakeOffsets();
 
-            /* From the end, so the insertions don't shift the positions still to come */
             for (int i = frames.size() - 1; i >= 0; i--)
             {
                 TextureAnimation.Frame frame = frames.get(i);
@@ -394,10 +364,6 @@ public class UITextureEditor extends UIPixelsEditor
         return copies;
     }
 
-    /**
-     * Copies of the given frames (in their order, each with an image of its own) put before the
-     * frame now at {@code insertion}, or last — a Ctrl-drag's drop. The copies, the first shown.
-     */
     public List<TextureAnimation.Frame> duplicateFramesAt(List<TextureAnimation.Frame> selected, int insertion)
     {
         List<TextureAnimation.Frame> copies = new ArrayList<>();
@@ -443,10 +409,6 @@ public class UITextureEditor extends UIPixelsEditor
         return copies;
     }
 
-    /**
-     * Take frames out of the order; an image nobody shows any more is cut from the strip. The
-     * last frame stays put — whether anything went.
-     */
     public boolean removeFrames(List<TextureAnimation.Frame> selected)
     {
         if (!this.isAnimated() || selected.isEmpty())
@@ -477,7 +439,6 @@ public class UITextureEditor extends UIPixelsEditor
             this.document.bakeOffsets();
             frames.removeAll(going);
 
-            /* Images nobody shows any more go too — highest first, so the numbers still to cut don't shift */
             Set<Integer> shown = new HashSet<>();
             List<Integer> orphans = new ArrayList<>();
 
@@ -509,7 +470,6 @@ public class UITextureEditor extends UIPixelsEditor
         return true;
     }
 
-    /** Put frames elsewhere in the order: before the frame now at {@code insertion}, or last. */
     public void moveFrames(List<TextureAnimation.Frame> selected, int insertion)
     {
         if (!this.isAnimated() || selected.isEmpty())
@@ -529,7 +489,6 @@ public class UITextureEditor extends UIPixelsEditor
             {
                 moving.add(frame);
 
-                /* The slot is counted among the frames that stay */
                 if (i < target)
                 {
                     target--;
@@ -554,10 +513,6 @@ public class UITextureEditor extends UIPixelsEditor
         this.setFrame(at);
     }
 
-    /**
-     * How long frames stay on show, in ticks; the animation's own frametime (or 0) puts them back
-     * on the default. Consecutive changes merge into one undo step, so a drag is one.
-     */
     public void setFrameTime(List<TextureAnimation.Frame> selected, int time)
     {
         if (!this.isAnimated() || selected.isEmpty())
@@ -582,7 +537,6 @@ public class UITextureEditor extends UIPixelsEditor
         });
     }
 
-    /** Ticks a frame lasts unless it says otherwise. Consecutive changes merge into one undo step. */
     public void setFrametime(int ticks)
     {
         if (!this.isAnimated())
@@ -604,11 +558,6 @@ public class UITextureEditor extends UIPixelsEditor
         });
     }
 
-    /**
-     * The size of one image of the strip. The strip is re-cut by it: an order that was the plain
-     * one (every image once) is made again for the new count; a custom order is kept, and frames
-     * of it pointing past the shorter strip show for what they are.
-     */
     public void setFrameSize(int width, int height)
     {
         if (!this.isAnimated())
@@ -644,7 +593,6 @@ public class UITextureEditor extends UIPixelsEditor
         this.updateWindow(true);
     }
 
-    /** The given frames' places in the order, filled the other way round. */
     public void reverseFrames(List<TextureAnimation.Frame> selected)
     {
         if (!this.isAnimated() || selected.isEmpty())
@@ -685,15 +633,9 @@ public class UITextureEditor extends UIPixelsEditor
             this.wasChanged();
         });
 
-        /* The place on show now holds another frame */
         this.setFrame(this.getFrame());
     }
 
-    /**
-     * The way back after a run of frames — the given ones, or the whole order when it's one frame
-     * or none: the run's inner frames again, last to first, as frames pointing at the same images
-     * (the format's way; no pixels are copied). The frames added, the first of them shown.
-     */
     public List<TextureAnimation.Frame> pingPong(List<TextureAnimation.Frame> selected)
     {
         List<TextureAnimation.Frame> added = new ArrayList<>();
@@ -739,7 +681,6 @@ public class UITextureEditor extends UIPixelsEditor
         return added;
     }
 
-    /** A macro over the whole images the given frames show (each image once), on the active layer. */
     public void applyMacroToFrames(PixelMacro macro, List<TextureAnimation.Frame> selected)
     {
         if (!this.isAnimated())
@@ -764,18 +705,12 @@ public class UITextureEditor extends UIPixelsEditor
         this.applyMacro(macro, rects, false);
     }
 
-    /** The layers' buffers were replaced: re-cache the active one's, and count the change. */
     private void afterStripChanged()
     {
         this.setActiveLayer(this.document.activeLayerIndex);
         this.wasChanged();
     }
 
-    /**
-     * Validates {@code link}, flattens the layers and writes them to a PNG on disk, clearing the
-     * dirty flag and firing the rename/save callbacks. Returns the written file on success, or
-     * {@code null} after notifying the user about a wrong path or an I/O failure.
-     */
     public File saveTo(Link link)
     {
         return this.writeTexture(link);
@@ -801,13 +736,9 @@ public class UITextureEditor extends UIPixelsEditor
 
         try
         {
-            /* The animation goes first: the watchdog re-reads the texture per file, and by the time
-             * it reads the PNG the .mcmeta has to be beside it already */
             this.writeAnimation(file);
             PNGEncoder.writeToFile(pixels, file);
 
-            /* Refresh rendered textures and open browsers before the save callback selects the
-             * file. The watchdog may be delayed while the game is paused in the editor. */
             BBSModClient.getTextures().delete(link);
             BBSModClient.getTextures().getExtruder().delete(link);
             BBSResources.markAssetsChanged();
@@ -824,8 +755,6 @@ public class UITextureEditor extends UIPixelsEditor
                 }
             }
 
-            /* Persist the editable document (layers, opacity, etc.) next to the texture as
-             * NAME_INCLUDING_EXTENSION.dat so re-opening restores the full layer stack. */
             this.document.write(Document.datFile(file));
 
             if (this.saveCallback != null)
@@ -852,10 +781,6 @@ public class UITextureEditor extends UIPixelsEditor
         }
     }
 
-    /**
-     * Write the {@code .mcmeta} beside the texture, or remove it when the user turned the
-     * animation off. A texture that was never animated leaves whatever is on disk alone.
-     */
     private void writeAnimation(File file)
     {
         if (this.document.animation != null)
@@ -875,10 +800,6 @@ public class UITextureEditor extends UIPixelsEditor
         this.document.removeAnimationOnSave = false;
     }
 
-    /**
-     * Adopt the document to edit. The editor takes ownership of the document and its layer
-     * resources (freed on {@link #deleteTexture()}); the document already carries its link.
-     */
     @Override
     public void setDocument(Document document)
     {

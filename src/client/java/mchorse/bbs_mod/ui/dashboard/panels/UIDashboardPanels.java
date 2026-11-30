@@ -26,35 +26,21 @@ import java.util.function.BooleanSupplier;
 
 public class UIDashboardPanels extends UIElement
 {
-    /** How thick the task bar is, whichever edge it is docked to — a bar icon is 20×20. */
     public static final int BAR = 20;
 
-    /** The global tab strip along the very top, above the panel and (when docked there) the bar. */
     public static final int TABS = UIDataTabs.TABS_HEIGHT_PX;
 
-    /** The application menu bar above the tab strip, along the very top. */
     public static final int MENU = UIGlobalMenuBar.HEIGHT;
 
-    /** Everything above the panel: the menu bar and the tab strip. */
     public static final int TOP = MENU + TABS;
 
-    /**
-     * The edges the bar can be docked to, in the order they are offered — and the order
-     * {@code BBSSettings.taskbarSide} stores, so the bottom (the default) is 0.
-     */
     public static final Direction[] SIDES = {Direction.BOTTOM, Direction.TOP, Direction.LEFT, Direction.RIGHT};
 
     public List<UIDashboardPanel> panels = new ArrayList<>();
     public UIDashboardPanel panel;
 
-    /**
-     * Whether {@link #panel} has been told it is on screen. "Current panel" and "panel on screen"
-     * are not the same thing: the current panel survives the screen closing, so this is what keeps
-     * appear/disappear paired instead of firing a stray disappear on the way back in.
-     */
     private boolean shown;
 
-    /** Full screen: every bar of the dashboard out of the way, the panel on screen alone. */
     private boolean focusMode;
     private UIElement tabStrip;
     private UIElement menuBar;
@@ -64,10 +50,8 @@ public class UIDashboardPanels extends UIElement
     public UIElement pinned;
     public UIScrollView panelButtons;
 
-    /** Which edge the bar is docked to. Never null — see {@link #applySide(Direction)}. */
     private Direction side;
 
-    /** Every icon in the bar, in the order it was put there. */
     private final List<BarButton> buttons = new ArrayList<>();
 
     public UIDashboardPanels()
@@ -85,15 +69,11 @@ public class UIDashboardPanels extends UIElement
         this.applySide(getSettingsSide());
     }
 
-    /* Sides */
-
-    /** The edge the bar is docked to, as the settings currently have it. */
     public static Direction getSettingsSide()
     {
         return SIDES[MathUtils.clamp(BBSSettings.taskbarSide.get(), 0, SIDES.length - 1)];
     }
 
-    /** The labels for the four sides, in the order {@link #SIDES} lists them. */
     public static IKey[] getSideLabels()
     {
         IKey[] labels = new IKey[SIDES.length];
@@ -128,12 +108,6 @@ public class UIDashboardPanels extends UIElement
         };
     }
 
-    /**
-     * Whether the bar runs left to right, i.e. it is docked to the top or the bottom edge.
-     *
-     * <p>{@link Direction#isVertical()} answers about the edge, not about the strip lying on
-     * it, and those two are opposites — hence this.</p>
-     */
     private static boolean runsHorizontally(Direction side)
     {
         return side.isVertical();
@@ -144,13 +118,6 @@ public class UIDashboardPanels extends UIElement
         return this.side;
     }
 
-    /**
-     * Dock the task bar to an edge of the screen.
-     *
-     * <p>Everything that has a side to it — where the bar sits, which way its buttons stack and
-     * scroll, where their tooltips and selection marks point, and which edge the panel gives up
-     * — is decided here, so a new edge is one call and not a hunt through the dashboard.</p>
-     */
     public void setSide(Direction side)
     {
         if (side == null || side == this.side)
@@ -206,7 +173,6 @@ public class UIDashboardPanels extends UIElement
             }
         }
 
-        /* The scroll carried over from the other axis means nothing here */
         this.panelButtons.scroll.setScroll(0);
 
         for (BarButton button : this.buttons)
@@ -225,8 +191,6 @@ public class UIDashboardPanels extends UIElement
             menu.action(getSideIcon(side), getSideLabel(side), this.side == side, () -> BBSSettings.taskbarSide.set(index));
         }
     }
-
-    /* Panels */
 
     public <T> T getPanel(Class<T> clazz)
     {
@@ -258,8 +222,6 @@ public class UIDashboardPanels extends UIElement
 
     public void close()
     {
-        /* Leaving the screen means leaving the panel too, and in that order: the editor on screen
-         * takes its world effects down in disappear(), so close() no longer has to repeat them. */
         this.hideCurrentPanel();
 
         for (UIDashboardPanel panel : this.panels)
@@ -270,7 +232,6 @@ public class UIDashboardPanels extends UIElement
 
     public void setPanel(UIDashboardPanel panel)
     {
-        /* A panel that needs a world is never put on screen without one: it would reach for the player and the world */
         if (panel != null && mchorse.bbs_mod.ui.dashboard.panels.landing.UICentralHubScreen.isLocked(panel.getClass()))
         {
             return;
@@ -334,7 +295,6 @@ public class UIDashboardPanels extends UIElement
         this.resize();
     }
 
-    /** Escape leaves full screen first, once nothing inside the panel has a use for it. */
     @Override
     protected boolean subKeyPressed(UIContext context)
     {
@@ -368,7 +328,6 @@ public class UIDashboardPanels extends UIElement
         }
     }
 
-    /** Register a panel and the button that opens it. */
     public UIIcon registerPanel(UIDashboardPanel panel, IKey tooltip, Icon icon)
     {
         UIIcon button = new UIIcon(icon, (b) -> this.setPanel(panel));
@@ -379,10 +338,6 @@ public class UIDashboardPanels extends UIElement
         return this.addBarButton(new BarButton(button, tooltip, () -> this.panel == panel));
     }
 
-    /**
-     * Put the global tab strip along the top edge. It is added last, so it stays above whichever
-     * panel is showing (panels are prepended), and it is never moved by the side the bar is docked to.
-     */
     public UIDataTabs setTabStrip(UIDataTabs strip)
     {
         strip.relative(this).x(0).y(MENU).w(1F).h(TABS);
@@ -392,7 +347,6 @@ public class UIDashboardPanels extends UIElement
         return strip;
     }
 
-    /** Put the application menu bar along the very top, above the tab strip. */
     public UIGlobalMenuBar setMenuBar(UIGlobalMenuBar bar)
     {
         bar.relative(this).x(0).y(0).w(1F).h(MENU);
@@ -406,7 +360,6 @@ public class UIDashboardPanels extends UIElement
         return bar;
     }
 
-    /** Register a panel that has no button in the bar: it is reached through the Central Hub. */
     public <T extends UIDashboardPanel> T registerHiddenPanel(T panel)
     {
         this.panels.add(panel);
@@ -414,10 +367,6 @@ public class UIDashboardPanels extends UIElement
         return panel;
     }
 
-    /**
-     * Put an icon into the pinned end of the bar — the part that stays put while the panel
-     * buttons scroll.
-     */
     public UIIcon pin(UIIcon icon, IKey tooltip)
     {
         this.pinned.add(icon);
@@ -450,16 +399,11 @@ public class UIDashboardPanels extends UIElement
         }
     }
 
-    /**
-     * An icon living in the task bar, together with what the bar has to redecide about it when
-     * it gets docked to another edge.
-     */
     private static class BarButton
     {
         public final UIIcon icon;
         public final IKey tooltip;
 
-        /** When this button is the chosen one, or null for the icons that are never chosen. */
         public final BooleanSupplier highlight;
 
         public BarButton(UIIcon icon, IKey tooltip, BooleanSupplier highlight)
@@ -471,7 +415,6 @@ public class UIDashboardPanels extends UIElement
 
         public void apply(Direction side)
         {
-            /* The tooltip leans into the screen, the selection mark sits on the docked edge */
             this.icon.tooltip(this.tooltip, side.opposite());
 
             if (this.highlight != null)

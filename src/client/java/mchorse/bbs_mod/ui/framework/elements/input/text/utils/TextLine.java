@@ -45,10 +45,6 @@ public class TextLine
         }
     }
 
-    /**
-     * Shitty and inefficient algorithm to break lines which preserves
-     * spaces and any other characters.
-     */
     private List<String> splitIntoLines(FontRenderer font, int w)
     {
         List<String> lines = new ArrayList<>();

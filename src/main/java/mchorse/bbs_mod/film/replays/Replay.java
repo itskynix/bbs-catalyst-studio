@@ -32,49 +32,34 @@ public class Replay extends ValueGroup
     public final ReplayKeyframes keyframes = new ReplayKeyframes("keyframes");
     public final FormProperties properties = new FormProperties("properties");
     public final Clips actions = new Clips("actions", BBSMod.getFactoryActionClips());
-    /** The replay seen from inside its own head; see {@link ReplayPov}. */
     public final ReplayPov pov = new ReplayPov("pov");
 
     public final ValueBoolean enabled = new ValueBoolean("enabled", true);
-    /**
-     * Path of the folder this replay sits in for the replay list, {@code "Crowd/Guards"};
-     * empty is the root. See {@link CategoryPath} for why the path itself is the address.
-     */
     public final ValueString category = new ValueString("category", "");
     public final ValueString label = new ValueString("label", "");
     public final ValueString nameTag = new ValueString("name_tag", "");
     public final ValueBoolean shadow = new ValueBoolean("shadow", true);
     public final ValueFloat shadowSize = new ValueFloat("shadow_size", 0.5F);
-    /** When enabled, the shadow follows the form's perceived position (anchor/transform motion). */
     public final ValueBoolean shadowFollow = new ValueBoolean("shadow_follow", false);
-    /** Extra world-space offset added to the followed shadow position (corrects a model's shifted floor level). */
     public final ValuePoint shadowOffset = new ValuePoint("shadow_offset", new Point(0, 0, 0));
     public final ValueInt looping = new ValueInt("looping", 0);
 
     public final ValueBoolean actor = new ValueBoolean("actor", false);
-    /** Whether the actor's body sweeps up items it walks over. What it takes is given back when the film stops. */
     public final ValueBoolean actorPickup = new ValueBoolean("actor_pickup", true);
 
-    /** Whether recording this replay keys the view's sudden jumps onto the Eye clips as saccades */
     public final ValueBoolean saccadicMovement = new ValueBoolean("saccadic_movement", false);
     public final ValueBoolean fp = new ValueBoolean("fp", false);
     public final ValueBoolean relative = new ValueBoolean("relative", false);
     public final ValuePoint relativeOffset = new ValuePoint("relativeOffset", new Point(0, 0, 0));
 
-    /** What the actor looks at: 0 nothing, 1 another replay, 2 the camera, 3 a point. Weighted by the look_at_weight track. */
     public final ValueInt lookAtMode = new ValueInt("look_at_mode", 0);
-    /** Id of the replay looked at, in mode 1 */
     public final ValueString lookAtTarget = new ValueString("look_at_target", "");
 
-    /** Who a replay with AI follows: empty walks about at random, 'camera' follows the camera of the film, anything else is the id of another replay */
     public final ValueString aiFollowTarget = new ValueString("ai_follow_target", "");
 
-    /** How near it comes to what it follows, in blocks */
     public final ValueFloat aiFollowDistance = new ValueFloat("ai_follow_distance", 1.2F, 0F, 16F);
-    /** The point looked at in mode 3, unless the look_at_x/y/z tracks have keys */
     public final ValuePoint lookAtPoint = new ValuePoint("look_at_point", new Point(0, 0, 0));
 
-    /** Turning the head to a passing character and back, worked out while playing; see {@link ReplayCrowdGlance} */
     public final ReplayCrowdGlance crowdGlance = new ReplayCrowdGlance("crowd_glance");
 
     public final ValueBoolean axesPreview = new ValueBoolean("axes_preview", false);
@@ -118,12 +103,6 @@ public class Replay extends ValueGroup
         this.add(this.axesPreviewBone);
     }
 
-    /**
-     * Where this replay's own frame sits when it is {@link #relative}: its first keyframe plus the
-     * authored offset. A relative replay is built around a fixed origin instead of around wherever
-     * the camera happens to be, so every consumer that places it has to ask the same question — the
-     * renderer, the bone matrices and the motion path all did it with their own copy of this sum.
-     */
     public Vector3d getRelativeOrigin()
     {
         Point offset = this.relativeOffset.get();
@@ -136,9 +115,6 @@ public class Replay extends ValueGroup
     }
 
 
-    /**
-     * Normalizes a user-supplied folder path; see {@link CategoryPath#normalize(String)}.
-     */
     public static String normalizeCategory(String raw)
     {
         return CategoryPath.normalize(raw);
@@ -154,7 +130,6 @@ public class Replay extends ValueGroup
 
         super.fromData(data);
 
-        /* Takes saved before 1.0 kept the openable, smoothing and AI settings on the replay; they live on the form now */
         Form root = this.form.get();
 
         if (root != null && data.isMap())
@@ -200,10 +175,6 @@ public class Replay extends ValueGroup
         this.pov.shift(tick);
     }
 
-    /**
-     * The tick of the replay's last keyframe over its own channels and every property track —
-     * where its authored motion ends; {@code -1} when it has no keyframes at all.
-     */
     public float getLastKeyframeTick()
     {
         float last = -1F;

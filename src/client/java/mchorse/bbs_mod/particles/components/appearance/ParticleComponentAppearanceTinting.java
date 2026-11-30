@@ -57,8 +57,6 @@ public class ParticleComponentAppearanceTinting extends ParticleComponentBase im
         return super.fromData(map, parser);
     }
 
-    /* Interface implementations */
-
     @Override
     public void preRender(ParticleEmitter emitter, float transition)
     {}

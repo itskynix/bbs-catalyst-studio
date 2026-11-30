@@ -14,7 +14,6 @@ import org.joml.Vector4i;
 
 public class Vectors
 {
-    /* Empty vectors that can be used for zero values */
     public static final Vector2i EMPTY_2I = new Vector2i();
     public static final Vector2f EMPTY_2F = new Vector2f();
     public static final Vector2d EMPTY_2D = new Vector2d();
@@ -25,7 +24,6 @@ public class Vectors
     public static final Vector4f EMPTY_4F = new Vector4f();
     public static final Vector4d EMPTY_4D = new Vector4d();
 
-    /* Temporary vectors that can be used to avoid creating new vectors */
     public static final Vector2i TEMP_2I = new Vector2i();
     public static final Vector2f TEMP_2F = new Vector2f();
     public static final Vector2d TEMP_2D = new Vector2d();
@@ -36,11 +34,6 @@ public class Vectors
     public static final Vector4f TEMP_4F = new Vector4f();
     public static final Vector4d TEMP_4D = new Vector4d();
 
-    /* Integer version */
-
-    /**
-     * @param aspect Width / Height
-     */
     public static Vector2i resize(float aspect, int w, int h)
     {
         Vector2i resized = new Vector2i(w, h);
@@ -90,8 +83,6 @@ public class Vectors
         return result;
     }
 
-    /* Float version */
-
     public static Vector3f min(Vector3f a, Vector3f b)
     {
         return min(a, b, new Vector3f());
@@ -119,8 +110,6 @@ public class Vectors
 
         return result;
     }
-
-    /* Double version */
 
     public static Vector3d intersectPlanePerpendicular(Axis axis, Vector3d start, Vector3f direction, Vector3d planeAnchor)
     {

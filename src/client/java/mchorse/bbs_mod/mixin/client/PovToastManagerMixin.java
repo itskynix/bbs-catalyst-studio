@@ -9,7 +9,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** A toast that pops up during a live take or a recap recording goes into it too, on the tick it popped up */
 @Mixin(ToastManager.class)
 public class PovToastManagerMixin
 {

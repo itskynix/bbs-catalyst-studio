@@ -41,19 +41,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 
-/**
- * Recap Studio's timeline: the film studio's own clip timeline ({@link UIClips}) over the recap's
- * clips, with the clip properties panel beside it, as in the film studio's camera editor.
- *
- * <p>Clips are added from the right click menu (its cameras, effects and tools), moved, trimmed
- * at their ends, copied and removed as in the film studio; a double click opens a clip's own
- * keyframes or dope sheet in the timeline's place, with the way back on top. The cursor is the
- * recap editor's, the ruler scrubs it and carries the recap's markers. Every change ends up in
- * the recap and in the editor's history ({@link UIRecapEditor#commitTimeline}).</p>
- */
 public class UIRecapClipsPanel extends UITimelinePanel implements IUIClipsDelegate, IUIClipTargets
 {
-    /** The clips that look for a film's actors find none: a recap has no actors, only the world. */
     private static final Film NO_FILM = new Film();
 
     private final UIRecapEditor editor;
@@ -71,7 +60,6 @@ public class UIRecapClipsPanel extends UITimelinePanel implements IUIClipsDelega
         this.add(this.clips.full(this));
     }
 
-    /** The properties live in the editor's clip panel, not beside the timeline. */
     @Override
     protected UIElement getPropertiesPanel()
     {
@@ -84,7 +72,6 @@ public class UIRecapClipsPanel extends UITimelinePanel implements IUIClipsDelega
         return this.clips;
     }
 
-    /** Shows the recap's clips again: after it is opened, or a step of the history put them back. */
     public void setRecord(RecapRecord record)
     {
         this.pickClip(null);
@@ -93,7 +80,6 @@ public class UIRecapClipsPanel extends UITimelinePanel implements IUIClipsDelega
         this.clips.loopMax = record == null ? 0 : record.outPoint;
     }
 
-    /** Tells the path preview which key of the picked clip is picked in its keyframes, or none. */
     public void markPickedKey()
     {
         mchorse.bbs_mod.utils.keyframes.Keyframe<?> key = null;
@@ -106,7 +92,6 @@ public class UIRecapClipsPanel extends UITimelinePanel implements IUIClipsDelega
         mchorse.bbs_mod.recap.RecapPathPreview.mark(key == null ? null : this.panel.clip, key == null ? 0F : key.getTick());
     }
 
-    /** The timeline's marked range into the recap, however it was changed: by key or by its handles. */
     public void writeRange(RecapRecord record)
     {
         int length = this.editor.getLength();
@@ -117,7 +102,6 @@ public class UIRecapClipsPanel extends UITimelinePanel implements IUIClipsDelega
         record.outPoint = in < out ? out : 0;
     }
 
-    /** The picked clip takes the camera that was flown, at the cursor, as the film studio\x27s does. */
     public void editClip(Position position)
     {
         if (this.panel != null)
@@ -126,24 +110,19 @@ public class UIRecapClipsPanel extends UITimelinePanel implements IUIClipsDelega
         }
     }
 
-    /** What a clip is given as it is made: the film studio's defaults leave some of them still here. */
     @Override
     public void clipCreated(Clip clip)
     {
         if (clip instanceof DollyClip dolly)
         {
-            /* The film studio's tenth of a block cannot be seen over a recording */
             dolly.distance.set(4F);
         }
         else if (clip instanceof TrackerClip tracker)
         {
-            /* Behind and a little above the recorded player, looking the way it looks */
             tracker.selector.set(RecapClips.PLAYER);
             tracker.offset.set(new Point(0D, 1.7D, -4D));
         }
     }
-
-    /* Targets: the recorded players */
 
     @Override
     public void showTargets(UIContext context, String current, Consumer<String> callback)
@@ -212,8 +191,6 @@ public class UIRecapClipsPanel extends UITimelinePanel implements IUIClipsDelega
         return RecapScene.targetEntities();
     }
 
-    /* The delegate */
-
     @Override
     public Film getFilm()
     {
@@ -238,10 +215,6 @@ public class UIRecapClipsPanel extends UITimelinePanel implements IUIClipsDelega
         return clip != null ? this.clips.getClipDisplayName(clip) : "";
     }
 
-    /**
-     * Picks a clip: its properties go into the editor's own clip panel, between the record and
-     * the view settings, instead of being squeezed beside the timeline.
-     */
     @Override
     public void pickClip(Clip clip)
     {
@@ -280,7 +253,6 @@ public class UIRecapClipsPanel extends UITimelinePanel implements IUIClipsDelega
         }
     }
 
-    /** The recording's length while there are no clips, else as far as the last clip reaches. */
     @Override
     public int getTimelineDuration(Clips clips)
     {
@@ -299,7 +271,6 @@ public class UIRecapClipsPanel extends UITimelinePanel implements IUIClipsDelega
         return this.clips;
     }
 
-    /** The recap's own time code, as on the viewport: where the cursor is and the whole length. */
     @Override
     public String formatCursorLabel(float cursor, int duration)
     {
@@ -433,21 +404,17 @@ public class UIRecapClipsPanel extends UITimelinePanel implements IUIClipsDelega
     {
         boolean result = super.subMouseReleased(context);
 
-        /* A clip moved, trimmed or a value dragged in its panel is a step once it is let go */
         this.editor.commitTimeline();
 
         return result;
     }
 
-    /** The film studio's clip timeline, with the recap's markers as flags along its ruler. */
     private class UIRecapClips extends UIClips
     {
         private UIRecapClips(IUIClipsDelegate delegate, mchorse.bbs_mod.utils.factory.IFactory<Clip, mchorse.bbs_mod.camera.clips.ClipFactoryData> factory)
         {
             super(delegate, factory);
         }
-
-        /* The marked range: kept in the recap, shown over the whole height, never inside out */
 
         @Override
         public void setInPoint(int tick)
@@ -456,7 +423,6 @@ public class UIRecapClipsPanel extends UITimelinePanel implements IUIClipsDelega
             int in = Math.max(0, Math.min(length, tick));
             int out = this.hasInOut() ? this.getOutPoint() : length;
 
-            /* An in at or past the out leaves the out at the end; at the very end there is no range */
             if (out <= in)
             {
                 out = length;
@@ -472,7 +438,6 @@ public class UIRecapClipsPanel extends UITimelinePanel implements IUIClipsDelega
             int out = Math.max(0, Math.min(length, tick));
             int in = this.hasInOut() ? this.getInPoint() : 0;
 
-            /* An out at or before the in starts the range over from the beginning */
             if (in >= out)
             {
                 in = 0;
@@ -495,7 +460,6 @@ public class UIRecapClipsPanel extends UITimelinePanel implements IUIClipsDelega
             UIRecapClipsPanel.this.editor.commitTimeline();
         }
 
-        /** The time outside the range dimmed, and a bracket at each end of it. */
         private void renderRange(UIContext context, int top)
         {
             if (!this.hasInOut())
@@ -560,7 +524,6 @@ public class UIRecapClipsPanel extends UITimelinePanel implements IUIClipsDelega
                 context.batcher.box(x, this.area.y, x + 1, bottom, color);
                 context.batcher.box(x + 1, this.area.y, x + 6, this.area.y + 5, color);
 
-                /* A named marker says what it is under the pointer */
                 String named = record.markerNames.get(marker);
 
                 if (named != null && context.mouseX >= x - 2 && context.mouseX <= x + 7 && context.mouseY >= this.area.y && context.mouseY < bottom)
@@ -578,12 +541,6 @@ public class UIRecapClipsPanel extends UITimelinePanel implements IUIClipsDelega
             context.batcher.unclip(context);
         }
 
-        /**
-         * The dimensions the recording went through, as a coloured band under the ruler: what the
-         * timeline shows at each moment, after the speed and freeze clips, with each stretch's name
-         * where it fits and under the pointer. Only for a recap that went through more than one, or
-         * that is in another one than the client.
-         */
         private void renderDimensions(UIContext context, RecapRecord record, Clips clips, int bottom)
         {
             mchorse.bbs_mod.recap.RecapDimensions dimensions = record.dimensions;
@@ -627,7 +584,6 @@ public class UIRecapClipsPanel extends UITimelinePanel implements IUIClipsDelega
                 runX = x;
             }
 
-            /* The last stretch ends with the recording, whatever the width left over at this zoom */
             if (run != null)
             {
                 this.renderStretch(context, run, runX, endX, y, h);
@@ -676,7 +632,6 @@ public class UIRecapClipsPanel extends UITimelinePanel implements IUIClipsDelega
             int color = RecapStyle.dimension(id);
 
             context.batcher.box(x1, y, x2, y + h, color);
-            /* The start of a stretch, a dimension change, as a tick of its own */
             context.batcher.box(x1, y - 3, x1 + 1, y + h, color);
 
             String label = UIRecapKeys.dimensionName(id);

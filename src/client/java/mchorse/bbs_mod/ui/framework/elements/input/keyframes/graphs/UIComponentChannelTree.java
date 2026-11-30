@@ -13,12 +13,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * The channel list beside a {@link UIComponentGraph}: for a transform its three groups
- * (position, rotation, scale), for a pose the same under a collapsible heading per bone. Each group
- * is a row of three cells, one per axis, coloured red, green and blue. A cell's box shows or hides
- * its curve; its label makes it the channel whose points and handles can be edited.
- */
 public class UIComponentChannelTree extends UIElement
 {
     private static final int ROW = 15;
@@ -33,7 +27,6 @@ public class UIComponentChannelTree extends UIElement
 
     private int scroll;
 
-    /** One line of the tree: a bone heading (group -1), or a group of three channels. */
     private record Row(String bone, int group)
     {}
 
@@ -104,8 +97,6 @@ public class UIComponentChannelTree extends UIElement
         return Math.max(0, rows * ROW - (this.area.ey() - this.top()));
     }
 
-    /* Input */
-
     @Override
     protected boolean subMouseClicked(UIContext context)
     {
@@ -145,7 +136,6 @@ public class UIComponentChannelTree extends UIElement
 
         if (context.mouseX < cx)
         {
-            /* The group's name flips all three of its curves. */
             boolean all = true;
 
             for (int axis = 0; axis < 3; axis++)
@@ -189,9 +179,6 @@ public class UIComponentChannelTree extends UIElement
         return true;
     }
 
-    /* Rendering */
-
-    /** Drawn by the timeline after the graph (see {@link #renderLate}): the graph paints over its whole area, tree included. */
     @Override
     public void render(UIContext context)
     {}

@@ -8,11 +8,6 @@ import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 
 import java.util.function.Consumer;
 
-/**
- * The model picker, in one place: the list of every model that is loaded, sorted, scrolled to the
- * one that is currently picked. Both the model form's panel and the model track's keyframe editor
- * open this, so picking a model is the same gesture wherever a model is chosen.
- */
 public class UIModelPicker
 {
     public static void open(UIContext context, String current, Consumer<String> callback)

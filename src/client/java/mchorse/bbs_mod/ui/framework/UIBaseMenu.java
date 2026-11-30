@@ -22,32 +22,17 @@ import net.minecraft.client.MinecraftClient;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.opengl.GL11;
 
-/**
- * Base class for GUI screens using this framework
- */
 public abstract class UIBaseMenu
 {
-    /** F8 toggle for the transform gizmo / axes. Read through {@link #shouldRenderAxes()}, which also
-     *  honours the hold-to-hide key, rather than directly. */
     public static boolean renderAxes = true;
 
     private static InputRenderer inputRenderer = new InputRenderer();
 
-    /**
-     * Whether the transform gizmo / axes should be drawn (and pickable) right now: the F8 toggle
-     * {@link #renderAxes} is on AND the hold-to-hide key ({@link Keys#TRANSFORMATIONS_HIDE_GIZMO}) is
-     * not being held. Gizmo render, its stencil pass and picking all gate on this, so holding the key
-     * hides everything at once. The held state is polled (the keybind system only dispatches presses,
-     * not holds).
-     */
     public static boolean shouldRenderAxes()
     {
         return renderAxes && !isHideGizmoHeld();
     }
 
-    /** Whether the hold-to-hide gizmo key ({@link Keys#TRANSFORMATIONS_HIDE_GIZMO}) is currently held.
-     *  Use this to suppress gizmo stencil/picking at sites that aren't otherwise gated by the F8
-     *  {@link #renderAxes} flag, so the hold removes them without altering F8's behaviour. */
     public static boolean isHideGizmoHeld()
     {
         return Keys.TRANSFORMATIONS_HIDE_GIZMO.isHeld();
@@ -86,13 +71,6 @@ public abstract class UIBaseMenu
         this.context.keybinds.relative(this.viewport).wh(0.5F, 1F);
     }
 
-    /**
-     * Step the ui_scale setting from the keyboard shortcuts. When the setting is
-     * in the "use Minecraft's scale" mode (0), stepping starts from the actual
-     * on-screen scale instead of jumping to an unrelated stored value. The result
-     * stays in [0.5, 4], so the shortcuts can't accidentally fall back into the
-     * 0 = auto mode; the resize itself happens through the setting's callback.
-     */
     private static void changeUIScale(float delta)
     {
         float current = BBSSettings.userIntefaceScale.get();
@@ -120,25 +98,11 @@ public abstract class UIBaseMenu
         return true;
     }
 
-    /**
-     * Who has taken the mouse over - the flight camera, while it flies itself around with the
-     * pointer hidden. Null when nobody has, which is the usual case.
-     *
-     * <p>While it is set, every mouse event goes to that element and to nothing else: the
-     * cursor is somewhere the user can't see, so a click let through to the interface would
-     * land on whatever the turning happened to sweep the cursor over - a context menu in the
-     * timeline, opened by a look downwards.</p>
-     */
     public IUIElement getPointerOwner()
     {
         return null;
     }
 
-    /**
-     * Whether the pointer is hidden, so there is no cursor on screen to draw anything beside -
-     * the tutorial mouse is drawn at the pointer, and a mouse floating around a cursor that
-     * isn't there is worse than no mouse at all.
-     */
     public boolean isPointerHidden()
     {
         return this.getPointerOwner() != null;
@@ -214,27 +178,6 @@ public abstract class UIBaseMenu
         return result;
     }
 
-    /**
-     * A left click that landed on anything but the focused element takes the
-     * focus away from it.
-     *
-     * The elements can't decide this on their own: the click stops at the first
-     * element that takes it, so a focused field never even hears about a click
-     * that landed on a neighbour — clicking empty space in the timeline used to
-     * leave a trackpad in text editing forever. Hence the check here, over the
-     * whole dispatch, where every click ends up.
-     *
-     * Compared by element rather than by coordinates on purpose: an element
-     * inside a scroll view is laid out in the content's coordinates, so its
-     * area can't be tested against the screen mouse from out here. And a click
-     * that moved the focus itself is left alone — that new focus is the point
-     * of the click, not something to undo.
-     *
-     * Only the left button: the other two are gestures a field answers itself
-     * (middle click negates a trackpad's value), and a right click is on its
-     * way to a context menu, which has no business submitting a half typed
-     * number behind it.
-     */
     private void unfocusClickedAway(IFocusedUIElement focused, IUIElement element, int mouseButton)
     {
         if (focused == null || mouseButton != 0)
@@ -356,9 +299,6 @@ public abstract class UIBaseMenu
         }
     }
 
-    /**
-     * This method is called when this screen is about to get closed
-     */
     protected void closeMenu()
     {
         MinecraftClient.getInstance().setScreen(null);

@@ -33,17 +33,6 @@ import net.minecraft.world.RaycastContext;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-/**
- * The physics and gravity guns in the player's hand, in the world.
- *
- * <p>Physics gun: hold the left button on an entity, a block or a model block to carry it along the look, the
- * wheel changes the distance, Shift turns it with the mouse instead of the view, the right button freezes it
- * where it is, and letting go throws it with the speed it was being moved at. Gravity gun: the right button pulls
- * the target in front of the player and holds it, the left button launches what is held or what is looked at.</p>
- *
- * <p>The client aims and says where the hold point is each tick; the server does the moving. The clicks are
- * taken before the game turns them into breaking, placing or hitting.</p>
- */
 public final class InWorldPhysicsTool
 {
     private static final double REACH = 48D;
@@ -56,13 +45,10 @@ public final class InWorldPhysicsTool
     private static Vec3d target;
     private static Vec3d previous;
     private static boolean attackWasDown;
-    /** The game repeats the right button while it is held; one press is one action */
     private static boolean useLatched;
-    /* The turn the mouse gave while Shift was down, sent with the next tick */
     private static float pendingYaw;
     private static float pendingPitch;
 
-    /* What is drawn and predicted every frame: the hold point eased towards where the look puts it */
     private static Vec3d shown;
     private static long shownAt;
     private static BlockPos heldModel;
@@ -81,7 +67,6 @@ public final class InWorldPhysicsTool
         ModelBlockEntity.CLIENT_HELD = (pos) -> holding && pos.equals(heldModel);
     }
 
-    /** The tool in the player's main hand, or null */
     private static PhysicsToolItem.Kind kind()
     {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -111,9 +96,6 @@ public final class InWorldPhysicsTool
         return false;
     }
 
-    /* Input, called from the client's click handling before the game decides what a click means */
-
-    /** Left button. True when the click was the tool's */
     public static boolean onAttack()
     {
         if (!active())
@@ -141,7 +123,6 @@ public final class InWorldPhysicsTool
         return true;
     }
 
-    /** Right button. True when the click was the tool's */
     public static boolean onUse()
     {
         if (!active())
@@ -181,7 +162,6 @@ public final class InWorldPhysicsTool
         return true;
     }
 
-    /** The wheel brings what is held nearer or pushes it away, instead of turning the hotbar */
     public static boolean onScroll(double vertical)
     {
         if (!active() || !holding || vertical == 0D)
@@ -194,13 +174,10 @@ public final class InWorldPhysicsTool
         return true;
     }
 
-    /** Whether the held attack key must not break blocks this tick */
     public static boolean blocksBreaking()
     {
         return active();
     }
-
-    /* Aiming */
 
     private record Aim(byte kind, int entity, BlockPos pos, Vec3d point, double distance)
     {}
@@ -329,10 +306,6 @@ public final class InWorldPhysicsTool
         pendingPitch = 0F;
     }
 
-    /**
-     * The mouse while Shift is down and something is held: it turns the held thing, not the view. The turn is
-     * predicted on a held model block at once, and sent to the server with the next tick.
-     */
     public static boolean consumeLook(double dx, double dy)
     {
         if (!holding || !active() || !MinecraftClient.getInstance().options.sneakKey.isPressed())
@@ -355,7 +328,6 @@ public final class InWorldPhysicsTool
         return true;
     }
 
-    /** Every frame, before the world is drawn: the hold point eased towards the look, and a held model block moved there */
     private static void frame(float delta)
     {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -400,8 +372,6 @@ public final class InWorldPhysicsTool
         BBSClientNetworking.send(ServerNetwork.SERVER_PHYSICS_TOOL, buf);
     }
 
-    /* Every tick */
-
     private static void tick()
     {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -433,7 +403,6 @@ public final class InWorldPhysicsTool
         ClientPlayerEntity player = mc.player;
         boolean attackDown = mc.options.attackKey.isPressed();
 
-        /* The physics gun holds while the button is down; letting go throws with the hand's speed */
         if (!gravityHold && attackWasDown && !attackDown)
         {
             Vec3d swing = target.subtract(previous);
@@ -445,7 +414,6 @@ public final class InWorldPhysicsTool
 
         attackWasDown = attackDown;
 
-        /* The turn the mouse gave since the last tick (see consumeLook) */
         float yaw = pendingYaw;
         float pitch = pendingPitch;
 
@@ -471,9 +439,6 @@ public final class InWorldPhysicsTool
         });
     }
 
-    /* Drawing */
-
-    /** The beam from the muzzle to what is held, curving and pulsing, in the world's own space */
     public static void renderWorld(WorldRenderContext context)
     {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -569,7 +534,6 @@ public final class InWorldPhysicsTool
         }
     }
 
-    /** The hint over the hotbar while a tool is in hand */
     public static void renderHud(Batcher2D batcher)
     {
         MinecraftClient mc = MinecraftClient.getInstance();

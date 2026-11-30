@@ -30,7 +30,6 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
 {
     private static Consumer<RenderLayer> runnables;
 
-    /* Optional hook that swaps a render layer for another one before it is requested (null = off) */
     public static java.util.function.UnaryOperator<RenderLayer> layerRemap;
 
     private Function<VertexConsumer, VertexConsumer> substitute;
@@ -44,8 +43,6 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
             runnables.accept(layer);
         }
 
-        /* A block or an item cut by a 3D slice: only the model shader knows the plane, so its
-         * layers of the entity layout are drawn with it, the way a dissolve draws them */
         if (FormMasking.isSliceActive())
         {
             FormFx.useDissolveProgram(layer);
@@ -89,11 +86,6 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
         }
     }
 
-    /**
-     * The color overlay a deferred layer has to be drawn with. A layer that defers is drawn from
-     * the translucent queue long after the renderer's per-layer hook unbound the overlay texture,
-     * so the color travels with the command instead. Null while nothing sets one.
-     */
     public void setOverlay(Color overlay)
     {
         this.overlay = overlay;
@@ -127,19 +119,11 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
         return buffer;
     }
 
-    /**
-     * Translucent layers of buffered forms (blocks, items) defer into the frame's sorted
-     * translucent queue instead of drawing immediately — otherwise their semi-transparent
-     * pixels write depth mid-frame and occlude forms drawn after them. Active only when the
-     * current form renderer published its sort origin (never in picking or UI paths).
-     */
     @Override
     public void draw(RenderLayer layer)
     {
         Vector3f origin = FormTranslucentQueue.getSortOrigin();
 
-        /* Text layers defer only inside a recorded group (labels), where the group preserves
-         * the text-over-background order. */
         boolean textLayer = FormTranslucentQueue.isGroupOpen() && layer.getVertexFormat() == VertexFormats.POSITION_COLOR_TEXTURE_LIGHT;
 
         if (origin == null || !FormTranslucentQueue.isActive() || !(textLayer || isDeferrableTranslucent(layer)))
@@ -158,8 +142,6 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
             return;
         }
 
-        /^ Ending and uploading the layer's buffer here is what the immediate provider's own
-         * draw would have done — including the vertex layout Iris pins around it. ^/
         var built = builder.endNullable();
 
         if (built != null)
@@ -238,9 +220,6 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
 
         if (this.ui)
         {
-            /* Force back the depth func because it seems like stuff rendered by a vertex
-             * consumer is resetting the depth func to GL_LESS, and since this vertex consumer
-             * is designed  */
             RenderSystem.depthFunc(GL11.GL_ALWAYS);
         }
     }

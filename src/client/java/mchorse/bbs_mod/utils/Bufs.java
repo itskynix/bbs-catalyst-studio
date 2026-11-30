@@ -30,10 +30,6 @@ public class Bufs
         //?}
     }
 
-    /**
-     * Ends the builder and draws it with the global program. Since 1.21 ending a builder that
-     * got no vertices throws, so then there is simply nothing to draw.
-     */
     public static void draw(BufferBuilder builder)
     {
         //? if >=1.21 {
@@ -48,7 +44,6 @@ public class Bufs
         //?}
     }
 
-    /** Ends the builder into the bound vertex buffer; an empty builder uploads nothing. */
     public static void upload(VertexBuffer buffer, BufferBuilder builder)
     {
         //? if >=1.21 {
@@ -63,10 +58,6 @@ public class Bufs
         //?}
     }
 
-    /**
-     * A begun builder of its own, for code that holds one open while the shared tessellator is in
-     * use. It has to be closed: since 1.21 it owns native memory.
-     */
     public static class Owned implements AutoCloseable
     {
         private final BufferBuilder builder;

@@ -115,7 +115,6 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
     @Override
     public boolean rendersOutsideBoundingBox(ModelBlockEntity blockEntity)
     {
-        /* A portal's window is as large as it is set to be: not culled with the block's own box */
         return blockEntity.getProperties().isGlobal() || FormPortals.hasPortal(blockEntity.getProperties().getForm());
     }
 
@@ -127,7 +126,6 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
         Transform transform = properties.getTransform();
         BlockPos pos = entity.getPos();
 
-        /* While the matrices still sit at the cell's corner. */
         this.renderBreakingOverlay(mc, entity, matrices);
 
         matrices.push();
@@ -142,7 +140,6 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
 
             if (walking != null)
             {
-                /* A form with AI walking about: drawn where its walk is, the body turned, the head leading it */
                 IEntity iEntity = entity.getEntity();
 
                 matrices.translate(walking.dx(), walking.dy(), walking.dz());
@@ -316,12 +313,6 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
         return finalTransform;
     }
 
-    /**
-     * The block transform's ZYX yaw channel, mode-aware: the euler channel directly, or — on a
-     * quaternion transform, where the channels are stale — the quat decomposed on the branch
-     * nearest those stale channels, so the yaw reads the same value the euler mode would hold
-     * (a naive principal decomposition flips branches past ±90° and would read a wrong yaw).
-     */
     private static float lookYaw(Transform transform)
     {
         if (transform.rotationMode == Transform.RotationMode.QUATERNION)
@@ -332,12 +323,6 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
         return transform.rotate.y;
     }
 
-    /**
-     * Writes the ZYX yaw channel mode-aware: the euler channel directly, or the quaternion
-     * re-composed about the same compatible decomposition's X/Z tilt with the new yaw — the exact
-     * quaternion equivalent of {@code rotate.y = yaw}, so look-at turns a quaternion-mode block
-     * identically to a euler one.
-     */
     private static void setLookYaw(Transform transform, float yaw)
     {
         if (transform.rotationMode == Transform.RotationMode.QUATERNION)
@@ -352,14 +337,6 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
         transform.rotate.y = yaw;
     }
 
-    /**
-     * The vanilla mining cracks, painted over the block's hitbox box. The
-     * block renders INVISIBLE, so vanilla's own crumbling pass (which redraws
-     * the block model) has nothing to draw on — instead the cracks go onto the
-     * body's shape here, through the same decal machinery vanilla uses: the
-     * per-stage block-breaking layers on the effect buffers, UVs projected
-     * from positions by {@link OverlayVertexConsumer}.
-     */
     private void renderBreakingOverlay(MinecraftClient mc, ModelBlockEntity entity, MatrixStack matrices)
     {
         SortedSet<BlockBreakingInfo> infos = ((WorldRendererAccessor) mc.worldRenderer).bbs$getBlockBreakingProgressions().get(entity.getPos().asLong());
@@ -394,7 +371,6 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
         float x1 = (float) box.minX, y1 = (float) box.minY, z1 = (float) box.minZ;
         float x2 = (float) box.maxX, y2 = (float) box.maxY, z2 = (float) box.maxZ;
 
-        /* Vertices wind counter-clockwise seen from outside each face. */
         quad(consumer, entry, light, 0F, -1F, 0F, x1, y1, z1, x2, y1, z1, x2, y1, z2, x1, y1, z2);
         quad(consumer, entry, light, 0F, 1F, 0F, x1, y2, z2, x2, y2, z2, x2, y2, z1, x1, y2, z1);
         quad(consumer, entry, light, 0F, 0F, -1F, x1, y1, z1, x1, y2, z1, x2, y2, z1, x2, y1, z1);
@@ -428,7 +404,6 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
         {
             if (dashboard.getPanels().panel instanceof UIModelBlockPanel modelBlockPanel)
             {
-                /* The selected block shows the interactive gizmo instead of the plain axes. */
                 return !modelBlockPanel.isShowingGizmo(entity);
             }
         }

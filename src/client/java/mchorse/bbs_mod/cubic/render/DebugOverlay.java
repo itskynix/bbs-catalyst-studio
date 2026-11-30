@@ -14,18 +14,8 @@ import net.minecraft.client.util.math.MatrixStack;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-/**
- * The shared drawing language of the model debug overlays (IK and physics):
- * lines that can be hairline or volumetric, solid or dashed, and markers in
- * the {@link ValueDebugElement} shapes. Everything is emitted in the overlay's
- * drawing space through the given matrix — no Euler orientation anywhere
- * ({@code Draw.fillBoxTo}'s camera-convention angles diverge under the model
- * stack and tubes fly off the joints), thick lines and shapes are built from
- * cross-product bases and raw vertices instead.
- */
 public final class DebugOverlay
 {
-    /** The drawing scale of a rig with no measurable bones at all. */
     private static final float FALLBACK_UNIT = 0.25F;
 
     private static final float EPS = 1.0e-6f;
@@ -34,20 +24,6 @@ public final class DebugOverlay
     {
     }
 
-    /**
-     * The scale an overlay draws a model at: the average REST bone length of the
-     * WHOLE rig. One number per model, so every marker and wire on it comes out
-     * the same size — it used to be the average segment of each chain, which made
-     * a two-bone chain draw fat handles next to a five-bone one on the same model,
-     * and made every handle jump the moment a chain's length changed.
-     *
-     * <p>Rest, never the posed skeleton: a pose-derived scale would breathe with
-     * the animation, which is the same complaint one step further out. Read
-     * straight off the rig's relative bone offsets — cubic pivots are in the
-     * model's pixel space, so they come back to blocks the way the renderer takes
-     * them ({@code ICubicRenderer.moveToGroupPivot}), while BOBJ rest matrices are
-     * already in the overlay's space.
-     */
     public static float modelUnit(IModel model)
     {
         float total = 0F;
@@ -88,7 +64,6 @@ public final class DebugOverlay
         return new float[] {Colors.getR(color), Colors.getG(color), Colors.getB(color)};
     }
 
-    /** A line segment: hairline vertices when {@code thickness} is zero, a prism otherwise; split into dashes when asked. */
     public static void segment(BufferBuilder builder, Matrix4f matrix, float thickness, boolean dashed, float dash, Vector3f p1, Vector3f p2, float[] col, float a)
     {
         if (!dashed || dash <= 0F)
@@ -100,7 +75,6 @@ public final class DebugOverlay
 
         int count = Math.max(1, Math.round(p1.distance(p2) / dash));
 
-        /* An odd dash count keeps both endpoints solid. */
         if (count % 2 == 0)
         {
             count++;
@@ -133,7 +107,6 @@ public final class DebugOverlay
         }
     }
 
-    /** A thick line as a box built from cross-product basis vectors. */
     private static void prism(BufferBuilder builder, Matrix4f matrix, Vector3f p1, Vector3f p2, float thickness, float[] col, float a)
     {
         Vector3f d = new Vector3f(p2).sub(p1);
@@ -165,7 +138,6 @@ public final class DebugOverlay
         quad(builder, matrix, c5, c6, c7, c8, col, a);
     }
 
-    /** A marker of the element's shape at {@code p}. The factors even out the shapes' visual footprint at equal sizes. */
     public static void marker(BufferBuilder builder, MatrixStack stack, int shape, Vector3f p, float radius, float[] col, float a)
     {
         stack.push();
@@ -197,7 +169,6 @@ public final class DebugOverlay
         stack.pop();
     }
 
-    /** An octahedron with apexes at {@code s} along every axis. */
     private static void diamond(BufferBuilder builder, MatrixStack stack, float s, float[] col, float a)
     {
         Matrix4f m = stack.peek().getPositionMatrix();
@@ -212,7 +183,6 @@ public final class DebugOverlay
         tri(builder, m, 0, -s, 0, s, 0, 0, 0, 0, -s, col, a);
     }
 
-    /** A thin torus around the Y axis. */
     private static void ring(BufferBuilder builder, MatrixStack stack, float radius, float tube, float[] col, float a)
     {
         Matrix4f m = stack.peek().getPositionMatrix();
@@ -246,7 +216,6 @@ public final class DebugOverlay
         return new Vector3f(ring * (float) Math.cos(u), tube * (float) Math.sin(v), ring * (float) Math.sin(u));
     }
 
-    /** Three thin axis-aligned bars through the centre, Blender's plain-axes empty. */
     private static void cross(BufferBuilder builder, MatrixStack stack, float radius, float[] col, float a)
     {
         float l = radius * 1.4F;

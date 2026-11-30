@@ -10,18 +10,6 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * An ordering of a fixed token set: the value is always a permutation of the
- * tokens given to the constructor, which also define the default order.
- * Deserialization keeps known tokens in their saved order, appends missing
- * ones in default order and drops unknown ones, so the permutation invariant
- * survives config edits and older files.
- *
- * <p>Like {@link mchorse.bbs_mod.settings.values.numeric.ValueInt#modes(IKey...)},
- * per-token display labels (and optional tint colors) are attached to the
- * value itself so the settings UI can render the tokens without knowing what
- * they mean.</p>
- */
 public class ValueOrder extends BaseValueBasic<List<String>>
 {
     private final List<String> tokens;
@@ -35,7 +23,6 @@ public class ValueOrder extends BaseValueBasic<List<String>>
         this.tokens = Collections.unmodifiableList(Arrays.asList(tokens));
     }
 
-    /** Display labels, parallel to the constructor's token order. */
     public ValueOrder labels(IKey... labels)
     {
         this.labels = Arrays.asList(labels);
@@ -43,7 +30,6 @@ public class ValueOrder extends BaseValueBasic<List<String>>
         return this;
     }
 
-    /** Display tint colors, parallel to the constructor's token order ({@code 0} = default). */
     public ValueOrder colors(int... colors)
     {
         this.colors = colors;
@@ -100,14 +86,6 @@ public class ValueOrder extends BaseValueBasic<List<String>>
             }
         }
 
-        /* Tokens the saved order doesn't mention — a step added to this setting
-         * after the user last saved it — land where the DEFAULT order puts them,
-         * not at the end. Appending would silently demote a new step to last
-         * place for everyone who had already touched the setting, which is
-         * exactly where it's least likely to be wanted (a new first step would
-         * arrive dead last). Walking the defaults in order keeps their relative
-         * placement, and clamping to the current size handles a token whose
-         * default index is past what's been filled in so far. */
         for (int i = 0; i < this.tokens.size(); i++)
         {
             String token = this.tokens.get(i);

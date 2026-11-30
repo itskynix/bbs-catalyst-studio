@@ -27,12 +27,6 @@ import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-/**
- * The film editor's layout presets: the seven layouts of the setup wizard as cards, each drawn as
- * a small schematic, and below them the user's own saved layouts, with a way to save the current
- * one under a name. "Custom" is the layout the editor had when this was opened, so trying the
- * others always has a way back.
- */
 public class UIFilmLayoutPresetsOverlayPanel extends UIOverlayPanel
 {
     private static final PresetManager MANAGER = PresetManager.LAYOUTS;
@@ -80,7 +74,6 @@ public class UIFilmLayoutPresetsOverlayPanel extends UIOverlayPanel
         return data;
     }
 
-    /** Ask for a name, then keep the current layout under it */
     public static void promptSave(UIContext context, Supplier<MapType> current, Runnable after)
     {
         UIPromptOverlayPanel pane = new UIPromptOverlayPanel(UIKeys.PRESETS_SAVE_TITLE, UIKeys.PRESETS_SAVE_DESCRIPTION, (name) ->
@@ -189,7 +182,6 @@ public class UIFilmLayoutPresetsOverlayPanel extends UIOverlayPanel
 
             c.batcher.clip(this.area, c);
 
-            /* The seven layouts, four to a row */
             c.batcher.textShadow(L10n.lang("bbs.ui.film.layout_presets.builtin").get(), x, y, Colors.WHITE);
             y += 14;
 
@@ -224,13 +216,11 @@ public class UIFilmLayoutPresetsOverlayPanel extends UIOverlayPanel
 
             y += ((NleLayouts.IDS.length + columns - 1) / columns) * (cardH + gap) + 2;
 
-            /* What the card under the cursor is */
             String description = hoverDescription == null ? "" : hoverDescription;
             int used = c.batcher.wallText(description, x, y, 0xFF9A9FAE, w, 11);
 
             y += Math.max(used, 11) + 10;
 
-            /* The user's own */
             String savedTitle = L10n.lang("bbs.ui.film.layout_presets.saved").get();
             String saveLabel = L10n.lang("bbs.ui.film.layout_save_preset").get();
             int saveW = font.getWidth(saveLabel) + 16;
@@ -279,7 +269,6 @@ public class UIFilmLayoutPresetsOverlayPanel extends UIOverlayPanel
 
             c.batcher.unclip(c);
 
-            /* Hits outside the visible part of the list do not count */
             this.hits.removeIf((hit) ->
             {
                 int[] r = (int[]) hit[0];

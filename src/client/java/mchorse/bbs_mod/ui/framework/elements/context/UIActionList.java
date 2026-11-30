@@ -13,11 +13,9 @@ public class UIActionList extends UIList<ContextAction>
     {
         super(callback);
 
-        /* a compact row */
         this.scroll.scrollItemSize = 20;
     }
 
-    /** A menu row is cut to its icon and its label; there is nothing in it to make room for. */
     @Override
     protected boolean canScaleRows()
     {
@@ -32,7 +30,6 @@ public class UIActionList extends UIList<ContextAction>
         element.render(context, context.batcher.getFont(), x, y, this.area.w, h, hover, selected);
     }
 
-    /** What the filter matches against: the row reads as its label, not as an object. */
     @Override
     protected String elementToString(UIContext context, int i, ContextAction element)
     {

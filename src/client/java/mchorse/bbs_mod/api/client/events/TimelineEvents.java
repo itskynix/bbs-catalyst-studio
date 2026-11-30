@@ -7,8 +7,6 @@ import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.EventFactory;
 import java.util.function.DoubleToIntFunction;
 
-/** Overlay shared by clip and actor-keyframe timelines. The coordinate mapper accepts
- * absolute film ticks and includes clip offset, scroll and zoom. Area is borrowed read-only. */
 public final class TimelineEvents
 {
     public static final Event<Overlay> OVERLAY = EventFactory.createArrayBacked(Overlay.class,

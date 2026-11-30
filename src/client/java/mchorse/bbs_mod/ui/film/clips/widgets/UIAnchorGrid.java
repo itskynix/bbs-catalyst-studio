@@ -5,10 +5,6 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-/**
- * A 3x3 grid of screen anchor presets (corners, edge centers, middle).
- * Clicking a dot picks that point of the screen.
- */
 public class UIAnchorGrid extends UIElement
 {
     public IAnchorCallback callback;

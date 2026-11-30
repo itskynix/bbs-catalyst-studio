@@ -61,9 +61,6 @@ import java.util.function.Consumer;
 
 public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme>
 {
-    /**
-     * Default particle placeholder that comes with the engine.
-     */
     public static final Link PARTICLE_PLACEHOLDER = Link.assets("particles/default_placeholder.json");
 
     public UITextEditor textEditor;
@@ -79,12 +76,6 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme>
     private UICopyPasteController layoutPresetsController;
     private String molangId;
 
-    /* Undo by whole-scheme snapshots. The sections write raw component fields — the scheme is a
-     * ValueGroup only at its shell, the particle data underneath is plain objects — so the value
-     * tree never hears about edits and the shared per-value handler has nothing to hook. Instead
-     * the panel serializes the scheme on a timer, and any difference against the last snapshot
-     * becomes one entry in the SAME shared UndoManager the other editors use. Schemes are small
-     * JSONs, so a check twice a second costs nothing. */
     private UndoManager<ParticleScheme> undoManager;
     private MapType undoSnapshot;
     private final Timer undoCheckTimer = new Timer(400);
@@ -104,8 +95,6 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme>
         this.particleView = this.createSectionView();
         this.appearanceView = this.createSectionView();
 
-        /* Dockable layout: section groups (tabbed), MoLang and 3D preview each their own panel,
-         * sharing the docking system with the film editor. */
         this.dock = new UIDockLayout();
         this.dock.relative(this.editor).w(1F).h(1F);
         this.dock.source(this.createLayoutSource())
@@ -119,8 +108,6 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme>
         this.dock.addPanel("molang", this.textEditor, Icons.CODE, UIKeys.SNOWSTORM_PANELS_MOLANG);
         this.dock.addPanel("preview", this.renderer, Icons.VIDEO_CAMERA, UIKeys.SNOWSTORM_PANELS_PREVIEW);
 
-        /* What the tour of this panel points at. The four section views are one place: they
-         * share a stack, and whichever tab is up stands for all of them. */
         TourAnchors.register("particles.preview", () -> this.renderer);
         TourAnchors.register("particles.sections", () -> this.generalView, () -> this.emitterView, () -> this.particleView, () -> this.appearanceView);
         TourAnchors.register("particles.molang", () -> this.textEditor);
@@ -163,7 +150,6 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme>
             .action(resetLayout)
             .layout(lock, this.dock::isLocked);
 
-        /* Ctrl+Tab / Ctrl+Shift+Tab cycle the tabs of the dock stack under the cursor (like the film editor). */
         this.keys().register(Keys.FILM_CONTROLLER_NEXT_DOCK_TAB, () ->
         {
             if (this.dock.cycleDockStackTab(1))
@@ -193,16 +179,13 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme>
             }
         }).category(UIKeys.SNOWSTORM_TITLE);
 
-        /* General tab */
         this.addSection(this.generalView, new UIParticleSchemeGeneralSection(this));
         this.addSection(this.generalView, new UIParticleSchemeCurvesSection(this));
         this.addSection(this.generalView, new UIParticleSchemeSpaceSection(this));
         this.addSection(this.generalView, new UIParticleSchemeInitializationSection(this));
-        /* Emitter tab */
         this.addSection(this.emitterView, new UIParticleSchemeRateSection(this));
         this.addSection(this.emitterView, new UIParticleSchemeLifetimeSection(this));
         this.addSection(this.emitterView, new UIParticleSchemeShapeSection(this));
-        /* Particle tab */
         UIParticleSchemeMotionSection motionSection = new UIParticleSchemeMotionSection(this);
         UIParticleSchemeRotationSection rotationSection = new UIParticleSchemeRotationSection(this);
 
@@ -212,7 +195,6 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme>
         this.addSection(this.particleView, motionSection);
         this.addSection(this.particleView, rotationSection);
         this.addSection(this.particleView, new UIParticleSchemeExpirationSection(this));
-        /* Appearance tab */
         this.addSection(this.appearanceView, new UIParticleSchemeAppearanceSection(this));
         this.addSection(this.appearanceView, new UIParticleSchemeLightingSection(this));
         this.addSection(this.appearanceView, new UIParticleSchemeCollisionSection(this));
@@ -233,7 +215,6 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme>
 
     public void editMoLang(String id, Consumer<String> callback, MolangExpression expression)
     {
-        /* The MoLang editor is its own dock panel (always present); editing just swaps its target. */
         this.molangId = id;
         this.textEditor.callback = callback;
         this.textEditor.setText(expression == null ? "" : expression.toString());
@@ -279,9 +260,6 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme>
     {
         super.update();
 
-        /* Commit pending edits into the history: any drift of the scheme's serialized form
-         * against the last snapshot is one undoable step. Timer-paced, so a burst of typing
-         * or dragging groups into steps instead of a keystroke-sized trail. */
         if (this.data != null && this.undoManager != null && this.undoCheckTimer.checkRepeat())
         {
             MapType current = ParticleScheme.toData(this.data);
@@ -328,12 +306,6 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme>
         }
     }
 
-    /**
-     * Put the scheme into the given serialized state: parse a fresh scheme (components hold plain
-     * fields and molang expressions bound to their parser, so patching the live instance in place
-     * is not an option) and re-bind the panel to it through the normal {@link #fill} path — the
-     * sections, the preview emitter and the MoLang editor all follow the way they do on open.
-     */
     private void applySnapshot(MapType state)
     {
         ParticleScheme fresh = ParticleScheme.parse(state.copy().asMap());
@@ -351,7 +323,6 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme>
         this.applyingUndo = false;
     }
 
-    /** One undoable step of particle editing: the scheme's serialized form before and after. */
     private class SchemeSnapshotUndo implements IUndo<ParticleScheme>
     {
         private final MapType before;
@@ -372,7 +343,6 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme>
         @Override
         public boolean isMergeable(IUndo<ParticleScheme> undo)
         {
-            /* The timer pacing in update() is the grouping; entries never merge further. */
             return false;
         }
 
@@ -393,11 +363,6 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme>
         }
     }
 
-    /**
-     * Rebuild the preview emitter from scratch. Needed after structural changes (e.g. switching a
-     * motion axis between dynamic and parametric), since already-spawned particles keep the manual
-     * flags from their spawn and would otherwise lag behind the new mode.
-     */
     public void restartEmitter()
     {
         if (this.data != null)
@@ -488,7 +453,6 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme>
     @Override
     protected void fillData(ParticleScheme data)
     {
-        /* A fresh scheme starts a fresh history; the re-bind an undo itself performs keeps it. */
         if (!this.applyingUndo)
         {
             this.undoManager = data == null ? null : new UndoManager<>(100);
@@ -516,7 +480,6 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme>
             this.renderer.setScheme(null);
         }
 
-        /* Dock gate shows/hides the preview + sections panels based on data presence. */
         this.dock.setupFlex(true);
     }
 
@@ -548,7 +511,6 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme>
     {
         super.resize();
 
-        /* The dock re-places its own handles while resizing; only the data gate needs a re-check. */
         if (this.dock != null)
         {
             this.dock.refreshVisibility();

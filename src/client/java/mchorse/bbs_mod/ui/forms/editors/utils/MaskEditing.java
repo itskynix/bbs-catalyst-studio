@@ -11,16 +11,6 @@ import org.joml.Vector4f;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Editing a form's mask by hand in the form editor's viewport: the handles on the shape's border
- * are picked and dragged with the mouse, and a custom shape grows by clicking points into the scene
- * (the pen). The state is one for the whole editor - there is a single viewport and a single mouse.
- *
- * <p>The viewport hands in its view as one matrix, {@link #setView}, taking the form's space to the
- * clip space of the area it is drawn in. Everything here goes through it: a handle is projected to
- * the screen to be picked, and the mouse is unprojected into a ray in the form's space, which meets
- * the plane the dragged handle stands on.</p>
- */
 public class MaskEditing
 {
     public enum Kind
@@ -33,7 +23,6 @@ public class MaskEditing
         public final Kind kind;
         public final int index;
         public final Vector3f position;
-        /** Where the stalk of a handle starts, or null. */
         public final Vector3f link;
 
         public Handle(Kind kind, int index, Vector3f position, Vector3f link)
@@ -50,9 +39,7 @@ public class MaskEditing
         }
     }
 
-    /** The pen is on: a click on the scene adds a point to a custom shape. */
     public static boolean pen;
-    /** The custom shape's point that is selected, or -1. */
     public static int selected = -1;
 
     private static final float PICK_RADIUS = 12F;
@@ -70,7 +57,6 @@ public class MaskEditing
     private static Kind hoverKind;
     private static int hoverIndex;
 
-    /** The form space to clip space matrix and the area it is drawn in; called as the viewport draws. */
     public static void setView(Matrix4f matrix, Area viewport)
     {
         view.set(matrix);
@@ -127,13 +113,11 @@ public class MaskEditing
         return list;
     }
 
-    /** Corner 0 to 3 go round from the bottom left. */
     private static float[] corner(int i, float hw, float hh)
     {
         return new float[] {i == 1 || i == 2 ? hw : -hw, i >= 2 ? hh : -hh};
     }
 
-    /** Whether the handle is the one under the mouse, being dragged, or the selected point. */
     public static boolean isLit(Handle handle)
     {
         if (dragging)
@@ -144,7 +128,6 @@ public class MaskEditing
         return handle.kind == Kind.POINT && handle.index == selected || hoverKind != null && handle.is(hoverKind, hoverIndex);
     }
 
-    /** Where on screen a point of the form's space is, or null when it is behind the camera. */
     private static float[] project(Vector3f point)
     {
         Vector4f clip = view.transform(new Vector4f(point.x, point.y, point.z, 1F));
@@ -160,11 +143,6 @@ public class MaskEditing
         return new float[] {area.x + (x * 0.5F + 0.5F) * area.w, area.y + (1F - (y * 0.5F + 0.5F)) * area.h};
     }
 
-    /**
-     * The mouse's ray meeting the mask's plane - the one through {@code point}, facing where the
-     * mask faces, whichever way it is turned - in the form's space, or null when the ray runs
-     * along it.
-     */
     private static Vector3f hit(UIContext context, FormMask mask, Vector3f point)
     {
         float x = (context.mouseX - area.x) / (float) area.w * 2F - 1F;
@@ -214,10 +192,6 @@ public class MaskEditing
         return best;
     }
 
-    /**
-     * A click in the viewport. Left on a handle takes it, left on the scene with the pen on adds a
-     * point, right on a point removes it. Returns whether the click was used.
-     */
     public static boolean mouseClicked(UIContext context, FormMask mask)
     {
         if (!ready || !area.isInside(context))
@@ -294,7 +268,6 @@ public class MaskEditing
         return false;
     }
 
-    /** Every frame: lights the handle under the mouse, and moves the one being dragged. */
     public static void update(UIContext context, FormMask mask)
     {
         if (!ready)
@@ -347,7 +320,6 @@ public class MaskEditing
         return dragging;
     }
 
-    /** Moves what the handle stands for to where the mouse is, a point of the form's space. */
     private static void drag(FormMask mask, Handle handle, Vector3f target)
     {
         switch (handle.kind)
@@ -361,17 +333,14 @@ public class MaskEditing
 
                 break;
             case RADIUS:
-                /* Measured before the stretch, which the radius is under */
                 Vector3f onCircle = mask.toLocal(target.x, target.y, target.z);
 
                 mask.radius.set(Math.max(0.001F, (float) Math.sqrt(onCircle.x * onCircle.x + onCircle.y * onCircle.y)));
 
                 break;
             case ROTATE:
-                /* The roll turns in the plane as tipped and turned by pitch and yaw */
                 Vector3f tilted = mask.toTilted(target.x, target.y, target.z);
 
-                /* Read around the shape's middle, which the animation's slide (turned with the roll) moved off the pivot */
                 tilted.sub(new Matrix3f().rotateZ((float) Math.toRadians(mask.rotationZ.get())).transform(new Vector3f(mask.posX.get(), mask.posY.get(), 0F)));
 
                 float angle = (float) Math.toDegrees(Math.atan2(tilted.y, tilted.x)) - 90F;
@@ -390,7 +359,6 @@ public class MaskEditing
 
                 break;
             case CORNER:
-                /* The opposite corner stays where it is: the centre moves to between the two */
                 float hw = mask.width.get() / 2F;
                 float hh = mask.height.get() / 2F;
                 float[] opposite = corner((handle.index + 2) % 4, hw, hh);

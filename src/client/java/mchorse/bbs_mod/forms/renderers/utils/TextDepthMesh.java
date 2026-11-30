@@ -24,24 +24,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * A solid, one-piece 3D body for a piece of text: the glyphs are drawn once into a scratch
- * framebuffer, the pixels that came out opaque are read back, and the faces are built from that
- * mask the way {@link mchorse.bbs_mod.graphics.texture.TextureExtruder} builds them from a texture -
- * a face front and back, and a wall wherever a solid pixel has an empty one beside it. Runs of
- * pixels are merged, so there are no seams between the pixels and no slices along the depth.
- *
- * <p>The mesh is flat data in the text's own units (x right, y down, in text pixels, origin at the
- * top left of the text) with depth normalized: the front is at 0 and the back at -1, so one mesh
- * serves any thickness. It is cached by what it was made from, so only the first frame a piece of
- * text is seen pays for the scratch drawing.</p>
- *
- * <p>If the scratch drawing ever fails, {@link #get} reports it once and answers null from then on,
- * and the caller falls back to something that needs no pixels.</p>
- */
 public class TextDepthMesh
 {
-    /** Floats per face: four corners (x, y, z), the colour (r, g, b) and how lit the face is. */
     public static final int STRIDE = 16;
 
     private static final float SHADE_FRONT = 1F;
@@ -57,11 +41,6 @@ public class TextDepthMesh
     private static final int MAX_DETAIL = 16;
     private static final int SMOOTH_HEIGHT = 96;
 
-    /**
-     * How many mask pixels (and face floats, counted alike) the cache holds at most. The masks are
-     * kept for the effects, and the finer drawing of small text makes them big: by count alone, 256
-     * meshes of a long line could hold hundreds of megabytes.
-     */
     private static final long CACHE_BUDGET = 24_000_000L;
     private static long cached;
 
@@ -70,7 +49,6 @@ public class TextDepthMesh
         @Override
         protected boolean removeEldestEntry(Map.Entry<String, TextDepthMesh> eldest)
         {
-            /* The least recently used go until the rest fits (always keeping the one just added) */
             java.util.Iterator<Map.Entry<String, TextDepthMesh>> iterator = this.entrySet().iterator();
 
             while ((cached > CACHE_BUDGET || this.size() > 256) && this.size() > 1 && iterator.hasNext())
@@ -88,7 +66,6 @@ public class TextDepthMesh
     public final float[] faces;
     public final int count;
 
-    /** The pixels the faces came from, ARGB, first row on top: width, height, pixels per text unit, and the margin (in text units) around the text. */
     public final int[] mask;
     public final int maskWidth;
     public final int maskHeight;
@@ -112,29 +89,16 @@ public class TextDepthMesh
         cached = 0L;
     }
 
-    /** What this mesh costs the cache. */
     private long weight()
     {
         return (long) this.mask.length + this.faces.length;
     }
 
-    /**
-     * The mesh of {@code text}, drawn the way {@code renderer} draws it. {@code key} stands for the
-     * font and the text together and must change whenever either does.
-     *
-     * @param smooth whether the glyphs are outlines worth sampling finer than a text pixel
-     * @return the mesh, or null when it cannot be made
-     */
     public static TextDepthMesh get(String key, TextRenderer renderer, String text, float width, int fontHeight, boolean smooth)
     {
         return get(key, renderer, text, width, fontHeight, smooth ? detail(fontHeight) : 1);
     }
 
-    /**
-     * The same, drawn at exactly {@code detail} pixels per text unit - for the effects, which work
-     * per pixel and want their own fineness (see {@link mchorse.bbs_mod.forms.renderers.LabelFormRenderer}).
-     * {@code key} must tell the detail apart too.
-     */
     public static TextDepthMesh get(String key, TextRenderer renderer, String text, float width, int fontHeight, int detail)
     {
         if (failed)
@@ -169,14 +133,6 @@ public class TextDepthMesh
         return mesh;
     }
 
-    /**
-     * Pixels per text unit for an outline font: the text is drawn this many times bigger and the
-     * mesh made from that, then laid back out at the text's own size (a pixel is 1 / detail of a
-     * unit). Small text used to be drawn at three pixels a unit - a size 5 font a dozen pixels
-     * tall - and its walls came out as big steps. Now at least {@link #MIN_DETAIL}, and enough for
-     * the text to be {@link #SMOOTH_HEIGHT} pixels tall, up to {@link #MAX_DETAIL}. The atlas the
-     * glyphs come from is rasterized finer the smaller the font, so there is detail to draw.
-     */
     private static int detail(int fontHeight)
     {
         int wanted = (int) Math.ceil(SMOOTH_HEIGHT / (float) Math.max(fontHeight, 1));
@@ -184,19 +140,11 @@ public class TextDepthMesh
         return Math.max(MIN_DETAIL, Math.min(MAX_DETAIL, wanted));
     }
 
-    /** Whether making a mesh has failed, for a caller that wants to know before it commits. */
     public static boolean hasFailed()
     {
         return failed;
     }
 
-    /**
-     * The width and the font height are only the layout's idea of the text: a TrueType glyph sits
-     * on the game's fixed baseline (7 units down, whatever the size), so a big font reaches well
-     * above and below that box, and slanted or swashed letters past their advance. The scratch
-     * canvas therefore starts with a wide margin, and whenever something was drawn on its very
-     * border (i.e. cut off by it) it is drawn again on a bigger one.
-     */
     private static TextDepthMesh build(TextRenderer renderer, String text, float width, int fontHeight, int detail)
     {
         int margin = 2 + fontHeight / 2;
@@ -227,7 +175,6 @@ public class TextDepthMesh
         }
     }
 
-    /** Whether anything was drawn on the outermost pixels, i.e. the canvas cut the text off. */
     private static boolean touchesBorder(int[] argb, int w, int h)
     {
         for (int x = 0; x < w; x++)
@@ -249,7 +196,6 @@ public class TextDepthMesh
         return false;
     }
 
-    /** The text, white on clear, as ARGB pixels in the order of the text: first row on top. */
     private static int[] rasterize(TextRenderer renderer, String text, int margin, int pw, int ph, int scale)
     {
         int prevRead = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
@@ -258,10 +204,6 @@ public class TextDepthMesh
 
         GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport);
 
-        /* This runs in the middle of drawing a label, so all it touches is put back as it was, not to
-         * a default: a scissor the interface left on (the film preview's) would cut the glyphs out of
-         * the scratch buffer - and with them the body, the dissolve and the shatter made from it -
-         * and the texture unit, the depth test and the blending belong to the draw it interrupted. */
         boolean scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
         boolean depthTest = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
         boolean blend = GL11.glIsEnabled(GL11.GL_BLEND);
@@ -271,7 +213,6 @@ public class TextDepthMesh
         VertexSorter sorter = RenderSystem.getVertexSorting();
         SimpleFramebuffer buffer = null;
 
-        /* Off before the framebuffer is made: making it clears it, and a clear keeps to the scissor */
         if (scissor)
         {
             GlStateManager._disableScissorTest();
@@ -312,14 +253,12 @@ public class TextDepthMesh
 
             try
             {
-                /* Read through unit 0, whatever unit the label was drawing with */
                 RenderSystem.activeTexture(GL13.GL_TEXTURE0);
                 RenderSystem.bindTexture(buffer.getColorAttachment());
                 image.loadFromTextureImage(0, false);
 
                 int[] pixels = new int[pw * ph];
 
-                /* The image comes out bottom row first, and in ABGR */
                 for (int y = 0; y < ph; y++)
                 {
                     for (int x = 0; x < pw; x++)
@@ -330,7 +269,6 @@ public class TextDepthMesh
                         int g = (abgr >> 8) & 0xFF;
                         int b = (abgr >> 16) & 0xFF;
 
-                        /* Blended onto clear black, the colour of a soft edge is pre-multiplied: undo it */
                         if (a > 0 && a < 255)
                         {
                             r = Math.min(255, r * 255 / a);
@@ -381,7 +319,6 @@ public class TextDepthMesh
         return x >= 0 && y >= 0 && x < w && y < h && (argb[y * w + x] >>> 24) >= 128;
     }
 
-    /** Same colour, give or take what a soft edge does to it - good enough to share a face. */
     private static boolean sameColor(int a, int b)
     {
         return ((a ^ b) & 0xF0F0F0) == 0;
@@ -403,7 +340,6 @@ public class TextDepthMesh
 
                 int color = argb[y * w + x];
 
-                /* Front and back: a run along the row of pixels of one colour */
                 int end = x + 1;
 
                 while (end < w && solid(argb, w, h, end, y) && sameColor(argb[y * w + end], color))
@@ -418,7 +354,6 @@ public class TextDepthMesh
             }
         }
 
-        /* Walls along the rows: the top and bottom edges, merged along the run that has them */
         for (int y = 0; y < h; y++)
         {
             for (int pass = 0; pass < 2; pass++)
@@ -449,7 +384,6 @@ public class TextDepthMesh
             }
         }
 
-        /* Walls along the columns: the left and right edges */
         for (int x = 0; x < w; x++)
         {
             for (int pass = 0; pass < 2; pass++)
@@ -490,13 +424,11 @@ public class TextDepthMesh
         return faces;
     }
 
-    /** A face across the text at depth z. */
     private static void run(List<Float> out, float x1, float y1, float x2, float y2, float z, int color, float shade)
     {
         face(out, x1, y1, z, x2, y1, z, x2, y2, z, x1, y2, z, color, shade);
     }
 
-    /** A wall standing on the line from (x1, y1) to (x2, y2), reaching from the front to the back. */
     private static void wall(List<Float> out, float x1, float y1, float x2, float y2, int color, float shade)
     {
         face(out, x1, y1, 0F, x2, y2, 0F, x2, y2, -1F, x1, y1, -1F, color, shade);

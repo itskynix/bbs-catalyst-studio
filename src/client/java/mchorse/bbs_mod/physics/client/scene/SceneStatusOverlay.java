@@ -8,7 +8,6 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.physics.BBSPhysicsSettings;
 
-/** One quiet badge; detailed diagnostics belong in its hover tooltip, never over the controls. */
 public class SceneStatusOverlay extends UIElement
 {
     private enum State
@@ -60,7 +59,6 @@ public class SceneStatusOverlay extends UIElement
     @Override
     public void render(UIContext context)
     {
-        // The hit area is the badge alone, not the whole preview.
         this.badgeVisible = false;
         this.area.set(0, 0, 0, 0);
         if (BBSPhysicsSettings.enabled == null || !BBSPhysicsSettings.enabled.get()) return;
@@ -73,9 +71,6 @@ public class SceneStatusOverlay extends UIElement
         boolean heavy = scene != null && scene.isHeavy();
         boolean manual = scene != null && scene.waitingForCalculation();
 
-        /* Physics runs live on its own: the badge, and its recalculation, only come forward when the
-         * scene is too heavy to keep live or the frame rate has dropped, when something needs
-         * attention, or when manual calculation is on and waiting. The shortcut still asks any time. */
         if (!warning && !heavy && !manual && !debug)
         {
             return;
@@ -108,7 +103,6 @@ public class SceneStatusOverlay extends UIElement
         boolean hover = this.area.isInside(context);
         int background = hover ? 0xdd20272f : 0xb320272f;
         int accent = heavy && state != State.WARNING ? 0xffeea455 : state.color;
-        // One-pixel inset corners keep the badge compact and match the editor's pixel UI.
         context.batcher.box(x + 1, y, x + width - 1, y + 20, background);
         context.batcher.box(x, y + 1, x + 1, y + 19, background);
         context.batcher.box(x + width - 1, y + 1, x + width, y + 19, background);

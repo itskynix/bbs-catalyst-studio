@@ -22,11 +22,6 @@ import java.util.Map;
 
 public class UIFormUndoHandler
 {
-    /**
-     * How long a recording ({@link IValueListener#FLAG_BATCH}) may go without an edit before the
-     * history seals it. Auto-keyframing writes on every tick of the film, so anything above a
-     * fraction of a second keeps a whole take in one entry, and a deliberate pause starts a new one.
-     */
     private static final long BATCH_TIMEOUT = 500;
 
     protected UndoManager<ValueGroup> undoManager;
@@ -37,24 +32,11 @@ public class UIFormUndoHandler
 
     protected Timer undoTimer = new Timer(1000);
 
-    /** A recording is being collected: edits keep piling into one entry instead of pushing their own. */
     protected boolean batching;
     protected Timer batchTimer = new Timer(BATCH_TIMEOUT);
 
     protected UIElement uiElement;
 
-    /**
-     * Remove any child tree entries if one of the parents is present already.
-     * For example, let's say the undo submitted at the same time:
-     *
-     * - film.clips
-     * - film.clips.0
-     * - film.clips.0.duration
-     *
-     * There is no point in caching .0 and .0.duration since films .clips will get
-     * cached anyway. Therefore, it's smart to eliminate those from the cache, and
-     * submit only films.clips.
-     */
     public static void reduceUndoRedundancy(Map<BaseValue, BaseType> cachedValues)
     {
         Iterator<BaseValue> it = cachedValues.keySet().iterator();
@@ -104,10 +86,6 @@ public class UIFormUndoHandler
         this.batchTimer.reset();
     }
 
-    /**
-     * Handle undo/redo. This method primarily updates the UI state, according to
-     * the undo/redo changes were done.
-     */
     private void handleUndos(IUndo<ValueGroup> undo, boolean redo)
     {
         List<BaseValue> applied = new ArrayList<>();
@@ -170,16 +148,6 @@ public class UIFormUndoHandler
         }
     }
 
-    /**
-     * While a recording is collected into one entry, an edit inside a keyframe channel is cached
-     * as the whole channel.
-     *
-     * <p>An entry keeps one before-state per value, taken the first time that value is touched.
-     * Caching keyframes one by one would take theirs from an already recorded state — the channel
-     * itself is only touched when a keyframe is born, which happens after the first keyframe of the
-     * take was already written into — and undoing a keyframe by index after its channel was rolled
-     * back would land on a different keyframe entirely.</p>
-     */
     private static BaseValue promoteToChannel(BaseValue value)
     {
         BaseValue parent = value;
@@ -202,10 +170,6 @@ public class UIFormUndoHandler
         this.submitUndo(false);
     }
 
-    /**
-     * @param force seal what is collected right now even mid-recording — the history is about to
-     *              be walked or thrown away, so it has to hold everything done so far.
-     */
     public void submitUndo(boolean force)
     {
         this.handleTimers();
@@ -238,9 +202,6 @@ public class UIFormUndoHandler
             BaseValue value = entry.getKey();
             BaseType after = value.toData();
 
-            /* A recording claims the track the moment an edit is aimed at it, before anyone knows
-             * whether the edit moves anything — a click that goes nowhere must not leave an entry
-             * that eats a Ctrl+Z without undoing anything. */
             if (batched && entry.getValue().equals(after))
             {
                 continue;

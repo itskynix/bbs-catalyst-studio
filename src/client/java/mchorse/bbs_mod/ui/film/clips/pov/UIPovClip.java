@@ -25,12 +25,6 @@ import mchorse.bbs_mod.utils.pose.Transform;
 import java.util.List;
 import java.util.function.Supplier;
 
-/**
- * The shared part of the POV action clips' panels: their keyframe channels in a dope sheet of
- * their own, opened in the timeline's place by the "Edit keyframes" button. The rows go by the
- * channels' names in the user's language, with an icon by the kind of value; a panel says which channels are shown (all of
- * the clip's by default; the picked entry's, for the clips that hold a list).
- */
 public abstract class UIPovClip<T extends PovClip> extends UIClip<T>
 {
     private static final int[] COLORS = {0xff5555, 0x55ff55, 0x5599ff, 0xffaa33, 0xaa55ff, 0x33dddd, 0xffdd55, 0xff66cc};
@@ -70,7 +64,6 @@ public abstract class UIPovClip<T extends PovClip> extends UIClip<T>
         this.editKeyframes.keys().register(Keys.FORMS_EDIT, () -> this.editKeyframes.clickItself());
     }
 
-    /** The channels the dope sheet shows */
     protected List<KeyframeChannel<?>> getSheetChannels()
     {
         return this.clip.getChannels();
@@ -103,13 +96,11 @@ public abstract class UIPovClip<T extends PovClip> extends UIClip<T>
         }
     }
 
-    /** A row's name: the channel's own, in the user's language */
     protected IKey getChannelTitle(String id)
     {
         return key("channels." + id);
     }
 
-    /** A row's icon, by the kind of value it keys */
     protected Icon getChannelIcon(KeyframeChannel<?> channel)
     {
         IKeyframeFactory<?> factory = channel.getFactory();
@@ -123,7 +114,6 @@ public abstract class UIPovClip<T extends PovClip> extends UIClip<T>
         return null;
     }
 
-    /** What a fresh keyframe of a row starts at, where the factory's empty value would be wrong; null for that one */
     protected Supplier<Object> getChannelSeed(KeyframeChannel<?> channel)
     {
         if (channel.getFactory() == KeyframeFactories.TRANSFORM)

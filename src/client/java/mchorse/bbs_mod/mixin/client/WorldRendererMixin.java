@@ -27,10 +27,6 @@ public class WorldRendererMixin
     @Shadow
     public Framebuffer entityOutlinesFramebuffer;
 
-    /* Deferred form translucency spans the frame: forms enqueue their translucent pass while
-     * entities render, and the queue flushes right before the translucent terrain layer so the
-     * blending sits under water/glass the way vanilla entities do. The RETURN hook is a safety
-     * net for frames where the translucent layer never draws (e.g. a replaced terrain pipeline). */
     @Inject(method = "render", at = @At("HEAD"))
     public void onRenderWorldStart(CallbackInfo info)
     {
@@ -60,7 +56,6 @@ public class WorldRendererMixin
     @Inject(method = "renderSky(Lnet/minecraft/client/util/math/MatrixStack;Lorg/joml/Matrix4f;FLnet/minecraft/client/render/Camera;ZLjava/lang/Runnable;)V", at = @At("HEAD"), cancellable = true)
     public void onRenderSky(CallbackInfo info)
     {
-        /* An artificial space scene in the world: none of the vanilla sky, only the colour of empty space behind its dome */
         if (mchorse.bbs_mod.forms.renderers.utils.FakeSpaceSky.isActive())
         {
             float r = mchorse.bbs_mod.forms.renderers.utils.FakeSpaceSky.red();
@@ -76,7 +71,6 @@ public class WorldRendererMixin
             return;
         }
 
-        /* Recap Studio with the sky of a recap hidden: the fog colour alone behind the world */
         if (mchorse.bbs_mod.recap.RecapScene.hidesSky())
         {
             GL11.glClearColor(BBSRendering.getFogRed(), BBSRendering.getFogGreen(), BBSRendering.getFogBlue(), 1F);
@@ -99,8 +93,6 @@ public class WorldRendererMixin
         }
     }
 
-    /* The green screen leaves nothing of the world behind the actors: no clouds and no rain or
-     * snow on the chroma colour either */
     //? if <1.21 {
     @Inject(method = "renderClouds(Lnet/minecraft/client/util/math/MatrixStack;Lorg/joml/Matrix4f;FDDD)V", at = @At("HEAD"), cancellable = true)
     public void onRenderClouds(CallbackInfo info)

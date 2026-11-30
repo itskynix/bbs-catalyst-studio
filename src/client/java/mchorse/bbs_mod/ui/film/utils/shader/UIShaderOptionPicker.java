@@ -16,18 +16,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 
-/**
- * Refreshed shader-curve picker: a stock-BBS-styled mirror of the Iris shader-options menu. Renders
- * the pack's {@link ShaderMenu} as a grid of {@link UIShaderOptionCell cells} (one screen at a time),
- * with a navigation stack for sub-page links and a button that falls back to the legacy flat list.
- *
- * <p>Clicking a curvable option adds a curve channel (via {@code onAddOptionId}); already-animated
- * options show a highlighted outline. Track removal stays on the keyframe sheet's RMB menu.</p>
- *
- * <p>Sizing: {@link #preferredWidth()} /
- * {@link #preferredHeight()} are computed here and passed to {@code UIOverlay.addOverlay(ctx, panel,
- * w, h)} by the caller; height is re-fit per sub-screen on {@link #rebuild()}.</p>
- */
 public class UIShaderOptionPicker extends UIOverlayPanel
 {
     private static final int GRID_MARGIN = 4;
@@ -128,8 +116,6 @@ public class UIShaderOptionPicker extends UIOverlayPanel
             this.getParent().resize();
         }
     }
-
-    /* === Content-fit sizing (passed to UIOverlay.addOverlay by the caller) === */
 
     public int preferredWidth()
     {
@@ -237,7 +223,6 @@ public class UIShaderOptionPicker extends UIOverlayPanel
             return "true".equals(cell.currentValue) ? UIKeys.CAMERA_PANELS_SHADER_ON.get() : UIKeys.CAMERA_PANELS_SHADER_OFF.get();
         }
 
-        /* String option: prefix + localized value + suffix, mirroring StringElementWidget. */
         String value = cell.currentValue == null ? "" : cell.currentValue;
         String prefix = this.lang.getOrDefault("prefix." + cell.optionId, "");
         String suffix = this.lang.getOrDefault("suffix." + cell.optionId, "");

@@ -15,7 +15,6 @@ import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
 import java.util.EnumMap;
 import java.util.Map;
 
-/** What each kind of track does — the one table the whole track system asks. */
 public class TrackBehaviours
 {
     private static final Map<TrackKind, TrackBehaviour> REGISTRY = new EnumMap<>(TrackKind.class);
@@ -45,10 +44,6 @@ public class TrackBehaviours
         return track == null ? null : REGISTRY.get(track.kind());
     }
 
-    /**
-     * The factory of a track's value, or null for a plain property — that one keys whatever its own
-     * value keys, so it comes from the form rather than from the kind.
-     */
     public static IKeyframeFactory factory(TrackId track)
     {
         TrackBehaviour behaviour = of(track);
@@ -56,11 +51,6 @@ public class TrackBehaviours
         return behaviour == null ? null : behaviour.factory(track);
     }
 
-    /**
-     * Drop every per-frame override the track kinds leave on this form and the forms under it, so
-     * the frame about to be applied starts from the form's own configuration. Tracks that were
-     * deleted, or whose keyframes have run out, stop driving the form here.
-     */
     public static void clearOverrides(Form form)
     {
         if (form == null)

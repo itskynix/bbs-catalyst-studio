@@ -12,10 +12,6 @@ import org.lwjgl.glfw.GLFW;
 import java.util.List;
 import java.util.function.Consumer;
 
-/**
- * The question before a recording is thrown away on leaving the world, in the studio's own look: a
- * card over the dimmed world with the warning and two buttons. Staying is what Escape does.
- */
 public class RecapQuitScreen extends Screen
 {
     private static final int WIDTH = 260;
@@ -24,7 +20,6 @@ public class RecapQuitScreen extends Screen
     private static final int HEADER = 22;
 
     private final Consumer<Boolean> answer;
-    /* One for the screen's life: a batcher made every frame holds its buffer until it is collected */
     private Batcher2D batcher;
 
     public RecapQuitScreen(Consumer<Boolean> answer)
@@ -54,7 +49,6 @@ public class RecapQuitScreen extends Screen
         return (this.height - this.cardHeight()) / 2;
     }
 
-    /** Which button the point is over: 1 leaves, 0 stays, -1 neither. */
     private int buttonAt(double x, double y)
     {
         int top = this.cardY() + this.cardHeight() - PADDING - BUTTON_HEIGHT;

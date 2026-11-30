@@ -19,11 +19,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 
-/**
- * The visual effects clip's picker: each effect as a cell with a picture of what it lays over the
- * frame (the vignette's dark rim, the pumpkin's mask, the frost, the portal swirl of the nausea, the
- * totem), its name and its kind, with the three kinds as tabs.
- */
 public class UIPovVisualEffectPicker extends UIPovGridPicker<String>
 {
     private static final int[] COLORS = {0x5599ff, 0xffaa33, 0xaa55ff};
@@ -101,11 +96,9 @@ public class UIPovVisualEffectPicker extends UIPovGridPicker<String>
         int pw = w - 8;
         int ph = h - 30;
 
-        /* A patch of grass green standing for the world under the effect */
         context.batcher.box(px, py, px + pw, py + ph, 0xff4f7d3a);
         this.renderPreview(context.batcher.getContext(), type, px, py, pw, ph);
 
-        /* The name without its kind; the kind is the line under it */
         String name = name(type).get();
         int colon = name.indexOf(": ");
         int kind = kindOf(type);
@@ -118,7 +111,6 @@ public class UIPovVisualEffectPicker extends UIPovGridPicker<String>
     {
         switch (type)
         {
-            /* The vignette darkens what is under it by its own colour, as the game blends it */
             case "vignette" -> this.texture(context, "textures/misc/vignette.png", x, y, w, h, 256, 256, true);
             case "pumpkin" -> this.texture(context, "textures/misc/pumpkinblur.png", x, y, w, h, 256, 256, false);
             case "freeze" -> this.texture(context, "textures/misc/powder_snow_outline.png", x, y, w, h, 256, 256, false);
@@ -140,7 +132,6 @@ public class UIPovVisualEffectPicker extends UIPovGridPicker<String>
         }
     }
 
-    /** A texture (or the first frame of an animated one) stretched over the preview */
     private void texture(DrawContext context, String path, int x, int y, int w, int h, int tw, int th, boolean darken)
     {
         int frames = path.contains("nether_portal") ? 32 : 1;

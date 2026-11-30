@@ -7,18 +7,13 @@ import mchorse.bbs_mod.data.types.MapType;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Represents a composition within a CatalystProject.
- * Owns independent layers, duration/frame parameters, and current playhead position.
- */
 public class CatalystComposition
 {
-    /** Represents a single timeline marker placed at a specific frame. */
     public static class CatalystMarker
     {
         public int    frame  = 0;
         public String label  = "";
-        public int    color  = 0xFFE8C43A; // default amber
+        public int    color  = 0xFFE8C43A;
 
         public CatalystMarker() {}
 
@@ -47,7 +42,6 @@ public class CatalystComposition
         }
     }
 
-    /** What a nested clip names this timeline by; it stays when the timeline is renamed */
     public String id = java.util.UUID.randomUUID().toString().substring(0, 8);
     public String name = "Main Comp";
     public int fps = 60;
@@ -58,17 +52,14 @@ public class CatalystComposition
     public final List<CatalystLayer> layers = new ArrayList<>();
     public final List<CatalystMarker> markers = new ArrayList<>();
 
-    /** The edit timeline's tracks: video tracks bottom (V1) to top, audio tracks top (A1) to bottom */
     public final List<CatalystTrack> videoTracks = new ArrayList<>();
     public final List<CatalystTrack> audioTracks = new ArrayList<>();
 
-    /** The tracks of a kind */
     public List<CatalystTrack> tracks(boolean audio)
     {
         return audio ? this.audioTracks : this.videoTracks;
     }
 
-    /** The track a clip sits on, or null when it has none yet */
     public CatalystTrack trackOf(CatalystLayer layer)
     {
         List<CatalystTrack> tracks = this.tracks(layer.isAudioClip());
@@ -76,12 +67,6 @@ public class CatalystComposition
         return layer.track >= 0 && layer.track < tracks.size() ? tracks.get(layer.track) : null;
     }
 
-    /**
-     * Puts every clip on a track and makes sure there are tracks for them, at least two of each kind.
-     * A composition from the layer stack days has no tracks: each of its layers gets a track of its
-     * own, in the order they were stacked, so it looks exactly as it did - the first layer, drawn on
-     * top, on the highest video track.
-     */
     public void ensureTracks()
     {
         List<CatalystLayer> video = new ArrayList<>();
@@ -107,7 +92,6 @@ public class CatalystComposition
             }
         }
 
-        /* The stack drew its last layer first, so the last one goes lowest */
         for (int i = video.size() - 1; i >= 0; i--)
         {
             video.get(i).track = ++highestVideo;
@@ -146,10 +130,8 @@ public class CatalystComposition
 
     public void setupDefaultLayers()
     {
-        /* Sıfır varsayılan dayatma: Yeni proje/sahne açıldığında timeline tertemiz ve boş başlatılır */
     }
 
-    /** The frame after the last clip of any track, 0 for a timeline with no clips */
     public int endFrame()
     {
         int end = 0;
@@ -162,7 +144,6 @@ public class CatalystComposition
         return end;
     }
 
-    /** The timeline is as long as its last clip; one with no clips keeps a ruler of ten seconds */
     public void refreshDuration()
     {
         int end = this.endFrame();

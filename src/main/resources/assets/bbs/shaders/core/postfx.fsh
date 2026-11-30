@@ -1,16 +1,12 @@
 #version 150
 
-/* The finished frame, copied aside so the pass can read it while writing over the original */
 uniform sampler2D Sampler0;
 
-/* The frame's depth buffer (only read by the world wobble) */
 uniform sampler2D Sampler1;
 
-/* Which effect this pass is (FxOverlay.GRADE ... FxOverlay.EYE) and the size of the frame in pixels */
 uniform float Mode;
 uniform vec2 Size;
 
-/* The effect's parameters, p0..p23 of FxOverlay in groups of four */
 uniform vec4 U0;
 uniform vec4 U1;
 uniform vec4 U2;
@@ -61,7 +57,6 @@ vec2 rotate(vec2 p, float degrees)
     return vec2(c * p.x - s * p.y, s * p.x + c * p.y);
 }
 
-/* 1: lift / gamma / gain, then brightness, contrast, saturation, hue and a tint */
 vec3 grade(vec3 c)
 {
     vec3 lift = U2.rgb;
@@ -83,7 +78,6 @@ vec3 grade(vec3 c)
     return mix(c, U0.rgb, clamp(U0.a, 0.0, 1.0));
 }
 
-/* 2: tape - scan lines, torn bands and split colour */
 vec3 vhs(vec2 uv)
 {
     float i = U0.x;
@@ -105,7 +99,6 @@ vec3 vhs(vec2 uv)
     return c;
 }
 
-/* 3: old film - flicker, warm fade, scratches */
 vec3 vintage(vec2 uv)
 {
     float i = U0.x;
@@ -130,7 +123,6 @@ vec3 vintage(vec2 uv)
     return c * (1.0 - smoothstep(0.4, 0.9, d) * 0.5 * i);
 }
 
-/* 4: blur streaking out of the centre */
 vec3 radial(vec2 uv)
 {
     vec2 d = (uv - 0.5) * 0.08 * U0.x;
@@ -144,7 +136,6 @@ vec3 radial(vec2 uv)
     return sum / 12.0;
 }
 
-/* 15: blur along a screen-space vector, U1.xy in frame fractions (set by the renderer from the camera turn) */
 vec3 mblur(vec2 uv)
 {
     vec2 v = U1.xy;
@@ -171,7 +162,6 @@ vec3 mblur(vec2 uv)
     return sum / float(n);
 }
 
-/* 5: smudges lit by the bright parts of the frame, and drops bending what is behind them */
 vec3 lens(vec2 uv)
 {
     float i = U0.x;
@@ -189,7 +179,6 @@ vec3 lens(vec2 uv)
     return c;
 }
 
-/* 6: specks and hairs of a worn projector, changing twelve times a second */
 vec3 dust(vec2 uv)
 {
     float i = U0.x;
@@ -209,7 +198,6 @@ vec3 dust(vec2 uv)
     return c * (1.0 + (hash(vec2(frame, 2.0)) - 0.5) * 0.06 * i);
 }
 
-/* 7: a warm glow drifting in from the edge, screened over the frame */
 vec3 leak(vec2 uv)
 {
     float i = U0.x;
@@ -222,7 +210,6 @@ vec3 leak(vec2 uv)
     return vec3(1.0) - (vec3(1.0) - c) * (vec3(1.0) - glow);
 }
 
-/* 8: the colour channels pulled apart, along a direction or away from a centre */
 vec3 chroma(vec2 uv)
 {
     float i = U0.x;
@@ -262,7 +249,6 @@ vec3 chroma(vec2 uv)
     return c;
 }
 
-/* 9: a barrel bulge inside a radius, optionally sharpened */
 vec3 fish(vec2 uv)
 {
     float k = U0.x * U0.y;
@@ -286,7 +272,6 @@ vec3 fish(vec2 uv)
     return c;
 }
 
-/* 10: warm air rippling the picture */
 vec3 heat(vec2 uv)
 {
     float strength = U0.x;
@@ -301,7 +286,6 @@ vec3 heat(vec2 uv)
     return scene(uv + wave * 0.004 * strength);
 }
 
-/* 11: the edges of the frame sinking into a colour */
 vec3 vignette(vec3 c, vec2 uv)
 {
     float d = length((uv - 0.5) * vec2(aspect(), 1.0)) * 1.414;
@@ -310,7 +294,6 @@ vec3 vignette(vec3 c, vec2 uv)
     return mix(c, U0.rgb, clamp(m * U0.a, 0.0, 1.0));
 }
 
-/* 12: everything outside a (possibly turned, shifted, zoomed) window covered */
 vec3 letterbox(vec3 c, vec2 uv)
 {
     float a = aspect();
@@ -345,9 +328,6 @@ vec3 letterbox(vec3 c, vec2 uv)
     return mix(c, U0.rgb, clamp(m * U0.a, 0.0, 1.0));
 }
 
-/* 13: white noise film grain. Every pixel of every frame is drawn from its own seed (the window
- * pixel and the frame number), so nothing drifts in any direction: it flickers in place. A little
- * less in the bright parts, like the real thing. */
 float hash13(vec3 p)
 {
     p = fract(p * 0.1031);
@@ -365,7 +345,6 @@ vec3 grain(vec3 c)
     return c + n * U0.x * (1.0 - luma(c) * 0.5);
 }
 
-/* 14: lids closing around an elliptical opening */
 vec3 eye(vec3 c, vec2 uv)
 {
     float a = aspect();
@@ -383,21 +362,12 @@ vec3 eye(vec3 c, vec2 uv)
     return mix(c, U0.rgb, clamp(m * U0.a, 0.0, 1.0));
 }
 
-/* 16: lens distortion. The frame is read at a radius pushed out (barrel, U0.x > 0) or in
- * (pincushion, U0.x < 0); U0.y splits red and blue apart by a growing amount toward the edges;
- * U0.z is the zoom. Radii are measured from the centre with the corner at 1, and a barrel zooms
- * in by itself so the pulled-in frame never shows past its edge. */
 vec3 lensDistortion(vec2 uv)
 {
     vec2 half_ = 0.5 * vec2(aspect(), 1.0);
     float norm = length(half_);
     vec2 q = (uv - 0.5) * vec2(aspect(), 1.0) / norm;
 
-    /* No upper bound on the strength: it only grows the curve. A barrel (k > 0) zooms by the
-     * root of z^3 - z^2 = k, the one zoom at which the corner of the output reads exactly the
-     * corner of the frame, so the picture fills the screen however strong it is. A pincushion
-     * pulls the edges in with a curve that stays monotonic at any strength and keeps the
-     * corner on the corner. */
     float k = abs(U0.x) * 0.6;
     bool barrel = U0.x >= 0.0;
     float auto = 1.0;
@@ -428,8 +398,6 @@ vec3 lensDistortion(vec2 uv)
     return col;
 }
 
-/* 17: the frame moved by U0.xy (fractions of its size), turned by U0.z degrees and zoomed by U0.w,
- * all worked out by the clip */
 vec3 screenShake(vec2 uv)
 {
     float a = aspect();
@@ -440,10 +408,6 @@ vec3 screenShake(vec2 uv)
     return scene(p / vec2(a, 1.0) + 0.5 + U0.xy);
 }
 
-/* 18: world wobble. U0 = (ripples across the frame height, amplitude, cycles per second, distance in blocks
- * up to which the bend is at full strength), U1 = (seconds, near, far, 1 when the depth buffer holds a scene),
- * U2 = (0 wave / 1 twirl, twirl center x, twirl center y). With depth, the bend is full up to the distance
- * in U0.w, fades to nothing by twice that, and the sky is left alone. Without depth the whole frame bends alike. */
 vec3 worldWobble(vec2 uv)
 {
     float dist = 0.0;
@@ -461,7 +425,6 @@ vec3 worldWobble(vec2 uv)
         float near = max(U1.y, 0.001);
         float far = max(U1.z, near + 1.0);
 
-        /* linearize_depth: the buffer's 0..1 back to blocks from the camera */
         dist = 2.0 * near * far / (far + near - (d * 2.0 - 1.0) * (far - near));
         w = 1.0 - smoothstep(U0.w, U0.w * 2.0, dist);
     }
@@ -470,7 +433,6 @@ vec3 worldWobble(vec2 uv)
 
     if (U2.x > 0.5)
     {
-        /* Twirl: turn the picture around the center by an angle that itself ripples with the distance from it */
         vec2 p = (uv - U2.yz) * vec2(aspect(), 1.0);
         float r = length(p);
         float angle = sin(r * U0.x * 6.2831853 - phase) * U0.y * w * (1.0 - 0.6 * smoothstep(0.0, 1.0, r));
@@ -483,11 +445,6 @@ vec3 worldWobble(vec2 uv)
     return scene(uv + wave * U0.y * w * vec2(1.0 / aspect(), 1.0));
 }
 
-/* 19: the air around a sound bending at its waves. U0 = (center u, center v, largest shift as a
- * fraction of the frame height, ring half width in frame heights), U1 = the four ring radii and U2
- * their weights (frame heights), U3 = (source distance in blocks, near, far, 1 when depth holds a
- * scene), U4 = (seconds, rim tremble). Each ring pushes the picture out on one side of its rim and
- * pulls it in on the other - a crest and a trough - and only what lies behind the source moves. */
 vec3 ripple(vec2 uv)
 {
     float a = aspect();
@@ -529,7 +486,6 @@ vec3 ripple(vec2 uv)
             float far = max(U3.z, near + 1.0);
             float dist = 2.0 * near * far / (far + near - (depth * 2.0 - 1.0) * (far - near));
 
-            /* In front of the source: not in the bent air */
             if (dist < U3.x - 0.5)
             {
                 return scene(uv);
@@ -542,19 +498,6 @@ vec3 ripple(vec2 uv)
     return scene(uv - offset / vec2(a, 1.0));
 }
 
-/* Depth of field with a hexagonal bokeh, in the way of the three-direction hexagonal blur: a hexagon is
- * three rhombi, and each rhombus is a blur along one direction followed by a blur along another, the
- * directions 120 degrees apart (up, down-left, down-right). Four passes in all:
- *   20  CoC: copies the frame and keeps the signed circle of confusion, in pixels, in the alpha
- *   21  line blur of that, along one direction (U3.xy, a unit step in pixels), run once for up and
- *       once for down-left
- *   22  the second blur of each rhombus and their sum: Sampler0 is the "up" image, Sampler1 the
- *       "down-left" one
- * The CoC travels in the alpha as 0.5 + 0.5 * radius / maxRadius, negative in front of the focus plane. */
-
-/* U0 = (focus distance in blocks, focal length in mm, f-stop, largest radius in pixels),
- * U1 = (near, far, 1 when the depth buffer holds a scene, general blur radius in pixels),
- * U2 = (bokeh intensity, sensor height in mm), U3 = (blur direction x, y in pixels, most taps a line takes) */
 float cocEncode(float radius)
 {
     return clamp(0.5 + 0.5 * radius / max(U0.w, 0.001), 0.0, 1.0);
@@ -571,9 +514,6 @@ vec4 dofCoc(vec2 uv)
     float focal = max(U0.y, 1.0);
     float focus = max(U0.x * 1000.0, focal + 1.0);
 
-    /* How far the point is from the focus plane, as the thin lens has it: |Z - F| / Z. The sky is at
-     * infinity, where that is 1 - the most a lens blurs anything. With no depth to read, everything is
-     * in focus and only the general blur is left. */
     float spread = 0.0;
     bool front = false;
 
@@ -596,28 +536,19 @@ vec4 dofCoc(vec2 uv)
         }
     }
 
-    /* The circle of confusion on the sensor, in millimetres, taken to the frame's pixels */
     float coc = spread * (focal * focal) / (max(U0.z, 0.1) * (focus - focal));
     float radius = 0.5 * coc / max(U2.y, 1.0) * Size.y;
 
-    /* The general blur is on top of it, whatever the focus; behind the focus when the two are level */
     radius = min(radius + U1.w, U0.w);
 
     return vec4(color, cocEncode(front ? -radius : radius));
 }
 
-/* How many taps a line of this radius takes: about one every two and a half pixels, which the linear
- * filtering of the buffers smooths into a line without gaps, up to the cap in U3.z */
 float dofTaps(float radius)
 {
     return clamp(ceil(radius / 2.5), 3.0, max(U3.z, 3.0));
 }
 
-/* weight = 1 + ((luma - threshold) / (1 - threshold))^2 * intensity * 12, and that times the taps over
- * eight. A bright spot is one tap among all the taps of a line, and the second pass spreads the line
- * again: without growing with the tap count its light would be thinned out twice over and the hexagon
- * would never show, however bright the spot. The weights are normalised, so a bright area as a whole
- * keeps its brightness; only a spot brighter than what is around it grows into a hexagon. */
 float dofBoost(vec3 c, float taps)
 {
     float l = max(luma(c) - 0.6, 0.0) / 0.4;
@@ -625,16 +556,13 @@ float dofBoost(vec3 c, float taps)
     return 1.0 + l * l * U2.x * 12.0 * max(taps / 8.0, 1.0);
 }
 
-/* One tap of the gather: how much it counts towards the pixel at the centre */
 float dofWeight(vec4 tap, float dist, float centreSigned, float centreRadius, float taps)
 {
     float tapSigned = cocDecode(tap.a);
     float tapRadius = abs(tapSigned);
 
-    /* Only a tap whose own circle reaches the pixel scatters light onto it */
     float w = clamp(tapRadius - dist + 1.0, 0.0, 1.0);
 
-    /* What lies behind the pixel is let in less the sharper the pixel is than it */
     if (tapSigned > centreSigned)
     {
         w *= clamp((centreRadius + 1.0) / (tapRadius + 1.0), 0.0, 1.0);
@@ -643,7 +571,6 @@ float dofWeight(vec4 tap, float dist, float centreSigned, float centreRadius, fl
     return w * dofBoost(tap.rgb, taps);
 }
 
-/* A blur along one direction, as far as the pixel's own circle reaches */
 vec4 dofLine(sampler2D tex, vec2 uv, vec2 dir)
 {
     vec4 centre = textureLod(tex, uv, 0.0);
@@ -679,7 +606,6 @@ vec4 dofLine(sampler2D tex, vec2 uv, vec2 dir)
 
 vec3 dofCombine(vec2 uv)
 {
-    /* Up, down-left and down-right: 120 degrees apart */
     vec2 up = vec2(0.0, 1.0);
     vec2 left = vec2(-0.8660254, -0.5);
     vec2 right = vec2(0.8660254, -0.5);
@@ -713,8 +639,6 @@ void main()
 
     if (mode == 23)
     {
-        /* 2D transform: U0 is the inverse of scale * rotation (row major), U1 = (where the centre
-         * lands, the centre) in pixels with y down. Whatever the frame no longer covers is black. */
         vec2 q = vec2(uv.x * Size.x, (1.0 - uv.y) * Size.y);
         vec2 d = q - U1.xy;
         vec2 p = U1.zw + vec2(U0.x * d.x + U0.y * d.y, U0.z * d.x + U0.w * d.y);

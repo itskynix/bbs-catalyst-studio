@@ -27,12 +27,10 @@ import org.joml.Vector4f;
 
 public class ParticleComponentAppearanceBillboard extends ParticleComponentBase implements IComponentParticleRender
 {
-    /* Options */
     public MolangExpression sizeW = MolangParser.ZERO;
     public MolangExpression sizeH = MolangParser.ZERO;
     public CameraFacing facing = CameraFacing.LOOKAT_XYZ;
 
-    /* Direction source for the direction_x/y/z facing modes */
     public BillboardDirection directionMode = BillboardDirection.DERIVE_FROM_VELOCITY;
     public float minSpeedThreshold = 0.01F;
     public MolangExpression[] customDirection = {MolangParser.ZERO, MolangParser.ZERO, MolangParser.ZERO};
@@ -52,7 +50,6 @@ public class ParticleComponentAppearanceBillboard extends ParticleComponentBase 
     public boolean stretchFPS = false;
     public boolean loop = false;
 
-    /* Runtime properties */
     private float w;
     private float h;
 
@@ -74,7 +71,6 @@ public class ParticleComponentAppearanceBillboard extends ParticleComponentBase 
     private Vector3f vector = new Vector3f();
     private Vector3f n = new Vector3f();
 
-    /* Reusable scratch for resolving the direction_x/y/z facing vector (avoids per-particle allocations) */
     private Vector3f bDir = new Vector3f();
 
     public ParticleComponentAppearanceBillboard()
@@ -89,7 +85,6 @@ public class ParticleComponentAppearanceBillboard extends ParticleComponentBase 
         size.add(this.sizeW.toData());
         size.add(this.sizeH.toData());
 
-        /* Adding "uv" properties */
         uv.putInt("texture_width", this.textureWidth);
         uv.putInt("texture_height", this.textureHeight);
 
@@ -113,7 +108,6 @@ public class ParticleComponentAppearanceBillboard extends ParticleComponentBase 
             uv.put("uv_size", uvs);
         }
 
-        /* Adding "flipbook" properties to "uv" */
         if (this.flipbook)
         {
             MapType flipbook = new MapType();
@@ -156,12 +150,10 @@ public class ParticleComponentAppearanceBillboard extends ParticleComponentBase 
             uv.put("flipbook", flipbook);
         }
 
-        /* Add main properties */
         data.put("size", size);
         data.putString("facing_camera_mode", this.facing.id);
         data.put("uv", uv);
 
-        /* Direction source for direction_x/y/z facing modes (only written when non-default) */
         if (this.directionMode == BillboardDirection.CUSTOM_DIRECTION || this.minSpeedThreshold != 0.01F)
         {
             MapType direction = new MapType();
@@ -336,7 +328,6 @@ public class ParticleComponentAppearanceBillboard extends ParticleComponentBase 
     {
         this.calculateUVs(particle, emitter, transition);
 
-        /* Render the particle */
         double px = Lerps.lerp(particle.prevPosition.x, particle.position.x, transition);
         double py = Lerps.lerp(particle.prevPosition.y, particle.position.y, transition);
         double pz = Lerps.lerp(particle.prevPosition.z, particle.position.z, transition);
@@ -363,7 +354,6 @@ public class ParticleComponentAppearanceBillboard extends ParticleComponentBase 
             scale = (staticSpace ? emitter.rotation : particle.matrix).getRow(0, Vectors.TEMP_3F).length();
         }
 
-        /* Calculate yaw and pitch based on the facing mode */
         float entityYaw = emitter.cYaw;
         float entityPitch = emitter.cPitch;
         double entityX = emitter.cX;
@@ -386,7 +376,6 @@ public class ParticleComponentAppearanceBillboard extends ParticleComponentBase 
         py -= emitter.cY;
         pz -= emitter.cZ;
 
-        /* Calculate the geometry for billboards using cool matrix math */
         this.vertices[0].set(-this.w / 2, -this.h / 2, 0, 1);
         this.vertices[1].set(this.w / 2, -this.h / 2, 0, 1);
         this.vertices[2].set(this.w / 2, this.h / 2, 0, 1);
@@ -410,14 +399,12 @@ public class ParticleComponentAppearanceBillboard extends ParticleComponentBase 
         }
         else if (this.facing == CameraFacing.DIRECTION_X || this.facing == CameraFacing.DIRECTION_Y || this.facing == CameraFacing.DIRECTION_Z)
         {
-            /* Orient purely from the particle's direction vector (no camera), matching Snowstorm. */
             this.updateFacingDirection(emitter, particle, staticSpace);
 
             float nx = particle.facingDirection.x;
             float ny = particle.facingDirection.y;
             float nz = particle.facingDirection.z;
 
-            /* Straight up/down degenerate handling, matching Snowstorm/Wintersky. */
             if (ny == 1F)
             {
                 ny = -1F;
@@ -432,7 +419,6 @@ public class ParticleComponentAppearanceBillboard extends ParticleComponentBase 
             float pitch = (float) Math.atan2(ny, Math.sqrt(nx * nx + nz * nz));
             float halfPi = (float) (Math.PI / 2D);
 
-            /* THREE "YXZ" Euler order => Ry * Rx * Rz; the per-particle spin (rotateZ below) adds to Z. */
             if (this.facing == CameraFacing.DIRECTION_X)
             {
                 this.transform.rotateY(yaw - halfPi).rotateZ(pitch);
@@ -465,11 +451,6 @@ public class ParticleComponentAppearanceBillboard extends ParticleComponentBase 
         this.build(builder, format, matrix, particle, overlay);
     }
 
-    /**
-     * Update the particle's stored facing direction for the direction_x/y/z modes. Either a custom
-     * MoLang vector, or the particle's motion (derive_from_velocity). Like Snowstorm, when the speed
-     * is below the threshold the previous direction is kept (the stored value is left untouched).
-     */
     private void updateFacingDirection(ParticleEmitter emitter, Particle particle, boolean staticSpace)
     {
         if (this.directionMode == BillboardDirection.CUSTOM_DIRECTION)
@@ -495,7 +476,6 @@ public class ParticleComponentAppearanceBillboard extends ParticleComponentBase 
             emitter.rotation.transform(this.bDir);
         }
 
-        /* bDir is the per-tick delta; ×20 converts to blocks/second to compare against the threshold. */
         if (this.bDir.lengthSquared() > 1.0E-8F && this.bDir.length() * 20F >= this.minSpeedThreshold)
         {
             particle.facingDirection.set(this.bDir).normalize();
@@ -526,7 +506,6 @@ public class ParticleComponentAppearanceBillboard extends ParticleComponentBase 
     {
         if (format == VertexFormats.POSITION_TEXTURE_COLOR_LIGHT)
         {
-            /* VertexFormats.POSITION_TEXTURE_COLOR_LIGHT */
             builder.vertex(matrix, vertex.x, vertex.y, vertex.z)
                 .texture(u, v)
                 .color(particle.r, particle.g, particle.b, particle.a)
@@ -535,7 +514,6 @@ public class ParticleComponentAppearanceBillboard extends ParticleComponentBase 
         }
         else
         {
-            /* VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL */
             builder.vertex(matrix, vertex.x, vertex.y, vertex.z)
                 .color(particle.r, particle.g, particle.b, particle.a)
                 .texture(u, v)
@@ -554,7 +532,6 @@ public class ParticleComponentAppearanceBillboard extends ParticleComponentBase 
         this.w = this.h = 0.5F;
         float angle = Lerps.lerp(particle.prevRotation, particle.rotation, transition);
 
-        /* Calculate the geometry for billboards using cool matrix math */
         this.vertices[0].set(-this.w / 2, -this.h / 2, 0, 1);
         this.vertices[1].set(this.w / 2, -this.h / 2, 0, 1);
         this.vertices[2].set(this.w / 2, this.h / 2, 0, 1);
@@ -599,7 +576,6 @@ public class ParticleComponentAppearanceBillboard extends ParticleComponentBase 
 
     public void calculateUVs(Particle particle, ParticleEmitter emitter, float transition)
     {
-        /* Update particle's UVs and size */
         this.w = (float) this.sizeW.get() * 2.25F;
         this.h = (float) this.sizeH.get() * 2.25F;
 

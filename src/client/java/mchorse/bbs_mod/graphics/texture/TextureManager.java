@@ -30,23 +30,8 @@ public class TextureManager implements IWatchDogListener
     public final Map<Link, Texture> textures = new HashMap<>();
     public final Map<Link, AnimatedTexture> animatedTextures = new HashMap<>();
 
-    /**
-     * Variant copies of loaded textures (link &rarr; variant key &rarr; texture), used by the
-     * material PBR sliders: Iris caches PBR holders by the albedo's GL id, so a material with
-     * its own slider values needs its own GL texture. The variant key encodes the slider
-     * values — moving a slider lands on a NEW id, which is how edits invalidate Iris' cache.
-     * A few variants per link are kept; older ones are deleted.
-     */
     private final Map<Link, LinkedHashMap<String, Texture>> variants = new HashMap<>();
 
-    /**
-     * Links whose asset couldn't be read. The error texture stands in for them, but it must NEVER
-     * be stored as their value: it is ONE shared texture, while everything inside {@link #textures},
-     * {@link #animatedTextures} and {@link #variants} is owned there and deleted with its link.
-     * Storing the stand-in among them let a single link's deletion (Iris closing a PBR wrapper, the
-     * watchdog seeing a file change, the reload button) kill it for every other missing texture at
-     * once — and a deleted texture keeps id -1, which the shader binds on every draw that follows.
-     */
     private final Set<Link> failed = new HashSet<>();
 
     public AssetProvider provider;
@@ -70,7 +55,6 @@ public class TextureManager implements IWatchDogListener
     {
         if (this.error != null && !this.error.isValid())
         {
-            /* Somebody deleted the stand-in — rebuild it instead of handing out a dead GL id. */
             this.error = null;
         }
 
@@ -150,11 +134,6 @@ public class TextureManager implements IWatchDogListener
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture.id);
     }
 
-    /**
-     * The texture most recently bound to unit 0 through this manager. Model renderers use it
-     * to reach the {@link Texture} of the form's base texture (bound before the model draws)
-     * when a material doesn't resolve its own override.
-     */
     public Texture getLastBound()
     {
         return this.lastBound;
@@ -209,10 +188,6 @@ public class TextureManager implements IWatchDogListener
         }
     }
 
-    /**
-     * A separate GL copy of the texture under the given variant key, loaded from the same
-     * pixels. Returns the error texture when the source can't be read.
-     */
     public Texture getVariant(Link link, String key)
     {
         if (this.failed.contains(link))
@@ -247,7 +222,6 @@ public class TextureManager implements IWatchDogListener
 
             byKey.put(key, texture);
 
-            /* Slider drags walk through many intermediate values; keep the tail short. */
             Iterator<Texture> it = byKey.values().iterator();
 
             while (byKey.size() > 4 && it.hasNext())
@@ -329,7 +303,6 @@ public class TextureManager implements IWatchDogListener
         {
             if (this.failed.contains(link))
             {
-                /* Asked before and the asset wasn't there — don't re-read the file every frame. */
                 return this.getError();
             }
 
@@ -337,8 +310,6 @@ public class TextureManager implements IWatchDogListener
             {
                 if (GifFrames.isGif(link))
                 {
-                    /* The file itself says how it plays. One that can't be read as a GIF
-                     * is shown as a picture below, by whatever it turns out to be. */
                     try (InputStream stream = this.provider.getAsset(link))
                     {
                         AnimatedTexture animatedTexture = AnimatedTexture.fromGif(stream);
@@ -374,7 +345,6 @@ public class TextureManager implements IWatchDogListener
 
                             this.animatedTextures.put(link, animatedTexture);
 
-                            /* Cut into frames by now; the strip itself is nobody's */
                             pixels.delete();
 
                             return texture;
@@ -456,10 +426,6 @@ public class TextureManager implements IWatchDogListener
         this.tick += 1;
     }
 
-    /**
-     * Watch dog listener implementation. This method should reload any texture
-     * from "assets" source (which is in game's assets folder).
-     */
     @Override
     public void accept(Path path, WatchDogEvent event)
     {

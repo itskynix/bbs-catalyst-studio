@@ -7,26 +7,15 @@ import org.joml.Matrix3f;
 import org.joml.Vector3f;
 import org.lwjgl.glfw.GLFW;
 
-/**
- * Shared machinery of the rotate sphere's free-rotation modes (trackball and
- * arcball): the screen right/up/view axes captured once in the bone's parent
- * frame, the wheel-driven view-axis roll, the X/Y typed-angle aiming, and the
- * per-axis readout. Subclasses supply only their own cursor→rotation mapping
- * via {@link #updateRotation()}.
- */
 public abstract class SphereDrag extends DragStrategy
 {
-    /** Screen right/up/view axes in the bone's parent frame, captured at drag start. */
     protected final Vector3f rightLocal = new Vector3f();
     protected final Vector3f upLocal = new Vector3f();
     protected final Vector3f viewLocal = new Vector3f();
 
-    /** Accumulated wheel-driven view-axis roll (degrees). */
     protected float rollDeg;
 
 
-    /** Typed-angle target: {@link Axis#X} = horizontal (screen-up axis),
-     *  {@link Axis#Y} = vertical (screen-right axis). */
     protected Axis numericAxis = Axis.X;
 
     protected SphereDrag(DragContext ctx)
@@ -40,14 +29,8 @@ public abstract class SphereDrag extends DragStrategy
         return true;
     }
 
-    /** Rebuild the rotation from the start orientation plus this mode's accumulated amounts. */
     protected abstract void updateRotation();
 
-    /**
-     * Map the screen's right/up/view axes once into the bone's parent frame
-     * (constant for the drag). Returns {@code false} when the mapped axes are
-     * degenerate and the drag shouldn't start.
-     */
     protected boolean captureScreenAxes(GizmoDrag drag, Matrix3f parentInverse)
     {
         Matrix3f cameraBasis = drag.cameraBasis();
@@ -77,11 +60,6 @@ public abstract class SphereDrag extends DragStrategy
         return true;
     }
 
-    /**
-     * Mouse-wheel roll: each notch rolls the object about the view axis
-     * (toward the camera), with Alt for fine (÷5) and Ctrl for coarse (×5)
-     * steps.
-     */
     @Override
     public boolean scroll(UIContext context)
     {

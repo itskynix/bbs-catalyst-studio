@@ -50,8 +50,6 @@ public abstract class UICanvas extends UIElement
             this.lastX = context.mouseX;
             this.lastY = context.mouseY;
 
-            /* Fake middle mouse click to add an ability to navigate
-             * with Ctrl + click dragging */
             if (this.mouse == 0 && Window.isCtrlPressed())
             {
                 this.mouse = 2;

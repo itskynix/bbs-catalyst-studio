@@ -5,8 +5,6 @@ import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.function.LongPredicate;
 
-/** CPU-only cache of completed live overlays. Membership compares caster identity
- * exactly, independently of collection order; unknown/incomplete draws never commit. */
 public final class ShadowOverlayCache
 {
     public record Member(int type, CasterRevision revision, float x, float y, float z,
@@ -19,11 +17,8 @@ public final class ShadowOverlayCache
 
         public void clear() { clear(true); }
 
-        /** Disabled collection still clears the previous light's membership. */
         public void clear(boolean enabled) { values.clear(); known = enabled; }
 
-        /** Check completeness before allocating immutable member state. Once
-         *  any caster is unknown, this entire overlay must draw again anyway. */
         public void add(Object caster, int type, CasterRevision revision,
                         float x, float y, float z, float radius,
                         float halfWidth, float halfHeight, int faces)
@@ -47,10 +42,6 @@ public final class ShadowOverlayCache
             }
         }
 
-        /** Ordinary spots have the same immutable member at each retained SoA
-         *  slot throughout one bake. The caller clears bySlot BEFORE the next
-         *  collect; old overlay snapshots may still own the immutable records.
-         *  Point face masks and degenerate cones use the ordinary add path. */
         public void addSpot(Member[] bySlot, int slot, Object caster, int type,
                             CasterRevision revision, float x, float y, float z,
                             float radius, float halfWidth, float halfHeight)
@@ -85,8 +76,6 @@ public final class ShadowOverlayCache
         {
             return false;
         }
-        // IdentityHashMap.equals compares VALUES by identity too; compare immutable
-        // member values explicitly so freshly sampled, equal revisions can hit.
         for (Map.Entry<Object, Member> member : now.values.entrySet())
         {
             if (!member.getValue().equals(entry.members.get(member.getKey()))) return false;

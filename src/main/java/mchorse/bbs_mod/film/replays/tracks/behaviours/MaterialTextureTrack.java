@@ -11,7 +11,6 @@ import mchorse.bbs_mod.utils.keyframes.KeyframeSegment;
 import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
-/** The texture override of one material: a link, which has no in-between states, so it never blends. */
 public class MaterialTextureTrack implements TrackBehaviour
 {
     @Override
@@ -39,10 +38,4 @@ public class MaterialTextureTrack implements TrackBehaviour
             modelForm.materialTextureOverrides.remove(track.subject());
         }
     }
-
-    /*
-     * No reset: the override map is shared with whoever else drives this material, and a release
-     * happens after every render of the form (see BoneTrack for the full reasoning). The track takes
-     * its own override back when it runs out of keyframes, which is what off-the-end means here.
-     */
 }

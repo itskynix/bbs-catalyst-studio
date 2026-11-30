@@ -395,9 +395,6 @@ public class BBSCommands
         );
     }
 
-    /**
-     * /bbs morph McHorseYT - demorph (remove morph) player McHorseYT
-     */
     private static int morphCommandDemorph(CommandContext<ServerCommandSource> source) throws CommandSyntaxException
     {
         ServerPlayerEntity entity = EntityArgumentType.getPlayer(source, "target");
@@ -408,11 +405,6 @@ public class BBSCommands
         return 1;
     }
 
-    /**
-     * /bbs morph McHorse {id:"bbs:model",model:"butterfly",texture:"assets:models/butterfly/yellow.png"}
-     *
-     * Morphs player McHorseYT into a butterfly model with yellow skin
-     */
     private static int morphCommandMorph(CommandContext<ServerCommandSource> source) throws CommandSyntaxException
     {
         Collection<ServerPlayerEntity> players = EntityArgumentType.getPlayers(source, "target");
@@ -438,10 +430,6 @@ public class BBSCommands
         return -1;
     }
 
-    /**
-     * /bbs film McHorseYT play test - Plays a film (with camera) to McHorseYT
-     * /bbs film @a play test false - Plays a film (without camera) to all players
-     */
     private static int sceneCommandPlay(CommandContext<ServerCommandSource> source, boolean withCamera) throws CommandSyntaxException
     {
         Collection<ServerPlayerEntity> players = EntityArgumentType.getPlayers(source, "target");
@@ -455,17 +443,11 @@ public class BBSCommands
         return 1;
     }
 
-    /**
-     * /bbs film McHorseYT stop test - Stops film playback
-     */
     private static int sceneCommandStop(CommandContext<ServerCommandSource> source) throws CommandSyntaxException
     {
         Collection<ServerPlayerEntity> players = EntityArgumentType.getPlayers(source, "target");
         String filmId = StringArgumentType.getString(source, "film");
 
-        /* The server acts the film too - the actors, the action clips, the damage control it
-         * holds - and only the clients were ever told to stop. The bodies stayed in the world
-         * acting out the rest of the take with nobody watching. */
         BBSMod.getActions().stop(filmId);
 
         for (ServerPlayerEntity player : players)

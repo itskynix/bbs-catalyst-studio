@@ -1,10 +1,5 @@
 package mchorse.bbs_mod.math;
 
-/**
- * Negative operator class
- *
- * This class is responsible for inverting given value
- */
 public class Negative extends Wrapper
 {
     public Negative(IExpression expression)

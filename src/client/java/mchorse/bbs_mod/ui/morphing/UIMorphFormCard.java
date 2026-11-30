@@ -15,11 +15,6 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.interps.Lerps;
 import net.minecraft.client.util.math.MatrixStack;
 
-/**
- * Grid card component for a morphable form in the Morphing Studio Catalog.
- * Features smooth hover lift (-3px lerp), glow aura, 3D preview thumbnail,
- * single-click selection, double-click direct morph, and right-click context menu.
- */
 public class UIMorphFormCard extends UIClickable<UIMorphFormCard>
 {
     private final UIMorphStudioScreen studio;
@@ -92,7 +87,6 @@ public class UIMorphFormCard extends UIClickable<UIMorphFormCard>
         boolean isHovered = this.hover;
         int primary = BBSSettings.primaryColor.get();
 
-        /* Hover Lift (Mikro-Animasyon): 0 -> -3px yumuşak lerp yükselme */
         float targetY = isHovered ? -3F : 0F;
         this.hoverY = Lerps.lerp(this.hoverY, targetY, 0.25F);
 
@@ -122,20 +116,13 @@ public class UIMorphFormCard extends UIClickable<UIMorphFormCard>
 
         if (isSelected || isHovered)
         {
-            /* A second ring inside, so the state reads at a glance */
             context.batcher.outline(x + 1, y + 1, ex - 1, ey - 1, Colors.setA(isSelected ? primary : Colors.WHITE, isSelected ? 0.55F : 0.18F));
         }
 
-        /*
-         * The text under the picture takes what the card's size allows: the name, the technical name
-         * and the kind on a large card, the name and the technical name on a middling one, the name
-         * alone on a small one. The picture gets the rest.
-         */
         int block = a.h >= 100 ? 36 : (a.h >= 80 ? 24 : 14);
         boolean showCode = block >= 24;
         boolean showType = block >= 36;
 
-        /* 3D Preview Kutusu */
         int prevPad = 4;
         int prevX = x + prevPad;
         int prevY = y + prevPad;
@@ -145,18 +132,15 @@ public class UIMorphFormCard extends UIClickable<UIMorphFormCard>
         context.batcher.box(prevX, prevY, prevEx, prevEy, 0x55000000);
         context.batcher.outline(prevX, prevY, prevEx, prevEy, isHovered ? 0x30ffffff : 0x14ffffff);
 
-        /* Big models must not spill over the neighbouring cards: the picture is cut to its box */
         context.batcher.clipBox(prevX, prevY, prevEx, prevEy, context);
         FormUtilsClient.renderPreview(this.form, context, prevX, prevY, prevEx, prevEy);
         context.batcher.unclip(context);
 
-        /* Favori Yıldız Rozeti */
         if (this.studio.isFavorite(this.form))
         {
             context.batcher.icon(Icons.FAVORITE, ex - 18, y + 6, 0xffffd54f);
         }
 
-        /* Title, then the technical name smaller and dimmer, then the kind */
         FontRenderer font = context.batcher.getFont();
         int titleY = ey - block + 2;
         String name = font.limitToWidth(this.title, "...", a.w - 8);

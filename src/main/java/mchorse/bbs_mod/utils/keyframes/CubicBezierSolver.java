@@ -1,21 +1,5 @@
 package mchorse.bbs_mod.utils.keyframes;
 
-/**
- * A pure, deterministic cubic Bezier segment solver for keyframe curves.
- *
- * <p>A segment is a cubic Bezier in (time, value): its end points are the two keyframes and its
- * inner control points are the first one's out handle and the second one's in handle. Time is
- * normalized to 0..1 across the segment and the two inner x control points are kept inside 0..1,
- * which makes x(t) monotonic - so a time has exactly one parameter {@code t}, and the value is
- * the curve's y there.</p>
- *
- * <p>The parameter is found by Newton-Raphson held inside a shrinking bracket: a Newton step that
- * leaves the bracket, or a vanishing slope (a flat start or end, where x(t) has a double root),
- * falls back to bisection. The bracket shrinks on every iteration and the iteration count is
- * capped, so it always terminates, and with no state and no random input it returns the same
- * double for the same arguments. The value is computed on the absolute keyframe values, so a flat
- * segment (equal values) needs no special case.</p>
- */
 public final class CubicBezierSolver
 {
     private static final int MAX_ITERATIONS = 64;
@@ -25,10 +9,6 @@ public final class CubicBezierSolver
     private CubicBezierSolver()
     {}
 
-    /**
-     * The curve parameter {@code t} in 0..1 whose x equals {@code x}, for the x control points
-     * (0, {@code x1}, {@code x2}, 1). {@code x1} and {@code x2} are clamped into 0..1.
-     */
     public static double solveT(double x1, double x2, double x)
     {
         if (!(x > 0D)) return 0D;
@@ -50,14 +30,12 @@ public final class CubicBezierSolver
                 return t;
             }
 
-            /* x(t) is monotonic: the sign of the error tells which side of the root t is on. */
             if (error < 0D) lo = t;
             else hi = t;
 
             double slope = derivative(0D, x1, x2, 1D, t);
             double next = Math.abs(slope) > MIN_SLOPE ? t - error / slope : Double.NaN;
 
-            /* A Newton step that is undefined or leaves the bracket is replaced by its midpoint. */
             if (!(next > lo && next < hi))
             {
                 next = 0.5D * (lo + hi);
@@ -74,14 +52,6 @@ public final class CubicBezierSolver
         return t;
     }
 
-    /**
-     * The value of the segment at normalized time {@code x} (0..1), from absolute values and ticks.
-     *
-     * @param aRx the out handle's time offset of the first key (ticks, to the right)
-     * @param aRy the out handle's value offset of the first key
-     * @param bLx the in handle's time offset of the second key (ticks, to the left)
-     * @param bLy the in handle's value offset of the second key
-     */
     public static double value(double aValue, double bValue, double aTick, double bTick, double aRx, double aRy, double bLx, double bLy, double x)
     {
         if (x <= 0D) return aValue;

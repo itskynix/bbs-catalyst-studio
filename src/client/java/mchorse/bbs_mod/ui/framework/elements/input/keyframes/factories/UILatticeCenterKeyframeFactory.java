@@ -13,10 +13,6 @@ import mchorse.bbs_mod.utils.keyframes.factories.LatticeKeyframeFactory;
 
 import java.util.Arrays;
 
-/**
- * Editor for the {@code lattice_center} keyframe track: where the whole cage stands at that moment,
- * an offset in blocks on top of the lattice's shift, on every selected keyframe at once.
- */
 public class UILatticeCenterKeyframeFactory extends UIKeyframeFactory<float[]>
 {
     public final UITrackpad[] pads = new UITrackpad[LatticeKeyframeFactory.CENTER_LENGTH];

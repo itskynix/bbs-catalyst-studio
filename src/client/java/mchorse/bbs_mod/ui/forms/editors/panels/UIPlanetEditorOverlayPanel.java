@@ -27,12 +27,6 @@ import org.joml.Vector3f;
 
 import java.util.function.Supplier;
 
-/**
- * The planet editor: the planet turning on the left, under the mouse, and on the right everything about
- * it - its texture and how it is laid on (UV offset and scale), where it is and how big, how its axis
- * leans and how fast it turns, its atmosphere and its ring. Every field writes the planet at once, so
- * the preview and the scene follow.
- */
 public class UIPlanetEditorOverlayPanel extends UIOverlayPanel
 {
     private final FakeSpaceForm.Planet planet;
@@ -142,7 +136,6 @@ public class UIPlanetEditorOverlayPanel extends UIOverlayPanel
 
     private void pick(ValueLink value)
     {
-        /* Inside this window, filling it: opened over the studio it would sit under the window, out of reach */
         UITexturePicker.open(this, value.get(), (link) ->
         {
             value.set(link);
@@ -157,7 +150,6 @@ public class UIPlanetEditorOverlayPanel extends UIOverlayPanel
         this.textureState.label = this.planet.texture.get() == null ? UIKeys.FAKE_SPACE_PLANET_PROCEDURAL : UIKeys.FAKE_SPACE_PLANET_TEXTURED;
     }
 
-    /** The planet alone at the middle, sized to fit, turned by the mouse */
     public static class UIPlanetPreview extends UIModelRenderer
     {
         private final FakeSpaceForm.Planet planet;
@@ -193,7 +185,6 @@ public class UIPlanetEditorOverlayPanel extends UIOverlayPanel
             MinecraftClient mc = MinecraftClient.getInstance();
             float seconds = mc.world == null ? (System.currentTimeMillis() % 3600000L) / 1000F : (mc.world.getTime() % 72000L + context.getTransition()) / 20F;
             float radius = this.planet.radius.get();
-            /* The planet is drawn a block wide whatever its size, so the preview always shows all of it */
             float fit = 1F / Math.max(radius, 0.01F);
             Vector3f light = FakeSpaceFormRenderer.direction(-50F, 25F, new Vector3f());
 

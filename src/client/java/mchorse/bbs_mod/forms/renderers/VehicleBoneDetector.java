@@ -9,22 +9,6 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
-/**
- * Guesses a vehicle model's body, steering wheel and four wheels from its bone names, and for
- * wheels whose names say nothing (Wheel1, wheel2 ...) from where they sit.
- *
- * <p>Names are split into words (by separators and camel case: {@code wheel_f_l},
- * {@code WheelFrontLeft} and {@code wheelFL} read alike), English and Turkish both, and Turkish
- * names written as one word ({@code tekerlekonsag}, {@code tekerlekarkasol}) are read by their
- * parts. "r" means rear as the first position word and right as the second, so {@code r_l} is rear
- * left and {@code f_r} front right.</p>
- *
- * <p>Models often hold the same wheel twice, a pivot group and the mesh inside it, both called a
- * wheel. Turning both turns the wheel twice, so a bone inside one already picked is never picked,
- * and of two matches where one holds the other, the outer one wins. Unnamed wheels are only
- * placed when no wheel is named at all, by their place against the middle of them all: front is
- * -Z, and facing front, left is -X.</p>
- */
 public class VehicleBoneDetector
 {
     public static final String BODY = "body";
@@ -34,19 +18,12 @@ public class VehicleBoneDetector
     public static final String RL = "rl";
     public static final String RR = "rr";
 
-    /* Not "root" or "car": those usually hold the whole model */
     private static final String[] BODY_NAMES = {"body", "chassis", "corpus", "middle", "frame", "hull", "shell", "govde", "sasi", "kasa", "temel", "karoser"};
 
-    /**
-     * @param pivot  where a bone sits in the model ({x, y, z}), null when unknown
-     * @param parent a bone's parent bone, null at the top or when unknown
-     * @return the slot ({@link #BODY}, {@link #STEERING}, {@link #FL} ...) to the bone found for it
-     */
     public static Map<String, String> detect(Collection<String> bones, Function<String, float[]> pivot, Function<String, String> parent)
     {
         Map<String, String> found = new LinkedHashMap<>();
 
-        /* Steering: the steering wheel by its own name before anything only called steering */
         String steering = outermost(bones, parent, (bone) ->
         {
             String flat = flat(bone);
@@ -87,7 +64,6 @@ public class VehicleBoneDetector
 
             String previous = found.get(slot);
 
-            /* The outer of two that hold one another */
             if (previous == null || isWithin(previous, bone, parent))
             {
                 found.put(slot, bone);
@@ -99,7 +75,6 @@ public class VehicleBoneDetector
             placeByPosition(anonymous, pivot, parent, found);
         }
 
-        /* The body: preferably one that does not hold the wheels, or leaning it leans them too */
         String body = null;
 
         for (String name : BODY_NAMES)
@@ -203,7 +178,6 @@ public class VehicleBoneDetector
         }
     }
 
-    /** Of the bones that match, the outermost: a match inside another match is the same part */
     private static String outermost(Collection<String> bones, Function<String, String> parent, Predicate<String> match)
     {
         String best = null;
@@ -219,7 +193,6 @@ public class VehicleBoneDetector
         return best;
     }
 
-    /** Whether {@code bone} sits somewhere inside {@code ancestor} */
     static boolean isWithin(String bone, String ancestor, Function<String, String> parent)
     {
         if (bone == null || ancestor == null || parent == null || bone.equals(ancestor))
@@ -260,12 +233,10 @@ public class VehicleBoneDetector
         return words(bone).contains(name) || flat(bone).equals(name);
     }
 
-    /** Front/rear then left/right of a wheel, from its name; null when the name does not say */
     static String slot(String bone)
     {
         String flat = flat(bone);
 
-        /* Turkish written as one word: tekerlekonsag, tekerlek_arka_sol */
         if (flat.contains("teker"))
         {
             String rest = flat.replace("tekerlek", "").replace("teker", "");
@@ -285,7 +256,6 @@ public class VehicleBoneDetector
             return byWords;
         }
 
-        /* Words run together without a capital between them: FrontLeftwheel */
         String axle = flat.contains("front") ? "f" : (flat.contains("rear") || flat.contains("back") ? "r" : null);
         String side = flat.contains("left") ? "l" : (flat.contains("right") ? "r" : null);
 
@@ -319,7 +289,6 @@ public class VehicleBoneDetector
                 }
                 case "left", "l" -> side = side == null ? "l" : side;
                 case "right" -> side = side == null ? "r" : side;
-                /* rear while there is no axle yet, right once there is */
                 case "r" -> {
                     if (axle == null) axle = "r";
                     else if (side == null) side = "r";
@@ -331,7 +300,6 @@ public class VehicleBoneDetector
         return axle != null && side != null ? axle + side : null;
     }
 
-    /** Lower case, Turkish letters to their plain ones, nothing but letters and digits */
     static String flat(String name)
     {
         StringBuilder builder = new StringBuilder();
@@ -358,7 +326,6 @@ public class VehicleBoneDetector
         return builder.toString();
     }
 
-    /** "WheelFrontLeft", "wheel_f_l", "wheel.FL" -> wheel front left / wheel f l / wheel fl */
     static List<String> words(String name)
     {
         List<String> words = new ArrayList<>();
@@ -375,13 +342,11 @@ public class VehicleBoneDetector
             }
             else
             {
-                /* A capital after a small letter starts a word: WheelFront -> Wheel, Front; FL stays one */
                 if (Character.isUpperCase(c) && Character.isLowerCase(previous))
                 {
                     flush(words, word);
                 }
 
-                /* Digits end a word: wheel1 -> wheel, 1 */
                 if (word.length() > 0 && Character.isDigit(c) != Character.isDigit(previous))
                 {
                     flush(words, word);
@@ -407,17 +372,8 @@ public class VehicleBoneDetector
         }
     }
 
-    /* Bits of a door that are named after it but are not the door: they ride inside it */
     private static final String[] DOOR_BITS = {"handle", "kolu", "window", "glass", "cam", "mirror", "ayna", "lock", "kilit", "hinge", "mentese", "frame", "cerceve"};
 
-    /**
-     * The parts that open, from their names: doors ({@code Door1}, {@code onsolkapi},
-     * {@code arkasagkapi}) swing about their yaw axis, the hood ({@code kaput}, {@code onkapak},
-     * {@code hood}) and the trunk ({@code bagaj}, {@code trunk}) about their pitch axis. Of a part
-     * held twice (a pivot group and the mesh inside it) only the outer one is listed.
-     *
-     * @return each part's bone and its axis ({@code 0} yaw, {@code 1} pitch), in the model's order
-     */
     public static Map<String, Integer> detectParts(Collection<String> bones, Function<String, String> parent)
     {
         Map<String, Integer> matched = new LinkedHashMap<>();
@@ -457,7 +413,6 @@ public class VehicleBoneDetector
         return found;
     }
 
-    /** A seat ({@code koltuk1}, {@code arkakoltuk}, {@code seat_driver}): what a click boards through, as a door does */
     public static boolean isSeat(String bone)
     {
         String flat = flat(bone);
@@ -465,7 +420,6 @@ public class VehicleBoneDetector
         return flat.contains("koltuk") || flat.contains("seat") || flat.contains("sandalye");
     }
 
-    /** 1 for a lid (hood, trunk), 0 for a door, null for anything else */
     public static Integer partAxis(String bone)
     {
         String flat = flat(bone);

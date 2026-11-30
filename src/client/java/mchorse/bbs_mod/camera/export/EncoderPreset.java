@@ -3,9 +3,6 @@ package mchorse.bbs_mod.camera.export;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
 
-/**
- * Encoder speed vs quality presets.
- */
 public enum EncoderPreset
 {
     ULTRAFAST("ultrafast", IKey.raw("Ultra Fast (Fastest Render)"), "ultrafast", "p1", "speed", "veryfast"),
@@ -36,7 +33,6 @@ public enum EncoderPreset
         return this.id;
     }
 
-    /** The label in the current language; the English one written above is the fallback. */
     public IKey getLabel()
     {
         return L10n.lang("bbs.ui.deliver.speed." + this.name().toLowerCase(java.util.Locale.ROOT), this.label.get());

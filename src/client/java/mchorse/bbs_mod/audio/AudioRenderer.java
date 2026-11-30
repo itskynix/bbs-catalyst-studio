@@ -21,10 +21,6 @@ public class AudioRenderer
     private static final float WAVEFORM_PAST_BRIGHTNESS = 0.45F;
     private static final int WAVEFORM_PLAYHEAD_COLOR = 0xff57f52a;
 
-    /**
-     * One preview bar with every audible clip layered in the same strip, using the same scrolling window as
-     * {@link #renderWaveform}: playhead stays centered; left = past (dim), right = future; the window moves with {@code tick}.
-     */
     public static void renderPreviewCombined(Batcher2D batcher, List<AudioClip> clips, float tick, int x, int y, int w, int h, int sw, int sh)
     {
         int dimColor = waveformDimColor();
@@ -39,7 +35,6 @@ public class AudioRenderer
 
         int pps = resolveWaveformPixelsPerSecond(clips);
 
-        /* Same visible time span as renderWaveform (full panel width w, not inner) */
         float duration = w / (float) pps;
         float windowTicks = duration * 20F;
         float visibleStart = tick - windowTicks / 2F;
@@ -233,7 +228,6 @@ public class AudioRenderer
         int offset = (int) (playback * wave.getPixelsPerSecond());
         int waveW = wave.getWidth();
 
-        /* Draw the waveform */
         int runningOffset = waveW - offset;
 
         if (runningOffset > 0)
@@ -241,7 +235,6 @@ public class AudioRenderer
             wave.render(batcher, Colors.WHITE, x + half, y, half, h, playback, playback + duration / 2);
         }
 
-        /* Draw the passed waveform */
         if (offset > 0)
         {
             wave.render(batcher, waveformDimColor(), x, y, half, h, playback - duration / 2, playback);
@@ -322,7 +315,6 @@ public class AudioRenderer
             return false;
         }
 
-        /* 32-bit float mixing buffers for Left and Right channels with infinite headroom */
         float[] mixLeft = new float[totalFrames];
         float[] mixRight = new float[totalFrames];
 
@@ -342,7 +334,6 @@ public class AudioRenderer
                     continue;
                 }
 
-                /* Ensure 16-bit PCM and resample to project sample rate if needed */
                 wave = wave.normalize();
 
                 if (wave.sampleRate != sampleRate)
@@ -370,7 +361,6 @@ public class AudioRenderer
                 float vol = Math.max(0.0F, clip.volume.get());
                 float pan = Math.max(-1.0F, Math.min(1.0F, clip.pan.get()));
 
-                /* Standard constant-gain panning: left/right gains */
                 float panL = pan <= 0.0F ? 1.0F : (1.0F - pan);
                 float panR = pan >= 0.0F ? 1.0F : (1.0F + pan);
                 float gainL = vol * panL;
@@ -417,7 +407,6 @@ public class AudioRenderer
             }
         }
 
-        /* Peak amplitude scan */
         float maxPeak = 0.0F;
 
         for (int i = 0; i < totalFrames; i++)
@@ -436,7 +425,6 @@ public class AudioRenderer
             }
         }
 
-        /* If total peak exceeds headroom, apply pre-scaling to prevent excessive squash */
         float globalScale = 1.0F;
 
         if (maxPeak > 1.25F)
@@ -444,7 +432,6 @@ public class AudioRenderer
             globalScale = 1.25F / maxPeak;
         }
 
-        /* Convert float mix buffers to 16-bit Little Endian PCM bytes with smooth soft-clipping */
         byte[] bytes = new byte[totalFrames * 4];
 
         for (int i = 0; i < totalFrames; i++)

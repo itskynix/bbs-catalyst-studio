@@ -13,8 +13,6 @@ public class BaseKeyframeFactoryValue<T> extends BaseValueBasic<T>
 
         this.factory = factory;
 
-        /* The default taken in super() couldn't be copied — the factory that
-         * knows how wasn't assigned yet — so take it again now that it is. */
         this.captureDefault();
     }
 

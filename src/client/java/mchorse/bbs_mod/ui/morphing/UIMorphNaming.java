@@ -23,10 +23,6 @@ import mchorse.bbs_mod.ui.UIKeys;
 import net.minecraft.registry.Registries;
 import net.minecraft.util.Identifier;
 
-/**
- * What the Morphing Studio calls a form: a readable title ("Sabitleme Noktası", "Bucur Bucur"),
- * the technical name it is stored under (kept, one line below), and nothing else made up.
- */
 public class UIMorphNaming
 {
     public static boolean isEmpty(Form form)
@@ -34,7 +30,6 @@ public class UIMorphNaming
         return form != null && form.name.get().isEmpty() && "none".equals(form.getDisplayName());
     }
 
-    /** The technical name: what the form was called before it was made readable. */
     public static String code(Form form)
     {
         if (form == null)
@@ -107,13 +102,11 @@ public class UIMorphNaming
         }
         catch (Exception e)
         {
-            /* a registry that does not know the id: the readable form of the id will do */
         }
 
         return humanize(form.getDisplayName());
     }
 
-    /** Forms that are one thing whatever they hold carry the name of that thing. */
     private static IKey fixed(Form form)
     {
         if (form instanceof AnchorForm) return UIKeys.MORPH_NAME_ANCHOR;
@@ -134,7 +127,6 @@ public class UIMorphNaming
         return null;
     }
 
-    /** "Bucur_bucur/bucur" is Bucur Bucur, "player/steve_3d" is Steve 3D: the folder only when it already says the file's name. */
     private static String model(String key, IKey fallback)
     {
         if (key == null || key.isEmpty())
@@ -158,10 +150,6 @@ public class UIMorphNaming
         return last.isEmpty() ? fallback.get() : last;
     }
 
-    /**
-     * The folder of a model under assets/models, from its model key: 'player/steve' is 'player',
-     * 'props/chairs/oak' is 'props/chairs' and 'steve' has none, which is the empty string.
-     */
     public static String modelFolder(String key)
     {
         if (key == null)
@@ -176,7 +164,6 @@ public class UIMorphNaming
         return slash <= 0 ? "" : path.substring(0, slash);
     }
 
-    /** A folder path as a heading: 'props/chairs' is 'Props / Chairs' */
     public static String folderTitle(String folder)
     {
         StringBuilder out = new StringBuilder();
@@ -201,7 +188,6 @@ public class UIMorphNaming
         return out.length() == 0 ? folder : out.toString();
     }
 
-    /** Namespace and extension off, separators to spaces, every word started with a capital. */
     public static String humanize(String raw)
     {
         if (raw == null)

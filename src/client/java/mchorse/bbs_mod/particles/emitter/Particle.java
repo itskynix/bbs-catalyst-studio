@@ -10,13 +10,11 @@ import java.util.Map;
 
 public class Particle
 {
-    /* Randoms */
     public float random1 = (float) Math.random();
     public float random2 = (float) Math.random();
     public float random3 = (float) Math.random();
     public float random4 = (float) Math.random();
 
-    /* States */
     public final int index;
     public final float offset;
     public int age;
@@ -26,11 +24,9 @@ public class Particle
     public boolean relativeRotation;
     public boolean relativeVelocity;
     public boolean textureScale;
-    /** Set by parametric motion: when true the corresponding axis is driven directly, skipping physics integration. */
     public boolean manualPosition;
     public boolean manualRotation;
 
-    /* Rotation */
     public float rotation;
     public float initialRotation;
     public float prevRotation;
@@ -39,7 +35,6 @@ public class Particle
     public float rotationAcceleration;
     public float rotationDrag;
 
-    /* Position */
     public Vector3d position = new Vector3d();
     public Vector3d initialPosition = new Vector3d();
     public Vector3d prevPosition = new Vector3d();
@@ -52,10 +47,8 @@ public class Particle
     public float drag = 0;
     public float dragFactor = 0;
 
-    /** Last resolved facing direction for the direction_x/y/z billboard modes (kept when nearly stationary). */
     public Vector3f facingDirection = new Vector3f();
 
-    /* Color */
     public float r = 1;
     public float g = 1;
     public float b = 1;
@@ -136,7 +129,6 @@ public class Particle
 
         if (!this.manualPosition)
         {
-            /* Position */
             Vector3f vec = new Vector3f(this.speed);
             vec.mul(-(this.drag + this.dragFactor));
 

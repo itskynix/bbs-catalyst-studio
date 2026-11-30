@@ -13,11 +13,6 @@ import mchorse.bbs_mod.utils.keyframes.factories.LatticeKeyframeFactory;
 
 import java.util.Arrays;
 
-/**
- * Editor for the {@code lattice_bulge} keyframe track: where the bulge sphere is, how big and how
- * strong, at that moment, on every selected keyframe at once. Keyed one place after another along a
- * model, it sends a swelling down it.
- */
 public class UIBulgeKeyframeFactory extends UIKeyframeFactory<float[]>
 {
     public final UITrackpad[] pads = new UITrackpad[LatticeKeyframeFactory.BULGE_LENGTH];

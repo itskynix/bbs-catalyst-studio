@@ -20,14 +20,6 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * Keying a replay by hand at the cursor, as opposed to shooting a take: what gets written
- * depends on which tab is open and which mouse mode is active, so that pressing the key means
- * "key what I am looking at" rather than "key everything".
- *
- * <p>Split out of {@link UIFilmController} as a companion of its own: this is the manual half
- * of recording and answers to the editor's state, not to the take's.
- */
 public class FilmKeyframeInsertion
 {
     private final UIFilmController controller;
@@ -37,10 +29,6 @@ public class FilmKeyframeInsertion
         this.controller = controller;
     }
 
-    /**
-     * Key the replay at the cursor from what the actor is doing right now — the manual
-     * counterpart of shooting a take.
-     */
     public void insertFrame()
     {
         Replay replay = this.controller.getReplay();
@@ -58,15 +46,11 @@ public class FilmKeyframeInsertion
             return;
         }
 
-        /* Only the Replay tab keys the player's own channels; every other tab (Form, IK,
-         * Physics...) has no take on "insert frame" and must not silently write position and
-         * rotation keys the animator never asked for. */
         if (category != TrackCategory.REPLAY)
         {
             return;
         }
 
-        /* The replay's own tracks */
         if (Window.isCtrlPressed())
         {
             ActorMouseControl.togglePointer(false);
@@ -108,13 +92,6 @@ public class FilmKeyframeInsertion
         }
     }
 
-    /**
-     * Insert position and rotation keyframes at the current tick from the live
-     * Minecraft player's world transform - a quick way to "teleport" the replay
-     * to where the player is standing (and facing). Only the transform channels
-     * are touched (unlike full player recording), so no stance/velocity noise is
-     * added to the replay.
-     */
     public void insertPlayerFrame()
     {
         Replay replay = this.controller.getReplay();

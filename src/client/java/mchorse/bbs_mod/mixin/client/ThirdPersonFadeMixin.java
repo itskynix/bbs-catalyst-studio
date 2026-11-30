@@ -13,7 +13,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Leaves the blocks the third person camera looks through out of vanilla's chunk meshes. */
 @Mixin(BlockRenderManager.class)
 public class ThirdPersonFadeMixin
 {

@@ -10,27 +10,13 @@ import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
 import org.joml.Vector3f;
 
-/**
- * Draws one ragdoll joint: a cross at the joint itself and a line to whatever the bone hangs on.
- *
- * <p>Deliberately not a cone of limits. The first question an author has is <em>what is attached to
- * what</em> — the three-step attachment (§5.3) is the least predictable thing in the addon — and a
- * line answers it at a glance, where a cone would mostly hide the model behind cones. Limits are
- * worth drawing later, once attachment stops being a mystery.</p>
- */
 public final class JointWireframe
 {
-    /** Arm length of the cross at the joint, in blocks — about a model pixel and a half. */
     private static final float MARK = 0.1F;
 
     private JointWireframe()
     {}
 
-    /**
-     * @param pivot  where the joint is, in the frame currently on the stack
-     * @param parent where the bone it hangs on is, or null for the trunk — which gets a cross and
-     *               no line, because that is exactly what "held by nothing" looks like
-     */
     public static void draw(MatrixStack stack, Vector3f pivot, Vector3f parent, int color)
     {
         float alpha = ((color >> 24) & 0xFF) / 255F;

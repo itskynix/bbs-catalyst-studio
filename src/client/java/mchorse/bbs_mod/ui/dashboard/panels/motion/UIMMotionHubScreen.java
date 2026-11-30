@@ -47,12 +47,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * mMotion Hub — Motion Graphics Project & Scene Browser Screen.
- *
- * Provides an atmospheric landing screen with project search, new scene creation,
- * quick access to recent projects, and seamless transitions into the mMotion Studio workspace.
- */
 public class UIMMotionHubScreen extends UILandingScreen
 {
     private static final Map<String, Texture> THUMBNAILS = new HashMap<>();
@@ -79,16 +73,13 @@ public class UIMMotionHubScreen extends UILandingScreen
         this.panel = panel;
         this.removeAll();
 
-        /* Main centered card container */
         this.card = new UIElement();
         this.card.relative(this).xy(0.5F, 0.5F).anchor(0.5F);
 
-        /* 1. Header: mMotion Studio Brand */
         UIElement header = new UIElement();
         header.relative(this.card).x(0).y(8).w(1F).h(34);
         header.add(new UIRenderable((context) -> this.renderHeader(context, header.area)));
 
-        /* 2. Search Container with embedded + button */
         this.searchContainer = new UIElement();
         this.searchContainer.relative(this.card).x(0.5F).y(46).w(340).h(24).anchor(0.5F, 0F);
 
@@ -113,12 +104,10 @@ public class UIMMotionHubScreen extends UILandingScreen
 
         this.searchContainer.add(this.searchBox);
 
-        /* 3. Subtitle / Badge */
         UILabel badge = UI.label(UIKeys.MMOTION_HUB_BADGE).color(Colors.setA(Colors.WHITE, 0.45F));
         badge.labelAnchor(0.5F, 0.5F);
         badge.relative(this.card).x(0.5F).y(108).w(1F).h(12).anchor(0.5F, 0F);
 
-        /* 4. Recent Projects Card Grid Panel */
         this.projectsPanel = new UIElement()
         {
             @Override
@@ -199,7 +188,6 @@ public class UIMMotionHubScreen extends UILandingScreen
         return this.scenes;
     }
 
-    /** Scenes are looked up by their unique id only: names may repeat. */
     public UIMMotionPanel.MotionScene getScene(String id)
     {
         if (id == null)
@@ -240,16 +228,13 @@ public class UIMMotionHubScreen extends UILandingScreen
     @Override
     public void render(UIContext context)
     {
-        /* 1. Guaranteed solid background fill so it's NEVER pitch black / unrendered */
         context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), 0xFF10141D);
 
-        /* 2. Atmospheric backdrop with lights & sparks */
         if (this.area.w > 0 && this.area.h > 0)
         {
             this.backdrop.render(context, this.area);
         }
 
-        /* 3. Render Hub UI components */
         super.render(context);
     }
 
@@ -288,7 +273,6 @@ public class UIMMotionHubScreen extends UILandingScreen
         MotionSceneIO.delete(scene);
         invalidateThumbnail(scene.id);
 
-        /* Close the tabs of this deleted scene (by id: another scene may share its name) */
         for (int i = this.panel.tabs.size() - 1; i >= 0; i--)
         {
             if (scene.id.equals(this.panel.tabs.get(i).dataId))
@@ -303,7 +287,6 @@ public class UIMMotionHubScreen extends UILandingScreen
 
     public void refresh()
     {
-        /* Missing thumbnails stay remembered: only invalidateThumbnail() sends a scene back to the disk */
         this.cardsScroll.removeAll();
 
         if (!this.searchQuery.isEmpty())
@@ -446,10 +429,6 @@ public class UIMMotionHubScreen extends UILandingScreen
         }
     }
 
-    /**
-     * Forget what is cached for a scene's thumbnail (found or missing), so the next lookup reads the
-     * disk again. Called when a scene is deleted, copied or rendered.
-     */
     public static void invalidateThumbnail(String sceneId)
     {
         if (sceneId == null)
@@ -503,9 +482,6 @@ public class UIMMotionHubScreen extends UILandingScreen
         }
     }
 
-    /**
-     * Card component representing an mMotion Scene.
-     */
     public static class UIMMotionCard extends UIClickable<UIMMotionCard>
     {
         private final UIMMotionHubScreen hub;
@@ -587,7 +563,6 @@ public class UIMMotionHubScreen extends UILandingScreen
             context.batcher.box(a.x, a.y, a.ex(), a.ey(), bg);
             context.batcher.outline(a.x, a.y, a.ex(), a.ey(), border);
 
-            /* Preview box (16:9) */
             int pad = 5;
             int px = a.x + pad;
             int py = a.y + pad;
@@ -607,13 +582,11 @@ public class UIMMotionHubScreen extends UILandingScreen
                 int iconColor = hovered ? (Colors.A100 | primary) : Colors.setA(Colors.WHITE, 0.55F);
                 context.batcher.icon(Icons.CURVES, iconColor, px + pw / 2, py + ph / 2, 0.5F, 0.5F);
 
-                /* Mini layer badges in corner */
                 context.batcher.box(px + 3, py + ph - 12, px + 42, py + ph - 2, 0x88000000);
                 FontRenderer font = context.batcher.getFont();
                 context.batcher.text(this.scene.layers.size() + " L", px + 6, py + ph - 11, 0xFFE0E0E0, false);
             }
 
-            /* Labels */
             FontRenderer font = context.batcher.getFont();
             String trimmed = font.limitToWidth(this.scene.name, a.w - 12);
             int nameX = a.x + pad;
@@ -621,7 +594,6 @@ public class UIMMotionHubScreen extends UILandingScreen
             int nameColor = hovered ? Colors.WHITE : Colors.setA(Colors.WHITE, 0.9F);
             context.batcher.text(trimmed, nameX, nameY, nameColor, false);
 
-            /* Subtitle / Meta row: e.g. "3 Layers • 10s" */
             String meta = UIKeys.MMOTION_HUB_LAYERS.format(this.scene.layers.size()).get() + " • " + (this.scene.duration / Math.max(1, this.scene.fps)) + "s";
             String trimmedMeta = font.limitToWidth(meta, a.w - 12);
             int metaY = nameY + font.getHeight() + 1;

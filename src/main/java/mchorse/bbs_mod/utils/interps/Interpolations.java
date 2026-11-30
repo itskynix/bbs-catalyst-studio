@@ -143,11 +143,6 @@ public class Interpolations
         }
     };
 
-    /**
-     * A CSS style cubic-bezier easing: the segment runs from (0, 0) to (1, 1) with control points
-     * (v1, v2) leaving A and (v3, v4) arriving at B. The x values are held inside 0..1 so the curve
-     * stays a function of time; the y values may overshoot.
-     */
     public static final IInterp CUBIC_BEZIER = new BaseInterp("cubic_bezier", GLFW.GLFW_KEY_Y)
     {
         @Override
@@ -162,13 +157,6 @@ public class Interpolations
         }
     };
 
-    /**
-     * Same as {@link #STEP}, but the steps are measured in ticks (v1) and snapped
-     * to an absolute tick grid, rather than being a fraction of the segment.
-     *
-     * That way the steps last the same amount of ticks regardless of the distance
-     * between the keyframes, and all the channels step in sync.
-     */
     public static final IInterp STEP_TICK = new BaseInterp("step_tick", GLFW.GLFW_KEY_G)
     {
         @Override
@@ -176,8 +164,6 @@ public class Interpolations
         {
             boolean inSegment = context.duration > 0;
 
-            /* Outside of a keyframe segment (like the interpolation preview) there are no
-             * ticks to align to, so assume a second long segment starting at 0 */
             double duration = inSegment ? context.duration : 20D;
             double startTick = inSegment ? context.startTick : 0D;
 

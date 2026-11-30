@@ -22,11 +22,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * Multi-Track Replay Recorder allowing live on-the-fly actor track switching
- * during in-world recording. Previously recorded tracks continue playing back
- * simultaneously as interactive ghost puppets while recording new tracks on the same timeline.
- */
 public class MultiTrackRecorder extends Recorder
 {
     private final List<RecordedTrack> tracks = new ArrayList<>();
@@ -80,7 +75,6 @@ public class MultiTrackRecorder extends Recorder
         }
         else
         {
-            // Fallback if film has no replays yet
             String defaultName = form != null ? form.getId() : "Actor 1";
             RecordedTrack track1 = new RecordedTrack(0, "track_0", defaultName, form);
             this.tracks.add(track1);
@@ -89,7 +83,6 @@ public class MultiTrackRecorder extends Recorder
 
         this.exception = this.activeTrackIndex;
 
-        // Snapshot current player position for active track if not set
         ClientPlayerEntity player = MinecraftClient.getInstance().player;
         if (player != null && !this.tracks.isEmpty())
         {
@@ -138,9 +131,6 @@ public class MultiTrackRecorder extends Recorder
         return "";
     }
 
-    /**
-     * Switch to the next actor track circularly ((current + 1) % total).
-     */
     public boolean nextTrack()
     {
         if (this.tracks.size() <= 1)
@@ -152,9 +142,6 @@ public class MultiTrackRecorder extends Recorder
         return this.switchToTrack(nextIndex);
     }
 
-    /**
-     * Switch to the previous actor track circularly ((current - 1 + total) % total).
-     */
     public boolean previousTrack()
     {
         if (this.tracks.size() <= 1)
@@ -166,11 +153,6 @@ public class MultiTrackRecorder extends Recorder
         return this.switchToTrack(prevIndex);
     }
 
-    /**
-     * Switches the active recording channel to targetIndex.
-     * Freezes and starts live ghost playback for the previous channel,
-     * and transfers player control to the new channel without pausing the time clock.
-     */
     public boolean switchToTrack(int targetIndex)
     {
         if (targetIndex < 0 || targetIndex >= this.tracks.size() || targetIndex == this.activeTrackIndex)
@@ -180,7 +162,6 @@ public class MultiTrackRecorder extends Recorder
 
         ClientPlayerEntity player = MinecraftClient.getInstance().player;
 
-        // 1. Finalize and freeze the departing track
         int departingIndex = this.activeTrackIndex;
         RecordedTrack departing = this.getActiveTrack();
         if (departing != null && player != null)
@@ -202,8 +183,6 @@ public class MultiTrackRecorder extends Recorder
                 }
             }
 
-            // Sync recorded keyframes back to the film's replay model
-            // so BaseFilmController natively plays the single original actor
             if (this.film != null && departingIndex >= 0 && departingIndex < this.film.replays.getList().size())
             {
                 Replay filmReplay = this.film.replays.getList().get(departingIndex);
@@ -215,7 +194,6 @@ public class MultiTrackRecorder extends Recorder
             }
         }
 
-        // 2. Activate the incoming track
         this.activeTrackIndex = targetIndex;
         this.exception = targetIndex;
         RecordedTrack incoming = this.getActiveTrack();
@@ -226,7 +204,6 @@ public class MultiTrackRecorder extends Recorder
 
             if (incoming.hasRecordedTransform())
             {
-                // Has previous recording on this track: instantly teleport player to its exact last pose
                 double tx = incoming.getLastX();
                 double ty = incoming.getLastY();
                 double tz = incoming.getLastZ();
@@ -253,7 +230,6 @@ public class MultiTrackRecorder extends Recorder
             }
             else if (incoming.getSpawnPos() != null)
             {
-                // New track with pre-defined spawn marker
                 Vector3d pos = incoming.getSpawnPos();
                 Vector4f rot = incoming.getSpawnRot();
                 double tx = pos.x;
@@ -272,7 +248,6 @@ public class MultiTrackRecorder extends Recorder
             }
             else
             {
-                // Brand new track started at current player position
                 incoming.setSpawnPos(
                     new Vector3d(player.getX(), player.getY(), player.getZ()),
                     new Vector4f(player.getYaw(), player.getPitch(), player.getHeadYaw(), player.getBodyYaw())
@@ -283,7 +258,6 @@ public class MultiTrackRecorder extends Recorder
                 );
             }
 
-            // Sync visual morph
             if (incoming.getForm() != null)
             {
                 ClientNetwork.sendPlayerForm(incoming.getForm());
@@ -300,7 +274,6 @@ public class MultiTrackRecorder extends Recorder
     @Override
     public void update()
     {
-        // 1. Advance tick, countdown and landmark handling via super
         super.update();
 
         if (this.hasNotStarted() || this.tick < 0)
@@ -314,7 +287,6 @@ public class MultiTrackRecorder extends Recorder
             return;
         }
 
-        // 2. Record the live player into the ACTIVE track
         RecordedTrack active = this.getActiveTrack();
         if (active != null)
         {
@@ -355,15 +327,9 @@ public class MultiTrackRecorder extends Recorder
     @Override
     public void render(WorldRenderContext context)
     {
-        // Render camera preview and scene overlays via super.
-        // Ghost entities and duplicated puppets have been completely removed.
-        // Inactive tracks are already played as single original actors by BaseFilmController.
         super.render(context);
     }
 
-    /**
-     * Commits all recorded tracks into the given Film.
-     */
     public void commitToFilm(Film film)
     {
         if (film == null)
@@ -379,14 +345,12 @@ public class MultiTrackRecorder extends Recorder
                 continue;
             }
 
-            // Simplify channels
             track.getKeyframes().compressItemChannels();
             for (KeyframeChannel<?> channel : track.getKeyframes().getChannels())
             {
                 channel.simplify();
             }
 
-            // Find or add replay
             Replay replay;
             if (i < film.replays.getList().size())
             {

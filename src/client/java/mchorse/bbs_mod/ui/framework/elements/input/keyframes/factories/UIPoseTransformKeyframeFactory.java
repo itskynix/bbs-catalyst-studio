@@ -75,8 +75,6 @@ public class UIPoseTransformKeyframeFactory extends UIKeyframeFactory<PoseTransf
         this.overlay.tooltip(UIKeys.FORMS_EDITORS_MATERIAL_OVERLAY_TOOLTIP);
         this.overlay.setColor(keyframe.getValue().overlay.getARGBColor());
 
-        /* A 0..1 slider, like every other bone panel — this used to be a toggle writing 1F/0F
-         * inverted, which was the only place where glow wasn't a value you could dial in. */
         this.lighting = new UISliderTrackpad((v) ->
         {
             if (this.transform.getTransform() instanceof PoseTransform)
@@ -88,8 +86,6 @@ public class UIPoseTransformKeyframeFactory extends UIKeyframeFactory<PoseTransf
         this.lighting.tooltip(UIKeys.FORMS_EDITORS_MATERIAL_GLOW_TOOLTIP);
         this.lighting.setValue(keyframe.getValue().lighting);
 
-        /* Same rows in the same order, and the material section built by UIPoseEditor itself —
-         * this panel is that one without the bone list, so it has to read as the same panel. */
         this.scroll.add(
             this.boneVisible,
             UI.labelRow(UIKeys.POSE_CONTEXT_FIX, this.fix),

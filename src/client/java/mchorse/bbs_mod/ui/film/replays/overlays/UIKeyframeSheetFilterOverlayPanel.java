@@ -34,7 +34,6 @@ public class UIKeyframeSheetFilterOverlayPanel extends UIOverlayPanel
     {
         super(UIKeys.FILM_REPLAY_FILTER_SHEETS_TITLE);
 
-        /* Expand the legacy "hide everything" sentinel into concrete keys so the toggles below stay consistent. */
         if (!keys.isEmpty() && disabled.remove(Form.DISABLED_ALL))
         {
             disabled.addAll(keys);
@@ -66,7 +65,6 @@ public class UIKeyframeSheetFilterOverlayPanel extends UIOverlayPanel
 
         UIScrollView scrollView = UI.scrollView(4, 6);
 
-        /* Where the toggles start: under the button, which sits 6 from the top */
         int top = 6 + UIConstants.CONTROL_HEIGHT + 4;
 
         toggleAll.relative(this.content).x(6).y(6).w(1F, -12).h(UIConstants.CONTROL_HEIGHT);
@@ -78,7 +76,6 @@ public class UIKeyframeSheetFilterOverlayPanel extends UIOverlayPanel
             int color = keyToColor != null && keyToColor.containsKey(key)
                 ? keyToColor.get(key)
                 : BBSSettings.trackStyles.color(key, UIReplaysEditor.getColor(key));
-            /* Show the user's name for the track, so a renamed row is recognizable here too */
             String label = BBSSettings.trackStyles.name(key, key);
             UIToggle toggle = new UICoolToggle(key, IKey.constant(label), color, (b) ->
             {

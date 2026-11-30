@@ -4,9 +4,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * Global Deliver Render Queue manager.
- */
 public class RenderQueue
 {
     private static final List<RenderJob> jobs = new ArrayList<>();

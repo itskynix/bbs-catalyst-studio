@@ -31,30 +31,8 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
-/**
- * A pocket of vanilla particles that lives inside a UI viewport.
- *
- * <p>Vanilla's own {@link net.minecraft.client.particle.ParticleManager} cannot
- * be used for this: everything handed to it is drawn by the world pass, so a
- * preview would spray particles into the game behind the interface instead of
- * into the panel. What this class borrows is only the factory &mdash; the
- * particle is created through {@link ParticleManagerInvoker}, then owned,
- * ticked and drawn here.
- *
- * <p>A particle still reads the world for collisions and physics, so the scene
- * is anchored above the build limit ({@link #ORIGIN_HEIGHT}), where the chunk is
- * loaded but no block can get in the way. Light is forced to full by
- * {@code ParticleMixin} while {@link #render} runs, matching the rest of the
- * preview.
- */
 public class VanillaParticleScene
 {
-    /**
-     * Vanilla's own draw order (see {@code ParticleManager.PARTICLE_TEXTURE_SHEETS}).
-     * {@link ParticleTextureSheet#NO_RENDER} is absent for the obvious reason, and
-     * {@link ParticleTextureSheet#CUSTOM} because those particles draw themselves
-     * through world machinery that a UI viewport does not have.
-     */
     private static final ParticleTextureSheet[] SHEETS = {
         ParticleTextureSheet.TERRAIN_SHEET,
         ParticleTextureSheet.PARTICLE_SHEET_OPAQUE,
@@ -62,10 +40,8 @@ public class VanillaParticleScene
         ParticleTextureSheet.PARTICLE_SHEET_TRANSLUCENT
     };
 
-    /** How far above the world's ceiling the scene is parked. */
     private static final int ORIGIN_HEIGHT = 32;
 
-    /** A runaway emitter (count 100 at frequency 1) must not eat the client. */
     private static final int MAX_PARTICLES = 4096;
 
     private static boolean rendering;
@@ -74,11 +50,6 @@ public class VanillaParticleScene
     private final Camera camera = new Camera();
     private final Vector3d origin = new Vector3d();
 
-    /**
-     * Whether a preview scene is drawing right now &mdash; the one thing the
-     * particles themselves need to know, since their light comes from a world
-     * they are only nominally in.
-     */
     public static boolean isRendering()
     {
         return rendering;
@@ -89,9 +60,6 @@ public class VanillaParticleScene
         this.particles.clear();
     }
 
-    /**
-     * Spawn a particle at a point given in the preview's own space.
-     */
     public void spawn(ParticleEffect effect, double x, double y, double z, double velocityX, double velocityY, double velocityZ)
     {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -102,8 +70,6 @@ public class VanillaParticleScene
             return;
         }
 
-        /* Re-anchoring while particles are alive would leave them behind the
-         * camera, so the origin only follows the player between bursts */
         if (this.particles.isEmpty())
         {
             this.updateOrigin(mc, world);
@@ -126,8 +92,6 @@ public class VanillaParticleScene
         double x = anchor == null ? 0D : anchor.getX();
         double z = anchor == null ? 0D : anchor.getZ();
 
-        /* Above the ceiling there are no blocks to collide with, while the
-         * chunk underneath is still loaded, so the particles tick normally */
         this.origin.set(x, world.getTopY() + ORIGIN_HEIGHT, z);
     }
 
@@ -145,9 +109,6 @@ public class VanillaParticleScene
             }
             catch (Exception e)
             {
-                /* A particle that throws is dropped rather than taken to the
-                 * whole editor. The effect is visible (it disappears), so this
-                 * is not a silent failure */
                 particle.markDead();
             }
 
@@ -158,16 +119,6 @@ public class VanillaParticleScene
         }
     }
 
-    /**
-     * Draw the scene through the preview's camera.
-     *
-     * <p>Particles build their geometry camera-relative and take no matrix of
-     * their own &mdash; the shader reads the global model-view, so the view
-     * rotation goes there for the duration of the pass (see
-     * {@link #applyModelView}), exactly as the world renderer does around
-     * vanilla's own particle pass. The camera translation is not part of it: the
-     * stand-in camera's position is already subtracted out by the geometry.
-     */
     public void render(mchorse.bbs_mod.camera.Camera previewCamera, float transition)
     {
         if (this.particles.isEmpty())
@@ -193,10 +144,6 @@ public class VanillaParticleScene
 
         lightmap.enable();
 
-        /* Guard, not a fix for anything observed: the particle shader discards
-         * below 0.1 alpha AFTER folding in ColorModulator, so a faded modulator
-         * left behind by the interface would erase every particle without a
-         * trace. Start neutral, hand back whatever was there */
         float[] color = RenderSystem.getShaderColor();
         float previousR = color[0];
         float previousG = color[1];
@@ -207,8 +154,6 @@ public class VanillaParticleScene
 
         rendering = true;
 
-        /* The global model-view must come back even if a particle throws, or
-         * every later draw this frame inherits the preview's camera */
         try
         {
             this.renderSheets(transition);
@@ -228,18 +173,6 @@ public class VanillaParticleScene
         }
     }
 
-    /**
-     * Put a matrix where the shaders actually read it.
-     *
-     * <p>Pushing it onto {@link RenderSystem#getModelViewStack()} is not enough:
-     * shaders read the APPLIED matrix, and the stack's top is not it. The
-     * preview runs with an identity applied over an interface matrix left on the
-     * stack (see {@link MatrixStackUtils#cacheMatrices()}), so a plain pop and
-     * re-apply would hand everything drawn afterwards &mdash; the gizmo first of
-     * all &mdash; that interface matrix and sweep it off screen. Hence the
-     * push/load/apply/pop the cache itself uses: change what is applied, leave
-     * the stack as it was.
-     */
     private static void applyModelView(Matrix4f matrix)
     {
 
@@ -253,15 +186,6 @@ public class VanillaParticleScene
     private void renderSheets(float transition)
     {
 
-        /* A billboard is a flat quad spun to face the camera, so which way its
-         * vertices wind depends on where that camera is. Vanilla gets away with
-         * back-face culling because particles always face ITS camera; ours is a
-         * stand-in that the user orbits freely, and a quad turned the wrong way
-         * is dropped by the GPU while looking perfectly correct in the buffer.
-         *
-         * Restored rather than switched back on: the gizmo's rings and bars are
-         * flat too, and they inherit whatever culling state the pass before them
-         * left behind. Forcing it on here made them vanish. */
         boolean culling = GlStateManager.CULL.capState.state;
 
         RenderSystem.disableCull();
@@ -273,10 +197,6 @@ public class VanillaParticleScene
                 continue;
             }
 
-            /* Deliberately not sheet.begin()/draw(): those configure the pass
-             * for the world renderer. Setting it up here keeps the preview
-             * honest about what it needs, and survives 1.21.11, where vanilla
-             * drops the sheets for a different particle renderer entirely. */
             RenderSystem.setShader(GameRenderer::getParticleProgram);
             RenderSystem.setShaderTexture(0, sheet == ParticleTextureSheet.TERRAIN_SHEET
                 ? SpriteAtlasTexture.BLOCK_ATLAS_TEXTURE
@@ -304,7 +224,6 @@ public class VanillaParticleScene
                 }
             }
 
-            /* A sheet whose particles all died while building has nothing to draw */
             var built = builder.endNullable();
 
             if (built != null)

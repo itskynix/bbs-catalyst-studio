@@ -19,16 +19,8 @@ import mchorse.bbs_mod.utils.presets.DataManager;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-/**
- * A menu that is a preset picker: the same {@link UIContextMenuBar bar of verbs} every context
- * menu has, and under it a searchable list of what has been saved.
- *
- * <p>Unlike an ordinary menu, this one is worked <em>inside</em> — you try a pose, then another,
- * then save the result — so none of its buttons dismiss it.</p>
- */
 public class UIDataContextMenu extends UIContextMenu
 {
-    /** How many saved entries the list is tall enough to show. */
     public static final int ROWS = 12;
 
     public UIContextMenuBar bar;
@@ -56,7 +48,6 @@ public class UIDataContextMenu extends UIContextMenu
 
         MapType loadedData = this.manager != null ? this.manager.getData(group) : null;
 
-        /* Modelin (örn. player/alex veya özel rigler) kendine ait pose grubu yoksa varsayılan player/steve pozlarını yükle */
         if ((loadedData == null || loadedData.isEmpty()) && this.manager instanceof PoseManager && !"player/steve".equals(group))
         {
             MapType fallback = this.manager.getData("player/steve");
@@ -167,11 +158,6 @@ public class UIDataContextMenu extends UIContextMenu
         this.scrollToCurrent();
     }
 
-    /**
-     * If the current copyable data matches a saved entry exactly, select it and
-     * jump the list straight to it (no smooth scroll), so opening the menu lands
-     * on the preset that's already applied.
-     */
     private void scrollToCurrent()
     {
         if (this.data == null)
@@ -202,9 +188,6 @@ public class UIDataContextMenu extends UIContextMenu
     @Override
     public void render(UIContext context)
     {
-        /* The list has no real size until the menu is shown, so the scroll can
-         * only be positioned once we're actually rendering — jump to the matching
-         * entry on the first frame. */
         if (!this.scrolledToCurrent)
         {
             this.scrolledToCurrent = true;

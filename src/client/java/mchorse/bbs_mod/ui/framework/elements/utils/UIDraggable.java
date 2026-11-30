@@ -32,10 +32,6 @@ public class UIDraggable extends UIElement
         this.callback = callback;
     }
 
-    /**
-     * Late binding of the drag callback, for subclasses that can't reference themselves in the
-     * {@code super(...)} argument (Java forbids {@code this} there) yet own the drag logic.
-     */
     protected UIDraggable callback(Consumer<UIContext> callback)
     {
         this.callback = callback;
@@ -101,11 +97,6 @@ public class UIDraggable extends UIElement
         return this;
     }
 
-    /**
-     * Gate interactivity: when the supplier returns {@code false} the draggable is inert &mdash; it
-     * neither claims clicks nor requests a hover/drag cursor, so the area behaves as if the handle
-     * weren't there. Defaults to always enabled.
-     */
     public UIDraggable enabled(Supplier<Boolean> enabled)
     {
         this.enabled = enabled != null ? enabled : () -> true;

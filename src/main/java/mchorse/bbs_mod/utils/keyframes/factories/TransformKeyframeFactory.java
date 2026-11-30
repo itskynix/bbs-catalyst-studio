@@ -64,7 +64,6 @@ public class TransformKeyframeFactory implements IKeyframeFactory<Transform>
 
         Transform out = IKeyframeFactory.super.interpolate(preA, a, b, postB, interpolation, x);
 
-        /* Separate dimensions: components with their own handles are re-solved on their own curve. */
         if (interpolation.has(Interpolations.BEZIER) && ComponentBezier.any(a, b))
         {
             ComponentBezier.apply(out, "", a.getValue(), b.getValue(), a, b, x);

@@ -19,12 +19,6 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.FloatBuffer;
 
-/**
- * Screenshot recorder
- *
- * This class is responsible for taking a screenshot and saving it in
- * the screenshot's directory
- */
 public class ScreenshotRecorder
 {
     public File screenshots;
@@ -48,9 +42,6 @@ public class ScreenshotRecorder
         this.takeScreenshot(output, texture.id, texture.width, texture.height);
     }
 
-    /**
-     * Take a screenshot from a texture and save it to designated file
-     */
     public void takeScreenshot(File output, int texture, int width, int height)
     {
         FloatBuffer pixelData = BufferUtils.createFloatBuffer(width * height * 4);
@@ -62,9 +53,6 @@ public class ScreenshotRecorder
         this.saveScreenshot(pixelData, output, width, height);
     }
 
-    /**
-     * Take a screenshot from the screen and save it to designated file
-     */
     public void takeScreenshot(File output, int width, int height)
     {
         FloatBuffer pixelData = BufferUtils.createFloatBuffer(width * height * 4);
@@ -77,7 +65,6 @@ public class ScreenshotRecorder
 
     private void saveScreenshot(FloatBuffer pixelData, File output, int width, int height)
     {
-        /* Pixel data must be converted first from floats to 32 bit hex */
         int[] pixels = new int[width * height];
 
         for (int y = 0; y < height; ++y)
@@ -103,9 +90,6 @@ public class ScreenshotRecorder
         new Thread(runner).start();
     }
 
-    /**
-     * Get screenshot file for a screenshot
-     */
     public File getScreenshotFile()
     {
         if (this.screenshots != null && !this.screenshots.exists())
@@ -116,12 +100,6 @@ public class ScreenshotRecorder
         return new File(this.screenshots, StringUtils.createTimestampFilename() + ".png");
     }
 
-    /**
-     * Screenshot runner
-     * <p>
-     * This dude right here is responsible for saving given RGB data to
-     * a PNG file to given designated file.
-     */
     public static class ScreenshotRunner implements Runnable, ClipboardOwner
     {
         public int width;
@@ -149,7 +127,6 @@ public class ScreenshotRecorder
             {
                 if (this.destination == null)
                 {
-                    /* Windows only */
                     BufferedImage image = new BufferedImage(this.width, this.height, BufferedImage.TYPE_INT_ARGB);
 
                     image.setRGB(0, 0, this.width, this.height, this.data, 0, this.width);

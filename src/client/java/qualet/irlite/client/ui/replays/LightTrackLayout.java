@@ -20,33 +20,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * How a light form's tracks look in a replay timeline: readable titles instead of raw
- * property ids, a colour and icon per family, and the tracks gathered into collapsible
- * sections that mirror the sections of the form panel (Light, Beam, Affects, Cookie, and
- * the light's outline and volumetric profile sections).
- *
- * <p>The sections are BBS 2.7's own {@link UIKeyframeSheet.Section}: a coloured, foldable
- * row the dope sheet draws above the first track carrying it, summarising the keyframes
- * underneath. Until 2.7 the same thing had to be built by hand out of body-part header
- * descriptors, which are gone along with the body-part rows themselves. The section is
- * put on the sheet by {@code UIKeyframeSheetMixin}, since a section belongs to a
- * timeline row rather than to the catalog entry behind it.</p>
- *
- * <p>Applied by {@code TrackCatalogMixin} to the list {@code TrackCatalog.of} returns, so
- * every consumer of the catalog (replay editor, animation state editor, the per-form
- * track filter) sees the same names and colours. BBS's own form properties (transform,
- * visible, anchor...) are left exactly as BBS lists them.</p>
- */
 public final class LightTrackLayout
 {
-    /** One group: its key segment, section title and icon. */
     private record Group(String key, IKey title, int color, Icon icon) {}
 
-    /** One track's look: the group it sits in, its title, colour and icon. */
     private record Style(Group group, IKey title, int color, Icon icon) {}
 
-    /** Section ids are namespaced like everything else an addon registers. */
     private static final String SECTION_PREFIX = "irlights_section/";
 
     private static final Group LIGHT = new Group("light", L10n.lang("irlights.tracks.group.light", "Light"), 0xffd27f, Icons.LIGHT);
@@ -56,21 +35,16 @@ public final class LightTrackLayout
     private static final Group OUTLINE_OWN = new Group("outline", L10n.lang("irlights.tracks.group.outline", "Outline"), 0xb58cff, Icons.OUTLINE);
     private static final Group BEAM_OWN = new Group("volumetric", L10n.lang("irlights.tracks.group.volumetric", "Volumetric"), 0x33ccaa, Icons.SUN);
 
-    /** Group order in a timeline, whatever order the form registers its values in. */
     private static final List<Group> ORDER = List.of(LIGHT, BEAM, AFFECTS, COOKIE, BEAM_OWN, OUTLINE_OWN);
 
-    /** Looks shared by both light forms, keyed by property id. */
     private static final Map<String, Style> COMMON = new LinkedHashMap<>();
-    /** One section instance per light and group: the dope sheet folds and draws them by identity. */
     private static final Map<String, UIKeyframeSheet.Section> SECTIONS = new HashMap<>();
 
-    /** Looks that differ or exist only on one form. */
     private static final Map<String, Style> POINT = new HashMap<>();
     private static final Map<String, Style> SPOT = new HashMap<>();
 
     static
     {
-        /* Light: warm oranges */
         COMMON.put("color", new Style(LIGHT, L10n.lang("irlights.forms.color", "Color"), 0xffd27f, Icons.COLOR));
         COMMON.put("intensity", new Style(LIGHT, L10n.lang("irlights.forms.intensity", "Intensity"), 0xffb347, Icons.SUN));
         POINT.put("radius", new Style(LIGHT, L10n.lang("irlights.forms.radius", "Radius"), 0xff9a3c, Icons.SPHERE));
@@ -78,26 +52,21 @@ public final class LightTrackLayout
         SPOT.put("radius", new Style(LIGHT, L10n.lang("irlights.forms.spot_radius", "Outer Radius / Cone Outer"), 0xffc06a, Icons.FRUSTUM));
         SPOT.put("inner_radius", new Style(LIGHT, L10n.lang("irlights.forms.inner_radius", "Inner Radius / Cone Inner"), 0xffcf8a, Icons.FRUSTUM));
 
-        /* Volumetric beam: cyan / teal */
         COMMON.put("beam_strength", new Style(BEAM, L10n.lang("irlights.forms.beam_strength", "Beam strength"), 0x44ddee, Icons.FADING));
         COMMON.put("anisotropy", new Style(BEAM, L10n.lang("irlights.forms.anisotropy", "Anisotropy"), 0x66ccff, Icons.ARC));
         COMMON.put("vl_density", new Style(BEAM, L10n.lang("irlights.forms.vl_density", "VL density"), 0x33ccaa, Icons.DROP));
 
-        /* Shadow controls belong to the main light section. */
         COMMON.put("shadows", new Style(LIGHT, L10n.lang("irlights.forms.shadows", "Cast Shadows"), 0x9b6dff, Icons.OUTLINE_SPHERE));
         COMMON.put("bulb_size", new Style(LIGHT, L10n.lang("irlights.forms.bulb_size", "Bulb size"), 0xb48cff, Icons.CIRCLE));
 
-        /* Affects: pink / amber */
         COMMON.put("entities_only", new Style(AFFECTS, L10n.lang("irlights.forms.entities_only", "Entities only"), 0xff5fa2, Icons.PLAYER));
         COMMON.put("blocks_only", new Style(AFFECTS, L10n.lang("irlights.forms.blocks_only", "Blocks only"), 0xffaa33, Icons.BLOCK));
 
-        /* Cookie / gobo (spot only): greens */
         SPOT.put("cookie", new Style(COOKIE, L10n.lang("irlights.forms.cookie", "Cookie / Gobo"), 0x7ddc5a, Icons.IMAGE));
         SPOT.put("cookie_rotation", new Style(COOKIE, L10n.lang("irlights.forms.cookie_rotation", "Cookie Rotation"), 0x9be877, Icons.ORBIT));
         SPOT.put("cookie_scale", new Style(COOKIE, L10n.lang("irlights.forms.cookie_scale", "Cookie Scale"), 0x8fe066, Icons.SCALE));
         SPOT.put("cookie_invert", new Style(COOKIE, L10n.lang("irlights.forms.cookie_invert", "Cookie Invert"), 0xa8f08a, Icons.EXCHANGE));
 
-        /* The light's own outline profile: violets */
         COMMON.put("custom_outline", new Style(OUTLINE_OWN, L10n.lang("irlights.forms.outline.custom", "Own outline settings"), 0x9b6dff, Icons.OUTLINE));
         COMMON.put("outline", new Style(OUTLINE_OWN, L10n.lang("irlights.forms.outline.enabled", "Outline"), 0xb58cff, Icons.OUTLINE));
         COMMON.put("outline_target", new Style(OUTLINE_OWN, L10n.lang("irlights.tracks.outline_target", "Target (all / entities / blocks)"), 0xa77dff, Icons.POINTER));
@@ -110,7 +79,6 @@ public final class LightTrackLayout
         COMMON.put("outline_glow", new Style(OUTLINE_OWN, L10n.lang("irlights.forms.outline.glow", "Inner glow"), 0xd9c2ff, Icons.SUN));
         COMMON.put("outline_glow_strength", new Style(OUTLINE_OWN, L10n.lang("irlights.forms.outline.glow_strength", "Glow strength"), 0xe1d0ff, Icons.SUN));
 
-        /* The light's own beam profile: blue-teals */
         COMMON.put("custom_vl", new Style(BEAM_OWN, L10n.lang("irlights.forms.vl.custom", "Own volumetric settings"), 0x22bbdd, Icons.SUN));
         COMMON.put("vl_enabled", new Style(BEAM_OWN, L10n.lang("irlights.forms.vl.enabled", "Beam"), 0x22bbdd, Icons.SUN));
         COMMON.put("vl_intensity", new Style(BEAM_OWN, L10n.lang("irlights.forms.vl.intensity", "Beam intensity"), 0x33c4ee, Icons.SUN));
@@ -124,7 +92,6 @@ public final class LightTrackLayout
         COMMON.put("vl_noise_morph", new Style(BEAM_OWN, L10n.lang("irlights.forms.vl.noise_morph", "Noise morph"), 0x57e8cc, Icons.REFRESH));
         COMMON.put("vl_shadows", new Style(BEAM_OWN, L10n.lang("irlights.forms.vl.shadows", "Beam shadows"), 0x66aadd, Icons.OUTLINE_SPHERE));
 
-        /* Replay lists belong to Affects: amber for lighting, pink for outlines. */
         COMMON.put("selected_light_replays", new Style(AFFECTS, L10n.lang("irlights.forms.replays.light_selected_only", "Light: selected replays only"), 0xffaa33, Icons.PLAYER));
         COMMON.put("light_replays", new Style(AFFECTS, L10n.lang("irlights.tracks.lit_replays", "Lit replays"), 0xffc266, Icons.PLAYER));
         COMMON.put("selected_replays", new Style(AFFECTS, L10n.lang("irlights.forms.replays.outline_selected_only", "Outline: selected replays only"), 0xff5fa2, Icons.OUTLINE));
@@ -147,14 +114,6 @@ public final class LightTrackLayout
         return style != null ? style : COMMON.get(property);
     }
 
-    /**
-     * Rewrite the light forms' property tracks in {@code tracks} (in place): titled, coloured,
-     * and ordered so each light's tracks come out group by group. Tracks of other forms, and
-     * BBS's own properties of a light form, are passed through untouched.
-     *
-     * <p>Also leaves the addresses of the light tracks it saw with {@link LightReplayTracks},
-     * which is how the "Light" tab knows which tracks are its own.</p>
-     */
     public static void decorate(List<TrackDescriptor> tracks)
     {
         tracks.removeIf((track) -> track.kind() == TrackKind.PROPERTY && isLight(track.owner())
@@ -200,14 +159,6 @@ public final class LightTrackLayout
         tracks.addAll(out);
     }
 
-    /**
-     * The collapsible section a light's track sits in, or null for anything else.
-     *
-     * <p>BBS 2.7 draws a section row of its own above the first sheet carrying it — the same
-     * foldable, coloured, keyframe-summarising row this used to build by hand out of body-part
-     * headers, which are gone. The id carries the light's form path, so two lights in one
-     * timeline fold apart.</p>
-     */
     public static UIKeyframeSheet.Section sectionFor(TrackDescriptor track)
     {
         Style style = track != null && track.kind() == TrackKind.PROPERTY && isLight(track.owner())
@@ -217,7 +168,6 @@ public final class LightTrackLayout
         return style == null ? null : section(track.id().formPath(), style.group());
     }
 
-    /** Main light and beam sections start open the first time a replay timeline is shown. */
     public static String expandedByDefault(TrackDescriptor track)
     {
         Style style = track != null && track.kind() == TrackKind.PROPERTY && isLight(track.owner())
@@ -243,12 +193,6 @@ public final class LightTrackLayout
         return SECTION_PREFIX + StringUtilsCombine(path, group.key());
     }
 
-    /**
-     * The same tracks with each light's own run of property tracks stably sorted by
-     * {@link #ORDER}, so the group rows come out in the panel's order (Light, beam, shadows...)
-     * rather than in the order the form happens to register its values. Everything else keeps
-     * its place; a run is the consecutive property tracks of one light form.
-     */
     private static List<TrackDescriptor> sortedByGroup(List<TrackDescriptor> tracks)
     {
         List<TrackDescriptor> out = new ArrayList<>(tracks.size());
@@ -299,7 +243,6 @@ public final class LightTrackLayout
         run.clear();
     }
 
-    /** {@code path/segment}, or just {@code segment} for a root form — the same joining rule BBS uses for track paths. */
     private static String StringUtilsCombine(String path, String segment)
     {
         return path.isEmpty() ? segment : path + FormUtils.PATH_SEPARATOR + segment;

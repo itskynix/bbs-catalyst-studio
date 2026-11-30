@@ -9,21 +9,6 @@ import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.FrostedGlass;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-/**
- * How Recap Studio and its pause menu transport are drawn under each Interface Theme. Not a tint per
- * theme but the surface itself, built from the same pieces the studio's windows use:
- *
- * <ul>
- *     <li><b>Glass Aero</b> — dark see-through glass, the light it gathers along its top, a crystal
- *     rim bright at the top left and ice blue at the bottom right, soft shadows, round corners.</li>
- *     <li><b>Frutiger Aero</b> — bright sky glass: a sky blue gel header with its gloss and horizon
- *     line, ice body, ocean blue rim and a turquoise glow along the bottom; ink coloured text.</li>
- *     <li><b>Flat Aero</b> — matte graphite planes, one solid colour each, no gradient, no gloss,
- *     thin one-pixel edges and barely rounded corners.</li>
- *     <li><b>Classic</b> — the original square, opaque look: hard corners, solid dark panels, black
- *     edges, no shadow.</li>
- * </ul>
- */
 public final class RecapStyle
 {
     private static final int GLASS = 0x0e131d;
@@ -60,8 +45,6 @@ public final class RecapStyle
         return UITheme.flat() ? 2 : 6;
     }
 
-    /* Text */
-
     public static int text()
     {
         return light() ? INK : Colors.WHITE;
@@ -77,7 +60,6 @@ public final class RecapStyle
         return light() ? Colors.setA(INK, 0.38F) : Colors.setA(Colors.WHITE, 0.32F);
     }
 
-    /** Text on a panel's header: white on the sky blue gel of Frutiger Aero too. */
     public static int header()
     {
         return Colors.WHITE;
@@ -93,7 +75,6 @@ public final class RecapStyle
         return UITheme.accent();
     }
 
-    /** The red of the play head and recording dot, darker on the bright glass so it reads. */
     public static int red()
     {
         return light() ? 0xffd32f2f : 0xffff5252;
@@ -104,7 +85,6 @@ public final class RecapStyle
         return light() ? 0xffe08a00 : 0xffffc857;
     }
 
-    /** A dimension's colour on the timeline: green, red and pale violet for the game's three, a steady one of its own for any other. */
     public static int dimension(String id)
     {
         if (id == null)
@@ -126,9 +106,6 @@ public final class RecapStyle
         }
     }
 
-    /* Backgrounds */
-
-    /** Everything behind the editor's panels. */
     public static void backdrop(Batcher2D b, Area a)
     {
         if (light())
@@ -149,19 +126,11 @@ public final class RecapStyle
         }
     }
 
-    /**
-     * A panel: its header band ({@code header} rows, none at 0) over its body, in the theme's own
-     * material. {@code front} lifts it a little: the panel the pointer is over, or being dragged.
-     */
     public static void surface(Batcher2D b, int x1, int y1, int x2, int y2, int header, boolean front)
     {
         surface(b, x1, y1, x2, y2, header, front, radius());
     }
 
-    /**
-     * A bar holding a row of buttons {@code pad} inside it: its corners run alongside theirs, rounder
-     * by that distance; square under Classic.
-     */
     public static void bar(Batcher2D b, int x1, int y1, int x2, int y2, int pad)
     {
         surface(b, x1, y1, x2, y2, 0, false, radius() == 0 ? 0 : radius() + pad);
@@ -225,7 +194,6 @@ public final class RecapStyle
 
             RoundedDraw.band(b, x1, y1, x2, y2, r, RoundedDraw.ALL, split, y2, Colors.setA(GLASS, 0.58F));
 
-            /* The light the curved glass gathers along its top */
             int sheen = Math.min(40, y2 - y1);
 
             for (int k = 0; k < sheen; k += 2)
@@ -256,7 +224,6 @@ public final class RecapStyle
         surface(b, a.x, a.y, a.ex(), a.ey(), header, front);
     }
 
-    /** A sunken area inside a panel: a list, the stage, the timeline lane. */
     public static void well(Batcher2D b, int x1, int y1, int x2, int y2)
     {
         int r = Math.max(0, radius() - 2);
@@ -293,7 +260,6 @@ public final class RecapStyle
         well(b, a.x, a.y, a.ex(), a.ey());
     }
 
-    /** A control: the theme's own button, glass capsule, gel, matte plate or square block. */
     public static void button(Batcher2D b, int x1, int y1, int x2, int y2, boolean primary, boolean hover)
     {
         Area area = new Area();
@@ -302,7 +268,6 @@ public final class RecapStyle
         UITheme.button(b, area, Math.min(radius(), (y2 - y1) / 2), primary, hover);
     }
 
-    /** What an icon on a button is drawn in. */
     public static int buttonIcon(boolean primary, boolean enabled)
     {
         if (!enabled)
@@ -318,7 +283,6 @@ public final class RecapStyle
         return Colors.WHITE;
     }
 
-    /** A row of a list: picked, under the pointer, or at rest. */
     public static void row(Batcher2D b, int x1, int y1, int x2, int y2, boolean picked, boolean hover)
     {
         int r = Math.max(0, radius() - 2);
@@ -354,13 +318,11 @@ public final class RecapStyle
         RoundedDraw.end(b, opened);
     }
 
-    /** A thin divider inside a panel. */
     public static int divider()
     {
         return UITheme.separator();
     }
 
-    /** A soft shadow under a rounded shape; nothing under Classic. */
     public static void shadow(Batcher2D b, int x1, int y1, int x2, int y2, int size, float alpha)
     {
         if (!UITheme.shadows() || size <= 0)

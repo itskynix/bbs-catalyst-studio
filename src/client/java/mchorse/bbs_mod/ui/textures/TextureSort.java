@@ -9,10 +9,6 @@ import mchorse.bbs_mod.utils.NaturalOrderComparator;
 import java.io.File;
 import java.util.Comparator;
 
-/**
- * How a texture browser orders the textures of a folder. Folders always come first, by name;
- * the sort is about the files after them. Kept in the settings, one for every browser.
- */
 public enum TextureSort
 {
     NAME("name", Icons.FONT, UIKeys.TEXTURES_BROWSER_SORT_NAME, (a, b) -> NaturalOrderComparator.compare(true, a.caption(), b.caption())),

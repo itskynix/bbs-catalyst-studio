@@ -7,11 +7,6 @@ import net.minecraft.util.Hand;
 import net.minecraft.util.TypedActionResult;
 import net.minecraft.world.World;
 
-/**
- * The physics studio's two tools as items a player can hold: the physics gun, which grabs, carries, turns and
- * freezes, and the gravity gun, which pulls and launches. What they act on is the film editor's simulation,
- * and in the world they hold entities, blocks and model blocks (see PhysicsToolServer).
- */
 public class PhysicsToolItem extends Item
 {
     public enum Kind
@@ -39,7 +34,6 @@ public class PhysicsToolItem extends Item
     @Override
     public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand)
     {
-        /* The clicks are the tool's own, taken before the game turns them into anything (see InWorldPhysicsTool) */
         return TypedActionResult.pass(user.getStackInHand(hand));
     }
 }

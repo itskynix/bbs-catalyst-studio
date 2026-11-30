@@ -29,7 +29,6 @@ public class CurveClientClip extends CurveClip
         }
     }
 
-    /** Shift keyframes after splitting: drop everything before tick 0 on the new clip. */
     private static void breakDownTrimAfterSplit(KeyframeChannel<?> channel, int offset)
     {
         channel.moveX(-offset);
@@ -45,7 +44,6 @@ public class CurveClientClip extends CurveClip
         }
     }
 
-    /** On the source clip, drop keyframes after the split point. */
     private static void breakDownTrimOriginalTail(KeyframeChannel<?> channel, int offset)
     {
         var segment = channel.find(offset);

@@ -6,12 +6,6 @@ import mchorse.bbs_mod.camera.values.ValueAngle;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.ClipContext;
 
-/**
- * Angle modifier
- * 
- * This camera modifier simply adds stored angle values to given 
- * position. 
- */
 public class AngleClip extends ComponentClip
 {
     public final ValueAngle angle = new ValueAngle("angle", new Angle(0, 0, 0, 0));

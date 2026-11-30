@@ -34,7 +34,6 @@ public class VoxBuilder
 
     private Vector3f processNormal(Vector3f normal)
     {
-        /* Transform the normal */
         normal.set(normal.x, normal.z, normal.y);
         this.transform.transform(normal);
         normal.set(normal.x, normal.z, normal.y);
@@ -45,7 +44,6 @@ public class VoxBuilder
 
     public ModelMesh build(Vox vox)
     {
-        /* Worst case scenario */
         ModelMesh mesh = new ModelMesh();
 
         for (int x = 0; x < vox.w; x++)

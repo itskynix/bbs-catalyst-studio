@@ -12,40 +12,13 @@ import org.joml.Vector4f;
 public class Anchor implements IMapSerializable {
     public static final String NO_ATTACHMENT = "";
 
-    /**
-     * Stable id of the replay this anchor hangs off ({@link #NO_ATTACHMENT} =
-     * none). An id, not a
-     * list index: the target must survive replays being reordered or removed around
-     * it.
-     */
     public String replay = NO_ATTACHMENT;
     public String attachment = "";
 
-    /**
-     * Which components of the target's frame the anchored form rides — the same
-     * three the body
-     * parts use ({@code BodyPart.inheritPosition} and friends), so one idea reads
-     * the same way
-     * wherever something hangs off something else. All three on (the default) is
-     * the plain
-     * behaviour: the target's matrix is taken whole. A component that is not
-     * inherited comes from
-     * the frame the form would have had with no anchor at all.
-     */
     public boolean inheritPosition = true;
     public boolean inheritRotation = true;
     public boolean inheritScale = true;
 
-    /**
-     * Rotation Constraints (Selective Axis Lock & Gravity Alignment):
-     * - gravityLock: Aligns Up vector strictly with world vertical (0, 1, 0), so
-     * props (suitcases, bags, torches)
-     * hang upright naturally with gravity regardless of how the actor/limb rotates.
-     * - lockYaw: Locks rotation around world Y axis (prevents horizontal spinning).
-     * - lockPitch: Locks rotation around X axis (prevents forward/backward
-     * tilting).
-     * - lockRoll: Locks rotation around Z axis (prevents sideways tilting).
-     */
     public boolean gravityLock = false;
     public boolean lockYaw = false;
     public boolean lockPitch = false;
@@ -53,7 +26,6 @@ public class Anchor implements IMapSerializable {
 
     public final Transform transform = new Transform();
 
-    /* Interpolation data */
     public Anchor previous;
     public float x;
 
@@ -81,13 +53,6 @@ public class Anchor implements IMapSerializable {
         return this.gravityLock || this.lockYaw || this.lockPitch || this.lockRoll;
     }
 
-    /**
-     * The resolved target matrix with the components this anchor doesn't inherit
-     * taken from
-     * {@code fallback} — the matrix the form would have had unanchored. Returns the
-     * matrix itself
-     * when there is nothing to take out.
-     */
     public Matrix4f filterMatrix(Matrix4f matrix, Matrix4f fallback) {
         if (matrix == null || fallback == null) {
             return matrix;
@@ -109,11 +74,6 @@ public class Anchor implements IMapSerializable {
         return result;
     }
 
-    /**
-     * Applies rotation constraints (gravity lock or selective axis locks) onto the
-     * matrix in-place or returns
-     * an adjusted matrix while fully preserving translation and scaling.
-     */
     public Matrix4f applyRotationConstraints(Matrix4f matrix) {
         Vector3f translation = new Vector3f();
         Vector3f scale = new Vector3f();
@@ -131,14 +91,12 @@ public class Anchor implements IMapSerializable {
         rot.getColumn(2, col2).normalize();
 
         if (this.gravityLock) {
-            /* Gravity Lock: Up vector is strictly world vertical (0, 1, 0) */
             col1.set(0F, 1F, 0F);
 
             if (this.lockYaw) {
                 col2.set(0F, 0F, 1F);
                 col0.set(1F, 0F, 0F);
             } else {
-                /* Keep horizontal facing from target */
                 col2.y = 0F;
                 if (col2.lengthSquared() < 1E-6F) {
                     col2.set(0F, 0F, 1F);
@@ -148,7 +106,6 @@ public class Anchor implements IMapSerializable {
                 col0.set(col1).cross(col2).normalize();
             }
         } else {
-            /* Selective Euler-based locking */
             Transform t = new Transform();
             t.fromMatrix(matrix);
             Vector3f euler = t.getEulerRotation(new Vector3f());
@@ -236,13 +193,6 @@ public class Anchor implements IMapSerializable {
             this.inheritRotation = data.getBool("inheritRotation", true);
             this.inheritScale = data.getBool("inheritScale", true);
         } else {
-            /*
-             * Anchors written before the flags were split up. "translate" took only the
-             * position,
-             * dropping both the rotation and the scale; "scale" dropped the scale alone and
-             * was
-             * moot next to it. The position was always inherited, so it stays on.
-             */
             boolean translate = data.getBool("translate", false);
             boolean scale = data.getBool("scale", false);
 

@@ -5,7 +5,6 @@ import net.minecraft.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-/** The items the first person hands hold and how far they are raised, lent the recorded ones while Recap draws its hands. */
 @Mixin(HeldItemRenderer.class)
 public interface RecapHeldItemAccessor
 {

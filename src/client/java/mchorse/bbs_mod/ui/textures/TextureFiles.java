@@ -21,23 +21,12 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
 
-/**
- * The file operations a texture browser offers, on the sources that are real folders on disk
- * (the assets folder; not http). A texture's sidecars travel with it — the {@code .mcmeta}
- * animation and the {@code .dat} editor project are renamed, copied, moved and deleted
- * alongside, so an animation never comes apart from its frames, nor a texture from its layers.
- *
- * <p>Every operation returns what it produced — the new link — or null when it couldn't, and
- * tells the browsers to relist so the change shows without waiting for the watchdog.</p>
- */
 public class TextureFiles
 {
     public static final String COPY_SUFFIX = "_copy";
 
-    /** Fewer pictures than this don't make an animation. */
     public static final int MIN_COMBINE_FRAMES = 2;
 
-    /** What belongs to a texture and goes wherever it goes: the animation and the editor's project. */
     private static final String[] SIDECARS = {".mcmeta", Document.EXTENSION};
 
     public static File file(Link link)
@@ -45,10 +34,6 @@ public class TextureFiles
         return link == null ? null : BBSMod.getProvider().getFile(link);
     }
 
-    /**
-     * Whether a link is something on disk the user may rename, move or delete. What isn't —
-     * a texture inside the mod's jar — is read-only: it can still be copied out.
-     */
     public static boolean canModify(Link link)
     {
         File file = file(link);
@@ -56,17 +41,11 @@ public class TextureFiles
         return file != null && file.exists();
     }
 
-    /**
-     * Whether a link can be thrown away. Wider than {@link #canModify(Link)}: a fetched player
-     * skin has no file the user owns — it can't be renamed or moved — but the copy of it kept
-     * on this machine is the user's to drop.
-     */
     public static boolean canDelete(Link link)
     {
         return canModify(link) || PlayerSkins.nickname(link) != null;
     }
 
-    /** Whether a folder (or a source root) is read-only: nothing in it can be changed, only copied out. */
     public static boolean isReadOnly(Link folder)
     {
         return folder != null && !folder.source.isEmpty() && !isFolder(folder);
@@ -79,7 +58,6 @@ public class TextureFiles
         return file != null && file.isDirectory();
     }
 
-    /** The picture files a browser lists and a picker offers: PNG, and GIF, which plays as an animation. */
     public static boolean isTexture(Link link)
     {
         return link.path.endsWith(".png") || GifFrames.isGif(link);
@@ -104,7 +82,6 @@ public class TextureFiles
         return moveFile(link, file, target);
     }
 
-    /** Move a texture and whatever sits beside it, and hand back the link it now lives at. */
     private static Link moveFile(Link link, File file, File target)
     {
         try
@@ -148,7 +125,6 @@ public class TextureFiles
         return done(target, link);
     }
 
-    /** Move a file or a folder into {@code folder}; refuses to move a folder into itself. */
     public static Link move(Link link, Link folder)
     {
         File file = file(link);
@@ -174,11 +150,6 @@ public class TextureFiles
         return moveFile(link, file, target);
     }
 
-    /**
-     * Copy a texture into {@code folder}, keeping its name (or a {@code _copy} one when that's
-     * taken). The source may be read-only — a texture inside the mod's own jar, say: it's
-     * read as a stream, so anything the provider can open can be copied out onto the disk.
-     */
     public static Link copyInto(Link link, Link folder)
     {
         File into = file(folder);
@@ -214,7 +185,6 @@ public class TextureFiles
         return done(target, link);
     }
 
-    /** Write an asset to a file; a missing asset (no sidecar, for one) is simply skipped. */
     private static void copyAsset(Link link, File target) throws IOException
     {
         try (InputStream stream = BBSMod.getProvider().getAsset(link))
@@ -225,7 +195,6 @@ public class TextureFiles
         {}
     }
 
-    /** Write a blank, transparent PNG of the given size; null when the name is taken or the folder isn't on disk. */
     public static Link create(Link folder, String name, int width, int height)
     {
         File into = file(folder);
@@ -262,18 +231,6 @@ public class TextureFiles
         return done(target, folder);
     }
 
-    /**
-     * Make one animated texture out of several: the pictures are stacked top to bottom into the
-     * strip the {@code .mcmeta} format plays, and the sidecar that says how to play them is
-     * written beside it — every picture once, in the order given, each for {@code frametime}
-     * ticks.
-     *
-     * <p>The frames keep their pixels: a cell of the strip is as wide and as tall as the largest
-     * of them, and a smaller frame sits in the top left corner of its cell with the rest left
-     * transparent — nothing is ever scaled, so pixel art comes out as it went in. The frames
-     * themselves may be read-only (a texture inside the mod's jar): they are read through the
-     * provider, and only the strip is written.</p>
-     */
     public static Link combine(List<Link> frames, Link folder, String name, int frametime)
     {
         File into = file(folder);
@@ -310,7 +267,6 @@ public class TextureFiles
         }
     }
 
-    /** A name (without the extension) nothing in the folder answers to yet: "fire", then "fire_2", "fire_3"… */
     public static String freeName(Link folder, String name)
     {
         File into = file(folder);
@@ -330,7 +286,6 @@ public class TextureFiles
         return free;
     }
 
-    /** The pictures of every frame, or null when one of them can't be read: nothing is made out of half a set. */
     private static List<Pixels> readPictures(List<Link> frames)
     {
         List<Pixels> pictures = new ArrayList<>();
@@ -357,10 +312,6 @@ public class TextureFiles
         return pictures;
     }
 
-    /**
-     * The strip and its sidecar. Without the sidecar the strip is a squashed texture rather than
-     * an animation, so when that can't be written what was written goes too.
-     */
     private static boolean writeStrip(File target, List<Pixels> pictures, int frametime)
     {
         int w = 1;
@@ -426,8 +377,6 @@ public class TextureFiles
 
         if (nickname != null)
         {
-            /* Only the fetched copy goes. Anything still showing this skin keeps the texture
-             * it already has, so a deletion can't fetch it right back in front of the user. */
             PlayerSkins.forget(nickname);
             TexturePins.follow(link, null);
 
@@ -488,7 +437,6 @@ public class TextureFiles
         return TextureEntry.folderLink(done(target, parent));
     }
 
-    /** {@code name.png} → {@code name_copy.png}, {@code name_copy2.png}… whichever is free. */
     private static File uniqueCopy(File file)
     {
         String name = file.getName();
@@ -548,11 +496,6 @@ public class TextureFiles
         }
     }
 
-    /**
-     * A file just changed place or name: the pins on it (and on whatever is inside, when it's
-     * a folder) go along. Every move a browser makes — a drag, a paste of a cut, an undo of
-     * either — passes through here, which is why the pins are kept here rather than there.
-     */
     private static Link moved(Link from, Link to)
     {
         TexturePins.follow(from, to);

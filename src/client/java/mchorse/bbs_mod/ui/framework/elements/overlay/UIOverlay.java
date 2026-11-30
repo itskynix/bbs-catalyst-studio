@@ -18,24 +18,16 @@ public class UIOverlay extends UIElement
 {
     private static final Map<String, Vector2i> offsets = new HashMap<>();
 
-    /** Sizes the user dragged panels to, by class, alongside {@link #offsets}. */
     private static final Map<String, Vector2i> sizes = new HashMap<>();
 
-    /**
-     * How large a panel opened without a size may grow. The default is a share of the screen, and a
-     * share of a wide one is a lot of empty box around content that doesn't grow with it.
-     */
     private static final int MAX_WIDTH = 420;
     private static final int MAX_HEIGHT = 340;
 
-    /** Null means the dimming from the settings; a set value overrides it. */
     private Integer background;
 
-    /** When the window began opening or closing, and whether it is on its way out */
     private final long animationStart = System.nanoTime();
     private long closeStart;
     private boolean closing;
-    /** Opened and closed without the animation; see {@link #instant()} */
     private boolean instant;
 
     public static UIOverlay addOverlay(UIContext context, UIOverlayPanel panel)
@@ -124,8 +116,6 @@ public class UIOverlay extends UIElement
 
     public static void setupPanel(UIContext context, UIOverlay overlay, UIOverlayPanel panel)
     {
-        /* A panel kept between openings (the settings) may still be fading out of its last one: that
-         * window is over, and the panel is handed to the new one in working order */
         if (panel.getParent() instanceof UIOverlay old && old.closing)
         {
             old.finishClosing();
@@ -152,7 +142,6 @@ public class UIOverlay extends UIElement
 
         Vector2i size = sizes.get(panel.getClass().getSimpleName());
 
-        /* A size the user picked outranks both the share of the screen and the cap on it */
         if (size != null && panel.isResizable())
         {
             flex.w.max = flex.h.max = 0;
@@ -168,7 +157,6 @@ public class UIOverlay extends UIElement
 
     public static boolean has(UIContext context)
     {
-        /* A window fading out is already closed to everything but the eye */
         for (UIOverlayPanel panel : context.menu.getRoot().getChildren(UIOverlayPanel.class))
         {
             if (!(panel.getParent() instanceof UIOverlay overlay) || !overlay.closing)
@@ -197,16 +185,6 @@ public class UIOverlay extends UIElement
         return this.background(0);
     }
 
-    /**
-     * Closes the window: it is closed at once as far as everyone else can tell - its panels are told,
-     * its place is remembered - and then fades out, being taken off the screen when the animation
-     * has run. Without animations it simply goes.
-     */
-    /**
-     * Open and close without the animation. For a window drawing a 3D view of its own (its own
-     * viewport and lens): the animation scales the window's drawing about its middle, which that
-     * view is outside of, so it would sit still while its frame grew around it, and then jump.
-     */
     public UIOverlay instant()
     {
         this.instant = true;
@@ -248,7 +226,6 @@ public class UIOverlay extends UIElement
 
             element.onClose();
 
-            /* Save offset, and the size if the user picked one */
             Vector2i offset = new Vector2i(element.getFlex().x.offset, element.getFlex().y.offset);
 
             offsets.put(element.getClass().getSimpleName(), offset);
@@ -262,7 +239,6 @@ public class UIOverlay extends UIElement
         }
     }
 
-    /** Takes a window that is fading out off the screen now, handing its panels back usable. */
     private void finishClosing()
     {
         this.removeFromParent();
@@ -274,9 +250,6 @@ public class UIOverlay extends UIElement
         }
     }
 
-    /* Don't pass user input down the line... */
-
-    /** The window this overlay holds, or null once it is gone. */
     private UIOverlayPanel getPanel()
     {
         java.util.List<UIOverlayPanel> panels = this.getChildren(UIOverlayPanel.class);
@@ -284,10 +257,6 @@ public class UIOverlay extends UIElement
         return panels.isEmpty() ? null : panels.get(0);
     }
 
-    /**
-     * A modal window holds every input; a tool window only what lands on it, the rest goes through to
-     * the studio behind it.
-     */
     @Override
     protected boolean cantPropagate(EventPropagation propagation, UIContext context)
     {
@@ -301,11 +270,6 @@ public class UIOverlay extends UIElement
         return panel.area.isInside(context);
     }
 
-    /**
-     * A click beside the window. A modal window doesn't let it reach the studio and doesn't close
-     * either: it comes to the front and flashes its frame red, the way Windows answers a click on a
-     * window a dialog is holding. A tool window lets the click through.
-     */
     @Override
     protected boolean subMouseClicked(UIContext context)
     {
@@ -328,7 +292,6 @@ public class UIOverlay extends UIElement
         return true;
     }
 
-    /** Moves this window above the other open windows. */
     public void bringToFront()
     {
         UIElement parent = this.getParent();
@@ -349,8 +312,6 @@ public class UIOverlay extends UIElement
     @Override
     public void render(UIContext context)
     {
-        /* No full screen dimming or blur: the studio stays sharp behind, and the window floats over
-         * it like a desktop window. Only a colour a caller set on purpose is still painted. */
         int background = this.background == null ? 0 : this.background;
         boolean animated = OverlayAnimation.isEnabled() && !this.instant;
         double progress = 1D;
@@ -396,9 +357,6 @@ public class UIOverlay extends UIElement
             return;
         }
 
-        /* The windows scale about their own middle and fade with the same progress. The areas the
-         * mouse is tested against stay where they settle, so a click lands on what is drawn once
-         * the window has stopped, and the middle never moves under the cursor. */
         UIOverlayPanel panel = this.getChildren(UIOverlayPanel.class).isEmpty() ? null : this.getChildren(UIOverlayPanel.class).get(0);
         float scale = (float) OverlayAnimation.scale(progress);
         MatrixStack stack = context.batcher.getContext().getMatrices();

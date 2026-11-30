@@ -90,9 +90,6 @@ import java.util.Set;
 
 public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
 {
-    /** Show the real form while its editor is open (the editor normally hides it and draws its
-     * own preview); flipped by a keybind while editing. Session state of THIS panel — the block
-     * renderer asks the panel instead of a mod-wide static. */
     private boolean toggleRendering;
 
     public boolean isRenderingToggled()
@@ -100,13 +97,11 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
         return this.toggleRendering;
     }
 
-    /** Slots in the order they are listed in the equipment section. */
     private static final EquipmentSlot[] EQUIPMENT_SLOTS = {
         EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS,
         EquipmentSlot.FEET, EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND
     };
 
-    /** Fold state of the sections, kept across panel rebuilds like the form editor does. */
     private static final Map<String, Boolean> sectionFolds = new HashMap<>();
 
     public UIScrollView scrollView;
@@ -150,7 +145,6 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
 
     private Set<ModelBlockEntity> toSave = new HashSet<>();
 
-    /** Undo and redo, one history per block that was selected while the panel lived. */
     private final Map<ModelBlockEntity, ModelBlockHistory> histories = new HashMap<>();
     private static final KeyCombo REDO_SHIFT = new KeyCombo("model_block_redo_shift", UIKeys.CAMERA_EDITOR_KEYS_EDITOR_REDO, GLFW.GLFW_KEY_Z, GLFW.GLFW_KEY_LEFT_CONTROL, GLFW.GLFW_KEY_LEFT_SHIFT);
     private UIIcon undoButton;
@@ -159,12 +153,6 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
 
     private ImmersiveModelBlockCameraController cameraController;
 
-    /**
-     * How this panel is flown: turning around the selected block, the way the film's viewport
-     * turns around a replay. It replaces the dashboard's flight here rather than sitting beside
-     * it - a block is a thing one walks around, and two ways of moving would only split the
-     * muscle memory in half.
-     */
     public final OrbitModelBlockCameraController orbit = new OrbitModelBlockCameraController(this);
     private UIElement keyDude;
 
@@ -200,7 +188,6 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
         this.modelBlocksSearch.label(UIKeys.GENERAL_SEARCH);
         this.modelBlocksSearch.h(20 + UIModelBlockEntityList.ROW * 4).expand();
 
-        /* What the tour of this panel points at; the fields below are built further down */
         TourAnchors.register("model_blocks.list", () -> this.modelBlocksSearch);
         TourAnchors.register("model_blocks.form", () -> this.pickEdit);
         TourAnchors.register("model_blocks.transform", () -> this.transform);
@@ -265,7 +252,6 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
         this.transform.enableHotkeys();
         this.transform.hotkeyDrag(this::buildGizmoDrag);
 
-        /* Body: the block's physical side (hitbox, solidity, light, sound). */
         this.hitboxMode = new UICirculate((b) ->
         {
             this.getBody().setHitboxMode(ModelBody.HitboxMode.values()[b.getValue()]);
@@ -293,9 +279,6 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
         this.solid = new UIToggle(UIKeys.MODEL_BLOCKS_BODY_SOLID, (b) -> this.getBody().setSolid(b.getValue()));
         this.cameraCollision = new UIToggle(UIKeys.MODEL_BLOCKS_BODY_CAMERA, (b) -> this.getBody().setCameraCollision(b.getValue()));
 
-        /* The server steps break progress from its own copy of the body, so
-         * hardness saves right away — otherwise it would still break instantly
-         * until the panel saves. */
         this.hardness = new UITrackpad((v) ->
         {
             this.getBody().setHardness(v.floatValue());
@@ -303,9 +286,6 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
         });
         this.hardness.limit(0).tooltip(UIKeys.MODEL_BLOCKS_BODY_HARDNESS_TOOLTIP);
 
-        /* Light and sound live in the block state server side, so these two
-         * save right away — otherwise nothing visible happens until the panel
-         * saves on switching blocks or closing. */
         this.lightLevel = new UITrackpad((v) ->
         {
             this.getBody().setLightLevel(v.intValue());
@@ -338,11 +318,6 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
             this.sound
         );
 
-        /* Equipment: six vanilla slots rendered by the existing armor and
-         * held item renderers. A 2×3 grid of slots — the slot's name lives in
-         * its tooltip, and the BBS armor icons tell the slots apart (the hand
-         * icons follow the replay tracks: hotbar for the main hand, limb for
-         * the off hand). */
         IKey[] slotTooltips = {
             UIKeys.MODEL_BLOCKS_EQUIPMENT_HEAD, UIKeys.MODEL_BLOCKS_EQUIPMENT_CHEST,
             UIKeys.MODEL_BLOCKS_EQUIPMENT_LEGS, UIKeys.MODEL_BLOCKS_EQUIPMENT_FEET,
@@ -383,8 +358,6 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
         this.scrollView = UI.scrollView(UIConstants.MARGIN, UIConstants.SCROLL_PADDING, this.modelBlocksSearch, this.editor, this.bodySection, this.equipmentSection);
         this.scrollView.scroll.cancelScrolling();
 
-        /* The sidebar resizes like the form editor's options column: a draggable
-         * splitter whose share is remembered, double click resets it. */
         this.draggable = UISplitter.fraction("model_blocks.options", 0.2F, 0F, 0.5F);
         this.draggable.measure(this).fromEnd().onChange(() ->
         {
@@ -448,9 +421,6 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
         this.orbit.enabled = false;
         BBSModClient.getCameraController().remove(this.orbit);
 
-        /* Detached from the global controller, but the field is kept: coming back to this panel
-         * hands the same controller over again in enterEditing(). Dropping it (see
-         * removeCameraController) is for leaving the screen for good. */
         if (this.cameraController != null)
         {
             BBSModClient.getCameraController().remove(this.cameraController);
@@ -470,9 +440,6 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
         this.histories.clear();
     }
 
-    /* History */
-
-    /** Not while the form editor is open: it has an undo of its own, and its session becomes one step. */
     private boolean canUseHistory()
     {
         return this.modelBlock != null && this.canOrbit();
@@ -503,14 +470,12 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
         }
     }
 
-    /** The history put a state back into the block: the fields, the gizmo, the world and the server follow. */
     private void restored(IKey notice, boolean wasGlobal)
     {
         this.gizmo.stop();
         this.fillData();
         this.save(this.modelBlock);
         this.toSave.add(this.modelBlock);
-        /* A global block is drawn from the world renderer's own list, which only a reload rebuilds */
         if (wasGlobal != this.modelBlock.getProperties().isGlobal())
         {
             MinecraftClient.getInstance().worldRenderer.reload();
@@ -562,8 +527,6 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
         return this.modelBlock;
     }
 
-    /* Gizmo (editing the selected model block's transform in the world) */
-
     @Override
     public StencilFormFramebuffer getGizmoStencil()
     {
@@ -576,13 +539,6 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
         return this.gizmoProjection;
     }
 
-    /**
-     * The screen region the gizmo actually renders into: the full UI viewport, NOT this panel's own
-     * area. The dashboard shrinks a panel by the 20px taskbar ({@code h(1F, -20)}), but the block
-     * gizmo is drawn straight onto Minecraft's full-screen world — so its on-screen projection,
-     * trackball sphere highlight and sphere pick must map against the whole screen. Using the shorter
-     * panel area squishes/shifts them by that 20px (a constant, camera-independent offset).
-     */
     @Override
     public Area getGizmoArea()
     {
@@ -605,14 +561,8 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
     @Override
     public void pickGizmoForm(UIContext context, Form form, String bone)
     {
-        /* The model block gizmo only renders its own handles into the stencil,
-         * so the deferred sphere-vs-form pick never resolves to a form here. */
     }
 
-    /** Ray-drag context for the model block gizmo. Translation is one world unit per local
-     *  unit, so the Jacobian is identity — but the rotation handles still need
-     *  {@link GizmoDrag#computeRotateAxes}: the eulers compose, so {@code rotate.x/y/z} stop
-     *  turning about the world axes once the block is rotated. */
     private GizmoDrag buildGizmoDrag()
     {
         if (this.modelBlock == null)
@@ -639,22 +589,12 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
                 transform,
                 () -> MatrixStackUtils.stripScale(transform.createMatrix())
             ));
-            /* The block's two frames: its own rotation, and — since its transform
-             * composes straight onto the world — the plain world axes above it (which
-             * is also why PARENT is drawn as GLOBAL here, see renderGizmoVisual). The
-             * pair lets the axis-key walk move a live gesture into LOCAL even when the
-             * handles are drawn world-aligned. */
             drag.setFrameAxes(new Matrix4f().set(transform.createRotationMatrix()), new Matrix4f());
         }
 
         return drag;
     }
 
-    /**
-     * Whether the interactive gizmo is shown for {@code entity} — the selected
-     * block, with gizmos enabled and the form palette closed. Lets the block
-     * renderer drop its plain axes in favour of the gizmo.
-     */
     public boolean isShowingGizmo(ModelBlockEntity entity)
     {
         return this.modelBlock == entity && this.canShowGizmo();
@@ -677,46 +617,20 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
 
         MatrixStack stack = context.matrixStack();
 
-        /* Capture the on-screen camera frame for the drag math and the deferred UI
-         * passes: the gizmo's visual and its pick stencil are both drawn later in
-         * the UI pass (GizmoInteraction.renderGizmo / renderGizmoStencilInterface)
-         * from this frame, so rendering, picking and dragging share one coordinate
-         * frame. */
         this.gizmoProjection.set(RenderSystem.getProjectionMatrix());
         this.gizmoCamera.projection.set(this.gizmoProjection);
         this.gizmoCamera.view.set(stack.peek().getPositionMatrix());
         this.gizmoCamera.position.set(cameraPos.x, cameraPos.y, cameraPos.z);
 
-        /* Record the model-view at the block's gizmo origin so the UI-pass visual
-         * and stencil (both read Gizmo#lastRenderMatrix) draw at the right place. */
         stack.push();
         this.applyGizmoOrigin(stack, cameraPos);
-        /* Reorient into the active space (GLOBAL world axes / VIEW screen axes);
-         * LOCAL keeps the block rotation applied above. The block's transform
-         * composes straight onto the world, so its parent frame IS the world
-         * frame — PARENT maps to GLOBAL here (bone editors instead keep their
-         * placement frame, which carries the real parent frame). One capture
-         * feeds both the visual and the pick stencil, so they stay in lockstep. */
         TransformSpace space = this.transform.getSpace();
 
-        /* This gizmo edits the BLOCK's own transform, which composes straight
-         * onto the world, so GLOBAL keeps meaning the plain world axes (null) —
-         * turning the block must not turn the frame its own rotation is edited
-         * in. The form INSIDE the block is a different story: it is drawn under
-         * this transform, so its editor takes GLOBAL from the preview's scene
-         * axes (UIModelRenderer#getSceneAxes) and follows the block. */
         Gizmo.INSTANCE.reorientForSpace(stack, space == TransformSpace.PARENT ? TransformSpace.GLOBAL : space, this.gizmoCamera.view, null);
         Gizmo.INSTANCE.captureVisual(stack);
         stack.pop();
     }
 
-    /**
-     * Move the stack to where the gizmo handles are drawn: the block's
-     * transformed origin (camera-relative). In global mode the handles stay
-     * world-aligned (position only); in local mode they follow the block's
-     * rotation, matching how the form editor's {@code getOrigin} behaves.
-     * Caller owns the surrounding {@code push}/{@code pop}.
-     */
     private void applyGizmoOrigin(MatrixStack stack, Vec3d cameraPos)
     {
         BlockPos pos = this.modelBlock.getPos();
@@ -734,13 +648,6 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
         }
     }
 
-    /**
-     * Render the gizmo handles into the picking framebuffer in the UI pass (the
-     * new way) and read the handle under the cursor. Uses the same area /
-     * projection / captured matrix as the visual ({@link Gizmo#renderInterface}),
-     * so the picked pixel matches the drawn handle. The main framebuffer is handed
-     * back afterwards so the rest of the UI keeps rendering normally.
-     */
     private void renderGizmoStencilInterface(UIContext context)
     {
         if (!this.canShowGizmo())
@@ -765,8 +672,6 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
 
         this.gizmoStencilMap.setup();
 
-        /* Flush queued UI before binding the pick buffer, so pending batches go to
-         * the screen and not into the stencil. */
         context.batcher.flush();
         this.gizmoStencil.apply();
 
@@ -819,8 +724,6 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
     {
         this.modelBlocks.setBlocks(BBSRendering.capturedModelBlocks);
 
-        /* Filling resets the list's filter, but the search box keeps its text - reapply
-         * so what you see matches the query. */
         this.modelBlocks.filter(this.modelBlocksSearch.search.getText());
 
         this.fill(this.modelBlock, true);
@@ -842,8 +745,6 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
 
         this.modelBlock = modelBlock;
 
-        /* Another block is another subject: the orbit goes to it instead of leaving the user
-         * turning around where the last one stood. C brings it back over afterwards. */
         if (switched)
         {
             this.orbit.teleportPivotToSubject();
@@ -878,7 +779,6 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
         this.scrollView.resize();
     }
 
-    /** The selected block's body; the editor is only visible while a block is selected. */
     private ModelBody getBody()
     {
         return this.modelBlock.getProperties().getBody();
@@ -943,7 +843,6 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
         }
     }
 
-    /** While a form is being edited in place, the palette owns the viewport and its own camera. */
     private boolean canOrbit()
     {
         return this.getChildren(UIFormPalette.class).isEmpty();
@@ -965,10 +864,6 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
             return true;
         }
 
-        /* Gizmo handles first. The trackball sphere is otherwise deferred to the end so its screen
-         * disc doesn't block a click on the model block under it - but while the sphere is hovered the
-         * block fill is skipped, so the rotate disc can actually be grabbed (the gizmo sits on the
-         * selected block, so this.hovered is almost always non-null and would steal the click). */
         if (this.canShowGizmo() && this.gizmo.mouseClickedHandle(context))
         {
             return true;
@@ -980,8 +875,6 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
         {
             this.fill(this.hovered, true);
 
-            /* Picking a block and turning around it are the same gesture: the press chooses,
-             * and carrying on with the button down orbits */
             this.startOrbit(context);
 
             return false;
@@ -1039,8 +932,6 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
             this.orbit.update(context);
         }
 
-        /* Pick first (UI pass): the stencil must be read before the visual's hover
-         * (gizmo.update / renderGizmoHover both consume the picked index). */
         this.renderGizmoStencilInterface(context);
 
         if (this.canShowGizmo())
@@ -1057,16 +948,11 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
 
         context.batcher.textCard(label, x, y, Colors.WHITE, Colors.A50);
 
-        /* Solid backdrop under the sidebar, same surface as the form editor's
-         * options column. Skipped while the sidebar is hidden (form palette
-         * open) — the backdrop is painted here, not by the sidebar itself. */
         if (this.scrollView.isVisible())
         {
             this.scrollView.area.render(context.batcher, BBSSettings.deepSurface());
         }
 
-        /* Light inputs on the deep backdrop, the film editor's scoping — the
-         * sections drop them back to deep on their raised cards themselves. */
         BBSSettings.lightInputs = true;
 
         try
@@ -1087,12 +973,6 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
         }
     }
 
-    /**
-     * Highlight the gizmo handle under the cursor by painting the picking
-     * framebuffer back over the viewport through the picker-preview shader,
-     * which recolours the pixels matching the hovered stencil index — the same
-     * hover overlay the film and form editors draw.
-     */
     private void renderGizmoHover(UIContext context)
     {
         if (!this.canShowGizmo() || !this.gizmoStencil.hasPicked())
@@ -1155,8 +1035,6 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
                 context.matrixStack().push();
                 context.matrixStack().translate(blockPos.getX() - pos.x, blockPos.getY() - pos.y, blockPos.getZ() - pos.z);
 
-                /* The frame shows the block's actual hitbox (its body shape),
-                 * so shaping the body gives immediate feedback in the world. */
                 Box box = entity.getShape().getBoundingBox();
 
                 if (this.hovered == entity || entity == this.modelBlock)

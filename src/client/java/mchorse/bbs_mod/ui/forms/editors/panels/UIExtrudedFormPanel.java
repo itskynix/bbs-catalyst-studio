@@ -10,7 +10,6 @@ import mchorse.bbs_mod.ui.utils.values.UIValues;
 
 public class UIExtrudedFormPanel extends UIFormPanel<ExtrudedForm>
 {
-    /** Kept as a field because the form editor's pick-texture key presses this button. */
     public UIButton pick;
 
     public UIExtrudedFormPanel(UIForm editor)

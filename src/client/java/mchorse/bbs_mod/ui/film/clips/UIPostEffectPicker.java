@@ -18,16 +18,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 
-/**
- * The effect library window of the post-process clip: the six categories down the left, the effects
- * of the picked one as rounded glass buttons on the right, and a search over all of them on top.
- * Picking an effect hands it back and closes the window.
- */
 public class UIPostEffectPicker extends UIOverlayPanel
 {
     private static final int SIDE = 168;
 
-    /** The category the window opens on: the last one looked at */
     private static String lastCategory = "";
 
     private final Consumer<PostEffect> callback;
@@ -92,8 +86,6 @@ public class UIPostEffectPicker extends UIOverlayPanel
 
         GridResizer grid = this.effects.grid(6);
 
-        /* scroll(): the grid tells the view how tall its rows are in all (scrollItemSize 1, the size
-         * in pixels) on every layout; without it the view thinks it has nothing to scroll */
         grid.scroll();
         grid.padding(2);
         grid.width(150).height(24);
@@ -135,7 +127,6 @@ public class UIPostEffectPicker extends UIOverlayPanel
         {
             String name = effectName(effect).get();
 
-            /* A search looks through every category */
             if (!query.isEmpty() ? !name.toLowerCase(Locale.ROOT).contains(query) && !effect.id.contains(query) : !this.category.isEmpty() && !effect.category.equals(this.category))
             {
                 continue;
@@ -151,7 +142,6 @@ public class UIPostEffectPicker extends UIOverlayPanel
             this.effects.add(button);
         }
 
-        /* A new set of effects starts at its top; the layout below measures it and sets the scroll size */
         this.effects.scroll.scrollTo(0);
         this.effects.resize();
     }

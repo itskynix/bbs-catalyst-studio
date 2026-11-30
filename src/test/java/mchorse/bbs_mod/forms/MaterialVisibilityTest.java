@@ -12,7 +12,6 @@ import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
-/** Standalone checks; run main with the test runtime classpath. */
 public class MaterialVisibilityTest
 {
     public static void main(String[] args)

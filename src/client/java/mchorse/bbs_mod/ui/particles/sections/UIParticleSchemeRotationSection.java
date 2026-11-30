@@ -11,11 +11,6 @@ import mchorse.bbs_mod.ui.particles.UIParticleSchemePanel;
 import mchorse.bbs_mod.ui.particles.utils.UIMolangExpression;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 
-/**
- * Rotation motion: rotation acceleration/drag (dynamic) or a rotation expression (parametric), plus
- * the initial spin (angle + rate). Its dynamic/parametric toggle is independent from position's — see
- * {@link UIParticleSchemeMotionSection}.
- */
 public class UIParticleSchemeRotationSection extends UIParticleSchemeMotionAxisSection
 {
     public UIMolangExpression angle;
@@ -120,7 +115,6 @@ public class UIParticleSchemeRotationSection extends UIParticleSchemeMotionAxisS
 
         if (this.isParametric())
         {
-            /* Parametric drives rotation directly — only the expression matters here. */
             this.acceleration.icon(Icons.CODE).tooltip(UIKeys.SNOWSTORM_EXPRESSION);
             this.fields.add(this.acceleration);
         }

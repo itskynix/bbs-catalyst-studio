@@ -20,22 +20,10 @@ import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 
-/**
- * The graph of a composite track (a transform, or a pose of many bones): not one curve but one curve
- * per component - position, rotation and scale, X/Y/Z, per bone for a pose - picked in a channel tree
- * beside the canvas. The picked ("active") channel is the one whose points and Bezier handles can be
- * grabbed; the other visible channels are drawn as plain curves.
- *
- * <p>A channel is addressed by its {@link ComponentBezier} key ({@code "p.x"}, or {@code "arm/r.y"}
- * inside a pose). Handles are edited per component through {@link Keyframe#putComponentHandle}, so the
- * keyframe's own handles - and with them every older scene - are never touched. Rotation is stored in
- * radians and drawn and edited in degrees.</p>
- */
 public class UIComponentGraph extends UIKeyframeGraph
 {
     public static final int TREE_WIDTH = 196;
 
-    /** X, Y, Z in the order every group of the tree lists them. */
     public static final int[] AXIS_COLORS = {Colors.RED, Colors.GREEN, Colors.BLUE};
 
     private final boolean pose;
@@ -44,7 +32,6 @@ public class UIComponentGraph extends UIKeyframeGraph
 
     private String active;
 
-    /** The channel the shared drawing and picking code currently reads; the active one outside a render pass. */
     private String current;
 
     private List<String> bones = Collections.emptyList();
@@ -75,26 +62,21 @@ public class UIComponentGraph extends UIKeyframeGraph
         this.current = this.active;
     }
 
-    /** Draws the channel tree on top of the canvas. */
     public void renderTree(UIContext context)
     {
         this.tree.renderLate(context);
     }
 
-    /** Takes the channel tree off the timeline again. */
     public void dispose()
     {
         this.tree.removeFromParent();
     }
-
-    /* Channel state, driven by the tree */
 
     public boolean isPose()
     {
         return this.pose;
     }
 
-    /** The bones some keyframe of the track has a transform for, sorted. Empty for a lone transform. */
     public List<String> getBones()
     {
         long now = System.currentTimeMillis();
@@ -145,7 +127,6 @@ public class UIComponentGraph extends UIKeyframeGraph
         }
     }
 
-    /** Makes the channel the editable one, showing it. The view re-fits when it moves to another kind of value. */
     public void activate(String key)
     {
         String previous = this.active;
@@ -170,8 +151,6 @@ public class UIComponentGraph extends UIKeyframeGraph
         return AXIS_COLORS[Math.max(0, ComponentBezier.index(key)) % 3];
     }
 
-    /* Component access */
-
     private Transform transformOf(Object value, String key, boolean create)
     {
         if (value instanceof Pose pose)
@@ -184,7 +163,6 @@ public class UIComponentGraph extends UIKeyframeGraph
         return value instanceof Transform transform ? transform : null;
     }
 
-    /** The channel's value in drawn units (degrees for a rotation). */
     private double read(Object value, String key)
     {
         int index = key == null ? -1 : ComponentBezier.index(key);
@@ -200,7 +178,6 @@ public class UIComponentGraph extends UIKeyframeGraph
         return stored * ComponentBezier.unit(index);
     }
 
-    /** Writes a delta in drawn units onto the channel of a value. */
     private void shift(Object value, String key, double delta)
     {
         int index = ComponentBezier.index(key);
@@ -221,8 +198,6 @@ public class UIComponentGraph extends UIKeyframeGraph
         keyframe.setValue(copy, false);
     }
 
-    /* Hooks of the shared graph */
-
     @Override
     protected double yOf(Keyframe frame)
     {
@@ -242,7 +217,6 @@ public class UIComponentGraph extends UIKeyframeGraph
 
         if (handle == null)
         {
-            /* Not customised: the keyframe's own time handles, no value offset. */
             return new float[] {frame.lx, 0F, frame.rx, 0F};
         }
 
@@ -304,8 +278,6 @@ public class UIComponentGraph extends UIKeyframeGraph
         }
     }
 
-    /* Picking and editing */
-
     @Override
     public Pair<Keyframe, KeyframeType> findKeyframe(int mouseX, int mouseY)
     {
@@ -322,7 +294,6 @@ public class UIComponentGraph extends UIKeyframeGraph
     @Override
     public boolean addKeyframeAt(float tick, int mouseY)
     {
-        /* The new keyframe is the track's interpolated value, with the active channel moved to the cursor. */
         Keyframe keyframe = this.addKeyframeManually(this.sheet, tick, null);
 
         if (keyframe != null && this.active != null)
@@ -358,7 +329,6 @@ public class UIComponentGraph extends UIKeyframeGraph
                 fx = Math.round(this.keyframes.fromGraphX(context.mouseX) - offsetX);
             }
 
-            /* Every selected key moves by the same amount, each from its own value of the channel. */
             double delta = this.fromGraphY(context.mouseY) - offsetY - this.yOf(keyframe);
             List<Keyframe> moved = new ArrayList<>(this.sheet.selection.getSelected());
 
@@ -413,8 +383,6 @@ public class UIComponentGraph extends UIKeyframeGraph
 
         this.keyframes.triggerChange();
     }
-
-    /* Rendering: every visible channel in its colour, the active one last and on top */
 
     private List<String> drawOrder()
     {

@@ -18,16 +18,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * Gives every model form its ragdoll: the stored setup — joints and the enabled flag.
- *
- * <p>On {@code ModelForm} rather than {@code Form} because a ragdoll is a property of having a
- * skeleton — a block has a shape (collision goes on every form) but nothing to joint.</p>
- *
- * <p>The animation-strength handle used to live here too and now sits on {@code Form} beside the
- * rigid body modifier: one handle for both (§4), because a crate and a character mean the same
- * thing by it and an author should only have to learn it once.</p>
- */
 @Mixin(ModelForm.class)
 public class ModelFormMixin implements IModelPhysicsForm
 {
@@ -69,8 +59,6 @@ public class ModelFormMixin implements IModelPhysicsForm
         form.add(ragdoll);
         form.add(chain);
 
-        /* The keyframable numbers of both modifiers, each hiding while its modifier is off — see
-         * PhysicsKnobValue, and FormMixin for the rule that keeps them out of the file until then. */
         this.bbs_physics$chainKnobs = new PhysicsKnobValue[ChainKnob.values().length];
         this.bbs_physics$ragdollKnobs = new PhysicsKnobValue[RagdollKnob.values().length];
 
@@ -90,7 +78,6 @@ public class ModelFormMixin implements IModelPhysicsForm
             form.add(value);
         }
 
-        /* Active physics: the strength shows with the ragdoll, the rest once the strength is above 0, so a passive ragdoll offers one more track, not eleven */
         this.bbs_physics$activeKnobs = new PhysicsKnobValue[ActiveKnob.values().length];
 
         for (ActiveKnob knob : ActiveKnob.values())

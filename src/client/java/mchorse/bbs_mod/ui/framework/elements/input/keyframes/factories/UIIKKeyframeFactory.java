@@ -11,9 +11,6 @@ import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 
-/**
- * Editor for the {@code ik} keyframe track: chains are keyed by their tip bone.
- */
 public class UIIKKeyframeFactory extends UIChainKeyframeFactory<IKControl, IKControls>
 {
     public UISliderTrackpad weight;

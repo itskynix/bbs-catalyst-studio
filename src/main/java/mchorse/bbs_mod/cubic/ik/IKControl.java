@@ -5,16 +5,8 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.utils.interps.AutoBezier;
 import mchorse.bbs_mod.utils.interps.IInterp;
 
-/**
- * The animatable per-chain IK scalars, layered over the form's IK config at
- * playback (the chain structure — tip/target/pole bone — stays on the config).
- * Mirrors {@link mchorse.bbs_mod.utils.pose.PoseTransform} as the element of the
- * {@link IKControls} keyframe container. Floats interpolate; the booleans step.
- */
 public class IKControl extends ChainControl<IKControl>
 {
-    /* Mirrors ModelIKConfig's defaults; duplicated because that config class lives
-     * in the client source set and this keyframe value lives in main. */
     public static final float DEFAULT_WEIGHT = 1F;
     public static final float DEFAULT_SOFTNESS = 0.05F;
     public static final float DEFAULT_POLE_ANGLE = 0F;

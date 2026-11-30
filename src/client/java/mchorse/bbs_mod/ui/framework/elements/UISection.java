@@ -18,19 +18,11 @@ import net.minecraft.util.math.RotationAxis;
 import java.util.Map;
 import java.util.function.Consumer;
 
-/**
- * A collapsible section: a clickable header bar (a fold arrow and a title sitting
- * inside a tinted card) and a body of fields that toggles open and closed. Put any
- * parameters into {@link #fields} and stack sections inside a scroll view. State is
- * purely in-memory and resets when the panel is rebuilt.
- */
 public class UISection extends UIElement
 {
     private static final int HEADER_HEIGHT = 10;
     private static final int ARROW_SIZE = 8;
-    /** Icon column of a header that has one: 16px icon plus the gap to the title. */
     private static final int ICON_WIDTH = 20;
-    /** Inset of the card's contents, and so the padding the header strip reclaims around itself. */
     private static final int PADDING = 4;
 
     private static final Area HEADER = new Area();
@@ -75,25 +67,13 @@ public class UISection extends UIElement
         return this;
     }
 
-    /**
-     * Notified whenever the fold state changes, so an owner can remember it —
-     * panels are rebuilt from scratch on many editor actions, and a section
-     * that always came back at its default would undo the user's fold.
-     */
     public UISection onToggle(Consumer<UISection> callback)
     {
-        /* Composes rather than replaces, so {@link #remember} stays a modifier a caller can add
-         * its own reaction on top of, instead of the two silently cancelling each other out. */
         this.callback = this.callback == null ? callback : this.callback.andThen(callback);
 
         return this;
     }
 
-    /**
-     * Keep the fold in the owner's map across rebuilds: open as last left there
-     * ({@code defaultExpanded} on first sight) and write every toggle back under
-     * {@code key}. The map lives with the owner, so nothing here is static.
-     */
     public UISection remember(Map<String, Boolean> folds, String key, boolean defaultExpanded)
     {
         this.setExpanded(folds.getOrDefault(key, defaultExpanded));
@@ -137,15 +117,6 @@ public class UISection extends UIElement
         this.resizeParent();
     }
 
-    /**
-     * Lay out again from an ancestor that can be resized on its own.
-     *
-     * <p>Not simply the immediate parent: a child of a column layout is placed by a
-     * {@link ChildResizer} that advances the column's running offset, so resizing such an element
-     * alone advances that offset a second time and slides the whole subtree down the page. Walking
-     * up to the first ancestor that isn't laid out that way (a scroll view, a panel) makes the pass
-     * start where the column resets its accumulator.</p>
-     */
     public void resizeParent()
     {
         UIElement parent = this.getParent();
@@ -168,8 +139,6 @@ public class UISection extends UIElement
     {
         context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), BBSSettings.raisedSurface());
 
-        /* The header is clickable and nothing said so; it lifts under the cursor the way every row
-         * that answers to the cursor does — a hint, not a pick. See {@link RowStyle}. */
         if (this.headerArea().isInside(context))
         {
             Area header = this.headerArea();
@@ -177,8 +146,6 @@ public class UISection extends UIElement
             RowStyle.hover(context.batcher, header.x, header.y, header.w, header.h, 0);
         }
 
-        /* The block is the raised (light) surface, so inputs inside it drop to the deep surface to
-         * stay readable - mirroring how the film editor scopes lightInputs for its dark panels. */
         boolean lightInputs = BBSSettings.lightInputs;
 
         BBSSettings.lightInputs = false;
@@ -197,17 +164,10 @@ public class UISection extends UIElement
     {
         Area header = title.area;
 
-        /* The 10px header has always set its text one row below true centre; an area one pixel
-         * taller reproduces that through the shared centring without moving anything. */
         HEADER.set(header.x, header.y, header.w, header.h + 1);
         renderHeader(context, HEADER, title.label, null, this.expanded, title.color);
     }
 
-    /**
-     * The strip that toggles the section: the title row plus the card's padding around it, so the
-     * whole top edge of the card reacts rather than just the text line. Both the hover tint and the
-     * click test read it, which is what keeps what lights up and what responds the same rectangle.
-     */
     private Area headerArea()
     {
         HOVER.set(this.area.x, this.area.y, this.area.w, this.title.area.ey() + PADDING - this.area.y);
@@ -215,12 +175,6 @@ public class UISection extends UIElement
         return HOVER;
     }
 
-    /**
-     * The one header look, usable without a section: an optional icon on the left, the
-     * title next to it, and - when {@code expanded} is given - the fold arrow on the right.
-     * Icon and text centre on the area's height, so callers shape the area to say where
-     * "centre" is.
-     */
     public static void renderHeader(UIContext context, Area area, IKey title, Icon icon, Boolean expanded, int color)
     {
         FontRenderer font = context.batcher.getFont();
@@ -244,15 +198,11 @@ public class UISection extends UIElement
         context.batcher.textShadow(label, x, area.my(font.getHeight()), color);
     }
 
-    /**
-     * Draw {@link Icons#ARROW_SMALL} centred at {@code cx}/{@code cy}, rotated for the open state.
-     */
     public static void renderArrow(UIContext context, float cx, float cy, boolean expanded)
     {
         renderArrow(context, cx, cy, expanded, Colors.WHITE);
     }
 
-    /** The same arrow, at the strength of whatever it belongs to — a resting row's arrow rests too. */
     public static void renderArrow(UIContext context, float cx, float cy, boolean expanded, int color)
     {
         MatrixStack matrices = context.batcher.getContext().getMatrices();

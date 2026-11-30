@@ -21,14 +21,6 @@ import java.util.zip.DeflaterOutputStream;
 import java.util.zip.Inflater;
 import java.util.zip.InflaterInputStream;
 
-/**
- * How the recorded player moved, one frame a game tick, stored compressed in version 4 while
- * keeping versions 1, 2 and 3 readable.
- *
- * <p>Version 3 adds riding state, item-use progress ({@code useLeft}, active hand), fishing cast
- * state, and Elytra glide ticks ({@code glideTicks}). Version 4 adds {@code hurtTime} and
- * {@code deathTime} so damage red flash and death tipping animations play back accurately.</p>
- */
 public class RecapMotion
 {
     private static final int MAGIC = 0x52434d31;
@@ -46,7 +38,6 @@ public class RecapMotion
     public static final int USING_OFF_HAND = 256;
     public static final int FISHING = 512;
 
-    /** Used by the flags read back: the gliding flag index of an entity. */
     public static final int GLIDE_FLAG = 7;
 
     private double[] x = new double[64];
@@ -67,7 +58,6 @@ public class RecapMotion
     private byte[] deathTime = new byte[64];
     private int size;
 
-    /** One moment of the recorded player. */
     public static class Frame
     {
         public double x;
@@ -82,13 +72,9 @@ public class RecapMotion
         public float lean;
         public EntityPose pose = EntityPose.STANDING;
         public int flags;
-        /** Remaining item-use ticks when using an item, or {@code -1} when not using any item. */
         public int useLeft = -1;
-        /** Ticks spent gliding with an Elytra (drives vanilla horizontal pitch/roll transition). */
         public int glideTicks;
-        /** Vanilla damage flash timer ({@code LivingEntity.hurtTime}). */
         public int hurtTime;
-        /** Vanilla death tipping timer ({@code LivingEntity.deathTime}, 1..20). */
         public int deathTime;
 
         public boolean is(int flag)
@@ -112,7 +98,6 @@ public class RecapMotion
         this.size = 0;
     }
 
-    /** Keeps the player as it is this tick. */
     public void add(PlayerEntity player)
     {
         boolean using = player.isUsingItem();
@@ -214,7 +199,6 @@ public class RecapMotion
         return a + delta * t;
     }
 
-    /** The player at {@code time}, in ticks, between the frames around it; false when empty. */
     public boolean sample(float time, Frame out)
     {
         if (this.size == 0)
@@ -236,7 +220,6 @@ public class RecapMotion
         out.limbPos = this.limbPos[a] + (this.limbPos[b] - this.limbPos[a]) * t;
         out.limbSpeed = this.limbSpeed[a] + (this.limbSpeed[b] - this.limbSpeed[a]) * t;
 
-        /* Interpolate cleanly to 1.0 when a swing completes, and avoid blending across a new restart */
         if (this.swing[b] >= this.swing[a])
         {
             out.swing = this.swing[a] + (this.swing[b] - this.swing[a]) * t;
@@ -261,7 +244,6 @@ public class RecapMotion
         out.pose = pose >= 0 && pose < poses.length ? poses[pose] : EntityPose.STANDING;
         out.flags = this.flags[pick];
 
-        /* Keep whole-tick useLeft so vanilla renderers can add sub-tick smoothly without double-stepping */
         out.useLeft = this.useLeft[a] >= 0 ? this.useLeft[a] : -1;
         out.glideTicks = Math.max(0, this.glideTicks[a]);
         out.hurtTime = this.hurtTime[a] & 0xFF;
@@ -270,7 +252,6 @@ public class RecapMotion
         return true;
     }
 
-    /** The last {@code count} frames of another motion. */
     public static RecapMotion tail(RecapMotion from, int count)
     {
         RecapMotion motion = new RecapMotion();
@@ -285,7 +266,6 @@ public class RecapMotion
         return motion;
     }
 
-    /** Drops the oldest frames so no more than about {@code limit} are kept, in chunks. */
     public void trim(int limit)
     {
         if (this.size < limit + Math.max(20, limit / 8))

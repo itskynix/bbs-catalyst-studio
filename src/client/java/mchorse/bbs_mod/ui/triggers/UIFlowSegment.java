@@ -9,10 +9,6 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import java.util.List;
 import java.util.function.Consumer;
 
-/**
- * A row of exclusive choices. As tabs, the picked one gets a bright underline; as a switch, the
- * picked one is a filled pill inside a dark track.
- */
 public class UIFlowSegment extends UIElement
 {
     private final List<IKey> labels;
@@ -39,7 +35,6 @@ public class UIFlowSegment extends UIElement
         this.value = value;
     }
 
-    /** How wide the row needs to be for its labels. */
     public int preferredWidth(UIContext context)
     {
         int w = 0;

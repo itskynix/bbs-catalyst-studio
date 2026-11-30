@@ -10,16 +10,6 @@ import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-/**
- * The screen manipulator of overlay clips (subtitle, image, video): while such
- * a clip is selected and under the timeline's cursor, its on-screen rectangle
- * gets a draggable frame in the preview - the body moves the placement's
- * offset, the corner handles scale around the anchor.
- *
- * Works in the frame units the overlay renderers draw in. The box AND the unit
- * frame width come from what was actually rendered last frame ({@link OverlayBox}) -
- * never recomputed here, so the frame cannot drift away from the drawn overlay.
- */
 public class UIPlacementGizmo
 {
     private static final int HANDLE_SIZE = 3;
@@ -49,11 +39,6 @@ public class UIPlacementGizmo
         return this.mode != MODE_NONE;
     }
 
-    /**
-     * The selected clip's placement value, but only when the gizmo can edit it:
-     * an overlay clip that is enabled, covers the timeline's cursor, and is not
-     * stretched over the whole screen.
-     */
     private ValuePlacement getPlacement()
     {
         if (!this.panel.cameraEditor.isVisible())
@@ -85,8 +70,6 @@ public class UIPlacementGizmo
 
         return box == null || box.unitWidth <= 0F ? null : box;
     }
-
-    /* Unit space <-> screen space (the unit frame is stretched over the viewport) */
 
     private float toUnitX(UIContext context, Area viewport, float unitWidth)
     {
@@ -176,7 +159,6 @@ public class UIPlacementGizmo
 
         if (value != this.editedValue || value == null)
         {
-            /* The clip got deselected or edited away mid-drag */
             this.mode = MODE_NONE;
 
             return;
@@ -193,7 +175,6 @@ public class UIPlacementGizmo
         }
         else
         {
-            /* Scale around the anchor point, which stays put on screen */
             float anchorX = box.unitWidth * this.startPlacement.windowX + this.startPlacement.offsetX;
             float anchorY = Placement.HEIGHT * this.startPlacement.windowY + this.startPlacement.offsetY;
 
@@ -216,7 +197,6 @@ public class UIPlacementGizmo
                 }
                 else
                 {
-                    /* With shift held the corner stretches each axis on its own */
                     float startX = Math.abs(this.startUnitX - anchorX);
                     float startY = Math.abs(this.startUnitY - anchorY);
 
@@ -312,7 +292,6 @@ public class UIPlacementGizmo
         this.renderHandle(context, mx, y1);
         this.renderHandle(context, mx, y2);
 
-        /* The anchor point the scaling pivots around */
         float anchorX = box.unitWidth * value.get().windowX + value.get().offsetX;
         float anchorY = Placement.HEIGHT * value.get().windowY + value.get().offsetY;
         int ax = (int) this.toScreenX(anchorX, viewport, box.unitWidth);

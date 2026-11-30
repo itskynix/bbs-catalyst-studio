@@ -24,18 +24,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 
-/**
- * The film's physics knobs, opened from the film editor's gear menu: four rows of named presets
- * where the game's settings used to have six numbers.
- *
- * <p>An author picks "Moon" or "Slow" and knows what they get; the number is one step further,
- * under "Custom", for when no preset is it. A row reads "Custom" whenever the film's value is not
- * one of its presets, so a film tuned by hand never passes for something it is not.</p>
- *
- * <p>Every change is an ordinary edit of the film — undone with the rest, saved with it — and the
- * scene picks it up on its next tick. That is also why there is no OK button: nothing here waits
- * to be applied.</p>
- */
 public class UIFilmPhysicsOverlayPanel extends UIOverlayPanel
 {
     private static final int WIDTH = 280;
@@ -61,13 +49,8 @@ public class UIFilmPhysicsOverlayPanel extends UIOverlayPanel
     private final UITrackpad worldAbove;
     private final List<UIElement> worldCustom;
 
-    /** Every row in order, the hidden ones included — what the panel's height is summed from. */
     private final List<UIElement> rows;
 
-    /**
-     * Whether a row was switched to "Custom". Kept apart from the value: picking "Custom" changes
-     * no number, and the row must stay open on a value that still happens to equal a preset.
-     */
     private boolean customGravity;
     private boolean customSpeed;
     private boolean customWorld;
@@ -113,7 +96,6 @@ public class UIFilmPhysicsOverlayPanel extends UIOverlayPanel
 
             if (!this.customWorld)
             {
-                /* One edit for the three numbers, so a preset is one step of undo */
                 BaseValue.edit(this.physics, (physics) ->
                 {
                     physics.worldRadius.set(preset.radius);
@@ -154,7 +136,6 @@ public class UIFilmPhysicsOverlayPanel extends UIOverlayPanel
         reset.tooltip(PhysicsKeys.FILM_PHYSICS_RESET, Direction.LEFT);
         this.icons.add(reset);
 
-        /* Read every frame, so an undo while the panel is open shows up in it */
         this.refresh();
         this.valueBinding(() ->
         {
@@ -200,11 +181,6 @@ public class UIFilmPhysicsOverlayPanel extends UIOverlayPanel
         return UI.labelRow(label, CONTROL_WIDTH, control);
     }
 
-    /**
-     * Puts the film's values into the widgets, and opens or closes the "Custom" rows.
-     *
-     * @return whether a row was opened or closed, so the panel has to be laid out again
-     */
     private boolean refresh()
     {
         float gravity = this.physics.gravity.get();
@@ -258,7 +234,6 @@ public class UIFilmPhysicsOverlayPanel extends UIOverlayPanel
         return true;
     }
 
-    /** Hugs the visible rows, so opening "Custom" grows the panel instead of making it scroll. */
     @Override
     public int getContentHeight()
     {
@@ -283,8 +258,6 @@ public class UIFilmPhysicsOverlayPanel extends UIOverlayPanel
 
         return this.content.getFlex().y.offset + PADDING * 2 + height + GAP * Math.max(visible - 1, 0);
     }
-
-    /* The presets. Labels carry their numbers, so the menu says what a word means. */
 
     private interface Preset
     {
@@ -320,7 +293,6 @@ public class UIFilmPhysicsOverlayPanel extends UIOverlayPanel
             return this == CUSTOM;
         }
 
-        /** The preset holding {@code value}, or null; never "Custom", whose NaN equals nothing. */
         static Gravity match(float value)
         {
             for (Gravity preset : values())
@@ -373,7 +345,6 @@ public class UIFilmPhysicsOverlayPanel extends UIOverlayPanel
         }
     }
 
-    /** Collision sub-steps, under a name that says what they buy. No "Custom": four is plenty. */
     private enum Precision implements Preset
     {
         FAST(2), NORMAL(PhysicsWorld.COLLISION_STEPS), HIGH(5), MAXIMUM(8);
@@ -408,7 +379,6 @@ public class UIFilmPhysicsOverlayPanel extends UIOverlayPanel
         }
     }
 
-    /** The world's blocks around the scene: around, below and above, in one word. */
     private enum World implements Preset
     {
         SMALL(16, 16, 12), MEDIUM(32, 32, 24), LARGE(64, 64, 48), HUGE(96, 128, 64), CUSTOM(-1, -1, -1);

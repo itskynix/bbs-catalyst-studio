@@ -30,14 +30,6 @@ import java.util.zip.DeflaterOutputStream;
 import java.util.zip.Inflater;
 import java.util.zip.InflaterInputStream;
 
-/**
- * What happened to the world's blocks during a recap: block state changes, block entity NBT
- * snapshots (signs, chests, banners, skulls, campfires) deduplicated via {@link RecapPool}, and
- * synced block actions (chest lids, bells, pistons, note blocks).
- *
- * <p>Version 4 adds the deduplicated block entity NBT columns and block action stream while
- * keeping versions 1, 2 and 3 readable.</p>
- */
 public class RecapEvents
 {
     private static final int MAGIC = 0x52435731;
@@ -54,7 +46,6 @@ public class RecapEvents
     private int size;
     private boolean sorted = true;
 
-    /* Synced block actions (chest open count, piston event, note block, bell) */
     private int[] actionTicks = new int[32];
     private long[] actionPositions = new long[32];
     private int[] actionBlocks = new int[32];
@@ -97,8 +88,6 @@ public class RecapEvents
     {
         return this.revision;
     }
-
-    /* Reading change i, in tick order once sorted */
 
     public int tick(int i)
     {
@@ -158,8 +147,6 @@ public class RecapEvents
 
         return dim < 0 || id == null || this.dimensions.get(dim).equals(id);
     }
-
-    /* Block actions */
 
     public int actionTick(int i)
     {
@@ -288,7 +275,6 @@ public class RecapEvents
         this.add(tick, pos, from, to, null, null, dimension);
     }
 
-    /** Records a block change along with optional before/after BlockEntity NBT payloads. */
     public void add(int tick, BlockPos pos, BlockState from, BlockState to, NbtCompound fromNbt, NbtCompound toNbt, String dimension)
     {
         int fNbt = fromNbt == null || fromNbt.isEmpty() ? -1 : this.nbtPool.putString(fromNbt.toString());
@@ -302,7 +288,6 @@ public class RecapEvents
         this.push(tick, pos.asLong(), this.block(from), this.block(to), fNbt, tNbt, this.dimensionIndex(dimension));
     }
 
-    /** Records a synced block action (chest lid open/close, piston move, note block, bell). */
     public void addBlockAction(int tick, BlockPos pos, Block block, int type, int data, String dimension)
     {
         if (block == null || pos == null)
@@ -469,7 +454,6 @@ public class RecapEvents
         return low;
     }
 
-    /** Appends another slice's block changes and block actions shifted by {@code tickOffset}. */
     public void append(RecapEvents other, int tickOffset)
     {
         if (other == null || other.isEmpty())

@@ -15,22 +15,10 @@ import java.util.Map;
 import java.util.Random;
 import java.util.WeakHashMap;
 
-/**
- * AI for a form placed in the world as a model block. A model block is not part of any film, so its
- * walk is not worked out ahead: it is lived, one step every tick of the block, with the same steps an
- * actor of a film takes (see {@link AiSimulation}) - a place picked on the mesh of the nearest
- * navigation volume, found with A*, walked, waited at, with the others of its kind kept out of the way
- * and the head turning before the body.
- *
- * <p>The block's stand-in entity is put where the walk is before it updates, so its legs swing by how
- * far it went; the renderer moves the form there and turns it, between the place of the tick before
- * and this one so it glides rather than steps.</p>
- */
 public final class ModelBlockAi
 {
     private static final Map<ModelBlockEntity, Live> LIVE = new WeakHashMap<>();
 
-    /** One walking block: its agent and where it was on the tick before */
     private static final class Live
     {
         AiSimulation.Agent agent;
@@ -42,13 +30,11 @@ public final class ModelBlockAi
         float prevPitch;
     }
 
-    /** What the renderer needs for a frame: the offset from the block's own place, and the turns */
     public record Shown(double dx, double dy, double dz, float bodyYaw, float prevBodyYaw, float headYaw, float prevHeadYaw, float pitch, float prevPitch, float delta) {}
 
     private ModelBlockAi()
     {}
 
-    /** Lets go of every live walk: each block starts again on the mesh as it is now, with a fresh blackboard */
     public static void reset()
     {
         LIVE.clear();
@@ -67,7 +53,6 @@ public final class ModelBlockAi
         return panel == null ? null : panel.getData();
     }
 
-    /** One step of a block's walk, called from its tick before its stand-in updates */
     private static void tick(ModelBlockEntity block, IEntity entity)
     {
         Form form = block.getProperties().getForm();
@@ -124,7 +109,6 @@ public final class ModelBlockAi
 
         AiSimulation.Agent agent = live.agent;
 
-        /* The form may be a new object after an edit: the walk goes on with its settings */
         agent.settings = form;
         live.prevX = agent.x;
         live.prevY = agent.y;
@@ -148,7 +132,6 @@ public final class ModelBlockAi
         entity.setPosition(agent.x, agent.y, agent.z);
     }
 
-    /** Where to draw a block's form on this frame, or null when the block is not walking */
     public static Shown shown(ModelBlockEntity block, float delta)
     {
         Live live = LIVE.get(block);

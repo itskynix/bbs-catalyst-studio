@@ -13,14 +13,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Startup inspection and crash recovery for interrupted Recap sessions in {@code bbs_cs/recaps/.active/}.
- *
- * <p>Sessions belonging to a live OS process ({@link RecapSpool#isOtherProcessAlive}) are never
- * touched. Sessions marked {@code clean_stop} (fast game exit) are silently completed into
- * {@link RecapStore}; sessions interrupted by a crash or power loss are surfaced to
- * {@code UIRecapHome} so the author can recover or discard them with one click.</p>
- */
 public final class RecapJournal
 {
     private static final DateTimeFormatter NAME_DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd HH.mm");
@@ -32,7 +24,6 @@ public final class RecapJournal
     private RecapJournal()
     {}
 
-    /** Scans {@code .active/}, auto-completes clean-exit sessions, and returns crashed sessions ready for recovery. */
     public static List<Recoverable> scan()
     {
         if (!startupCleaned)
@@ -64,7 +55,6 @@ public final class RecapJournal
 
             if (journal == null)
             {
-                /* Empty directory with no journal and no live recorder */
                 File[] anySlices = dir.listFiles((d, n) -> n.endsWith(".dat"));
 
                 if (anySlices == null || anySlices.length == 0)
@@ -79,7 +69,6 @@ public final class RecapJournal
 
             if (RecapSpool.isOtherProcessAlive(pid))
             {
-                /* Another game window is actively recording into this folder */
                 continue;
             }
 
@@ -112,7 +101,6 @@ public final class RecapJournal
         return crashed;
     }
 
-    /** Recovers a crashed session into {@link RecapStore} and returns the restored {@link RecapRecord}. */
     public static RecapRecord recover(Recoverable item)
     {
         if (item == null || !item.dir.isDirectory())
@@ -125,7 +113,6 @@ public final class RecapJournal
         return slices <= 0 ? null : recoverInternal(item.dir, item.journal, slices);
     }
 
-    /** Permanently deletes an unwanted crashed session directory. */
     public static void discard(Recoverable item)
     {
         if (item != null && item.dir != null)
@@ -228,7 +215,6 @@ public final class RecapJournal
         }
     }
 
-    /** Cleans up orphaned temporary files from hard crashes without touching active files. */
     private static void sweepStaleArtifacts()
     {
         try
@@ -258,7 +244,6 @@ public final class RecapJournal
             {
                 for (File wav : wavs)
                 {
-                    /* Timestamped temp audio files created for muxing that were left behind by a crash */
                     if (wav.lastModified() < wavCutoff && wav.getName().matches("\\d{4}-\\d{2}-\\d{2}_.*\\.wav"))
                     {
                         wav.delete();

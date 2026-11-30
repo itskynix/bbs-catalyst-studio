@@ -12,10 +12,6 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.GameRenderer;
 
-/**
- * A light form draws nothing the film shows. It hands its light to the {@link LightManager} for the
- * frame, and, in the editor only, a small marker where it stands.
- */
 public class LightFormRenderer extends FormRenderer<LightForm>
 {
     public LightFormRenderer(LightForm form)
@@ -42,7 +38,6 @@ public class LightFormRenderer extends FormRenderer<LightForm>
 
         LightManager.submit(Light.of(this.form, context.stack.peek().getPositionMatrix()));
 
-        /* The marker is part of the editor, not of the picture: not in F1, not while a film plays or exports */
         if (!this.form.marker.get() || MinecraftClient.getInstance().options.hudHidden || AudioFormRenderer.isAnyFilmPlaying())
         {
             return;
@@ -57,7 +52,6 @@ public class LightFormRenderer extends FormRenderer<LightForm>
         RenderSystem.disableCull();
         Draw.renderBox(context.stack, -size / 2, -size / 2, -size / 2, size, size, size, color.r, color.g, color.b, 0.9F);
 
-        /* A spot light and a directional light also show the way they point */
         if (this.form.lightType.get() != LightForm.POINT)
         {
             Draw.renderBox(context.stack, -0.015, -0.015, size / 2, 0.03, 0.03, 0.35, color.r, color.g, color.b, 0.9F);

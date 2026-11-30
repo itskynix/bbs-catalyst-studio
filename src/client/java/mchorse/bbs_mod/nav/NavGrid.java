@@ -16,23 +16,11 @@ import java.util.Map;
 import java.util.PriorityQueue;
 import java.util.Random;
 
-/**
- * The walkable surfaces of a box of the world, for an agent of a given size: a grid of one-block
- * columns, each with a node for every floor an agent can stand on in it.
- *
- * <p>A floor is the top of a block - a full block, a slab, a stair, a carpet - with room above it
- * for the agent's height. It is not one where the ground is fluid, burns, stings or is higher than a
- * block (a fence). Two floors in neighbouring columns are joined when they differ by no more than the
- * step height, up or down, so a wall higher than a step, a drop deeper than one, a gap and a low
- * ceiling are all where the mesh ends. A node whose neighbour is missing on a side is an edge. The
- * agent's radius then shaves off as many rings of edge as it is wider than a block's half.</p>
- */
 public final class NavGrid
 {
     private static final int[][] CARDINAL = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
     private static final int[][] DIAGONAL = {{1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
 
-    /** One walkable floor: the block column it is in, and the height of the floor in the world */
     public static final class Node
     {
         public final int x;
@@ -83,7 +71,6 @@ public final class NavGrid
         this.maxStep = maxStep;
     }
 
-    /** What a scan of the same blocks gives, whatever it was scanned at: changes when a block that matters changes */
     public long getSignature()
     {
         return this.signature;
@@ -99,13 +86,6 @@ public final class NavGrid
         return ((long) x << 32) ^ (z & 0xffffffffL);
     }
 
-    /**
-     * Scans {@code [minX, minX+sizeX) x [minY, minY+sizeY) x [minZ, minZ+sizeZ)}.
-     *
-     * @param radius the agent's radius in blocks
-     * @param height the agent's height in blocks
-     * @param maxStep the tallest step in blocks
-     */
     public static NavGrid build(World world, int minX, int minY, int minZ, int sizeX, int sizeY, int sizeZ, float radius, float height, float maxStep)
     {
         NavGrid grid = new NavGrid(minX, minY, minZ, sizeX, sizeY, sizeZ, maxStep);
@@ -131,7 +111,6 @@ public final class NavGrid
 
         grid.refresh();
 
-        /* The agent's radius: each ring of edge it does not fit through is taken off */
         int rings = Math.max(0, (int) Math.ceil(radius - 0.5F));
 
         for (int i = 0; i < rings; i++)
@@ -163,17 +142,11 @@ public final class NavGrid
         return grid;
     }
 
-    /** Whether an agent of the given height can stand on the block at the position: the floor is its top, or NaN when it cannot */
     public static double standable(World world, int x, int y, int z, float height)
     {
         return floorAt(world, new BlockPos.Mutable(), x, y, z, height);
     }
 
-    /**
-     * A mesh of only the blocks given - the painted path of the navigation wand. A block that cannot
-     * be stood on is left out. The blocks join where they are in neighbouring columns and no further
-     * apart in height than a step, so a painted line is a path, and where lines meet there is a junction.
-     */
     public static NavGrid buildFromBlocks(World world, java.util.Collection<BlockPos> blocks, float height, float maxStep)
     {
         int minX = Integer.MAX_VALUE;
@@ -204,12 +177,10 @@ public final class NavGrid
 
         for (BlockPos block : blocks)
         {
-            /* The floor is the top of the painted block, where the feet are, not the block itself */
             double floor = floorAt(world, pos, block.getX(), block.getY(), block.getZ(), height);
 
             if (Double.isNaN(floor))
             {
-                /* Painted, so meant to be walked on: the top of what is there, or a whole block up */
                 pos.set(block.getX(), block.getY(), block.getZ());
 
                 net.minecraft.util.shape.VoxelShape shape = world.getBlockState(pos).getCollisionShape(world, pos);
@@ -228,7 +199,6 @@ public final class NavGrid
         return grid;
     }
 
-    /** One mesh out of several: all their floors, a floor two of them share only once */
     public static NavGrid merge(List<NavGrid> grids)
     {
         int minX = Integer.MAX_VALUE;
@@ -286,10 +256,6 @@ public final class NavGrid
         return merged;
     }
 
-    /**
-     * The height of the floor the block at ({@code x}, {@code y}, {@code z}) is, or NaN when it is not
-     * one an agent of {@code height} can stand on.
-     */
     private static double floorAt(World world, BlockPos.Mutable pos, int x, int y, int z, float height)
     {
         BlockState ground = world.getBlockState(pos.set(x, y, z));
@@ -308,7 +274,6 @@ public final class NavGrid
 
         double top = shape.getMax(Direction.Axis.Y);
 
-        /* A fence or a wall is more than a block: not something to stand on */
         if (top > 1.0001D)
         {
             return Double.NaN;
@@ -316,7 +281,6 @@ public final class NavGrid
 
         double floor = y + top;
 
-        /* Room above, in every block the agent's height reaches into */
         int last = (int) Math.floor(floor + height - 1.0E-4D);
 
         for (int cy = y; cy <= last; cy++)
@@ -361,7 +325,6 @@ public final class NavGrid
             || block == Blocks.COBWEB || block == Blocks.LAVA;
     }
 
-    /** Numbers the nodes, marks the edges and takes the signature */
     private void refresh()
     {
         this.nodes.clear();
@@ -371,7 +334,6 @@ public final class NavGrid
             this.nodes.addAll(column);
         }
 
-        /* A fixed order whatever the map's, so that what is built on the mesh does not depend on it */
         Collections.sort(this.nodes, (a, b) -> a.x != b.x ? Integer.compare(a.x, b.x) : (a.z != b.z ? Integer.compare(a.z, b.z) : Double.compare(a.y, b.y)));
 
         long hash = 1125899906842597L;
@@ -404,7 +366,6 @@ public final class NavGrid
         }
     }
 
-    /** The node a step from {@code node} by ({@code dx}, {@code dz}) reaches, or null; diagonals need both ways round open */
     public Node neighbor(Node node, int dx, int dz)
     {
         if (dx != 0 && dz != 0)
@@ -442,7 +403,6 @@ public final class NavGrid
         return best;
     }
 
-    /** The node nearest a point, looking a few columns round it, or null when there is none */
     public Node nearest(double x, double y, double z)
     {
         int cx = (int) Math.floor(x);
@@ -482,7 +442,6 @@ public final class NavGrid
             return best;
         }
 
-        /* Nothing close by: the nearest floor of the whole mesh, so an actor that starts outside the volume walks in */
         for (Node node : this.nodes)
         {
             double ex = node.centerX() - x;
@@ -500,7 +459,6 @@ public final class NavGrid
         return best;
     }
 
-    /** The floor under a point: the node of its column nearest in height within a step, or NaN */
     public double floorAt(double x, double y, double z)
     {
         List<Node> column = this.columns.get(key((int) Math.floor(x), (int) Math.floor(z)));
@@ -517,7 +475,6 @@ public final class NavGrid
         {
             double d = Math.abs(node.y - y);
 
-            /* A wide reach up and down: a walker a little off its floor still finds it */
             if (d <= Math.max(this.maxStep + 0.5D, 2.5D) && d < distance)
             {
                 best = node.y;
@@ -533,7 +490,6 @@ public final class NavGrid
         return this.nodes.isEmpty() ? null : this.nodes.get(random.nextInt(this.nodes.size()));
     }
 
-    /** The shortest way between two nodes (A*, eight ways), start to goal inclusive, or null when there is none */
     public List<Node> path(Node start, Node goal)
     {
         if (start == null || goal == null)
@@ -599,7 +555,6 @@ public final class NavGrid
                         continue;
                     }
 
-                    /* Stay off the edges where there is room: walls and drops are walked beside, not along */
                     double step = (pass == 0 ? 1D : 1.4142D) + Math.abs(next.y - node.y) * 0.5D + (next.edge ? 0.4D : 0D);
                     double through = cost[node.index] + step;
 

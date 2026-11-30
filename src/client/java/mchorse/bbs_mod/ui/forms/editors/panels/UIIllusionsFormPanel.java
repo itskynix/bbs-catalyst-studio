@@ -15,12 +15,6 @@ import mchorse.bbs_mod.ui.utils.values.UIValues;
 
 import java.util.function.Supplier;
 
-/**
- * The Illusions tab every form has: how many ghost copies of it are drawn, how far apart and in
- * which directions, how they fade, what each adds to the one before it, how much they shiver, and
- * how many ticks they trail behind the actor in a film. The count, the spread and the opacity are
- * also tracks of the dope sheet, so a form can multiply and gather again as the film runs.
- */
 public class UIIllusionsFormPanel <T extends Form> extends UIFormPanel<T>
 {
     public final UIPropTransform offset;
@@ -44,7 +38,6 @@ public class UIIllusionsFormPanel <T extends Form> extends UIFormPanel<T>
         return trackpad;
     }
 
-    /** A choice kept in a form value: shows what the form holds, writes what is picked */
     private UICirculate circulate(Supplier<ValueInt> value, String id, String... labels)
     {
         UICirculate circulate = new UICirculate((b) -> value.get().set(b.getValue()));

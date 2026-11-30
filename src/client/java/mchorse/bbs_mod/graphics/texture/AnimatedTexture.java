@@ -19,14 +19,12 @@ import java.util.List;
 
 public class AnimatedTexture
 {
-    /** A game tick, in the milliseconds a GIF counts its frames in. */
     private static final int TICK = 50;
 
     public final List<Texture> textures = new ArrayList<>();
     public final KeyframeChannel<Integer> index;
     public final int length;
 
-    /** An {@code .mcmeta} animation over a strip; the strip stays the caller's to delete. */
     public static AnimatedTexture load(InputStream stream, Pixels pixels) throws Exception
     {
         MapType data = DataToString.mapFromString(IOUtils.readText(stream));
@@ -49,11 +47,6 @@ public class AnimatedTexture
         return texture;
     }
 
-    /**
-     * A GIF: every picture in the file is a frame, shown for as long as the file says. The
-     * decoder stacks the pictures top to bottom, so the strip is cut the way an {@code .mcmeta}
-     * one is.
-     */
     public static AnimatedTexture fromGif(InputStream stream) throws Exception
     {
         GifFrames gif = GifFrames.read(stream);
@@ -120,11 +113,6 @@ public class AnimatedTexture
         return new AnimatedTexture(index, length);
     }
 
-    /**
-     * A GIF's milliseconds on the tick clock: a frame starts at the tick nearest to where the
-     * file puts it, so a GIF faster than twenty frames a second drops frames rather than slowing
-     * down, and a long one ends when it should. Of frames landing on one tick the last stays.
-     */
     private static AnimatedTexture computeFrames(int[] delays)
     {
         KeyframeChannel<Integer> index = new KeyframeChannel<>("", KeyframeFactories.INTEGER);
@@ -151,7 +139,6 @@ public class AnimatedTexture
         this.length = length;
     }
 
-    /** Cut the strip into the frames' textures, top to bottom, {@code w} by {@code h} each. */
     private void addFrames(Pixels strip, int w, int h)
     {
         for (int i = 0, c = strip.height / h; i < c; i++)

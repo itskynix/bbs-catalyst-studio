@@ -16,8 +16,6 @@ public class FloatType extends NumericType
         this.value = value;
     }
 
-    /* Numeric type implementation */
-
     @Override
     public int intValue()
     {
@@ -41,8 +39,6 @@ public class FloatType extends NumericType
     {
         return this.value;
     }
-
-    /* BaseType implementation */
 
     @Override
     public byte getTypeId()

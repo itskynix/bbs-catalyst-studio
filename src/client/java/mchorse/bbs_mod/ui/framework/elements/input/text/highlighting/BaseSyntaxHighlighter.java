@@ -23,7 +23,6 @@ public abstract class BaseSyntaxHighlighter implements ISyntaxHighlighter
 
     protected SyntaxStyle style;
 
-    /* Parsing runtime data */
     private String buffer;
     private char string;
     private int last;
@@ -45,9 +44,6 @@ public abstract class BaseSyntaxHighlighter implements ISyntaxHighlighter
         this.style = style == null ? this.style : style;
     }
 
-    /**
-     * Parse text segments that will be used for syntax highlighting
-     */
     @Override
     public List<TextSegment> parse(FontRenderer font, List<HighlightedTextLine> textLines, String line, int lineIndex)
     {
@@ -76,7 +72,6 @@ public abstract class BaseSyntaxHighlighter implements ISyntaxHighlighter
             char character = line.charAt(i);
             char next = i < c - 1 ? line.charAt(i + 1) : '\0';
 
-            /* Strings */
             if (character == '\'' || character == '"')
             {
                 if (this.string == '\0')
@@ -105,7 +100,6 @@ public abstract class BaseSyntaxHighlighter implements ISyntaxHighlighter
 
             boolean isString = this.string != '\0';
 
-            /* Multiline comments */
             if (!isString && character == '/' && i < c - 1 && line.charAt(i + 1) == '*')
             {
                 int lastI = i;
@@ -140,7 +134,6 @@ public abstract class BaseSyntaxHighlighter implements ISyntaxHighlighter
                 return list;
             }
 
-            /* One line comments */
             if (!isString && character == '/' && i < c - 1 && line.charAt(i + 1) == '/')
             {
                 String comment = line.substring(i);
@@ -151,13 +144,10 @@ public abstract class BaseSyntaxHighlighter implements ISyntaxHighlighter
                 return list;
             }
 
-            /* Operators */
             if (!isString && operators.contains(String.valueOf(character)))
             {
                 boolean isNumericalMinus = character == '-' && Character.isDigit(next);
 
-                /* Check for numerical minus sign, this condition above makes it possible
-                 * to highlight minus sign as a part of the number literal */
                 if (!isNumericalMinus)
                 {
                     String sign = String.valueOf(character);
@@ -174,7 +164,6 @@ public abstract class BaseSyntaxHighlighter implements ISyntaxHighlighter
 
             this.buffer += character;
 
-            /* Keywords */
             if (!isString && ((next != '\0' && !this.isLegalName(next)) || i == c - 1))
             {
                 if (this.last < i)
@@ -222,7 +211,6 @@ public abstract class BaseSyntaxHighlighter implements ISyntaxHighlighter
             }
         }
 
-        /* If there is some remaining buffer, simply push it as some ordinary text */
         if (!this.buffer.trim().isEmpty())
         {
             list.add(new TextSegment(this.buffer, this.style.other, 0));
@@ -236,9 +224,6 @@ public abstract class BaseSyntaxHighlighter implements ISyntaxHighlighter
         return Character.isLetterOrDigit(character) || character == '_';
     }
 
-    /**
-     * Generic method to push keyword
-     */
     protected void pushKeyword(List<TextSegment> list, String keyword, int color, int i, FontRenderer font)
     {
         if (this.buffer.length() > keyword.length())
@@ -254,9 +239,6 @@ public abstract class BaseSyntaxHighlighter implements ISyntaxHighlighter
         this.last = i + 1;
     }
 
-    /**
-     * Check whether current state clarify as a function call
-     */
     protected boolean isFunctionCall(List<TextSegment> list, String keyword, char next)
     {
         if (!list.isEmpty())
@@ -291,9 +273,6 @@ public abstract class BaseSyntaxHighlighter implements ISyntaxHighlighter
         return next == '(' && matches;
     }
 
-    /**
-     * Check whether given keyword is some constant or a number literal
-     */
     protected boolean isNumberOrConstant(String keyword)
     {
         if (typeKeyswords.contains(keyword))

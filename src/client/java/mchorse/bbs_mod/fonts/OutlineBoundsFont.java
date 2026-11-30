@@ -19,21 +19,6 @@ import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
 import java.util.function.Function;
 
-/**
- * A TrueType font laid out and rasterized exactly like the game's own ({@link TrueTypeFont}, which
- * it wraps and hands its lifetime to), except for the box each glyph is drawn into.
- *
- * <p>The game sizes that box with stb's {@code GetGlyphBitmapBox}, which for a TrueType outline is
- * the bounding box the font file states in the glyph's header - and stb rasterizes clipped to it.
- * Fonts made with care keep that box right; plenty of script and handwriting fonts don't, and their
- * swashes, tails and joining strokes run past it, so every such glyph came out cut along a straight
- * edge (the joins between script letters went missing in particular). Here the box is taken from
- * the outline's own points instead (the control points of the curves included, so it can only be
- * too big, never too small), never smaller than the stated one, and the glyph is rasterized into it
- * with stb's rasterizer directly.</p>
- *
- * <p>Since 1.21 the game uses FreeType, which measures the outline itself, so this is 1.20 only.</p>
- */
 public class OutlineBoundsFont implements Font
 {
     private final TrueTypeFont font;
@@ -48,7 +33,6 @@ public class OutlineBoundsFont implements Font
         this.info = info;
         this.oversample = oversample;
 
-        /* What TrueTypeFont works out in its constructor, with no shift */
         this.scale = STBTruetype.stbtt_ScaleForPixelHeight(info, size * oversample);
 
         try (MemoryStack stack = MemoryStack.stackPush())
@@ -72,7 +56,6 @@ public class OutlineBoundsFont implements Font
         }
         catch (RuntimeException e)
         {
-            /* Whatever the outline holds that this cannot read, the game's glyph still stands */
             return this.font.getGlyph(codePoint);
         }
     }
@@ -114,7 +97,6 @@ public class OutlineBoundsFont implements Font
         }
     }
 
-    /** Widens the box (x0, y0, x1, y1 in pixels, y down) to every point of the glyph's outline. */
     private void growToOutline(int index, int[] box)
     {
         STBTTVertex.Buffer vertices = STBTruetype.stbtt_GetGlyphShape(this.info, index);
@@ -163,7 +145,6 @@ public class OutlineBoundsFont implements Font
                 return;
             }
 
-            /* The font's y goes up, the bitmap's down */
             box[0] = Math.min(box[0], (int) Math.floor(minX * this.scale));
             box[1] = Math.min(box[1], (int) Math.floor(-maxY * this.scale));
             box[2] = Math.max(box[2], (int) Math.ceil(maxX * this.scale));
@@ -187,7 +168,6 @@ public class OutlineBoundsFont implements Font
         this.font.close();
     }
 
-    /** The same numbers TrueTypeFont's glyph keeps, worked out from the wider box. */
     private class OutlineGlyph implements Glyph
     {
         private final int index;
@@ -207,7 +187,6 @@ public class OutlineBoundsFont implements Font
             this.width = box[2] - box[0];
             this.height = box[3] - box[1];
             this.advance = advance / oversample;
-            /* As the game has it, side bearing and box edge both */
             this.bearingX = (leftSideBearing + box[0]) / oversample;
             this.glyphAscent = (ascent + box[1]) / oversample;
         }
@@ -267,7 +246,6 @@ public class OutlineBoundsFont implements Font
             });
         }
 
-        /** Rasterizes the outline into its box and puts it in the atlas page bound right now, at (x, y). */
         private void upload(int x, int y)
         {
             int w = this.width;
@@ -275,7 +253,6 @@ public class OutlineBoundsFont implements Font
             ByteBuffer pixels = MemoryUtil.memCalloc(w * h);
             STBTTVertex.Buffer vertices = STBTruetype.stbtt_GetGlyphShape(info, this.index);
 
-            /* The upload closes the image itself, as the game's glyphs have it */
             NativeImage image = new NativeImage(NativeImage.Format.LUMINANCE, w, h, false);
             boolean uploaded = false;
 
@@ -287,7 +264,6 @@ public class OutlineBoundsFont implements Font
                     {
                         bitmap.w(w).h(h).stride(w).pixels(pixels);
 
-                        /* What stbtt_MakeGlyphBitmapSubpixel does, only with this box's corner as the origin */
                         STBTruetype.stbtt_Rasterize(bitmap, 0.35F, vertices, scale, scale, 0F, 0F, this.x0, this.y0, true);
                     }
                 }

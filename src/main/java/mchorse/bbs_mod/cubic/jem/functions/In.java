@@ -5,9 +5,6 @@ import mchorse.bbs_mod.math.MathBuilder;
 import mchorse.bbs_mod.math.Operation;
 import mchorse.bbs_mod.math.functions.NNFunction;
 
-/**
- * CEM {@code in(x, val1, val2, ...)} — 1 if x equals one of the listed values, 0 otherwise.
- */
 public class In extends NNFunction
 {
     public In(MathBuilder builder, IExpression[] expressions, String name) throws Exception

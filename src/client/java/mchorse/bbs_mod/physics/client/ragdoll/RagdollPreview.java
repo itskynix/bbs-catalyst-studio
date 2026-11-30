@@ -28,42 +28,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Draws a ragdoll's joints over the model, in the form editor.
- *
- * <p>This is the answer to the most unpredictable thing in the addon. Which bone hangs off which is
- * decided in three steps (§5.3) — the author's own attachment, the nearest marked ancestor, and
- * failing both, geometry — and until now <b>the author had no way of learning which one fired</b>.
- * A standard player rig resolves entirely by geometry, so "why is the arm jointed to the torso and
- * not to the shoulder" was a question the interface simply refused to answer.</p>
- *
- * <p>What is drawn: a line from each bone's pivot to the pivot of whatever it hangs on, a dot at
- * the joint itself, and the colour of the joint's kind — so a knee that is still a cone rather than
- * a hinge is visible as a colour, before the character falls over sideways in the film.</p>
- *
- * <p><b>Welds are drawn too</b>, in a colour of their own ({@link RagdollWelds}): a bone ticked out
- * of the ragdoll under a falling one is not jointed to it, it <em>is</em> it, and the two readings
- * of an unticked bone — welded into its parent, or standing still on the animation — are otherwise
- * indistinguishable until the character falls.</p>
- *
- * <p>Depth testing is off for the same reason the collision preview turns it off: joints live
- * inside the model, and an overlay that respected depth would be an overlay nobody ever sees.</p>
- */
 public final class RagdollPreview
 {
-    /** Welds, in a colour no joint kind uses — they are not a joint, which is the point of them. */
     private static final int WELD = 0xFFCC66FF;
 
     private RagdollPreview()
     {}
 
-    /**
-     * @param selection the path of the body part the editor has selected, whose joints are the ones
-     *                  worth drawing; null means the root is selected and the root model's joints
-     *                  are drawn, as before. A selected part that is not a ragdolled model draws
-     *                  nothing at all — which is the honest answer, and quieter than showing
-     *                  somebody else's skeleton over it
-     */
     public static void render(Form form, IEntity entity, MatrixStack stack, float transition, String selection)
     {
         if (form == null || entity == null || stack == null)
@@ -76,8 +47,6 @@ public final class RagdollPreview
             return;
         }
 
-        /* The tree is walked from the root either way — the matrices are keyed by paths from it —
-         * but whose ragdoll is drawn is the selection's business. */
         String prefix = selection == null ? "" : selection;
         Form target = selection == null ? form : FormUtils.getForm(form, selection);
 
@@ -117,10 +86,6 @@ public final class RagdollPreview
                     continue;
                 }
 
-                /* Every unwelded marked bone is a candidate to hang off — the bones the animation
-                 * keeps included, exactly as the scene resolves it: a part whose tree parent is
-                 * not falling attaches to that kinematic bone and dangles from the walking body.
-                 * Only the falling parts get joints drawn, but the line may end on a kept bone. */
                 candidates.add(piece);
 
                 if (config.isPart(piece.label()))
@@ -141,10 +106,6 @@ public final class RagdollPreview
                     draw(stack, piece, candidates, attachment, config, matrices, identity);
                 }
 
-                /* And the welds, in their own colour and towards the body the bone has become part
-                 * of. Without a line here the interface says exactly nothing about the difference
-                 * between a bone welded into a falling head and one standing still on the animation
-                 * — and those two do opposite things the moment the character falls. */
                 for (CollisionCollector.Piece piece : bones)
                 {
                     String owner = welds.get(piece.label());
@@ -162,8 +123,6 @@ public final class RagdollPreview
         }
         catch (Throwable e)
         {
-            /* A model mid-load trips the matrix walk, and a preview is the last thing that should
-             * take the editor down with it. */
             BBSPhysics.LOGGER.warn("The ragdoll preview could not be drawn.", e);
         }
     }
@@ -184,7 +143,6 @@ public final class RagdollPreview
         JointWireframe.draw(stack, pivot, target, colorOf(joint, parent));
     }
 
-    /** A welded bone's line: to the part it is nailed to, in the weld's own colour. */
     private static void drawWeld(MatrixStack stack, CollisionCollector.Piece piece, List<CollisionCollector.Piece> pieces, String owner, MatrixCache matrices, Matrix4f identity)
     {
         Vector3f pivot = RagdollAttachment.pivotWorld(piece, matrices, identity);
@@ -210,16 +168,10 @@ public final class RagdollPreview
         return null;
     }
 
-    /**
-     * The colour says what kind of joint it is, because that is what an author is looking for when
-     * they open this: a knee still on the default cone is the single most common reason a ragdoll
-     * walks like a drunk.
-     */
     private static int colorOf(RagdollJoint joint, String parent)
     {
         if (parent == null)
         {
-            /* The trunk. Nothing holds it, and that is correct for exactly one part. */
             return 0xFFFFFFFF;
         }
 
@@ -241,22 +193,12 @@ public final class RagdollPreview
         return 0xFF33FFFF;
     }
 
-    /**
-     * Every marked bone slot of the model — the raw material the scene divides between falling
-     * parts, welds and kinematic bones. Divided the same way here, so what is drawn is what will be
-     * built. A bone that ends up in neither list draws nothing, and correctly so: it stays a
-     * kinematic body riding the animation, with no joint and nothing to be welded into.
-     */
     private static List<CollisionCollector.Piece> bonePieces(Form form, MatrixCache matrices, Model model, String prefix, FormChain chains)
     {
         List<CollisionCollector.Piece> pieces = new ArrayList<>();
 
         for (CollisionCollector.Piece piece : CollisionCollector.collectAll(form, matrices))
         {
-            /* Bone slots of the selected model only: a piece whose path is the form's own path is
-             * the form's shape, not a bone, and it never becomes a ragdoll part. A bone the chain
-             * modifier claims is not one either — the scene hands those to the strands before the
-             * ragdoll gets to choose, and a preview that showed a joint there would lie. */
             if (RagdollWelds.isBonePiece(piece, prefix) && model.getGroup(piece.label()) != null && !chains.claims(piece.label()))
             {
                 pieces.add(piece);

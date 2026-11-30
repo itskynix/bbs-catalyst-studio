@@ -10,11 +10,6 @@ import net.minecraft.item.ItemStack;
 import java.util.EnumMap;
 import java.util.Map;
 
-/**
- * Equipment worn by a model block: six vanilla slots poured into the block's
- * stub entity every tick, from which the existing armor/held item renderers
- * (both cubic models and mob forms) already know how to draw them.
- */
 public class ModelEquipment implements IMapSerializable
 {
     private final Map<EquipmentSlot, ItemStack> stacks = new EnumMap<>(EquipmentSlot.class);

@@ -13,17 +13,10 @@ import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
 import org.joml.Vector3f;
 
-/**
- * A lattice as a wireframe in the form editor's preview: orange lines between neighbouring control
- * points, a faint yellow box where the undeformed grid stands, and a small cube on every point - the
- * selected one larger and white. Drawn through the body (depth off). Positions are in the actor's
- * frame, the frame the form is previewed in.
- */
 public class LatticeGuide
 {
     private static final float LINE = 0.01F;
 
-    /** Where the control points of a lattice stand now (offsets on top of the grid), in the actor's frame; null without a box */
     public static Vector3f[] points(ILatticeForm form)
     {
         Vector3f[] box = LatticeDeform.box(form);
@@ -48,7 +41,6 @@ public class LatticeGuide
         return points;
     }
 
-    /** Where a control point stands with no offset, in the actor's frame */
     public static Vector3f rest(ILatticeForm form, int n)
     {
         Vector3f[] box = LatticeDeform.box(form);
@@ -84,7 +76,6 @@ public class LatticeGuide
 
         BufferBuilder builder = Bufs.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
 
-        /* The undeformed box, faint */
         for (int a = 0; a < 2; a++)
         {
             for (int b = 0; b < 2; b++)
@@ -95,7 +86,6 @@ public class LatticeGuide
             }
         }
 
-        /* The control cage between neighbours */
         for (int i = 0; i < d; i++)
         {
             for (int j = 0; j < d; j++)
@@ -138,7 +128,6 @@ public class LatticeGuide
             }
         }
 
-        /* The middle of the whole cage, the handle that moves it as one */
         if (middle)
         {
             float h = size * 2F;
@@ -149,7 +138,6 @@ public class LatticeGuide
             Draw.fillBox(builder, stack, cx - h, cy - h, cz - h, cx + h, cy + h, cz + h, 0.3F, 0.9F, 1F, 1F);
         }
 
-        /* The bulge sphere: three rings round its centre */
         if (lattice.bulgeActive() || lattice.bulgeEnabled.get())
         {
             float[] sphere = lattice.bulge.get();

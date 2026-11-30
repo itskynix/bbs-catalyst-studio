@@ -26,10 +26,6 @@ import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.utils.UI;
 import org.joml.Vector3f;
 
-/**
- * The panels of the post-production clips. They differ only in the few fields each keeps besides
- * its keyframe channels, so they live together.
- */
 public class UIFxClips
 {
     private static IKey key(String name)
@@ -151,7 +147,6 @@ public class UIFxClips
                 Camera camera = this.editor.getCamera();
                 Vector3f look = camera.getLookDirection();
 
-                /* Four blocks in front of the camera: where the eye is looking at the crash */
                 this.editor.editMultiple(this.clip.x, (v) -> v.set((float) (camera.position.x + look.x * 4F)));
                 this.editor.editMultiple(this.clip.y, (v) -> v.set((float) (camera.position.y + look.y * 4F)));
                 this.editor.editMultiple(this.clip.z, (v) -> v.set((float) (camera.position.z + look.z * 4F)));
@@ -207,7 +202,6 @@ public class UIFxClips
             this.rotation = this.trackpad(this.clip.baseRotation);
             this.rotation.limit(-360D, 360D).tooltip(key("rotation"));
 
-            /* With the lock on, the two scales move as one */
             this.scaleX = new UITrackpad((v) ->
             {
                 this.editor.editMultiple(this.clip.baseScaleX, (f) -> f.set(v.floatValue()));
@@ -424,10 +418,9 @@ public class UIFxClips
             this.panels.add(this.section(key("offset"), UI.row(this.offsetX, this.offsetY)));
             this.panels.add(this.section(key("saccade"), UI.row(this.saccadeIntensity, this.saccadeDuration)));
         }
-private static final mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet.Section COLOR_SECTION = new mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet.Section("eye_color", key("eye_section_color"), Icons.COLOR, 0xe0709a);        private static final mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet.Section LID_SECTION = new mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet.Section("eye_lid", key("eye_section_lid"), Icons.VISIBLE, 0x2fa8a0);        /** The lid channels in two folding sections: the colour of the cover, and the opening and its blink. */        @Override        protected void fillChannels(java.util.List<mchorse.bbs_mod.utils.keyframes.KeyframeChannel<?>> channels)        {            this.keyframes.setChannels(channels, (channel) -> mchorse.bbs_mod.l10n.L10n.lang("bbs.ui.camera.fx.channel." + channel.getId()), (channel) ->            {                String id = channel.getId();                return id.equals("eyeR") || id.equals("eyeG") || id.equals("eyeB") || id.equals("colorOpacity") ? COLOR_SECTION : LID_SECTION;            });        }
+private static final mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet.Section COLOR_SECTION = new mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet.Section("eye_color", key("eye_section_color"), Icons.COLOR, 0xe0709a);        private static final mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet.Section LID_SECTION = new mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet.Section("eye_lid", key("eye_section_lid"), Icons.VISIBLE, 0x2fa8a0); @Override        protected void fillChannels(java.util.List<mchorse.bbs_mod.utils.keyframes.KeyframeChannel<?>> channels)        {            this.keyframes.setChannels(channels, (channel) -> mchorse.bbs_mod.l10n.L10n.lang("bbs.ui.camera.fx.channel." + channel.getId()), (channel) ->            {                String id = channel.getId();                return id.equals("eyeR") || id.equals("eyeG") || id.equals("eyeB") || id.equals("colorOpacity") ? COLOR_SECTION : LID_SECTION;            });        }
     }
 
-    /** The graph editor is a later stage; the clip only holds its place and says so. */
     public static class UIScreenShaderGraphClip extends UIClip<ScreenShaderGraphClip>
     {
         public UIScreenShaderGraphClip(ScreenShaderGraphClip clip, IUIClipsDelegate editor)

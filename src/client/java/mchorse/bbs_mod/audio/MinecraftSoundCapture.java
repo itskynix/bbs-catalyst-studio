@@ -22,39 +22,12 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Captures Minecraft sounds (footsteps, digging, mobs, weather, etc.) played while a
- * video export is recording, so they can be mixed into the exported audio track
- * afterwards by {@link MinecraftSoundMixer}.
- *
- * <p>Registered as a vanilla {@link SoundInstanceListener} for the duration of the
- * recording, so it sees every sound the player would hear. Vanilla notifies the
- * listeners after the category volume cull but before the master volume check and
- * before the OpenAL source is created, so capturing works even with muted speakers.
- * Background music and UI clicks are deliberately skipped - they aren't part of the
- * scene.
- *
- * <p>Timing comes from {@link #captureFrame()}, which must be called once per recorded
- * frame: sounds are stamped with the index of the upcoming frame (game ticks - and with
- * them all sound events - happen between recorded frames), and the sound listener's
- * transform is sampled per frame for the mixer's distance/pan calculations. Looping
- * sounds with dynamic state (minecarts, elytra) additionally get their volume, pitch
- * and position tracked per frame until they stop.
- *
- * <p>Known limitation: only sounds *started* during the recording exist in the
- * capture - a loop that began before the recording (and is still audible) can't be
- * seen through the listener API.
- */
 public class MinecraftSoundCapture implements SoundInstanceListener
 {
     private final List<CapturedSound> sounds = new ArrayList<>();
     private final List<ListenerFrame> frames = new ArrayList<>();
     private final List<CapturedSound> playingLoops = new ArrayList<>();
 
-    /**
-     * Sounds that bypass vanilla's sound engine (AudioForm plays straight through
-     * OpenAL), reported per recorded frame by their owners as ready-made PCM state.
-     */
     private final List<ExternalTrack> externalTracks = new ArrayList<>();
     private final Map<Object, ExternalTrack> externalByOwner = new IdentityHashMap<>();
 
@@ -80,26 +53,11 @@ public class MinecraftSoundCapture implements SoundInstanceListener
         return this.externalTracks;
     }
 
-    /** Index of the recording frame that is being rendered right now. */
     public int getCurrentFrame()
     {
         return this.frames.size();
     }
 
-    /**
-     * Report the state of an externally played sound (not going through vanilla's
-     * sound engine) for the frame currently being rendered. Reporting the same
-     * owner several times within one frame keeps the last report.
-     *
-     * @param owner     identity of the playing source (one track per owner and file)
-     * @param link      BBS asset of the audio file
-     * @param sourceSec playback position inside the file at this frame, in seconds
-     * @param gainL     final left channel gain (volume, distance, pan, muffle applied)
-     * @param gainR     final right channel gain
-     * @param pitch     playback speed factor
-     * @param lowPass   high frequency gain (1 = open air, towards 0 = muffled)
-     * @param loop      whether the file wraps around at its end
-     */
     public void reportExternal(Object owner, Link link, double sourceSec, float gainL, float gainR, float pitch, float lowPass, boolean loop)
     {
         if (!this.active || owner == null || link == null)
@@ -123,8 +81,6 @@ public class MinecraftSoundCapture implements SoundInstanceListener
 
     public void begin()
     {
-        /* A stale capture (e.g. an export torn down without finishing, like a
-         * disconnect mid-recording) must not survive into the next one */
         this.end();
 
         this.sounds.clear();
@@ -136,10 +92,6 @@ public class MinecraftSoundCapture implements SoundInstanceListener
         MinecraftClient.getInstance().getSoundManager().registerListener(this);
     }
 
-    /**
-     * Stop capturing. The captured data remains available through {@link #getSounds()}
-     * and {@link #getFrames()} until the next {@link #begin()}.
-     */
     public void end()
     {
         if (!this.active)
@@ -152,7 +104,6 @@ public class MinecraftSoundCapture implements SoundInstanceListener
 
         MinecraftClient.getInstance().getSoundManager().unregisterListener(this);
 
-        /* Loops still playing keep endFrame == -1 (audible until the recording's end) */
         for (CapturedSound loop : this.playingLoops)
         {
             loop.instance = null;
@@ -161,11 +112,6 @@ public class MinecraftSoundCapture implements SoundInstanceListener
         this.playingLoops.clear();
     }
 
-    /**
-     * Must be called once per recorded frame (right before the frame is handed to the
-     * recorder): samples the sound listener transform, tracks the dynamic state of
-     * playing loops and detects the ones that stopped.
-     */
     public void captureFrame()
     {
         if (!this.active)
@@ -198,7 +144,6 @@ public class MinecraftSoundCapture implements SoundInstanceListener
                 e.printStackTrace();
             }
 
-            /* The loop stopped (or misbehaved) somewhere before this frame */
             loop.endFrame = this.frames.size();
             loop.instance = null;
 
@@ -219,13 +164,6 @@ public class MinecraftSoundCapture implements SoundInstanceListener
         this.frames.add(new ListenerFrame(position.x, position.y, position.z, right.x, right.y, right.z));
     }
 
-    /**
-     * Whether a tracked loop stopped. Tickable loops (minecarts, elytra, ambience)
-     * report it themselves; for the rest the sound system is polled - but a missing
-     * source only counts as a stop after the sound has been seen playing at least
-     * once, because with the master volume at zero vanilla never creates sources,
-     * and isPlaying() stays false for sounds that are logically still playing.
-     */
     private boolean hasLoopEnded(net.minecraft.client.sound.SoundManager soundManager, CapturedSound loop)
     {
         if (loop.instance instanceof TickableSoundInstance tickable && tickable.isDone())
@@ -252,7 +190,6 @@ public class MinecraftSoundCapture implements SoundInstanceListener
             return;
         }
 
-        /* Broken third-party sound instances must never break the recording */
         try
         {
             this.capture(instance, range);
@@ -287,7 +224,6 @@ public class MinecraftSoundCapture implements SoundInstanceListener
     {
         SoundCategory category = instance.getCategory();
 
-        /* Background music isn't part of the scene */
         if (category == SoundCategory.MUSIC)
         {
             return;
@@ -296,8 +232,6 @@ public class MinecraftSoundCapture implements SoundInstanceListener
         boolean relative = instance.isRelative();
         SoundInstance.AttenuationType attenuationType = instance.getAttenuationType();
 
-        /* UI clicks (vanilla buttons, BBS's own clicks) are master category, relative
-         * and unattenuated - they aren't part of the scene either */
         if (category == SoundCategory.MASTER && relative && attenuationType == SoundInstance.AttenuationType.NONE)
         {
             return;
@@ -310,13 +244,10 @@ public class MinecraftSoundCapture implements SoundInstanceListener
             return;
         }
 
-        /* Match vanilla's clamps. The player's category/master sliders are deliberately
-         * not applied, so the exported mix doesn't depend on personal volume settings. */
         float volume = MathUtils.clamp(instance.getVolume(), 0F, 1F);
         float pitch = MathUtils.clamp(instance.getPitch(), 0.5F, 2F);
         boolean loop = instance.isRepeatable() && instance.getRepeatDelay() == 0;
 
-        /* Loops are kept even at zero volume - dynamic ones (minecarts) start silent */
         if (volume <= 0F && !loop)
         {
             return;
@@ -341,42 +272,27 @@ public class MinecraftSoundCapture implements SoundInstanceListener
         }
     }
 
-    /**
-     * A single captured sound event, stamped with the recording frame it started at.
-     */
     public static class CapturedSound
     {
-        /** Resource location of the concrete .ogg file that was picked to play. */
         public final Identifier location;
-        /** Index of the recording frame the sound started at. */
         public final int frame;
 
         public final double x;
         public final double y;
         public final double z;
 
-        /** Whether the position is relative to the listener (such sounds play centered). */
         public final boolean relative;
-        /** Whether the sound uses vanilla's linear distance attenuation. */
         public final boolean attenuate;
-        /** Effective volume (including sounds.json volume), clamped like vanilla. */
         public final float volume;
-        /** Effective pitch (playback speed factor), clamped like vanilla. */
         public final float pitch;
-        /** Attenuation distance in blocks (vanilla: {@code max(volume, 1) * 16} by default). */
         public final float range;
-        /** Whether this is a no-delay looping sound. */
         public final boolean loop;
 
-        /** For loops: per-frame dynamic state, starting at {@link #frame}. */
         public final List<LoopFrame> track;
 
-        /** For loops: index of the recording frame the loop stopped at, -1 = played to the end. */
         public int endFrame = -1;
 
-        /** Live instance of a playing loop, polled by {@link #captureFrame()}; null once stopped. */
         private SoundInstance instance;
-        /** Whether the loop's OpenAL source was ever observed playing (see hasLoopEnded). */
         private boolean seenPlaying;
 
         public CapturedSound(Identifier location, int frame, double x, double y, double z, boolean relative, boolean attenuate, float volume, float pitch, float range, boolean loop)
@@ -395,10 +311,6 @@ public class MinecraftSoundCapture implements SoundInstanceListener
             this.track = loop ? new ArrayList<>() : null;
         }
 
-        /**
-         * Dynamic state of a playing loop at the given recording frame (clamped to the
-         * tracked span), or null when nothing was tracked.
-         */
         public LoopFrame getTrackFrame(int frameIndex)
         {
             if (this.track == null || this.track.isEmpty())
@@ -410,9 +322,6 @@ public class MinecraftSoundCapture implements SoundInstanceListener
         }
     }
 
-    /**
-     * Dynamic state of a looping sound at one recorded frame.
-     */
     public static class LoopFrame
     {
         public final float volume;
@@ -431,11 +340,6 @@ public class MinecraftSoundCapture implements SoundInstanceListener
         }
     }
 
-    /**
-     * An externally played sound (AudioForm) captured as per-frame playback state:
-     * where in the file it is, how loud on each channel, how fast and how muffled.
-     * Frames without a report are silent (paused timeline, hidden form, out of range).
-     */
     public static class ExternalTrack
     {
         public final Link link;
@@ -457,9 +361,6 @@ public class MinecraftSoundCapture implements SoundInstanceListener
         }
     }
 
-    /**
-     * State of an external sound at one recorded frame.
-     */
     public static class ExternalFrame
     {
         public final double sourceSec;
@@ -478,10 +379,6 @@ public class MinecraftSoundCapture implements SoundInstanceListener
         }
     }
 
-    /**
-     * Sound listener transform at one recorded frame (position and right vector,
-     * for the mixer's distance and pan calculations).
-     */
     public static class ListenerFrame
     {
         public final double x;

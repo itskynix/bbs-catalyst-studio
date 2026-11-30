@@ -3,20 +3,6 @@ package mchorse.bbs_mod.physics.client.scene;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import net.minecraft.util.math.Vec3d;
 
-/**
- * Where an actor stood before physics borrowed it, so it can be put back exactly.
- *
- * <p>Re-simulating a stretch of film means standing the cast on every tick of that stretch in turn,
- * and the only way to stand an actor on a tick is to write the keyframes into the entity BBS is
- * about to draw. Borrowing it is fine; leaving it borrowed is not — the frame would draw the actor
- * wherever the last simulated step happened to leave them, which on a long catch-up is somewhere
- * else entirely.</p>
- *
- * <p>Both halves of every value are kept, the previous tick's as well as the current one's. The
- * renderer draws between them, and BBS sets the pair differently depending on whether the film is
- * playing or paused — so putting back only what is visible would leave a paused actor rocking
- * between two ticks. Copying the pair verbatim needs no opinion about which rule was in force.</p>
- */
 public final class ActorState
 {
     private double x;

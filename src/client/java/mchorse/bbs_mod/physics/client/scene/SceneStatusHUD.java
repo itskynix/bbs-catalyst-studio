@@ -5,7 +5,6 @@ import mchorse.bbs_mod.physics.client.forms.PhysicsKeys;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Detailed physics status, shown only in the compact badge tooltip. */
 public final class SceneStatusHUD
 {
     private SceneStatusHUD() {}
@@ -41,8 +40,6 @@ public final class SceneStatusHUD
 
         if (!status.ready())
         {
-            /* The frame on screen is animation, not simulation — correct, and deliberately so
-             * (Р8.1), but an author who is not told reads it as physics having stopped. */
             lines.add(PhysicsKeys.HUD_NOT_RECORDED.format(status.filmTick()).get());
         }
 
@@ -58,9 +55,6 @@ public final class SceneStatusHUD
 
         if (status.lost() > 0)
         {
-            /* The one warning about the overlay itself: these bodies are drawn nowhere because
-             * there is nowhere to draw them, and without a line saying so the overlay silently
-             * emptying out looks like the overlay being broken. */
             lines.add(PhysicsKeys.HUD_LOST.format(status.lost()).get());
         }
 

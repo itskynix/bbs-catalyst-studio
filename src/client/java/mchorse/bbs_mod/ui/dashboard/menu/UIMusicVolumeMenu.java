@@ -9,7 +9,6 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.context.UIContextMenu;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 
-/** The two volumes of the interface music, edited with the very fields the settings use. */
 public class UIMusicVolumeMenu extends UIContextMenu
 {
     private static final int WIDTH = 190;

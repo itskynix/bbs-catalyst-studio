@@ -2,10 +2,6 @@ package mchorse.bbs_mod.cubic.data.model;
 
 import org.joml.Vector3f;
 
-/**
- * One of the six box faces of a cube, identified by the local normal baked into its quads. Lets a weld
- * name a side ("top", "bottom", ...) and the resolver find the matching quad by comparing normals.
- */
 public enum CubeFace
 {
     FRONT(0, 0, -1),

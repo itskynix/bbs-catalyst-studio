@@ -10,17 +10,8 @@ import mchorse.bbs_mod.utils.undo.IUndo;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * Undo entry for a pixel stroke on a single document layer.
- *
- * <p>The edited layer is identified by its index (captured when the stroke starts) so undo/redo
- * resolve the live {@link TextureLayer} from the {@link Document} at apply time. Under the undo
- * manager's strict LIFO ordering the index always maps back to the same logical layer, even when
- * structural undos in between rebuild the layer list.</p>
- */
 public class PixelsUndo implements IUndo<Document>
 {
-    /** Index of the layer this stroke edited within the document. */
     public int layerIndex;
 
     public Map<Integer, Pair<Color, Color>> pixels = new HashMap<>();

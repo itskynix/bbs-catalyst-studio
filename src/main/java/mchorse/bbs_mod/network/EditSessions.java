@@ -11,31 +11,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/**
- * Who is editing what on a server, so two players with the same film open don't overwrite each
- * other's work.
- *
- * <p>Every connected player gets a session: an id of its own, new each time they join, so a lock
- * left by an earlier connection of the same player is told apart from the current one. Three kinds
- * of hold are kept:</p>
- *
- * <ul>
- *     <li>a film is locked to the session that opened it for editing; while the lock holds, only
- *     that session may save, rename or delete it (the others still read it). It lapses when the
- *     session ends, when the player moves on to another film or out of the editor, or after
- *     {@link #LOCK_TIMEOUT} untouched;</li>
- *     <li>the replay a player has picked in the film editor, which nobody else may start recording
- *     over while they work on it (the busy guard);</li>
- *     <li>the replay a player is recording live, which everyone else sees as read only.</li>
- * </ul>
- *
- * <p>All of it only matters where more than one player can be: a dedicated server, or a world
- * opened to LAN ({@link #isShared}). Everything here runs on the server thread (the packet
- * handlers and the connection events), hence no synchronization.</p>
- */
 public class EditSessions
 {
-    /** How long (ms) a film lock holds without being touched */
     public static final long LOCK_TIMEOUT = 5L * 60L * 1000L;
 
     public static final byte KIND_FILM = 0;
@@ -44,12 +21,9 @@ public class EditSessions
 
     private static final Map<UUID, UUID> sessions = new HashMap<>();
     private static final Map<String, Lock> locks = new HashMap<>();
-    /** The replay each player has picked in their film editor */
     private static final Map<UUID, Lock> editing = new HashMap<>();
-    /** The replays being recorded live, by {@link #replay} key */
     private static final Map<String, Lock> recording = new HashMap<>();
 
-    /** A player's hold on one document or replay. */
     public static class Lock
     {
         public final UUID player;
@@ -86,13 +60,10 @@ public class EditSessions
         }
     }
 
-    /** Whether more than one player can be here: a dedicated server, or a world opened to LAN. */
     public static boolean isShared(MinecraftServer server)
     {
         return server != null && (server.isDedicated() || server.isRemote());
     }
-
-    /* Sessions */
 
     public static UUID start(ServerPlayerEntity player)
     {
@@ -103,7 +74,6 @@ public class EditSessions
         return session;
     }
 
-    /** The player left: their session ends and every hold it had goes with it. */
     public static void end(UUID player)
     {
         UUID session = sessions.remove(player);
@@ -113,7 +83,6 @@ public class EditSessions
         editing.remove(player);
     }
 
-    /** The player's session, started on the spot for one that joined before sessions were kept. */
     public static UUID session(ServerPlayerEntity player)
     {
         UUID session = sessions.get(player.getUuid());
@@ -126,13 +95,6 @@ public class EditSessions
         return new Lock(player.getUuid(), session(player), player.getGameProfile().getName(), kind, film, replay);
     }
 
-    /* Film locks */
-
-    /**
-     * Lock the document to the player, unless someone else holds it.
-     *
-     * @return null when the player holds it now; otherwise the lock of whoever does
-     */
     public static Lock acquire(String key, ServerPlayerEntity player)
     {
         Lock held = holder(key);
@@ -155,13 +117,11 @@ public class EditSessions
         return null;
     }
 
-    /** Whether the player may write the document: nobody else holds it (it is then theirs). */
     public static boolean canWrite(String key, ServerPlayerEntity player)
     {
         return acquire(key, player) == null;
     }
 
-    /** Let go of the document, if the player holds it. */
     public static void release(String key, ServerPlayerEntity player)
     {
         Lock held = locks.get(key);
@@ -172,7 +132,6 @@ public class EditSessions
         }
     }
 
-    /** The lock on a document that still holds, or null; lapsed ones are dropped on the way. */
     public static Lock holder(String key)
     {
         Lock held = locks.get(key);
@@ -187,7 +146,6 @@ public class EditSessions
         return held;
     }
 
-    /** A document renamed on disk keeps its lock under the new key. */
     public static void move(String from, String to)
     {
         Lock held = locks.remove(from);
@@ -200,7 +158,6 @@ public class EditSessions
         }
     }
 
-    /** Drop every lapsed lock; cheap enough to call now and then. */
     public static void purge()
     {
         long now = System.currentTimeMillis();
@@ -215,25 +172,16 @@ public class EditSessions
         }
     }
 
-    /** The key a film is locked under. */
     public static String film(String id)
     {
         return "film:" + id;
     }
 
-    /** The key a replay is held under. */
     public static String replay(String film, int replay)
     {
         return film + "/" + replay;
     }
 
-    /* Replays */
-
-    /**
-     * What the player is working on in their film editor: a replay of a film, a film with no
-     * replay picked (-1), or nothing (an empty film id, the editor closed). The film locks the
-     * player's session holds on other films are let go of, now that they have moved on.
-     */
     public static void setEditing(ServerPlayerEntity player, String film, int replay)
     {
         UUID session = session(player);
@@ -250,11 +198,6 @@ public class EditSessions
         }
     }
 
-    /**
-     * Start recording a replay live, unless someone else is recording it or has it picked to work on.
-     *
-     * @return null when the recording may go on (it is held now); otherwise who is in the way
-     */
     public static Lock startRecording(ServerPlayerEntity player, String film, int replay)
     {
         String key = replay(film, replay);
@@ -278,10 +221,6 @@ public class EditSessions
         return null;
     }
 
-    /**
-     * Another player recording the replay ({@code replay} >= 0), or any replay of the film
-     * ({@code replay} < 0), live - what a change from this player must not land on. Null if none.
-     */
     public static Lock recordedByOther(ServerPlayerEntity player, String film, int replay)
     {
         for (Lock lock : recording.values())
@@ -295,15 +234,11 @@ public class EditSessions
         return null;
     }
 
-    /** The player's live recording ended; whether they had one. */
     public static boolean stopRecording(ServerPlayerEntity player)
     {
         return recording.values().removeIf((lock) -> lock.player.equals(player.getUuid()));
     }
 
-    /* Telling the clients */
-
-    /** Every hold there is, as the clients mirror it. */
     public static void write(PacketByteBuf buf)
     {
         purge();

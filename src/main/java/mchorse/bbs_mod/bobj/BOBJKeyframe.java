@@ -3,26 +3,18 @@ package mchorse.bbs_mod.bobj;
 import mchorse.bbs_mod.utils.interps.IInterp;
 import mchorse.bbs_mod.utils.interps.Interpolations;
 
-/**
- * BOBJ keyframe. This class is responsible for holding data about a 
- * keyframe. 
- */
 public class BOBJKeyframe
 {
     public float frame;
     public float value;
     public Interpolation interpolation = Interpolation.LINEAR;
 
-    /* For bezier interpolation */
     public float leftX;
     public float leftY;
 
     public float rightX;
     public float rightY;
 
-    /**
-     * Parse a keyframe from BOBJ line of tokens
-     */
     public static BOBJKeyframe parse(String[] tokens)
     {
         if (tokens.length == 8)
@@ -47,9 +39,6 @@ public class BOBJKeyframe
         return null;
     }
 
-    /**
-     * Get interpolation from string 
-     */
     public static Interpolation interpolationFromString(String interp)
     {
         if (interp.equals("CONSTANT"))
@@ -87,9 +76,6 @@ public class BOBJKeyframe
         this.rightY = rightY;
     }
 
-    /**
-     * Interpolations. These enums provide different interpolation types.
-     */
     public static enum Interpolation
     {
         CONSTANT(Interpolations.CONST),

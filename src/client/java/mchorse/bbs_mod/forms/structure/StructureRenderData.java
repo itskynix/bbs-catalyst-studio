@@ -14,23 +14,15 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * Parsed structure NBT (the vanilla structure block format): size + non-air blocks. Parsing is
- * done by hand instead of {@code StructureTemplate.place()} because placing requires a
- * {@code ServerWorldAccess} while we only need block states for client-side rendering.
- */
 public class StructureRenderData
 {
     public final String id;
     public final Vec3i size;
 
-    /** Structure-local position → state, insertion order = file order. Air and structure void excluded. */
     private final Map<BlockPos, BlockState> blocks;
 
-    /** Structure-local position → block entity NBT (chests, signs, beds, ...). */
     private final Map<BlockPos, NbtCompound> blockEntities;
 
-    /** Traced on first use: light depends on the blocks alone, so it outlives biome changes and rebakes. */
     private StructureLighting lighting;
 
     private StructureRenderData(String id, Vec3i size, Map<BlockPos, BlockState> blocks, Map<BlockPos, NbtCompound> blockEntities)
@@ -60,7 +52,6 @@ public class StructureRenderData
         return this.blockEntities;
     }
 
-    /** How this structure is lit — shared by both fake worlds, so they agree; see {@link StructureLighting}. */
     public StructureLighting getLighting()
     {
         if (this.lighting == null)
@@ -96,7 +87,6 @@ public class StructureRenderData
         }
         else
         {
-            /* "palettes" variant: several random palettes, the first one is good enough */
             NbtList palettes = root.getList("palettes", NbtElement.LIST_TYPE);
 
             paletteNbt = palettes.isEmpty() ? new NbtList() : palettes.getList(0);

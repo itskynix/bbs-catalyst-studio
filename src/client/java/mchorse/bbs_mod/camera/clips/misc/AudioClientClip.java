@@ -33,7 +33,6 @@ public class AudioClientClip extends AudioClip
         super();
     }
 
-    /** Keyed by the CLIP, so two clips of the same file each keep their own playback. */
     public static Map<Object, Playback> getPlayback(ClipContext context)
     {
         return context.clipData.get("audio", ConcurrentHashMap::new);
@@ -99,19 +98,11 @@ public class AudioClientClip extends AudioClip
         BBSModClient.getSounds().stopOwned(this);
     }
 
-    /**
-     * Schedule the clip's audio file for this frame. Shared between the audio clip itself
-     * and the video clip, whose audio track goes through the same playback machinery.
-     */
     public static void scheduleAudio(ClipContext context, AudioClip clip, float gain)
     {
         scheduleAudio(context, clip, gain, 0F);
     }
 
-    /**
-     * @param loopSeconds when positive, the playback position wraps around this
-     *                    period (the video clip loops its audio with its picture)
-     */
     public static void scheduleAudio(ClipContext context, AudioClip clip, float gain, float loopSeconds)
     {
         Link link = clip.audio.get();

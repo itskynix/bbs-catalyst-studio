@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
-/** The entries of a POV clip that holds a list (status effects, screen effects), in drawing order */
 public class UIPovEntryList<T> extends UIList<T>
 {
     private final Function<T, String> label;

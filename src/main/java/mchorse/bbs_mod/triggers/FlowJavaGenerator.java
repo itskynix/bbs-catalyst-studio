@@ -7,18 +7,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Writes a flow out as Java: a field per local variable, a method per event, and each chain as
- * statements. Control flow becomes Java's own: If / Else an {@code if}, the loops {@code for}
- * loops, the switches {@code switch} statements, Sequence its blocks one after another, the delays
- * scheduled lambdas. A node that remembers something (a gate, a counter, a bag) becomes a call to
- * a helper named after it, with the node's id, whose answer picks the way on: {@code switch
- * (this.flipFlop(4)) { case "a" -> ... }}. Data pins become expressions where they are read.
- *
- * <p>It is the same logic the box runs, shown as code; the class is not compiled or loaded. Its
- * helpers ({@code runCommand}, {@code teleportEntity}, {@code number}...) belong to the base class
- * it names.</p>
- */
 public class FlowJavaGenerator
 {
     private static final Map<String, String> EVENT_METHODS = new LinkedHashMap<>();
@@ -156,8 +144,6 @@ public class FlowJavaGenerator
         return this.out.toString();
     }
 
-    /* Statements */
-
     private void chain(int from, String pin, int indent, Set<String> path)
     {
         FlowLink link = this.graph.execFrom(from, pin);
@@ -168,7 +154,6 @@ public class FlowJavaGenerator
         }
     }
 
-    /** A block of its own: a fresh copy of the path, so sibling branches may reach the same node. */
     private void block(int from, String pin, int indent, Set<String> path)
     {
         this.chain(from, pin, indent, new HashSet<>(path));
@@ -296,7 +281,6 @@ public class FlowJavaGenerator
         }
     }
 
-    /** A plain step: one statement, then on along its "then" wire. */
     private void then(FlowNode node, String statement, int indent, Set<String> path)
     {
         this.line(indent, statement);
@@ -366,7 +350,6 @@ public class FlowJavaGenerator
         {
             String value = node.param("case" + i);
 
-            /* Two cases with the same value: only the first can ever be reached */
             if (seen.add(value))
             {
                 this.caseBlock("case " + quote(value) + " ->", node, "case" + i, indent + 1, path);
@@ -385,11 +368,6 @@ public class FlowJavaGenerator
         this.line(indent, "}");
     }
 
-    /**
-     * Everything else: a call to a helper named after the node. A side input (Reset, Open, Pop...)
-     * calls the helper of that input. A node with one way on goes on when its helper says so, a node
-     * with several picks the way by the name its helper gives back.
-     */
     private void generic(FlowNode node, String in, int indent, Set<String> path)
     {
         FlowNodeType type = node.getType();
@@ -535,7 +513,6 @@ public class FlowJavaGenerator
         };
     }
 
-    /** Set Array: the list with one item replaced, put back into the list variable it was read from, or kept as the node's value. */
     private String setArray(FlowNode node)
     {
         String changed = "this.withItem(" + this.input(node, "array").code() + ", (int) " + this.number(node, "index") + ", " + this.input(node, "value").code() + ")";
@@ -566,8 +543,6 @@ public class FlowJavaGenerator
         return "this.compare(" + this.readVariable(variable).code() + ", " + quote(node.param("operator")) + ", " + quote(node.param("value")) + ")";
     }
 
-    /* Data */
-
     private record Expr(String code, String type) {}
 
     private static String simple(String type)
@@ -581,7 +556,6 @@ public class FlowJavaGenerator
         };
     }
 
-    /** A data input as an expression: the wire into it, or its typed-in value as a literal. */
     private Expr input(FlowNode node, String pin)
     {
         return this.input(node, pin, 0);
@@ -630,9 +604,6 @@ public class FlowJavaGenerator
         }
     }
 
-    /* Entities: every value that names one goes through FlowEntities, as in the box */
-
-    /** Whether the pin is the value of a Set on a variable of type entity. */
     private boolean setsEntity(FlowNode node, String pin)
     {
         if (!node.type.equals(FlowNodeTypes.SET_VARIABLE) || !pin.equals("value"))
@@ -645,7 +616,6 @@ public class FlowJavaGenerator
         return variable != null && variable.type.equals("entity");
     }
 
-    /** Whether the node does something to its entity (and so to all a selector such as @a finds). */
     private static boolean acts(FlowNode node)
     {
         FlowNodeType.Kind kind = node.getType().kind;
@@ -653,7 +623,6 @@ public class FlowJavaGenerator
         return kind == FlowNodeType.Kind.ACTION || kind == FlowNodeType.Kind.CINEMATIC;
     }
 
-    /** A typed entity value: "@entity" is the entity of the event, anything else is looked up. */
     private Expr typedEntity(FlowNode node, String t)
     {
         if (FlowEntities.isSource(t))
@@ -666,14 +635,12 @@ public class FlowJavaGenerator
 
         if (node.type.equals(FlowNodeTypes.SET_VARIABLE))
         {
-            /* A variable keeps the entity; a selector of many stays a selector and is looked at when read */
             return new Expr(many ? raw : "FlowEntities.resolveEntity(entity, " + raw + ")", "any");
         }
 
         return new Expr("FlowEntities." + (many && acts(node) ? "resolveEntities" : "resolveEntity") + "(entity, " + raw + ")", "any");
     }
 
-    /** A wired entity value (a Get of an entity variable, a name read somewhere): looked up where it is used. */
     private Expr wiredEntity(FlowNode node, Expr expr)
     {
         String code = expr.code();
@@ -804,7 +771,6 @@ public class FlowJavaGenerator
             }
         }
 
-        /* A node with execution pins only remembers its values: a loop's index, a counter's count */
         String outputType = simple(this.graph.outputType(node, pin));
 
         if (!type.pure())
@@ -820,7 +786,6 @@ public class FlowJavaGenerator
             return new Expr("this." + getter + "(" + node.id + ", " + quote(pin) + ")", outputType);
         }
 
-        /* A read of the world: a helper named after the node, and after the output when it has several */
         List<String> args = new ArrayList<>();
 
         for (String input : node.dataInputs())
@@ -838,10 +803,6 @@ public class FlowJavaGenerator
         return new Expr("this." + method + "(" + String.join(", ", args) + ")", outputType);
     }
 
-    /**
-     * A Get of the box's, an entity's or a block's location, rotation or scale: the very FlowTransforms
-     * call the box makes, given the box ({@code this.box()}), the entity of the event, and the switch.
-     */
     private String transformOf(FlowNode node, String pin, String family, String part, int depth)
     {
         String what = part.equals("transform") ? pin : part;
@@ -856,7 +817,6 @@ public class FlowJavaGenerator
         return "FlowTransforms." + family + capital(what) + "(" + args + ")";
     }
 
-    /** Format Text: the template as a string expression, each {name} the value of its pin. */
     private String format(FlowNode node, int depth)
     {
         String template = node.param("template");
@@ -899,7 +859,6 @@ public class FlowJavaGenerator
         return code.contains(" ") ? "(" + code + ")" : code;
     }
 
-    /** A Boolean operator over the grown inputs. */
     private String logicOf(String operator, FlowNode node, int depth)
     {
         List<String> parts = new ArrayList<>();
@@ -925,7 +884,6 @@ public class FlowJavaGenerator
         };
     }
 
-    /** Each input against the next: a < b < c reads as a < b && b < c. */
     private String compareOf(FlowNode node, String operator, int depth)
     {
         List<Expr> values = new ArrayList<>();
@@ -962,7 +920,6 @@ public class FlowJavaGenerator
         return pairs.isEmpty() ? "true" : String.join(" && ", pairs);
     }
 
-    /** Text with {name} placeholders as a Java string expression. */
     private String template(String raw)
     {
         List<String> parts = new ArrayList<>();
@@ -1014,8 +971,6 @@ public class FlowJavaGenerator
         return String.join(" + ", parts);
     }
 
-    /* Names and literals */
-
     private static String javaType(String type)
     {
         return switch (type)
@@ -1024,7 +979,6 @@ public class FlowJavaGenerator
             case "integer" -> "int";
             case "float" -> "float";
             case "vec3" -> "Vec3d";
-            /* An entity, or the reference to one ("@entity", a name, a UUID), looked up where it is used */
             case "entity" -> "Object";
             default -> "String";
         };
@@ -1050,7 +1004,6 @@ public class FlowJavaGenerator
         };
     }
 
-    /** A comma separated list as a Java list of text. */
     private static String listLiteral(String value)
     {
         List<String> parts = new ArrayList<>();
@@ -1068,7 +1021,6 @@ public class FlowJavaGenerator
         return "\"" + text.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
     }
 
-    /** snake_case to camelCase: teleport_entity, teleportEntity. */
     public static String camel(String id)
     {
         StringBuilder builder = new StringBuilder();
@@ -1095,7 +1047,6 @@ public class FlowJavaGenerator
         return text.isEmpty() ? text : Character.toUpperCase(text.charAt(0)) + text.substring(1);
     }
 
-    /** A variable name as a Java field name: letters, digits and underscores, never starting with a digit. */
     public static String identifier(String name)
     {
         StringBuilder builder = new StringBuilder();

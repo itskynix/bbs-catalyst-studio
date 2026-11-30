@@ -37,27 +37,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * The tutorial films the mod ships: ready made scenes that show a new feature set up and working,
- * opened read only in the film editor (see {@code UIFilmPanel#openTutorial}) and turned into an
- * ordinary film of the author's with "Unpack Film".
- *
- * <p><b>Built, not stored.</b> Each one is put together here out of the very values the editor
- * makes (replays, forms, keyframes, camera, effect and action clips), so it always matches what
- * this build reads and writes, and nothing has to be migrated when the film format moves on. A
- * film's place in the world is the only input: everything is laid out around {@code origin}, the
- * block the author stood on when they first opened it this session, so it plays in front of them
- * wherever they are. The same origin always builds the same film, bit for bit: the replays have
- * fixed ids, nothing reads the clock or a random number, and every time is in ticks.</p>
- *
- * <p>More can be added with {@link #register}; the film editor's list shows whatever is here.</p>
- */
 public final class TutorialFilms
 {
-    /** What a tutorial film's id starts with. It has no slash and a colon, so it can never be the path of a saved film. */
     public static final String PREFIX = "bbs_tutorial:";
 
-    /** One tutorial: its key (the end of its id and of its language keys), its icon and how it is built. */
     public record Tutorial(String key, Icon icon, Builder builder)
     {
         public String id()
@@ -76,7 +59,6 @@ public final class TutorialFilms
         }
     }
 
-    /** Builds a tutorial film around a block of the world. */
     public interface Builder
     {
         void build(Film film, int x, int y, int z);
@@ -84,7 +66,6 @@ public final class TutorialFilms
 
     private static final List<Tutorial> ALL = new ArrayList<>();
 
-    /** Where the actors of the film being built stand: the world's ground, or null. Set only while {@link #build} runs. */
     private static ReplayBatchProcessor.GroundProvider ground;
 
     static
@@ -126,16 +107,11 @@ public final class TutorialFilms
         return null;
     }
 
-    /** The tutorial film of {@code id} laid out around the block {@code x y z}, or null when there is no such tutorial. */
     public static Film build(String id, int x, int y, int z)
     {
         return build(id, x, y, z, null);
     }
 
-    /**
-     * The same, every actor stood on the ground of the world it opens in with Process Replays' own
-     * "Fit to Ground" ({@code ground} finds it; null leaves the actors on the origin's level).
-     */
     public static Film build(String id, int x, int y, int z, ReplayBatchProcessor.GroundProvider ground)
     {
         TutorialFilms.ground = ground;
@@ -168,20 +144,12 @@ public final class TutorialFilms
         return film;
     }
 
-    /* The films */
-
-    /**
-     * New Physics: two characters with active physics. The left one walks in and takes a shove at
-     * tick 40: it staggers, balances and recovers. The right one is thrown at tick 70: it braces
-     * before the ground, lands, lies still, and gets back up.
-     */
     private static void physics(Film film, int x, int y, int z)
     {
         int duration = 260;
 
         idle(film, duration, x + 0.5, y + 2.4, z - 4.5, 180F, 14F, 70F);
 
-        /* The left one walks in from the side, then turns to the camera */
         Replay left = actor(film, "a0000001", key("physics.left"), x - 4.5, y, z + 3.5, -90F);
 
         walk(left, 0, 32, x - 4.5, z + 3.5, x - 1.5, z + 3.5);
@@ -195,9 +163,7 @@ public final class TutorialFilms
         double leftY = standing(left);
         double rightY = standing(right);
 
-        /* A shove sideways at the left one's chest: a stagger it recovers from */
         impulse(left, 40, x - 2.5, leftY + 1.2, z + 3.5, false, 1F, 0F, 0F, 4F, 2F);
-        /* A blast under the right one's side: off its feet, a brace, a landing, and up again */
         impulse(right, 70, x + 2.0, rightY + 0.3, z + 3.5, false, 0.35F, 1F, 0F, 9F, 2.5F);
 
         subtitle(film, 0, 70, key("physics.step1"), 1);
@@ -205,11 +171,6 @@ public final class TutorialFilms
         subtitle(film, 160, duration - 160, key("physics.step3"), 1);
     }
 
-    /**
-     * New Effects: one character walking to and fro, and the screen effects one after the other,
-     * each on its own row of the timeline, its values easing in and out on its own tracks, and
-     * named as it plays.
-     */
     private static void effects(Film film, int x, int y, int z)
     {
         int step = 40;
@@ -268,11 +229,6 @@ public final class TutorialFilms
         }
     }
 
-    /**
-     * New Cameras: a dolly in, an orbit round the actor, a dolly zoom and a FOV punch, each on its
-     * own row of the timeline over the base shot, the actor walking towards the camera, each named
-     * as it plays.
-     */
     private static void cameras(Film film, int x, int y, int z)
     {
         int step = 60;
@@ -286,7 +242,6 @@ public final class TutorialFilms
 
         double ay = standing(actor);
 
-        /* The base shot the modifiers work on, the whole film long */
         idle(film, duration, ax, ay + 1.7, az - 5, 180F, 4F, 60F);
 
         DollyClip dolly = new DollyClip();
@@ -324,9 +279,6 @@ public final class TutorialFilms
         subtitle(film, step * 3, step, key("cameras.fov_punch"), 5);
     }
 
-    /* Pieces */
-
-    /** How big the explanations are drawn: a film subtitle, a line of small text at the bottom middle. */
     private static final float SUBTITLE_SCALE = 4F;
 
     private static String key(String id)
@@ -334,7 +286,6 @@ public final class TutorialFilms
         return L10n.lang("bbs.ui.film.tutorials." + id).get();
     }
 
-    /** The base camera: still, at a place, the whole film long. */
     private static void idle(Film film, int duration, double x, double y, double z, float yaw, float pitch, float fov)
     {
         IdleClip idle = new IdleClip();
@@ -352,7 +303,6 @@ public final class TutorialFilms
         film.camera.addClip(clip);
     }
 
-    /** A line of small text at the bottom middle of the frame, on a row of its own above the clips it explains. */
     private static void subtitle(Film film, int tick, int duration, String text, int layer)
     {
         SubtitleClip subtitle = new SubtitleClip();
@@ -371,7 +321,6 @@ public final class TutorialFilms
         place(film, subtitle, tick, duration, layer);
     }
 
-    /** An effect value easing in from {@code rest} to {@code value} and out again over a clip of {@code length} ticks: four keyframes on its track. */
     private static void ramp(FxClip.Channel channel, int length, double rest, double value)
     {
         int ease = Math.max(1, Math.min(8, length / 4));
@@ -382,11 +331,6 @@ public final class TutorialFilms
         channel.channel.insert(length, rest);
     }
 
-    /**
-     * A Steve at a place, facing {@code yaw}, with a fixed id so the film builds the same each time,
-     * and stood on the ground of the world with Process Replays' own Fit to Ground when the film is
-     * built for a world.
-     */
     private static Replay actor(Film film, String id, String label, double x, double y, double z, float yaw)
     {
         Replay replay = new Replay(id);
@@ -414,13 +358,11 @@ public final class TutorialFilms
         return replay;
     }
 
-    /** Where the actor stands on its first tick, after it was stood on the ground. */
     private static double standing(Replay replay)
     {
         return replay.keyframes.y.interpolate(0F);
     }
 
-    /** The actor walks in a straight line from one place to another, from tick {@code from} to {@code to}, facing the way it goes. */
     private static void walk(Replay replay, int from, int to, double x1, double z1, double x2, double z2)
     {
         double yaw = Math.toDegrees(Math.atan2(-(x2 - x1), z2 - z1));
@@ -434,7 +376,6 @@ public final class TutorialFilms
         replay.keyframes.bodyYaw.insert(from, yaw);
     }
 
-    /** The actor turns on the spot from one yaw to another. */
     private static void turn(Replay replay, int from, int to, float yaw1, float yaw2)
     {
         replay.keyframes.yaw.insert(from, (double) yaw1);
@@ -445,11 +386,6 @@ public final class TutorialFilms
         replay.keyframes.bodyYaw.insert(to, (double) yaw2);
     }
 
-    /**
-     * Makes the actor's form a ragdoll with active physics: the six body bones marked up the way
-     * the collision tab's automatic pass marks them, held by the animation (handle 1), and the
-     * active controller on at full strength.
-     */
     private static void activeRagdoll(Replay replay, float balance, float fallAngle, float recovery)
     {
         if (!(replay.form.get() instanceof ModelForm form))
@@ -475,7 +411,6 @@ public final class TutorialFilms
         ActiveRagdolls.set(form, ActiveKnob.IMPACT, 0.8F);
     }
 
-    /** A push on one actor alone at a tick, in world coordinates: directed along {@code dx dy dz}, or radial. */
     private static void impulse(Replay replay, int tick, double x, double y, double z, boolean radial, float dx, float dy, float dz, float strength, float radius)
     {
         ImpulseActionClip clip = new ImpulseActionClip();

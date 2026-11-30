@@ -29,12 +29,6 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
-/**
- * The shared skeleton of the per-bone solver panels (IK, physics, constraints): a searchable bone
- * tree with a preset menu on the left, and fields on the right that always stand for the selected
- * bone. The panel holds no data of its own — every read and write goes to the form's bone
- * properties, and undo picks the writes up itself.
- */
 public abstract class UIBoneListFormPanel extends UIFormPanel<ModelForm>
 {
     public UIBoneTreeList bones;
@@ -45,7 +39,6 @@ public abstract class UIBoneListFormPanel extends UIFormPanel<ModelForm>
     protected ModelInstance modelInstance;
     protected String presetGroup = "";
 
-    /** A trackpad for one axis of an angle, tinted with that axis' colour. */
     protected static UISliderTrackpad axisTrackpad(Consumer<Double> callback, int color, IKey tooltip)
     {
         UISliderTrackpad trackpad = new UISliderTrackpad(callback).angle180();
@@ -71,12 +64,9 @@ public abstract class UIBoneListFormPanel extends UIFormPanel<ModelForm>
 
         this.bonesSearch = new UISearchList<>(this.bones);
         this.bonesSearch.label(UIKeys.GENERAL_SEARCH);
-        /* Search box plus eight rows is the minimum; the list takes whatever the sections below
-         * leave in the panel, so folding them away hands the room to the bones. */
         this.bonesSearch.h(20 + UIConstants.LIST_ITEM_HEIGHT * 8).expand();
     }
 
-    /** The solver's debug toggle with its settings gear beside it, on one row. */
     protected UIElement debugRow(UIToggle debug, ValueModelDebug config)
     {
         UIIcon settings = new UIIcon(Icons.GEAR, (b) -> this.getContext().replaceContextMenu(new UIDebugOverlayContextMenu(config)));
@@ -92,7 +82,6 @@ public abstract class UIBoneListFormPanel extends UIFormPanel<ModelForm>
         return row;
     }
 
-    /** Hang the preset copy/paste menu on the bone list; each panel names its own store and labels. */
     protected void bonePresets(DataManager manager, String copyId, IKey copy, IKey paste, IKey reset, IKey save, IKey name)
     {
         this.bones.context(() -> new UIDataContextMenu(manager, this.presetGroup, this::toPresetData, this::applyPresetData).tooltips(copyId, copy, paste, reset, save, name));
@@ -102,10 +91,8 @@ public abstract class UIBoneListFormPanel extends UIFormPanel<ModelForm>
 
     protected abstract void applyPresetData(MapType map);
 
-    /** Push the selected bone's values into the fields. */
     protected abstract void updateFields();
 
-    /** Grey the whole panel out while there is no model to pick bones from. */
     protected abstract void setElementsEnabled(boolean enabled);
 
     @Override
@@ -135,13 +122,9 @@ public abstract class UIBoneListFormPanel extends UIFormPanel<ModelForm>
 
             this.bones.fillBones(model.model, model.getDisabledBones());
 
-            /* The fill resets the list's filter state, but the search box keeps its
-             * text across startEdit — reapply so what you see matches the query. */
             this.bones.filter(this.bonesSearch.search.getText());
             this.setElementsEnabled(true);
 
-            /* Land on the bone the animator is working on: the panel is rebuilt on many editor
-             * actions, and the bone they came from another tab with is the one they mean here too. */
             if (!this.pickBoneInList(this.boneSelection().get()))
             {
                 this.selectBone(bones.isEmpty() ? "" : bones.get(0));
@@ -189,7 +172,6 @@ public abstract class UIBoneListFormPanel extends UIFormPanel<ModelForm>
         return bone == null ? fallback : getter.apply(bone);
     }
 
-    /** Edit the selected bone, creating its entry only now that something is actually written to it. */
     protected void editBone(Consumer<FormBone> edit)
     {
         if (this.form == null || this.selectedBone.isEmpty())
@@ -200,18 +182,11 @@ public abstract class UIBoneListFormPanel extends UIFormPanel<ModelForm>
         edit.accept(this.form.bones.getOrCreate(this.selectedBone));
     }
 
-    /**
-     * Hang the reset verb on a field standing for one of the selected bone's own
-     * values. Resolved through {@link #selectedFormBone()} on every right click,
-     * so it follows the selection and never conjures a bone entry just by being
-     * looked at.
-     */
     protected void resetBone(UIElement element, Function<FormBone, BaseValue> getter)
     {
         UIValues.resettable(element, () -> this.readBone(getter, null), this::updateFields);
     }
 
-    /** Presets are grouped by the model, so a skeleton's rigs are offered to every form wearing it. */
     protected String resolvePresetGroup(ModelForm form, ModelInstance model)
     {
         String group = model != null ? model.getPoseGroup() : "";

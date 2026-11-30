@@ -12,7 +12,6 @@ import net.fabricmc.fabric.impl.client.rendering.BlockEntityRendererRegistryImpl
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.client.MinecraftClient;
 
-/** The client half of the trigger box: its renderer, its editor, and sending the editor's save. */
 public class TriggerBoxClient
 {
     private static final ClientPacketCrusher crusher = new ClientPacketCrusher();

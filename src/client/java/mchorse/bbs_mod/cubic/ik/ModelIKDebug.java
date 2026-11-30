@@ -32,23 +32,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Minimal IK overlay: each chain is a clean run of wires through joint
- * markers, the effector picked out in a cool accent, and the target bridged to
- * the chain's tip by a dashed relationship line. Every part's look —
- * visibility, colour, size, shape, line thickness, dashing, opacity, drawing
- * through the model — comes from {@link ValueIKDebug}
- * ({@code BBSSettings.ikDebug}), which also holds the overlay's toggle. It
- * reads the model-local pivot frames the renderer already produced — IK is
- * applied to the rig before this runs, so the frames are the solved chain
- * (re-solving would double-apply the pole angle).
- *
- * <p>{@link #renderStencil} mirrors the goal markers into the picking pass so a
- * click on a target selects its bone, exactly as if its (often mesh-less)
- * bone had been clicked directly. The pick geometry is the same shape and size
- * as the visible marker — no oversized hitboxes in the hover highlight, and
- * hidden markers are not pickable at all.
- */
 public final class ModelIKDebug
 {
     private ModelIKDebug()
@@ -131,13 +114,6 @@ public final class ModelIKDebug
         return frames;
     }
 
-    /**
-     * Mirrors the goals into the picking pass: a pickable marker at each goal,
-     * registered under the chain's target bone. Must run after the model's bones
-     * are registered so the goal ids fall right after them — the marker encodes
-     * {@code stencilMap.objectIndex} as its colour and {@code addPicking} then
-     * claims that same id. The matrix matches the visual overlay's.
-     */
     public static void renderStencil(MatrixStack stack, IModel model, ModelForm modelForm, StencilMap stencilMap, Form form)
     {
         ValueIKDebug config = BBSSettings.ikDebug;
@@ -216,7 +192,6 @@ public final class ModelIKDebug
         RenderSystem.enableDepthTest();
     }
 
-    /** Draws one pickable marker — the element's own shape and size — encoding the next stencil id, and claims it for {@code bone}. */
     private static void pickMarker(BufferBuilder builder, MatrixStack stack, StencilMap stencilMap, Form form, ValueDebugElement element, Vector3f p, float unit, String bone)
     {
         int id = stencilMap.objectIndex;
@@ -277,7 +252,6 @@ public final class ModelIKDebug
         Matrix4f matrix = stack.peek().getPositionMatrix();
         float dash = unit * 0.12F;
 
-        /* Lines: hairline GL lines by default, boxes once a thickness is set. */
         if (anyLine && !boxes)
         {
             BufferBuilder lines;
@@ -293,7 +267,6 @@ public final class ModelIKDebug
             return;
         }
 
-        /* Solid geometry: joint/accent markers, plus the thick lines. */
         BufferBuilder dots;
         dots = Bufs.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
 
@@ -332,7 +305,6 @@ public final class ModelIKDebug
         Bufs.draw(dots);
     }
 
-    /** The chain's wires plus the bridges to the goal and the pole — the bridges are always dashed relationship lines. */
     private static void emitLines(BufferBuilder builder, Matrix4f matrix, float thickness, float dash, List<Vector3f> pts, Vector3f target, Vector3f pole, float a, ValueIKDebug config)
     {
         if (config.lines.visible.get())

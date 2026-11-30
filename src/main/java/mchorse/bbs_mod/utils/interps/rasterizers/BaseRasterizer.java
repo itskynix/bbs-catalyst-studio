@@ -58,16 +58,6 @@ public abstract class BaseRasterizer
         int nextDiffX = Math.abs(current.x - next.x);
         int nextDiffY = Math.abs(current.y - next.y);
 
-        /* There are only two cases where current has two adjacent neighbors:
-         *
-         * ()    |  {}[]  prevDiffX == 0 && prevDiffY == 1 &&
-         * {}[]  |  ()    nextDiffX == 1 && nextDiffY == 0
-         *
-         *   []  |  (){}  prevDiffX == 1 && prevDiffY == 0 &&
-         * (){}  |    []  nextDiffX == 0 && nextDiffY == 1
-         *
-         * Where () is previous vector, {} is current and [] is next.
-         */
         return (prevDiffX == 0 && prevDiffY == 1 && nextDiffX == 1 && nextDiffY == 0)
             || (prevDiffX == 1 && prevDiffY == 0 && nextDiffX == 0 && nextDiffY == 1);
     }

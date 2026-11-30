@@ -3,12 +3,6 @@ package mchorse.bbs_mod.ui.utils.resizers;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.utils.Area;
 
-/**
- * Flex class
- * 
- * This class is used to define resizing behavior for a 
- * {@link UIElement}.
- */
 public class Flex implements IResizer
 {
     public final Unit x = new Unit();
@@ -18,8 +12,6 @@ public class Flex implements IResizer
 
     public IResizer relative;
     public IResizer post;
-
-    /* IResizer implementation */
 
     @Override
     public void preApply(Area area)
@@ -191,9 +183,6 @@ public class Flex implements IResizer
         return value;
     }
 
-    /**
-     * Unit class
-     */
     public static class Unit
     {
         public int offset;
@@ -225,7 +214,6 @@ public class Flex implements IResizer
             this.value = value;
             this.offset = offset;
 
-            /* Reset target */
             this.target = null;
             this.targetAnchor = 0;
         }

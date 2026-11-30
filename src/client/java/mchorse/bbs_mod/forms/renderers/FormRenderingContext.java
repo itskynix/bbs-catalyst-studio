@@ -34,9 +34,6 @@ public class FormRenderingContext
         this.entity = entity;
         this.stack = stack;
 
-        /* Reused, not reallocated: set() runs per replay per frame, and nothing retains the
-         * stack itself (readers snapshot matrices). The drain guards against a render that
-         * left it unbalanced. */
         if (this.world == null)
         {
             this.world = new MatrixStack();
@@ -80,7 +77,7 @@ public class FormRenderingContext
         return this;
     }
 
-    public FormRenderingContext camera(net.minecraft.client.render.Camera /* NECESSARY */ camera)
+    public FormRenderingContext camera(net.minecraft.client.render.Camera camera)
     {
         this.camera.position.set(camera.getPos().x, camera.getPos().y, camera.getPos().z);
         this.camera.rotation.set(MathUtils.toRad(-camera.getPitch()), MathUtils.toRad(camera.getYaw()), 0F);
@@ -111,16 +108,6 @@ public class FormRenderingContext
         return this;
     }
 
-    /**
-     * Mark this as a {@link mchorse.bbs_mod.ui.framework.elements.utils.UIModelRenderer}
-     * viewport and hand it that viewport's clock.
-     *
-     * <p>The tick is here because form ticking in an editor is opt-in
-     * ({@link mchorse.bbs_mod.ui.forms.editors.utils.UIPickableFormRenderer#updatable()})
-     * and off in the plain form editor. Anything that has to keep moving in a
-     * preview regardless &mdash; particles, say &mdash; cannot wait to be
-     * ticked and has to run off this instead.
-     */
     public FormRenderingContext modelRenderer(long tick)
     {
         this.modelRenderer = true;

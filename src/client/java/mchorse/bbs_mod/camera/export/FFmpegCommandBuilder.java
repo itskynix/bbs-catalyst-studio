@@ -6,11 +6,6 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Dynamic FFmpeg command line builder for BBS Render & Export.
- * Formats command line arguments tailored to the selected {@link VideoExportProfile},
- * hardware encoder, container, audio configuration, and video filter chain.
- */
 public class FFmpegCommandBuilder
 {
     private VideoExportProfile profile;
@@ -70,17 +65,13 @@ public class FFmpegCommandBuilder
         return this;
     }
 
-    /**
-     * Builds the complete list of arguments for executing FFmpeg via {@link ProcessBuilder}.
-     */
     public List<String> buildRecordingArgs()
     {
         List<String> args = new ArrayList<>();
 
         args.add(FFMpegUtils.getFFMPEG().replace("\"", "").trim());
-        args.add("-y"); // overwrite without prompt
+        args.add("-y");
 
-        // 1. Raw video input stream from stdin (RGBA8 from Minecraft framebuffer)
         args.add("-f");
         args.add("rawvideo");
         args.add("-pix_fmt");
@@ -92,7 +83,6 @@ public class FFmpegCommandBuilder
         args.add("-i");
         args.add("-");
 
-        // 2. Audio input (if available and supported)
         boolean hasAudio = this.profile.isExportAudio() && this.audioFile != null && this.profile.getFormat().isAudioSupported() && !this.profile.getAudioCodec().isNone();
 
         if (hasAudio)
@@ -101,7 +91,6 @@ public class FFmpegCommandBuilder
             args.add(this.audioFile.getAbsolutePath().replace("\"", "").trim());
         }
 
-        // 3. Filter chain
         String filterGraph = this.buildFilterChain();
         if (filterGraph != null && !filterGraph.isEmpty())
         {
@@ -109,20 +98,17 @@ public class FFmpegCommandBuilder
             args.add(filterGraph);
         }
 
-        // 4. Video Codec & Hardware Encoder parameters
         this.appendVideoCodecArgs(args);
 
-        // 5. Audio Codec parameters
         if (hasAudio)
         {
             this.appendAudioCodecArgs(args);
         }
         else if (this.profile.getFormat().isAudioSupported())
         {
-            args.add("-an"); // explicitly disable audio if no audio stream
+            args.add("-an");
         }
 
-        // 6. Custom extra arguments
         String custom = this.profile.getCustomArguments();
         if (custom != null && !custom.trim().isEmpty())
         {
@@ -135,14 +121,12 @@ public class FFmpegCommandBuilder
             }
         }
 
-        // 7. Container specific flags
         if (this.profile.getFormat() == ExportFormat.MP4)
         {
             args.add("-movflags");
             args.add("+faststart");
         }
 
-        // 8. Output filename / pattern
         String outputPattern = this.profile.getFormat().getOutputPattern(this.movieName != null ? this.movieName : "video");
         if (this.outputFolder != null)
         {
@@ -172,12 +156,6 @@ public class FFmpegCommandBuilder
         return args;
     }
 
-    /**
-     * Builds arguments for a transparent (alpha channel) QuickTime {@code .mov} written from raw RGBA
-     * frames piped to stdin. The frames are already upright (no vflip) and the alpha channel is kept
-     * untouched all the way to the encoder: ProRes 4444 ({@code yuva444p10le}) or QuickTime Animation
-     * ({@code qtrle}, {@code argb}).
-     */
     public static List<String> buildTransparentMovArgs(int width, int height, double fps, File output, boolean prores)
     {
         List<String> args = new ArrayList<>();
@@ -201,7 +179,7 @@ public class FFmpegCommandBuilder
         {
             args.add("prores_ks");
             args.add("-profile:v");
-            args.add("4"); /* ProRes 4444 */
+            args.add("4");
             args.add("-vendor");
             args.add("apl0");
             args.add("-alpha_bits");
@@ -221,9 +199,6 @@ public class FFmpegCommandBuilder
         return args;
     }
 
-    /**
-     * Builds arguments for {@link mchorse.bbs_mod.utils.VideoMuxer} secondary audio merge pass.
-     */
     public List<String> buildMuxArgs(File videoFile, File audioFile, String outputMovieName)
     {
         List<String> args = new ArrayList<>();
@@ -295,15 +270,12 @@ public class FFmpegCommandBuilder
         return args;
     }
 
-    /**
-     * Builds command arguments for exporting an audio-only stream directly from the timeline audio track.
-     */
     public List<String> buildAudioOnlyArgs(File outputFile)
     {
         List<String> args = new ArrayList<>();
 
         args.add(FFMpegUtils.getFFMPEG().replace("\"", "").trim());
-        args.add("-y"); /* overwrite without prompt */
+        args.add("-y");
 
         if (this.audioFile != null)
         {
@@ -311,7 +283,7 @@ public class FFmpegCommandBuilder
             args.add(this.audioFile.getAbsolutePath().replace("\"", "").trim());
         }
 
-        args.add("-vn"); /* No video stream */
+        args.add("-vn");
 
         AudioCodec audioCodec = this.profile.getAudioCodec();
         if (audioCodec != null && !audioCodec.isNone())
@@ -371,24 +343,17 @@ public class FFmpegCommandBuilder
         return args;
     }
 
-    /**
-     * Constructs the video filter chain including vflip, motion blur, resolution scaling,
-     * framerate resampling, and high-quality GIF palettegen.
-     */
     private String buildFilterChain()
     {
         StringBuilder sb = new StringBuilder();
 
-        // OpenGL textures are bottom-left origin; vflip renders them upright
         sb.append("vflip");
 
-        // Motion blur frames accumulation
         for (int i = 0; i < this.motionBlurSteps; i++)
         {
             sb.append(",tblend=all_mode=average,framestep=2");
         }
 
-        // Resolution scaling if requested
         int targetW = this.profile.getWidth();
         int targetH = this.profile.getHeight();
         if (targetW > 0 && targetH > 0 && (targetW != this.inputWidth || targetH != this.inputHeight))
@@ -396,20 +361,17 @@ public class FFmpegCommandBuilder
             sb.append(",scale=").append(targetW).append(":").append(targetH).append(":flags=lanczos");
         }
 
-        // GIF High-Quality Two-Pass Palettegen filter
         if (this.profile.getFormat().isGif() || this.profile.getCodec().isGif())
         {
             int gifFps = this.profile.getGifFps() > 0 ? this.profile.getGifFps() : 24;
             String dither = this.profile.getGifDither() != null ? this.profile.getGifDither() : "sierra2_4a";
             int maxColors = this.profile.getGifMaxColors() > 0 ? this.profile.getGifMaxColors() : 256;
 
-            // Chained filtergraph: [input] -> fps -> split [s0][s1]; [s0] palettegen [p]; [s1][p] paletteuse
             sb.append(",fps=").append(gifFps);
             sb.append(",split[s0][s1];[s0]palettegen=stats_mode=full:max_colors=").append(maxColors).append("[p];[s1][p]paletteuse=dither=").append(dither);
             return sb.toString();
         }
 
-        // Framerate resampling if profile specifies custom fps
         if (this.profile.getFrameRate() > 0 && Math.abs(this.profile.getFrameRate() - this.inputFps) > 0.1)
         {
             sb.append(",fps=").append((float) this.profile.getFrameRate());
@@ -418,15 +380,11 @@ public class FFmpegCommandBuilder
         return sb.toString();
     }
 
-    /**
-     * Appends video codec, rate control, and hardware acceleration flags.
-     */
     private void appendVideoCodecArgs(List<String> args)
     {
         VideoCodec codec = this.profile.getCodec();
         HardwareEncoder hw = this.profile.getHardwareEncoder().resolve();
 
-        // 1. GIF
         if (codec.isGif() || this.profile.getFormat().isGif())
         {
             args.add("-c:v");
@@ -434,7 +392,6 @@ public class FFmpegCommandBuilder
             return;
         }
 
-        // 2. PNG Sequence
         if (codec.isImageSequence() || this.profile.getFormat().isImageSequence())
         {
             args.add("-c:v");
@@ -442,7 +399,6 @@ public class FFmpegCommandBuilder
             return;
         }
 
-        // 3. Apple ProRes
         if (codec == VideoCodec.PRORES)
         {
             String encoderName = hw.getFfmpegEncoder(VideoCodec.PRORES);
@@ -452,7 +408,7 @@ public class FFmpegCommandBuilder
             if ("prores_ks".equals(encoderName))
             {
                 args.add("-profile:v");
-                args.add("3"); // ProRes 422 HQ
+                args.add("3");
                 args.add("-vendor");
                 args.add("apl0");
             }
@@ -467,7 +423,6 @@ public class FFmpegCommandBuilder
             return;
         }
 
-        // 4. Hardware Accelerated & Software H.264 / H.265 / AV1 / VP9
         String encoder = hw.getFfmpegEncoder(codec);
         args.add("-c:v");
         args.add(encoder);
@@ -525,7 +480,6 @@ public class FFmpegCommandBuilder
                 }
                 else
                 {
-                    // CRF / Default: High-performance low-latency NVENC VBR with Constant Quality
                     args.add("-tune");
                     args.add("ll");
                     args.add("-zerolatency");
@@ -598,7 +552,6 @@ public class FFmpegCommandBuilder
                 }
                 else
                 {
-                    // VideoToolbox quality range is 1-100 (higher is better)
                     int vtQuality = Math.max(1, Math.min(100, 100 - (quality * 2)));
                     args.add("-q:v");
                     args.add(String.valueOf(vtQuality));
@@ -679,14 +632,10 @@ public class FFmpegCommandBuilder
                 break;
         }
 
-        // Pixel format
         args.add("-pix_fmt");
         args.add(this.profile.getPixelFormat() != null ? this.profile.getPixelFormat() : "yuv420p");
     }
 
-    /**
-     * Appends audio encoding arguments.
-     */
     private void appendAudioCodecArgs(List<String> args)
     {
         AudioCodec audioCodec = this.profile.getAudioCodec();
@@ -719,10 +668,6 @@ public class FFmpegCommandBuilder
         args.add("-shortest");
     }
 
-    /**
-     * Generates a template string containing tokens (%WIDTH%, %HEIGHT%, %FPS%, %NAME%, %FILTERS%, %AUDIO_TRACK%)
-     * for seamless compatibility with legacy {@link mchorse.bbs_mod.BBSSettings#videoArguments}.
-     */
     public String buildLegacyTemplate(boolean withAudio)
     {
         StringBuilder sb = new StringBuilder();

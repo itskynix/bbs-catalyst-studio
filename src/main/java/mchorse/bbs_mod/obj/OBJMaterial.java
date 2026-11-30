@@ -2,11 +2,6 @@ package mchorse.bbs_mod.obj;
 
 import mchorse.bbs_mod.resources.Link;
 
-/**
- * OBJ material
- * 
- * This class stores information about OBJ material from MTL file
- */
 public class OBJMaterial
 {
     public String name;

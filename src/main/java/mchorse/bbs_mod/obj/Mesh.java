@@ -1,8 +1,5 @@
 package mchorse.bbs_mod.obj;
 
-/**
- * Holds the mesh data
- */
 public class Mesh
 {
     public float[] posData;

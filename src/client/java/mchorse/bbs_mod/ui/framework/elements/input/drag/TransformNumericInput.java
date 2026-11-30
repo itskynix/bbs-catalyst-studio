@@ -2,29 +2,13 @@ package mchorse.bbs_mod.ui.framework.elements.input.drag;
 
 import org.lwjgl.glfw.GLFW;
 
-/**
- * Blender-style numeric input captured while a hotkey-driven G/S/R operation
- * is live. {@link #display()}'s dividend holds the typed digits and decimal
- * point; the sign lives separately so '-' can flip it at any moment, and a
- * '/' opens a divisor so fractions can be typed exactly. While active the
- * cursor drives nothing — the transform is recomputed purely from the edit's
- * start snapshot plus the typed amount.
- *
- * <p>This class owns only the buffers; feeding the parsed value back into the
- * transform stays with the host editor and its active {@link DragStrategy}.
- */
 public class TransformNumericInput
 {
-    /** What a fed key did to the buffers, so the host knows how to react. */
     public enum Result
     {
-        /** Not a numeric key — let it fall through to other handlers. */
         IGNORED,
-        /** Consumed but nothing changed (e.g. a second decimal point). */
         CONSUMED,
-        /** The typed amount changed — re-apply it to the transform. */
         CHANGED,
-        /** The whole buffer was erased — numeric mode should end. */
         EMPTIED;
     }
 
@@ -39,12 +23,6 @@ public class TransformNumericInput
         return this.active;
     }
 
-    /**
-     * Feed one key into the live buffer: digits and the decimal point extend
-     * it, {@code -} flips the sign, {@code /} opens (or drops) the divisor,
-     * backspace trims — and once everything is erased the host should hand
-     * control back to the cursor ({@link Result#EMPTIED}).
-     */
     public Result feedKey(int key)
     {
         int digit = digit(key);
@@ -87,8 +65,6 @@ public class TransformNumericInput
 
         if (key == GLFW.GLFW_KEY_SLASH || key == GLFW.GLFW_KEY_KP_DIVIDE)
         {
-            /* First '/' opens a divisor that subsequent typing feeds; a second
-             * '/' drops it and returns to editing the dividend as usual. */
             if (this.dividing)
             {
                 this.divisor.setLength(0);
@@ -113,8 +89,6 @@ public class TransformNumericInput
 
             if (this.dividing)
             {
-                /* Editing the divisor: trim it, and once it is empty drop the
-                 * '/' so editing falls back to the dividend. */
                 if (this.divisor.length() > 0)
                 {
                     this.divisor.deleteCharAt(this.divisor.length() - 1);
@@ -151,8 +125,6 @@ public class TransformNumericInput
             value = -value;
         }
 
-        /* A zero or empty divisor leaves the dividend untouched, so the value
-         * stays sensible until a non-zero divisor is typed. */
         if (this.dividing)
         {
             double divisor = parse(this.divisor);
@@ -187,7 +159,6 @@ public class TransformNumericInput
         this.active = false;
     }
 
-    /** The buffer keystrokes currently feed: the divisor while dividing, else the dividend. */
     private StringBuilder activeBuffer()
     {
         return this.dividing ? this.divisor : this.input;

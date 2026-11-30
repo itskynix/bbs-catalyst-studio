@@ -29,11 +29,6 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
-/**
- * Where a recap is picked: totals across the top, a reel of recaps on the left, each with its own
- * little timeline of marked moments, and what the picked one holds on the right with what can be
- * done with it.
- */
 public class UIRecapHome extends UIElement
 {
     private static final int HEADER = 58;
@@ -233,12 +228,9 @@ public class UIRecapHome extends UIElement
             }));
     }
 
-    /* Rendering */
-
     @Override
     public void render(UIContext context)
     {
-        /* The moving backdrop of the Central Hub, under every theme */
         this.backdrop.render(context, this.area);
 
         FontRenderer font = context.batcher.getFont();
@@ -276,7 +268,6 @@ public class UIRecapHome extends UIElement
         }
     }
 
-    /** One total in the header, drawn to the left of {@code right}; returns where the next one ends. */
     private int renderChip(UIContext context, FontRenderer font, int right, String label, String value)
     {
         int width = Math.max(font.getWidth(label), font.getWidth(value)) + 16;
@@ -296,7 +287,6 @@ public class UIRecapHome extends UIElement
         return x - 6;
     }
 
-    /** A panel of the picker, in the theme's material, with its title on its header. */
     private void renderPanel(UIContext context, int x1, int y1, int x2, int y2, mchorse.bbs_mod.ui.utils.icons.Icon icon, String title)
     {
         int color = RecapStyle.header();
@@ -337,7 +327,6 @@ public class UIRecapHome extends UIElement
         int width = a.w - 20;
         int y = a.y + PANEL_HEAD + 8;
 
-        /* What is written stops above the buttons, so a short window never draws it under them */
         this.infoLimit = this.open.area.y - 4;
 
         context.batcher.text(font.limitToWidth(record.name, width), x, y, RecapStyle.text(), !RecapStyle.light() && !UITheme.flat());
@@ -373,7 +362,6 @@ public class UIRecapHome extends UIElement
         return y + 14;
     }
 
-    /** A recap's length as a bar, with a line where each moment was marked. */
     static void renderStrip(UIContext context, RecapRecord record, int x, int y, int width, int height)
     {
         int accent = RecapStyle.accent();
@@ -389,7 +377,6 @@ public class UIRecapHome extends UIElement
         }
     }
 
-    /** One recap in the reel. */
     private class UIReelRow extends UIClickable<UIReelRow>
     {
         private final RecapRecord record;
@@ -432,7 +419,6 @@ public class UIRecapHome extends UIElement
 
             RecapStyle.row(context.batcher, a.x, a.y, a.ex(), a.ey(), selected, this.hover);
 
-            /* The perforations of a film strip down the left edge */
             context.batcher.box(a.x + 1, a.y + 2, a.x + 9, a.ey() - 2, light ? 0x502b7ab8 : 0xff0a0d13);
 
             for (int hole = a.y + 5; hole < a.ey() - 5; hole += 9)
@@ -455,7 +441,6 @@ public class UIRecapHome extends UIElement
         }
     }
 
-    /** Banner row for an interrupted recording session found in {@code .active/}. */
     private class UIRecoveryRow extends UIElement
     {
         private final RecapJournal.Recoverable item;

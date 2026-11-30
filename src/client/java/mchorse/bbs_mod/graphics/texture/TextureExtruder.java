@@ -18,25 +18,10 @@ public class TextureExtruder
 {
     private Map<Link, ModelVAO> extruded = new HashMap<>();
 
-    /** The vertices each extrusion was built from, kept for the ones that break it apart on the CPU. */
     private Map<Link, ModelVAOData> sources = new HashMap<>();
 
-    /**
-     * Fill a quad for {@link net.minecraft.client.render.VertexFormats#POSITION_TEXTURE_COLOR_NORMAL}. Points should
-     * be supplied in this order:
-     *
-     *     3 -------> 4
-     *     ^
-     *     |
-     *     |
-     *     2 <------- 1
-     *
-     * I.e. bottom left, bottom right, top left, top right, where left is -X and right is +X,
-     * in case of a quad on fixed on Z axis.
-     */
     public static void fillTexturedNormalQuad(List<Float> vertices, List<Float> normals, List<Float> uvs, float x1, float y1, float z1, float x2, float y2, float z2, float x3, float y3, float z3, float x4, float y4, float z4, float u1, float v1, float u2, float v2, float nx, float ny, float nz)
     {
-        /* 1 - BL, 2 - BR, 3 - TR, 4 - TL */
         vertices.add(x2);
         vertices.add(y2);
         vertices.add(z2);
@@ -148,7 +133,6 @@ public class TextureExtruder
         return buffer;
     }
 
-    /** The vertices the extrusion of a texture was built from, or null when it has none. */
     public ModelVAOData getSource(Link key)
     {
         this.get(key);

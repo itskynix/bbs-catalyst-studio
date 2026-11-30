@@ -99,22 +99,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-/**
- * The interfaces of the POV interface clip, drawn into the film's frame.
- *
- * <p>The screens whose look is their slots and a bar or two are the game's own, over a screen
- * handler and an inventory of their own (never the player's), so nothing the film shows can move a
- * real item; their slots and progress are set from the clip every frame, so a scrub lands on the
- * frame's items at once. The screens that carry state of the player's own (the inventory's and the
- * crafting table's recipe book, the creative tabs, the beacon's powers) and the book are drawn here
- * instead, from the clip's channels alone. The menus are the game's menus, and the bed's is its
- * button over a fall into black.</p>
- *
- * <p>Each screen is placed by the clip's layout (moved, scaled and turned about the middle of the
- * frame), the cursor is moved into the screen's own space with it, and what lies under the cursor
- * gets its tooltip; the tooltip waits for the HUD to draw the cursor and what it carries, and goes
- * over them, the topmost of all. As in the game, a cursor carrying an item shows no tooltip.</p>
- */
 public final class PovGuiRenderer
 {
     private static final Identifier INVENTORY = Ids.of("minecraft", "textures/gui/container/inventory.png");
@@ -123,7 +107,6 @@ public final class PovGuiRenderer
     private static final Identifier BOOK = Ids.of("minecraft", "textures/gui/book.png");
     private static final Identifier RECIPE_BOOK = Ids.of("minecraft", "textures/gui/recipe_book.png");
 
-    /** The beacon's powers by the pyramid level they need; the regeneration is the secondary's */
     private static final StatusEffect[][] BEACON_POWERS = {
         {StatusEffects.SPEED, StatusEffects.HASTE},
         {StatusEffects.RESISTANCE, StatusEffects.JUMP_BOOST},
@@ -132,19 +115,14 @@ public final class PovGuiRenderer
 
     private static final int SLOT_HIGHLIGHT = 0x80FFFFFF;
 
-    /** The game's screens made for the clips, kept while the clips are, remade when the type or the size change */
     private static final Map<PovGuiClip, Holder> SCREENS = new WeakHashMap<>();
 
-    /* What the mixins read: that a screen is being drawn here, so the game's own background stays out */
     private static boolean drawing;
 
-    /* The frame's actor (drawn in the inventories' boxes) and whether the cursor carries an item, set by the HUD */
     private static IEntity actor;
     private static boolean carrying;
-    /* The tooltip waiting for the cursor to be drawn */
     private static Tooltip pending;
 
-    /* Where the frame's screens answer a click in the film editor's preview, and the screen being drawn's layout and size */
     private static final List<Hotspot> HOTSPOTS = new ArrayList<>();
     private static Transform frameLayout;
     private static int frameW;
@@ -170,7 +148,6 @@ public final class PovGuiRenderer
         return Ids.of("minecraft", path);
     }
 
-    /** Before the frame's screens: whose screens they are, and whether the cursor carries an item (which keeps the tooltips away) */
     public static void beginFrame(IEntity entity, boolean carried)
     {
         actor = entity;
@@ -178,18 +155,11 @@ public final class PovGuiRenderer
         pending = null;
     }
 
-    /** A new frame: nothing of the last one's screens can be clicked any more */
     public static void clearHotspots()
     {
         HOTSPOTS.clear();
     }
 
-    /**
-     * A click in the film editor's preview, at a place of the frame from 0 to 1 across and down:
-     * on the arrows of the recipe book or of the creative tabs' pages, or on a creative tab, it
-     * keys the page or the tab on the clip from the clip's tick of the frame on, as clicking it in
-     * the game would turn to it. Whether a hotspot took the click.
-     */
     public static boolean click(float x, float y)
     {
         for (int i = HOTSPOTS.size() - 1; i >= 0; i--)
@@ -208,16 +178,11 @@ public final class PovGuiRenderer
         return false;
     }
 
-    /** A box of the screen being drawn that answers a click */
     private static void hotspot(int x, int y, int width, int height, Runnable action)
     {
         HOTSPOTS.add(new Hotspot(frameLayout, frameW, frameH, x, y, width, height, action));
     }
 
-    /**
-     * A click's edit: the channel keyed to a value from the clip's tick on and held there, with
-     * the value it had kept until then. One undo step.
-     */
     private static <T> void keyFrom(KeyframeChannel<T> channel, float rel, T value, T before)
     {
         int tick = Math.max(0, (int) rel);
@@ -246,10 +211,6 @@ public final class PovGuiRenderer
         }
     }
 
-    /**
-     * After the cursor: the tooltip of what the cursor is over, in the layout of its screen, over
-     * the cursor and its item. Ends the frame.
-     */
     public static void renderTooltip(DrawContext context)
     {
         Tooltip tooltip = pending;
@@ -293,12 +254,9 @@ public final class PovGuiRenderer
             return;
         }
 
-        /* Over the interface and the hands, as the game puts a screen: what was drawn of them (the
-         * hotbar's items stand out of the frame) must not show through the window */
         context.draw();
         RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, MinecraftClient.IS_SYSTEM_MAC);
 
-        /* Behind the screen, over the whole frame whatever the layout: the dimmed world, the death's red */
         float darkness = (float) PovClip.value(clip.darkness, rel, 1D) * factor;
 
         if (type.equals("death"))
@@ -342,7 +300,6 @@ public final class PovGuiRenderer
                 default -> renderScreen(context, mc, clip, rel, replay, tick, w, h, mx, my, hover);
             }
 
-            /* The tooltip waits for the cursor; the last screen's wins */
             if (!carrying && hover.stack != null && !hover.stack.isEmpty())
             {
                 pending = new Tooltip(hover.stack, layout, w, h, mx, my, opacity);
@@ -352,7 +309,6 @@ public final class PovGuiRenderer
         }
         catch (Exception e)
         {
-            /* A screen that cannot be drawn outside the game leaves the frame as it was */
             SCREENS.remove(clip);
         }
         finally
@@ -363,7 +319,6 @@ public final class PovGuiRenderer
         }
     }
 
-    /** The layout: moved from the middle of the frame, turned about it and scaled */
     private static void applyLayout(MatrixStack matrices, Transform layout, int w, int h)
     {
         if (layout == null)
@@ -377,7 +332,6 @@ public final class PovGuiRenderer
         matrices.translate(-w / 2F, -h / 2F, 0F);
     }
 
-    /** The cursor in the screen's own space: the layout undone */
     private static Vector2f toLayout(Transform layout, int w, int h, int mouseX, int mouseY)
     {
         if (layout == null)
@@ -396,8 +350,6 @@ public final class PovGuiRenderer
 
         return new Vector2f(rx / sx + w / 2F, ry / sy + h / 2F);
     }
-
-    /* The game's screens */
 
     private static void renderScreen(DrawContext context, MinecraftClient mc, PovGuiClip clip, float rel, Replay replay, float tick, int w, int h, int mouseX, int mouseY, Hover hover)
     {
@@ -435,8 +387,6 @@ public final class PovGuiRenderer
         }
         else if (holder.screen instanceof DeathScreen death)
         {
-            /* The replay's score and buttons rather than the local player's: the buttons as the clip
-             * keys them, or, unkeyed, as the game has them (greyed out for the first second) */
             PovDeathScreenAccessor accessor = (PovDeathScreenAccessor) death;
             String score = PovClip.keyed(clip.score, rel, "");
 
@@ -446,8 +396,6 @@ public final class PovGuiRenderer
 
         holder.screen.render(context, mouseX, mouseY, mc.getTickDelta());
 
-        /* The game's screen keeps its slot tooltip to itself (see the mixin); the slot under the
-         * cursor gets it with the rest, after the cursor */
         if (holder.screen instanceof HandledScreen<?> handled)
         {
             Slot focused = ((PovHandledScreenAccessor) handled).bbs$getFocusedSlot();
@@ -484,10 +432,6 @@ public final class PovGuiRenderer
         };
     }
 
-    /**
-     * The slots, every frame: the container's own from its slot group (or, for a clip of the first
-     * version, from its one-per-slot channels), the player's part from the replay.
-     */
     private static void fillSlots(ScreenHandler handler, PlayerInventory inventory, PovGuiClip clip, float rel, Replay replay, float tick)
     {
         PovSlotSet container = PovClip.keyed(clip.containerSlots, rel, PovSlotSet.EMPTY);
@@ -514,7 +458,6 @@ public final class PovGuiRenderer
         }
     }
 
-    /** The progress bars of the furnaces and the brewing stand, through the handler's own properties */
     private static void fillProgress(ScreenHandler handler, PovGuiClip clip, float rel, String type)
     {
         if (PovGuiClip.SMELTING.contains(type))
@@ -542,11 +485,6 @@ public final class PovGuiRenderer
         return Math.max(0D, Math.min(1D, value));
     }
 
-    /**
-     * What the replay has in a slot of the player's inventory, by the inventory's own numbering:
-     * the hotbar (0 to 8), the inventory above it (9 to 35), the armor (36 feet to 39 head) and
-     * the off hand (40), the armor and the off hand the clip's own where it keys them.
-     */
     private static ItemStack playerItem(PovGuiClip clip, float rel, Replay replay, int index, float tick)
     {
         ReplayKeyframes keyframes = replay.keyframes;
@@ -582,9 +520,6 @@ public final class PovGuiRenderer
         return channel == null || channel.isEmpty() ? ItemStack.EMPTY : channel.interpolate(tick);
     }
 
-    /* Drawn here */
-
-    /** A slot's item, lit while the cursor is over it, which also makes it the one with the tooltip */
     private static void drawSlot(DrawContext context, MinecraftClient mc, ItemStack stack, int x, int y, int mouseX, int mouseY, Hover hover)
     {
         if (stack != null && !stack.isEmpty())
@@ -595,7 +530,6 @@ public final class PovGuiRenderer
 
         if (mouseX >= x && mouseX < x + 16 && mouseY >= y && mouseY < y + 16)
         {
-            /* Over the item, as the game lights a slot */
             context.fillGradient(RenderLayer.getGuiOverlay(), x, y, x + 16, y + 16, SLOT_HIGHLIGHT, SLOT_HIGHLIGHT, 0);
 
             if (stack != null && !stack.isEmpty())
@@ -605,7 +539,6 @@ public final class PovGuiRenderer
         }
     }
 
-    /** The player's inventory above the hotbar and the hotbar, at the screen's places for them */
     private static void drawPlayerSlots(DrawContext context, MinecraftClient mc, PovGuiClip clip, float rel, Replay replay, float tick, int x0, int y0, int top, int hotbarTop, int mouseX, int mouseY, Hover hover)
     {
         for (int i = 0; i < 27; i++)
@@ -619,16 +552,11 @@ public final class PovGuiRenderer
         }
     }
 
-    /** Where a 176 wide screen with a recipe book starts: pushed to the right while the book is open */
     private static int bookScreenLeft(boolean open, int w)
     {
         return open ? 177 + (w - 176 - 200) / 2 : (w - 176) / 2;
     }
 
-    /**
-     * The inventory: the crafting grid and its result (the 2x2 group, the result first), the armor,
-     * the inventory and hotbar, the off hand, the recipe book's button, and the book when open.
-     */
     private static void renderInventory(DrawContext context, Batcher2D batcher, MinecraftClient mc, PovGuiClip clip, float rel, Replay replay, float tick, int w, int h, int mouseX, int mouseY, Hover hover)
     {
         boolean open = PovClip.flag(clip.recipeBook, rel, false);
@@ -666,7 +594,6 @@ public final class PovGuiRenderer
         batcher.drawGuiTexture(sprite(lit ? "recipe_book/button_highlighted" : "recipe_book/button"), x0 + 104, h / 2 - 22, 20, 18);
     }
 
-    /** The crafting table: its 3x3 group (the result first), the inventory and hotbar, the recipe book */
     private static void renderCrafting(DrawContext context, Batcher2D batcher, MinecraftClient mc, PovGuiClip clip, float rel, Replay replay, float tick, int w, int h, int mouseX, int mouseY, Hover hover)
     {
         boolean open = PovClip.flag(clip.recipeBook, rel, false);
@@ -703,11 +630,6 @@ public final class PovGuiRenderer
         return mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
     }
 
-    /**
-     * The recipe book of the crafting screens, from its channels: the category tabs down its left,
-     * the search field, the craftable-only switch, a page of the category's recipes (the player's
-     * recipe book's, filtered by the search) with the picked one lit, and the page turns.
-     */
     private static void renderRecipeBook(DrawContext context, Batcher2D batcher, MinecraftClient mc, PovGuiClip clip, float rel, int w, int h, int mouseX, int mouseY, Hover hover)
     {
         TextRenderer font = mc.textRenderer;
@@ -716,7 +638,6 @@ public final class PovGuiRenderer
         List<RecipeBookGroup> groups = RecipeBookGroup.getGroups(RecipeBookCategory.CRAFTING);
         int selected = Math.max(0, Math.min(groups.size() - 1, PovClip.keyed(clip.recipeCategory, rel, 0)));
 
-        /* The tabs, behind the book's edge */
         for (int n = 0; n < groups.size(); n++)
         {
             boolean picked = n == selected;
@@ -739,7 +660,6 @@ public final class PovGuiRenderer
 
         context.drawTexture(RECIPE_BOOK, i, j, 1, 1, 147, 166);
 
-        /* The search field: the hint while it is empty and not typed into */
         String search = PovClip.keyed(clip.recipeSearch, rel, "");
         boolean focus = PovClip.flag(clip.recipeSearchFocus, rel, false);
 
@@ -758,7 +678,6 @@ public final class PovGuiRenderer
 
         batcher.drawGuiTexture(sprite(craftable ? "recipe_book/filter_enabled" : "recipe_book/filter_disabled"), i + 110, j + 12, 26, 16);
 
-        /* The recipes: the category's, those whose result is named like the search */
         List<ItemStack> results = new ArrayList<>();
         String needle = search.toLowerCase(Locale.ROOT);
 
@@ -833,11 +752,6 @@ public final class PovGuiRenderer
         }
     }
 
-    /**
-     * The creative inventory with the game's own tabs and items: the page's tabs, the picked tab
-     * (its items scrolled by the scroll row, the search tab's filtered by the search), or the
-     * inventory tab with the armor, the off hand and the inventory. The hotbar under it is the replay's.
-     */
     private static void renderCreative(DrawContext context, Batcher2D batcher, MinecraftClient mc, PovGuiClip clip, float rel, Replay replay, float tick, int w, int h, int mouseX, int mouseY, Hover hover)
     {
         if (mc.world != null && mc.player != null)
@@ -861,8 +775,6 @@ public final class PovGuiRenderer
         int tabIndex = groups.indexOf(tab);
         int pages = PovCreativePages.pageCount();
 
-        /* The tabs of the page (mods' tabs go on further pages); the picked one in front, later. A
-         * click on one in the editor's preview turns to it */
         for (int g = 0; g < groups.size(); g++)
         {
             ItemGroup group = groups.get(g);
@@ -879,7 +791,6 @@ public final class PovGuiRenderer
             }
         }
 
-        /* The pages of the tabs, when mods bring more than fit: their arrows and which one this is, over the top row */
         if (pages > 1)
         {
             context.drawCenteredTextWithShadow(font, Text.literal((page + 1) + " / " + pages), x0 + 195 / 2, y0 - 44, 0xFFFFFF);
@@ -973,7 +884,6 @@ public final class PovGuiRenderer
         }
     }
 
-    /** A button of the creative tabs' pages: a button with an arrow, lit under the cursor */
     private static void drawPageButton(DrawContext context, Batcher2D batcher, boolean forward, int x, int y, int mouseX, int mouseY)
     {
         boolean lit = over(mouseX, mouseY, x, y, 20, 20);
@@ -982,7 +892,6 @@ public final class PovGuiRenderer
         context.drawCenteredTextWithShadow(MinecraftClient.getInstance().textRenderer, Text.literal(forward ? ">" : "<"), x + 10, y + 6, lit ? 0xFFFFA0 : 0xFFFFFF);
     }
 
-    /** A turn of the creative tabs' page; the tab goes to the new page's first, as the page's tabs are the ones there are to pick */
     private static void turnCreativePage(PovGuiClip clip, float rel, List<ItemGroup> groups, int page, int next, int tab)
     {
         keyFrom(clip.creativePage, rel, next, page);
@@ -1010,7 +919,6 @@ public final class PovGuiRenderer
         return group.getRow() == ItemGroup.Row.TOP ? y0 - 28 : y0 + 136 - 4;
     }
 
-    /** A creative tab where the game puts it: in a row above or below, by its column, the special ones from the right */
     private static void drawCreativeTab(DrawContext context, Batcher2D batcher, MinecraftClient mc, ItemGroup group, boolean selected, int x0, int y0)
     {
         boolean top = group.getRow() == ItemGroup.Row.TOP;
@@ -1027,10 +935,6 @@ public final class PovGuiRenderer
         context.getMatrices().pop();
     }
 
-    /**
-     * The beacon from its channels: the powers it offers by its pyramid level, the primary and the
-     * secondary picked (by effect id), the payment in its slot, the inventory and hotbar.
-     */
     private static void renderBeacon(DrawContext context, Batcher2D batcher, MinecraftClient mc, PovGuiClip clip, float rel, Replay replay, float tick, int w, int h, int mouseX, int mouseY, Hover hover)
     {
         int x0 = (w - 230) / 2;
@@ -1054,7 +958,6 @@ public final class PovGuiRenderer
             }
         }
 
-        /* The secondary: regeneration, and the primary made stronger */
         boolean secondaryOpen = level >= 4 && primary != null;
 
         drawBeaconButton(context, batcher, mc, StatusEffects.REGENERATION, x0 + 167 - 23, y0 + 47, secondary == StatusEffects.REGENERATION, !secondaryOpen, mouseX, mouseY);
@@ -1108,11 +1011,6 @@ public final class PovGuiRenderer
         }
     }
 
-    /**
-     * The book: a page of its text with the page indicator and the page turns, as a written book
-     * (Done) or a book and quill (Sign, Done, the cursor at the end of the text), or the signing
-     * page (the title being written, by its author, Sign and Close, Cancel).
-     */
     private static void renderBook(DrawContext context, Batcher2D batcher, MinecraftClient mc, PovGuiClip clip, float rel, float tick, int w, int h, int mouseX, int mouseY)
     {
         TextRenderer font = mc.textRenderer;
@@ -1177,13 +1075,11 @@ public final class PovGuiRenderer
         }
     }
 
-    /** One of the game's buttons, as a picture: lit under the cursor, pressing does nothing */
     private static void button(DrawContext context, Text label, int x, int y, int width, int mouseX, int mouseY)
     {
         ButtonWidget.builder(label, (b) -> {}).dimensions(x, y, width, 20).build().render(context, mouseX, mouseY, 0F);
     }
 
-    /** The bed: the world going black, and the button to get out of it */
     private static void renderSleep(DrawContext context, PovGuiClip clip, float rel, int w, int h, int mouseX, int mouseY)
     {
         float fall = (float) PovClip.value(clip.sleepDarkness, rel, Math.min(rel / 100F, 1F));
@@ -1199,13 +1095,6 @@ public final class PovGuiRenderer
         }
     }
 
-    /**
-     * The actor in an inventory's black box, as the game draws the player there: standing in the
-     * middle of the box with its feet a little under it, the body turned a little after the cursor
-     * and the head more, lit as the game lights an entity in a screen and cut to the box. The
-     * actor's own form, through the same path the world draws it by, so its pose and parts are
-     * the film's; its turns are lent for the draw and given back after it.
-     */
     private static void drawActor(DrawContext context, float tick, int w, int h, int x1, int y1, int x2, int y2, int size, int mouseX, int mouseY)
     {
         IEntity entity = actor;
@@ -1249,7 +1138,6 @@ public final class PovGuiRenderer
 
         try
         {
-            /* The game's placement in the box, then the world's turn of a body, which the form's own draw leaves to its caller */
             matrices.translate(cx, cy, 50F);
             matrices.multiplyPositionMatrix(new Matrix4f().scaling(size, size, -size));
             matrices.translate(0F, height / 2F + 0.0625F, 0F);
@@ -1288,7 +1176,6 @@ public final class PovGuiRenderer
         }
     }
 
-    /** A box of the screen cut out of the frame, wherever the layout has put it (its bounds, when turned) */
     private static void scissor(MatrixStack matrices, int w, int h, int x1, int y1, int x2, int y2)
     {
         Framebuffer fb = MinecraftClient.getInstance().getFramebuffer();
@@ -1316,17 +1203,14 @@ public final class PovGuiRenderer
         RenderSystem.enableScissor(px, py, Math.max(0, Math.round((maxX - minX) * sx)), Math.max(0, Math.round((maxY - minY) * sy)));
     }
 
-    /** The item under the cursor, for the tooltip drawn after the cursor */
     private static final class Hover
     {
         ItemStack stack;
     }
 
-    /** A box of a screen that answers a click in the editor's preview, in the screen's own space (its layout and frame size kept with it) */
     private record Hotspot(Transform layout, int w, int h, int x, int y, int width, int height, Runnable action)
     {}
 
-    /** A tooltip waiting for the cursor: its stack, the layout and size of its screen, and where */
     private record Tooltip(ItemStack stack, Transform layout, int w, int h, int x, int y, float opacity)
     {}
 

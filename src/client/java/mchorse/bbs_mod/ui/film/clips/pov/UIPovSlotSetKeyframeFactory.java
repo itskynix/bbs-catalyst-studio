@@ -17,10 +17,6 @@ import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.item.ItemStack;
 
-/**
- * A slot group keyframe: its slots as a grid of cells, the game's way round (nine to a row, a
- * crafting grid's result above its grid). A click on a cell picks its item; a right click empties it.
- */
 public class UIPovSlotSetKeyframeFactory extends UIKeyframeFactory<PovSlotSet>
 {
     private static final int CELL = 20;
@@ -44,7 +40,6 @@ public class UIPovSlotSetKeyframeFactory extends UIKeyframeFactory<PovSlotSet>
 
             if (crafting)
             {
-                /* The result on a row of its own, the grid under it */
                 x = i == 0 ? 0 : ((i - 1) % columns) * CELL;
                 y = i == 0 ? 0 : (1 + (i - 1) / columns) * CELL + 4;
             }

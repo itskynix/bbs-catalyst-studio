@@ -1,8 +1,5 @@
 #version 150
 
-// Dual Kawase downsample (Bjorge, ARM 2015): the centre plus four diagonal bilinear taps half a
-// source texel out, written into a target half the size. Offset spreads the taps for in-between strengths.
-
 uniform sampler2D DiffuseSampler;
 uniform float Offset;
 

@@ -1,17 +1,5 @@
 package mchorse.bbs_mod.utils.interps.easings;
 
-/**
- * Easings formulas. A couple of notes:
- *
- * <ul>
- *   <li>Exponential easing has some value remapping, because by itself naturally, the
- *   function in its pure form has a range of <code>0.001..1</code>, therefore extra
- *   processing is done to make it exactly, or very close to, <code>0..1</code> range.</li>
- *   <li>Elastic easing has domain remapping, because, as well as exponential easing,
- *   its purest form doesn't start at (0, 0), so in order to guarantee (0, 0) the domain
- *   has to be adjusted so that x <code>0..1</code> mapped to <code>0.025..1</code>.</li>
- * </ul>
- */
 public class Easings
 {
     public static final IEasing CONST = (args, x) -> 0;
@@ -33,8 +21,6 @@ public class Easings
     public static final IEasing SINE = (args, x) -> 1D - Math.sin(((1D - x) * Math.PI) / 2);
     public static final IEasing CIRCLE = (args, x) -> 1D - Math.sqrt(1D - Math.pow(x, 2));
 
-    /* Helper methods */
-
     public static double elasticIn(double x, double amp)
     {
         final double c4 = (2 * Math.PI) / 3;
@@ -48,8 +34,6 @@ public class Easings
     {
         return 1 - Math.abs(Math.cos(n * Math.PI * x) * Math.exp(-lambda * x));
     }
-
-    /* Easing factories */
 
     public static IEasing out(IEasing easing)
     {

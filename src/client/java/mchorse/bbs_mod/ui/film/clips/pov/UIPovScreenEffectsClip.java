@@ -17,15 +17,9 @@ import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
 
-/**
- * The visual effects clip's panel: the effects in drawing order, added from a grid of them with
- * their pictures (under the three kinds: environment and vision, hazards, status and pop-ups), and the
- * dope sheet of the picked effect, showing only the channels its kind is driven by.
- */
 public class UIPovScreenEffectsClip extends UIPovClip<PovScreenEffectsClip>
 {
     public UIPovEntryList<PovScreenEffectsClip.Effect> list;
-    /** What the picked totem pops up; shown only for a totem */
     public UIItemStack item;
     private UIElement header;
 
@@ -66,7 +60,6 @@ public class UIPovScreenEffectsClip extends UIPovClip<PovScreenEffectsClip>
         this.item.tooltip(key("screen.totem_item"));
     }
 
-    /** The grid of the effects with their pictures, under the three kinds */
     private void openPicker()
     {
         UIOverlay.addOverlay(this.getContext(), new UIPovVisualEffectPicker((type) ->
@@ -111,7 +104,6 @@ public class UIPovScreenEffectsClip extends UIPovClip<PovScreenEffectsClip>
 
         if (totem)
         {
-            /* Empty is the totem of undying: shown as it, so the slot says what will pop up */
             ItemStack stack = entry.item.get();
 
             this.item.setStack(stack == null || stack.isEmpty() ? new ItemStack(Items.TOTEM_OF_UNDYING) : stack);

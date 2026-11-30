@@ -30,16 +30,12 @@ public class UIAudioRecorder extends UIElement
 {
     private static String lastInput = "";
 
-    /** Count-in before the scene starts playing and the microphone is captured. */
     private static final long COUNT_IN_MS = 1000L;
-    /** How long a mouse button must be held to confirm finishing/cancelling. */
     private static final long HOLD_MS = 500L;
-    /** Side length (px) of the hold-progress square drawn at the cursor. */
     private static final int HOLD_SQUARE = 60;
 
     private final OpenALRecorder recorder;
     private final UIFilmPanel filmPanel;
-    /** Cursor tick the recording was started from; the scene returns here when it ends. */
     private final int originCursor;
 
     private float volume;
@@ -49,7 +45,6 @@ public class UIAudioRecorder extends UIElement
     private boolean recording;
     private boolean ended;
 
-    /** Held mouse button driving the confirm gesture: 0 = LMB (finish), 1 = RMB (cancel), -1 = none. */
     private int holdButton = -1;
     private long holdStart;
 
@@ -79,8 +74,6 @@ public class UIAudioRecorder extends UIElement
                     int origin = filmPanel.getCursor();
                     UIElement overlay = context.menu.overlay;
 
-                    /* The wave is delivered on the recorder thread once it stops (and only when
-                     * finished, not cancelled), so bounce the clip placement onto the main thread. */
                     OpenALRecorder recorder = new OpenALRecorder((wave) ->
                         MinecraftClient.getInstance().execute(() -> saveRecording(filmPanel, newT, value, origin, wave))
                     );
@@ -100,11 +93,6 @@ public class UIAudioRecorder extends UIElement
         });
     }
 
-    /**
-     * Default recording name: the film's id (which carries its folder path) followed by the
-     * first free trailing number, so repeated recordings of the same film don't clash. Falls
-     * back to a timestamp when no film is loaded or it has no id yet.
-     */
     private static String suggestAudioName(UIFilmPanel filmPanel)
     {
         Film film = filmPanel.getData();
@@ -126,10 +114,6 @@ public class UIAudioRecorder extends UIElement
         return base + "/" + number;
     }
 
-    /**
-     * Write the recorded wave and drop an audio clip onto the timeline at the tick the
-     * recording started from, on a fresh top layer. Runs on the main thread.
-     */
     private static void saveRecording(UIFilmPanel filmPanel, String name, String defaultName, int tick, Wave wave)
     {
         try
@@ -156,7 +140,6 @@ public class UIAudioRecorder extends UIElement
         {}
     }
 
-    /** After the count-in: begin capturing the microphone and play the scene from the cursor. */
     private void startRecording()
     {
         this.recording = true;
@@ -169,11 +152,6 @@ public class UIAudioRecorder extends UIElement
         }
     }
 
-    /**
-     * End the take. {@code cancel} discards it (no file, no clip); otherwise the recorder
-     * delivers the wave and {@link #saveRecording} places the clip. Either way playback stops
-     * and the cursor snaps back to where the recording began.
-     */
     private void end(UIContext context, boolean cancel)
     {
         if (this.ended)
@@ -183,7 +161,6 @@ public class UIAudioRecorder extends UIElement
 
         this.ended = true;
 
-        /* Nothing was captured during the count-in, so an early exit is always a discard. */
         if (this.recording && !cancel)
         {
             this.recorder.stop();
@@ -206,8 +183,6 @@ public class UIAudioRecorder extends UIElement
     @Override
     protected boolean subMouseClicked(UIContext context)
     {
-        /* LMB begins a finish hold, RMB a cancel hold; the gesture completes in render()
-         * once the button has been held for HOLD_MS. */
         if (!this.ended && (context.mouseButton == 0 || context.mouseButton == 1))
         {
             this.holdButton = context.mouseButton;
@@ -222,8 +197,6 @@ public class UIAudioRecorder extends UIElement
     @Override
     protected boolean subKeyPressed(UIContext context)
     {
-        /* Keep Escape as an instant cancel so the overlay never leaks the recorder if the
-         * mouse gesture is unavailable; finishing/cancelling is otherwise mouse-driven. */
         if (context.isPressed(GLFW.GLFW_KEY_ESCAPE))
         {
             this.end(context, true);
@@ -234,12 +207,6 @@ public class UIAudioRecorder extends UIElement
         return super.subKeyPressed(context);
     }
 
-    /**
-     * Drive the held-button confirm gesture: bail if the button was released early,
-     * otherwise draw the centre-filling square at the cursor and complete the action once
-     * it has been held for {@link #HOLD_MS}. Green ({@link Colors#POSITIVE}) finishes,
-     * red ({@link Colors#NEGATIVE}) cancels.
-     */
     private void renderHold(UIContext context)
     {
         if (!Window.isMouseButtonPressed(this.holdButton))
@@ -337,10 +304,6 @@ public class UIAudioRecorder extends UIElement
         this.renderWaveform(context, x, y + 24, w, 28);
     }
 
-    /**
-     * Live incoming microphone waveform: a mirrored peak envelope scrolling in from the
-     * right, clamped to the same width as the volume bar above it.
-     */
     private void renderWaveform(UIContext context, int x, int top, int w, int h)
     {
         if (w <= 0)
@@ -364,8 +327,6 @@ public class UIAudioRecorder extends UIElement
             int idx = Math.min(n - 1, (int) (px / (float) w * n));
             int cx = x + px;
 
-            /* Bright peak envelope, then the darker mean amplitude on top as an inner core,
-             * matching mchorse.bbs_mod.audio.Waveform's max/average layering. */
             int peakAmp = (int) (Interpolations.EXP_OUT.interpolate(0F, 1F, Math.min(1F, peak[idx])) * half);
             int avgAmp = (int) (Interpolations.EXP_OUT.interpolate(0F, 1F, Math.min(1F, average[idx])) * half);
 

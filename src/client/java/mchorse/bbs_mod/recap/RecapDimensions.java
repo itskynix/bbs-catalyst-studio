@@ -8,16 +8,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-/**
- * Which dimension the recorded player was in, tick by tick: a table of the dimensions the recap
- * went through (their ids, such as {@code minecraft:the_nether}) and the stretches of it spent in
- * each, a stretch starting at a tick and lasting until the next one starts.
- *
- * <p>The camera and the movement have a frame a tick, so the stretch a frame's tick falls in is the
- * dimension of that frame; the block changes carry their dimension of their own. Kept with the
- * recap's other data in its file. A recap kept before the dimensions were has none
- * ({@link #isEmpty}), and is taken to be in whatever dimension it is shown in.</p>
- */
 public class RecapDimensions
 {
     private final List<String> ids = new ArrayList<>();
@@ -30,7 +20,6 @@ public class RecapDimensions
         return this.size == 0;
     }
 
-    /** How many stretches there are. */
     public int size()
     {
         return this.size;
@@ -46,7 +35,6 @@ public class RecapDimensions
         return this.ids.get(this.indices[stretch]);
     }
 
-    /** Whether the recap went through more than one dimension. */
     public boolean isMixed()
     {
         return this.ids.size() > 1;
@@ -71,7 +59,6 @@ public class RecapDimensions
         return index;
     }
 
-    /** The frame of {@code tick} was in dimension {@code id}: a new stretch only when it is another one. */
     public void mark(int tick, String id)
     {
         if (id == null || id.isEmpty())
@@ -88,7 +75,6 @@ public class RecapDimensions
 
         if (this.size > 0 && this.starts[this.size - 1] >= tick)
         {
-            /* Two marks on one tick: the later one is what the frame was in */
             this.indices[this.size - 1] = index;
 
             return;
@@ -110,7 +96,6 @@ public class RecapDimensions
         this.size += 1;
     }
 
-    /** The stretch {@code tick} falls in; before the first one, the first. -1 when empty. */
     public int stretchAt(int tick)
     {
         if (this.size == 0)
@@ -138,7 +123,6 @@ public class RecapDimensions
         return low;
     }
 
-    /** The dimension at {@code tick}, or null when none was kept. */
     public String at(int tick)
     {
         int stretch = this.stretchAt(tick);
@@ -146,7 +130,6 @@ public class RecapDimensions
         return stretch < 0 ? null : this.getId(stretch);
     }
 
-    /** The first tick spent in {@code id}, or -1 when the recap was never there. */
     public int firstTickIn(String id)
     {
         for (int i = 0; i < this.size; i++)
@@ -160,7 +143,6 @@ public class RecapDimensions
         return -1;
     }
 
-    /** The stretches from {@code from} on, their ticks counted from there. */
     public static RecapDimensions tail(RecapDimensions source, int from)
     {
         RecapDimensions dimensions = new RecapDimensions();
@@ -179,7 +161,6 @@ public class RecapDimensions
         return dimensions;
     }
 
-    /** Forgets the stretches wholly before {@code oldest}; the one it falls in is kept. */
     public void dropBefore(int oldest)
     {
         int first = this.stretchAt(oldest);

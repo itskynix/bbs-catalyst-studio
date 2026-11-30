@@ -20,11 +20,6 @@ import net.minecraft.text.Text;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * The recap transport of the pause menu: a flat strip at the bottom middle in the studio's theme,
- * the running time above a row of icon buttons — start, stop, save, discard, marker and, with
- * Instant Recap switched on, save the last stretch.
- */
 public class RecapPauseBar extends ClickableWidget
 {
     private static final int BUTTON = 22;
@@ -76,7 +71,6 @@ public class RecapPauseBar extends ClickableWidget
         }
 
         int rowWidth = this.offset(this.actions.size()) - GAP;
-        /* A short window has no room above the buttons: the time goes beside them instead */
         this.compact = screenHeight < 260;
 
         int timeWidth = this.compact ? 46 : 0;
@@ -92,7 +86,6 @@ public class RecapPauseBar extends ClickableWidget
         this.buttonsY = this.getY() + PADDING + (this.compact ? 0 : TIME_H);
     }
 
-    /** Where button {@code index} starts, from the first: the capture group, then the marker group. */
     private int offset(int index)
     {
         int x = index * (BUTTON + GAP);
@@ -112,7 +105,6 @@ public class RecapPauseBar extends ClickableWidget
 
         return switch (action)
         {
-            /* Start also goes on with a stopped recording, from where it was held */
             case START -> state != RecapRecorder.State.RECORDING;
             case STOP -> state == RecapRecorder.State.RECORDING;
             case SAVE, CANCEL -> state != RecapRecorder.State.IDLE;
@@ -121,7 +113,6 @@ public class RecapPauseBar extends ClickableWidget
         };
     }
 
-    /** The button the state leads to next, drawn in the theme's primary look. */
     private boolean primary(Action action)
     {
         return switch (RecapRecorder.getState())
@@ -190,7 +181,6 @@ public class RecapPauseBar extends ClickableWidget
 
             FrostedGlass.pointer(mouseX, mouseY);
 
-            /* The theme's own material: glass, gel, matte plate or square panel */
             RecapStyle.surface(batcher, x, y, ex, ey, this.compact ? 0 : PADDING + TIME_H - 1, false);
 
             this.renderTime(batcher, font, accent, delta);
@@ -234,11 +224,8 @@ public class RecapPauseBar extends ClickableWidget
     private void renderTime(Batcher2D batcher, TextRenderer font, int accent, float transition)
     {
         RecapRecorder.State state = RecapRecorder.getState();
-        /* Only a running recording moves the time; held or ended, it stands still, at zero when idle.
-         * How much an instant save would take is on that button's tooltip instead. */
         String time = RecapTime.format((int) RecapRecorder.getTime(transition));
 
-        /* The single player world stands still under this menu, and the recording with it: say so */
         if (!this.compact && state == RecapRecorder.State.RECORDING && MinecraftClient.getInstance().isPaused())
         {
             time += "  " + L10n.lang("bbs.recap.bar.waiting").get();

@@ -7,8 +7,6 @@ import mchorse.bbs_mod.forms.structure.StructureRenderData;
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.EventFactory;
 
-/** Draw an alternative representation after the source is loaded. First listener returning
- * true owns the draw. Called for picking too; render parts do not recursively fire this event. */
 public final class StructureRenderEvents
 {
     public static final Event<Render> RENDER = EventFactory.createArrayBacked(Render.class,

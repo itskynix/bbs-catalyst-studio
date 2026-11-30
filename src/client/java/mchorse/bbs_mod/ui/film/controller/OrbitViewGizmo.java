@@ -23,21 +23,6 @@ import org.joml.Vector3f;
 import java.util.Arrays;
 import java.util.Comparator;
 
-/**
- * Navigation ball in the bottom left corner of the film editor's preview
- * (like in Blender and other DCC apps). Available only in the orbit camera
- * mode: dragging the ball rotates the orbit, clicking an axis ball snaps
- * the camera to look along that world axis (and switches the projection to
- * orthographic, see {@link OrbitFilmCameraController#snapToAxis}).
- *
- * The ball is drawn from {@link UIFilmPanel#lastView}, so it always matches
- * the rendered frame, including the camera smoothing.
- *
- * The axes live in the orbit's anchor space: detached that is the world, but
- * when the orbit is attached to a replay, they follow the replay's body yaw —
- * so the axis balls mean "in front of/behind/beside the record", and both the
- * axes and the attached camera turn together with it.
- */
 public class OrbitViewGizmo
 {
     public static final int RADIUS = 30;
@@ -165,7 +150,6 @@ public class OrbitViewGizmo
             boolean positive = ball.index() < 3;
             boolean hovered = ball.index() == hoveredAxis;
 
-            /* Depth cue: balls on the far hemisphere are smaller and dimmer. */
             float t = (ball.z() + 1F) * 0.5F;
             float r = this.ballRadius() * Lerps.lerp(0.85F, 1.05F, t);
             float ring = Math.max(1.5F, r * 0.22F);
@@ -186,9 +170,6 @@ public class OrbitViewGizmo
             {
                 String label = LABELS[axis];
 
-                /* 0xFFFEFEFE reads as white, but dodges the light theme's
-                 * white -> black text remap (the ball sits on the video, not
-                 * on a themed UI background). */
                 int labelColor = hovered ? 0xFFFEFEFE : 0xFF1D1D1D;
 
                 batcher.text(label, ball.x() - font.getWidth(label) / 2F + 0.5F, ball.y() - 3F, labelColor, false);
@@ -242,11 +223,6 @@ public class OrbitViewGizmo
         return BALL_RADIUS * this.scale();
     }
 
-    /**
-     * The side of the square block the ball needs, so the preview's HUD can reserve it a
-     * spot in the bottom left corner rather than have the ball place itself over whatever
-     * else is standing there.
-     */
     public int getSize()
     {
         return Math.round(this.radius() * 2F);
@@ -274,11 +250,9 @@ public class OrbitViewGizmo
 
         for (int i = 0; i < AXES.length; i++)
         {
-            /* Anchor space -> world space -> view space */
             vector.set(AXES[i][0], AXES[i][1], AXES[i][2]).rotateY(anchorYaw);
             view.transform(vector);
 
-            /* View space is y-up, screen space is y-down. */
             balls[i] = new Ball(i, cx + vector.x * arm, cy - vector.y * arm, vector.z);
         }
 
@@ -305,8 +279,6 @@ public class OrbitViewGizmo
 
         return result;
     }
-
-    /* Drawing primitives (winding matches Batcher2D's quads) */
 
     private void fillCircle(Batcher2D batcher, float x, float y, float radius, int color)
     {

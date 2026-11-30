@@ -5,13 +5,6 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.factory.IUnknownType;
 
-/**
- * Stands in for a clip whose type this build doesn't know. See {@link IUnknownType}.
- *
- * <p>The common clip properties are read, so the clip keeps its place, layer and length on the
- * timeline instead of piling up at tick zero on top of everything else. What it does is another
- * matter — it does nothing — and on save it writes back exactly what it was read from.</p>
- */
 public class UnknownClip extends Clip implements IUnknownType
 {
     private final Link type;

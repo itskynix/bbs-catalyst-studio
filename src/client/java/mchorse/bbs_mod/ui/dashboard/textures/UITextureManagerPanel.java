@@ -21,12 +21,6 @@ import mchorse.bbs_mod.utils.resources.Pixels;
 import java.io.File;
 import java.io.IOException;
 
-/**
- * Texture manager panel: hosts a modern Creative Hub screen ({@link UITexturesHubScreen})
- * with quick access to recent textures, search, category filtering, and direct file import.
- * Seamlessly integrates with the unified {@link UITexturePicker} for detailed texture
- * inspection and editing.
- */
 public class UITextureManagerPanel extends UIDashboardPanel implements ILandingHost
 {
     public UITexturePicker picker;
@@ -38,8 +32,6 @@ public class UITextureManagerPanel extends UIDashboardPanel implements ILandingH
     {
         if (pixels == null)
         {
-            /* TODO: throw error */
-
             return;
         }
 
@@ -48,8 +40,6 @@ public class UITextureManagerPanel extends UIDashboardPanel implements ILandingH
 
         if (endX > pixels.width || endY > pixels.height)
         {
-            /* TODO: throw error */
-
             return;
         }
 
@@ -111,7 +101,6 @@ public class UITextureManagerPanel extends UIDashboardPanel implements ILandingH
             }
         });
 
-        /* What the tour of this panel points at */
         TourAnchors.register("textures.browser", () -> this.picker.browser);
         TourAnchors.register("textures.edit", () -> this.picker.edit);
         TourAnchors.register("textures.tabs", () -> this.picker.topBar);
@@ -152,8 +141,6 @@ public class UITextureManagerPanel extends UIDashboardPanel implements ILandingH
     {
         return this.picker.current;
     }
-
-    /* ILandingHost implementation */
 
     @Override
     public IKey getTitle()

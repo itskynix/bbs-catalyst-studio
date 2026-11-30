@@ -30,30 +30,10 @@ import org.lwjgl.glfw.GLFW;
 import java.util.List;
 import java.util.Map;
 
-/**
- * The recap editor, laid out like a studio: a slim bar on top, and four panels under it — the
- * viewport with its transport right below the frame, the timeline, the record and the view
- * settings — each with its title on a header.
- *
- * <p><b>Panels move and resize.</b> The gaps between them are handles that resize them; a panel's
- * header is a handle that moves it: the side column to the left or the right, the timeline above or
- * below, the record above or below the view settings. Ready made layouts and the author's own saved
- * ones are a click away in the layout menu, and the layout in use is kept across sessions
- * ({@link RecapLayout}).</p>
- *
- * <p><b>History.</b> Every edit, to a view setting, a marker, the name or the layout, is a step
- * of {@link RecapHistory}: undo and redo on the top bar and with Ctrl Z and Ctrl Y, and the history
- * menu goes back to any step at once.</p>
- *
- * <p>The cursor is a tick, and playing advances it a tick per game tick, so the editor is on the same
- * moment on every machine. The viewport draws the world through the recap's camera at the cursor
- * ({@link RecapScene}).</p>
- */
 public class UIRecapEditor extends UIElement
 {
     private static final int TOP = 30;
     private static final int MARGIN = 6;
-    /* The bar on top: a plate as wide as the panels, its buttons the same distance inside it all round */
     private static final int BAR_TOP = 2;
     private static final int BAR_PAD = 3;
     private static final int BAR_X = MARGIN + BAR_PAD;
@@ -69,7 +49,6 @@ public class UIRecapEditor extends UIElement
     public final UIRecapDock timelineDock;
     public final UIRecapDock infoDock;
     public final UIRecapDock viewDock;
-    /** The picked clip's properties, a panel of its own beside the timeline's */
     public final UIRecapDock clipDock;
     private final UIElement clipHost = new UIElement();
 
@@ -83,7 +62,6 @@ public class UIRecapEditor extends UIElement
     private final UIRecapSplitter innerSplitter;
 
     private RecapRecord record;
-    /* The recap as it was opened or last saved by hand, and whether it differs from that now */
     private RecapRecord savedState;
     private boolean unsaved;
     private RecapTrack track;
@@ -98,14 +76,11 @@ public class UIRecapEditor extends UIElement
     private int cursor;
     private boolean playing;
 
-    /** The video export, and the button that takes the player to the dimension of the cursor's moment. */
     private final RecapVideoExport export = new RecapVideoExport(this);
     private UIRecapButton travelButton;
 
-    /** Everything the recap recorded besides its own file. */
     private mchorse.bbs_mod.recap.RecapData data = new mchorse.bbs_mod.recap.RecapData();
 
-    /* The way to another dimension: where to, for how long, and how long the cursor rested elsewhere */
     private String travelTarget;
     private String failedTarget;
     private int travelTicks;
@@ -113,11 +88,9 @@ public class UIRecapEditor extends UIElement
 
     private UIRecapDock dragged;
 
-    /* The areas computed by the last layout, for the splitters and the drop targets */
     private final Area body = new Area();
     private final Area side = new Area();
     private final Area main = new Area();
-    /** The column the timeline and the viewport share, which stays put while the timeline is resized. */
     private final Area column = new Area();
 
     public UIRecapEditor(UIRecapPanel panel)
@@ -140,7 +113,6 @@ public class UIRecapEditor extends UIElement
         saveButton.relative(this).x(BAR_X + 52).y(BAR_Y).w(22).h(18);
         this.add(saveButton);
 
-        /* The video of the recap, and the way to the dimension the cursor's moment was in */
         UIRecapButton exportButton = new UIRecapButton(() -> this.export.isExporting() ? Icons.STOP : Icons.FILM, UIRecapKeys.key("editor.export"), this::toggleExport)
             .primary(this.export::isExporting).active(() -> this.record != null && this.sceneShown);
 
@@ -164,7 +136,6 @@ public class UIRecapEditor extends UIElement
         this.timelineDock = this.dock("timeline", Icons.TIME, this.timeline);
         this.viewportDock.note(this::viewportNote);
 
-        /* F flies the camera, as in the film studio */
         this.keys().register(Keys.FLIGHT, this::toggleFlight).active(() -> this.record != null && this.sceneShown && !this.export.isExporting());
         this.infoDock = this.dock("info", Icons.FILE, this.info);
         this.viewDock = this.dock("view", Icons.VISIBLE, this.view);
@@ -189,8 +160,6 @@ public class UIRecapEditor extends UIElement
         return dock;
     }
 
-    /* State */
-
     public RecapRecord getRecord()
     {
         return this.record;
@@ -201,10 +170,6 @@ public class UIRecapEditor extends UIElement
         return this.cursor;
     }
 
-    /**
-     * How long the timeline is: the recording's length while it has no clips, else as far as its
-     * last clip reaches, so the cursor never runs into time there is nothing in.
-     */
     public int getLength()
     {
         if (this.record == null)
@@ -231,8 +196,6 @@ public class UIRecapEditor extends UIElement
         this.elsewhereTicks = 0;
         this.stopPlayback();
 
-        /* The lone default camera of a recap that went through dimensions, made before it was made
-         * a stretch at a time, would stand in another dimension's blocks: made again per stretch */
         mchorse.bbs_mod.utils.clips.Clip lone = record != null && record.dimensions.isMixed() ? this.findDefaultCamera(record) : null;
 
         if (lone != null)
@@ -241,7 +204,6 @@ public class UIRecapEditor extends UIElement
             this.addDefaultCamera(record);
         }
 
-        /* A recap with no clips starts on an idle camera outside, behind the player, the whole length */
         if (record != null && record.clips.get().isEmpty())
         {
             this.addDefaultCamera(record);
@@ -264,7 +226,6 @@ public class UIRecapEditor extends UIElement
         this.unsaved = false;
     }
 
-    /** Moves the cursor; not by hand while a video is made, which moves it alone. */
     public void seek(int tick)
     {
         if (this.export.isExporting())
@@ -282,7 +243,6 @@ public class UIRecapEditor extends UIElement
 
     public void togglePlayback()
     {
-        /* A video plays the recap through by itself; a key press must not stop it half way */
         if (this.record == null || this.export.isExporting())
         {
             return;
@@ -310,7 +270,6 @@ public class UIRecapEditor extends UIElement
         RecapScene.setPlaying(false);
     }
 
-    /** Plays on from the cursor as it is, as the video export starts. */
     public void startPlayback()
     {
         if (this.record == null)
@@ -322,14 +281,11 @@ public class UIRecapEditor extends UIElement
         RecapScene.setPlaying(true);
     }
 
-    /* Video */
-
     public boolean isExporting()
     {
         return this.export.isExporting();
     }
 
-    /** Starts the video of the recap, or stops the one being made. */
     public void toggleExport()
     {
         if (this.export.isExporting())
@@ -344,13 +300,11 @@ public class UIRecapEditor extends UIElement
             return;
         }
 
-        /* The film studio's delivery panel: format, codec, size, frame rate, range, file, queue */
         mchorse.bbs_mod.ui.film.export.UIDeliverOverlayPanel deliver = new mchorse.bbs_mod.ui.film.export.UIDeliverOverlayPanel(this.deliverTarget);
 
         mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay.addOverlay(this.getContext(), deliver, 720, 480);
     }
 
-    /** What the delivery panel renders: this recap's timeline, through its own export. */
     private final mchorse.bbs_mod.ui.film.export.IDeliverTarget deliverTarget = new mchorse.bbs_mod.ui.film.export.IDeliverTarget()
     {
         @Override
@@ -386,7 +340,6 @@ public class UIRecapEditor extends UIElement
 
             editor.export.setFinishedListener(finished);
 
-            /* The delivery panel's in to out range is the timeline's marked one */
             if (profile.getRangeType() == mchorse.bbs_mod.camera.export.VideoExportProfile.RangeType.IN_OUT && this.getDeliverRange() != null)
             {
                 int[] range = this.getDeliverRange();
@@ -418,7 +371,6 @@ public class UIRecapEditor extends UIElement
         }
     };
 
-    /** The File menu's recap entries. */
     public void fillFileMenu(mchorse.bbs_mod.ui.utils.context.ContextMenuManager menu)
     {
         menu.action(Icons.SAVED, UIRecapKeys.key("editor.save"), this::saveWithNotice);
@@ -438,7 +390,6 @@ public class UIRecapEditor extends UIElement
         }
     }
 
-    /** The world drawn at the viewport's size again, after a video. */
     public void restoreSceneSize()
     {
         if (this.sceneShown)
@@ -462,22 +413,11 @@ public class UIRecapEditor extends UIElement
         }
     }
 
-    /* Dimensions */
-
-    /**
-     * Takes the player to the dimension the recording was in at the cursor, where the recorded
-     * player stood: in single player through the game's own server, on a free spot at or above
-     * that place, never inside blocks; on a server the client cannot do it and says so.
-     */
     public void travelToDimension()
     {
         this.travel(true);
     }
 
-    /**
-     * Whether the player is on its way to another dimension: the recap's clock waits meanwhile, and
-     * a video takes none of the frames drawn on the way.
-     */
     public boolean isTraveling()
     {
         return this.travelTarget != null;
@@ -538,7 +478,6 @@ public class UIRecapEditor extends UIElement
 
         this.setFlight(false);
 
-        /* On the server's own thread: the world and the player there are its alone */
         server.execute(() ->
         {
             boolean done = false;
@@ -550,7 +489,6 @@ public class UIRecapEditor extends UIElement
 
                 if (target != null && player != null)
                 {
-                    /* The place loaded first, then the first spot at or above it the player fits in */
                     target.getChunk(net.minecraft.util.math.MathHelper.floor(x) >> 4, net.minecraft.util.math.MathHelper.floor(z) >> 4);
 
                     double baseY = Math.max(target.getBottomY() + 2D, y);
@@ -600,7 +538,6 @@ public class UIRecapEditor extends UIElement
                 else
                 {
                     this.endTravel();
-                    /* Not tried again by itself until the cursor has left that dimension's stretch */
                     this.failedTarget = id;
                     context.notifyError(UIRecapKeys.key("editor.travel_failed"));
                 }
@@ -617,12 +554,6 @@ public class UIRecapEditor extends UIElement
         RecapScene.setPlaying(this.playing);
     }
 
-    /**
-     * Once a tick: the way to another dimension followed, and taken by itself in single player when
-     * the recap's moment is in one the client is not in, at once while playing or making a video,
-     * after a short rest of the cursor while scrubbing, so a drag across the line does not travel
-     * back and forth.
-     */
     private void updateTravel()
     {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -651,7 +582,6 @@ public class UIRecapEditor extends UIElement
 
             boolean ready = mchorse.bbs_mod.recap.RecapSettler.isDimensionReady(mc, this.travelTarget, focusX, focusZ, sourceTick, this.travelTicks);
 
-            /* Arrived with 3x3 chunks, overlay and lighting settled, or timed out after twenty seconds */
             if (ready || this.travelTicks > 400)
             {
                 this.endTravel();
@@ -681,18 +611,11 @@ public class UIRecapEditor extends UIElement
         }
     }
 
-    /* The scene */
-
     public RecapTrack getTrack()
     {
         return this.track;
     }
 
-    /**
-     * Shows the recap in the world: the world is drawn at the viewport's frame size into the
-     * picture the viewport shows, through the recap's camera when it has one, with its view
-     * settings laid over it. Only while the editor is on screen.
-     */
     public void showScene()
     {
         if (this.record == null)
@@ -705,8 +628,6 @@ public class UIRecapEditor extends UIElement
         RecapScene.show(this.record, this.data, this::getCursor);
         RecapScene.setPlaying(this.playing && this.travelTarget == null);
 
-        /* Always the recap's camera: the recorded eye, or for a recap kept before the camera was
-         * the player's own, and the timeline's clips over either */
         if (!controller.has(RecapScene.INSTANCE))
         {
             controller.add(RecapScene.INSTANCE);
@@ -716,7 +637,6 @@ public class UIRecapEditor extends UIElement
         this.applySceneSize();
     }
 
-    /** Gives the world back to the game: its own camera, size and look. */
     public void hideScene()
     {
         if (!this.sceneShown)
@@ -724,7 +644,6 @@ public class UIRecapEditor extends UIElement
             return;
         }
 
-        /* A video in the making stops with the picture it is made of */
         if (this.export.isExporting())
         {
             this.export.cancel();
@@ -743,7 +662,6 @@ public class UIRecapEditor extends UIElement
         return this.sceneShown;
     }
 
-    /** The viewport's frame in real pixels, which the world is drawn at. */
     public void setSceneSize(int width, int height)
     {
         this.sceneWidth = width;
@@ -753,7 +671,6 @@ public class UIRecapEditor extends UIElement
 
     private void applySceneSize()
     {
-        /* Not while a video is made: the world is drawn at the video's size then */
         if (this.sceneShown && !this.export.isExporting() && this.sceneWidth > 1 && this.sceneHeight > 1 && MinecraftClient.getInstance().world != null)
         {
             BBSRendering.setCustomSize(true, this.sceneWidth, this.sceneHeight);
@@ -764,24 +681,19 @@ public class UIRecapEditor extends UIElement
     {
         this.unsaved = this.record != null && this.savedState != null && !this.savedState.sameEditable(this.record);
 
-        /* The video's warm up and its end, on the game's ticks as the recap plays */
         this.export.update();
         this.updateTravel();
 
-        /* In single player the dimension is changed by itself; the button is for a server, to say why it is not */
         if (this.travelButton != null)
         {
             this.travelButton.setVisible(this.sceneShown && !this.export.isExporting() && MinecraftClient.getInstance().getServer() == null && RecapScene.isElsewhere());
         }
 
-        /* Values typed into the timeline's properties panel reach the history here, twice a second,
-         * between presses so a drag in progress is one step when it is let go */
         if (++this.commitClock % 10 == 0 && GLFW.glfwGetMouseButton(MinecraftClient.getInstance().getWindow().getHandle(), GLFW.GLFW_MOUSE_BUTTON_LEFT) != GLFW.GLFW_PRESS)
         {
             this.commitTimeline();
         }
 
-        /* On the way to another dimension the recap's clock waits */
         if (!this.playing || this.travelTarget != null)
         {
             return;
@@ -791,7 +703,6 @@ public class UIRecapEditor extends UIElement
 
         this.cursor += 1;
 
-        /* The recorded sounds and particles of the moments played through */
         RecapScene.playEffects(before, this.cursor);
 
         if (this.cursor >= this.getLength())
@@ -801,15 +712,6 @@ public class UIRecapEditor extends UIElement
         }
     }
 
-    /**
-     * After an edit on the timeline: a step of the history when the clips really changed, and the
-     * recap written. Called on every release over the timeline, so it compares before it writes.
-     * Tracking clips put down with no one picked are pointed at the player first.
-     */
-    /**
-     * Saves on request, with a notice: everything is written as it is edited anyway, so this is
-     * the sure way to know the recap on disk is the one on screen. Also Ctrl S.
-     */
     public void saveWithNotice()
     {
         if (this.record == null)
@@ -819,7 +721,6 @@ public class UIRecapEditor extends UIElement
 
         this.commitTimeline();
 
-        /* Written in the background; the notice says what came of it once it is on disk */
         mchorse.bbs_mod.ui.framework.UIContext context = this.getContext();
 
         RecapRecord saved = this.record;
@@ -844,7 +745,6 @@ public class UIRecapEditor extends UIElement
         });
     }
 
-    /** Puts the picked clip's properties panel in the clip panel, or takes it away for none. */
     public void showClipPanel(UIElement panel)
     {
         this.clipHost.removeAll();
@@ -858,11 +758,6 @@ public class UIRecapEditor extends UIElement
         this.resize();
     }
 
-    /**
-     * The idle cameras a new recap starts with: outside, behind and above the player, one for each
-     * stretch of it spent in one dimension, each placed where the player was as the stretch began,
-     * so none of them ever stands in the blocks of another dimension.
-     */
     private void addDefaultCamera(RecapRecord record)
     {
         mchorse.bbs_mod.recap.RecapDimensions dimensions = record.dimensions;
@@ -880,7 +775,6 @@ public class UIRecapEditor extends UIElement
                 continue;
             }
 
-            /* A moment into the stretch: the player is through the portal and standing */
             Position outside = RecapScene.outsideView(record, this.track, this.motion, Math.min(end - 1, start + (i == 0 ? 0 : 20)));
 
             if (outside == null)
@@ -907,10 +801,6 @@ public class UIRecapEditor extends UIElement
         }
     }
 
-    /**
-     * The one idle camera over the whole length that new recaps were given, as it was given and
-     * left untouched; null when there is none or more than one such.
-     */
     private mchorse.bbs_mod.utils.clips.Clip findDefaultCamera(RecapRecord record)
     {
         mchorse.bbs_mod.utils.clips.Clip found = null;
@@ -932,7 +822,6 @@ public class UIRecapEditor extends UIElement
         return found;
     }
 
-    /** What the viewport shows, said beside its title. */
     private String viewportNote()
     {
         if (!this.sceneShown)
@@ -994,8 +883,6 @@ public class UIRecapEditor extends UIElement
         }
     }
 
-    /* The visibility filter and the player list */
-
     public mchorse.bbs_mod.recap.RecapData getData()
     {
         return this.data;
@@ -1011,7 +898,6 @@ public class UIRecapEditor extends UIElement
         mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay.addOverlay(this.getContext(), new UIRecapPlayersPanel(this), 300, 340);
     }
 
-    /** Something was switched in the filter or the player list: shown, kept and a step of the history. */
     public void visibilityChanged()
     {
         if (this.record == null)
@@ -1024,10 +910,6 @@ public class UIRecapEditor extends UIElement
         this.commitTimeline();
     }
 
-    /**
-     * Takes the camera to a player. One who is not there at the cursor is gone to where it first
-     * is: the cursor moves to the moment.
-     */
     public void visitPlayer(String id)
     {
         if (this.showPlayerAt(id))
@@ -1079,12 +961,6 @@ public class UIRecapEditor extends UIElement
         this.timeline.markPickedKey();
     }
 
-    /* Recorded entities */
-
-    /**
-     * The card of the entity {@code id}, opened by the right button on it; with none under it, the
-     * studio's own camera is let go of.
-     */
     public void openEntityMenu(String id)
     {
         if (id == null)
@@ -1101,8 +977,6 @@ public class UIRecapEditor extends UIElement
         this.getContext().replaceContextMenu(new UIRecapEntityMenu(this, id, account, recorder || entity instanceof net.minecraft.entity.player.PlayerEntity, entity));
     }
 
-    /* Flight */
-
     public boolean isFlying()
     {
         return this.flight != null;
@@ -1110,7 +984,6 @@ public class UIRecapEditor extends UIElement
 
     public void toggleFlight()
     {
-        /* No flight into a video being made: it is the clips' camera */
         if (this.export.isExporting() && !this.isFlying())
         {
             return;
@@ -1119,11 +992,6 @@ public class UIRecapEditor extends UIElement
         this.setFlight(!this.isFlying());
     }
 
-    /**
-     * Flying: the camera is flown by hand from where it was, with the keys and the mouse as in the
-     * film studio, and while a clip is picked and the recap holds still, where it is flown to is
-     * put into that clip at the cursor. Landing gives the camera back to the clips.
-     */
     public void setFlight(boolean flight)
     {
         UIDashboard dashboard = this.panel.dashboard;
@@ -1143,7 +1011,6 @@ public class UIRecapEditor extends UIElement
         }
         else
         {
-            /* With no camera clip under the cursor the flight leaves the free camera where it landed */
             Position landed = this.flight;
 
             this.flight = null;
@@ -1160,14 +1027,12 @@ public class UIRecapEditor extends UIElement
         dashboard.orbitUI.setControl(flight);
     }
 
-    /** Each frame: the flown camera follows the keys, and keys its pose into the picked clip now and then. */
     private void updateFlight()
     {
         UIDashboard dashboard = this.panel.dashboard;
 
         if (this.flight == null)
         {
-            /* Kept on the camera shown, so a flight starts where the picture is */
             if (BBSModClient.getCameraController().camera != null)
             {
                 dashboard.orbit.setup(BBSModClient.getCameraController().camera);
@@ -1249,16 +1114,12 @@ public class UIRecapEditor extends UIElement
         }
     }
 
-    /** A view setting changed: written into the recap, and one step per setting in a row. */
     private void viewChanged(RecapOption option)
     {
         this.save();
         this.remember(UIRecapKeys.text("history.view") + ": " + UIRecapKeys.text("view." + option.id), "view." + option.id);
     }
 
-    /* History */
-
-    /** Adds what is on screen now to the history, after an edit. */
     private void remember(String label, String merge)
     {
         if (this.record != null)
@@ -1277,7 +1138,6 @@ public class UIRecapEditor extends UIElement
         this.apply(this.history.redo());
     }
 
-    /** Puts a state of the history back on screen: the recap's editable side and the layout. */
     private void apply(RecapHistory.State state)
     {
         if (state == null || this.record == null)
@@ -1295,7 +1155,6 @@ public class UIRecapEditor extends UIElement
         this.resize();
     }
 
-    /** Every step since the recap was opened, newest on top; the one on screen is ticked. */
     private void openHistoryMenu()
     {
         List<RecapHistory.State> states = this.history.getStates();
@@ -1342,25 +1201,15 @@ public class UIRecapEditor extends UIElement
         }
     }
 
-    /* Layout */
-
-    /**
-     * The panels are placed once the editor's own area is known for this pass, never from the one
-     * of the pass before: placed from a stale area, a resize or a drag lagged a frame behind and the
-     * panels slid over each other or shook.
-     */
     @Override
     protected void afterResizeApplied()
     {
         this.applyLayout();
     }
 
-    /** The smallest height a side panel keeps: its header and a few rows. */
     private static final int MIN_DOCK = UIRecapDock.HEADER + 40;
-    /** What the viewport keeps beside the side column and above or below the timeline. */
     private static final int MIN_MAIN_W = 240;
     private static final int MIN_MAIN_H = 110;
-    /** The smallest the clip panel is made: its header and a few of its fields. */
     private static final int MIN_CLIP = UIRecapDock.HEADER + 120;
 
     private static int clamp(int value, int min, int max)
@@ -1368,19 +1217,16 @@ public class UIRecapEditor extends UIElement
         return max < min ? min : Math.max(min, Math.min(max, value));
     }
 
-    /** The side column's width the layout asks for, held inside what the window leaves. */
     private int sideWidth(int width)
     {
         return clamp(this.layout.sideWidth, RecapLayout.MIN_SIDE, Math.min(width * 3 / 5, width - GAP - MIN_MAIN_W));
     }
 
-    /** The timeline's height in a column of {@code height}, held so the viewport keeps its share. */
     private int timelineHeight(int height)
     {
         return clamp(this.layout.timelineHeight, RecapLayout.MIN_TIMELINE, Math.min(height * 7 / 10, height - GAP - MIN_MAIN_H));
     }
 
-    /** Places every panel and gap after the layout. */
     private void applyLayout()
     {
         RecapLayout l = this.layout;
@@ -1407,8 +1253,6 @@ public class UIRecapEditor extends UIElement
             by1 = l.timelineTop ? y1 : y1 - th - GAP;
         }
 
-        /* The side column holds whichever of the record, the clip and the view settings are
-         * shown; with none of them it steps aside and the viewport takes the width */
         boolean clipShown = l.clipVisible && !this.clipHost.getChildren().isEmpty();
         boolean hasSide = l.infoVisible || l.viewVisible || clipShown;
         int[] sideRect;
@@ -1427,7 +1271,6 @@ public class UIRecapEditor extends UIElement
 
         if (!l.timelineFull)
         {
-            /* The timeline shares the viewport's column, which does not move while it is resized */
             int th = this.timelineHeight(mainRect[3] - mainRect[1]);
 
             this.column.set(mainRect[0], mainRect[1], mainRect[2] - mainRect[0], mainRect[3] - mainRect[1]);
@@ -1435,7 +1278,6 @@ public class UIRecapEditor extends UIElement
             mainRect = l.timelineTop ? new int[] {mainRect[0], mainRect[1] + th + GAP, mainRect[2], mainRect[3]} : new int[] {mainRect[0], mainRect[1], mainRect[2], mainRect[3] - th - GAP};
         }
 
-        /* The other side panels, in their order */
         List<UIRecapDock> others = new java.util.ArrayList<>();
         UIRecapDock first = l.infoFirst ? this.infoDock : this.viewDock;
         UIRecapDock second = l.infoFirst ? this.viewDock : this.infoDock;
@@ -1450,8 +1292,6 @@ public class UIRecapEditor extends UIElement
             others.add(second);
         }
 
-        /* The picked clip's properties: between the record and the view settings in the side
-         * column, or, when that column has no room for it too, left of the viewport */
         int[] clipRect = null;
         boolean clipInSide = false;
         int sideH = sideRect[3] - sideRect[1];
@@ -1536,7 +1376,6 @@ public class UIRecapEditor extends UIElement
             this.place(this.clipDock, clipRect);
         }
 
-        /* The gaps that resize */
         int gapX = l.sideLeft ? sideRect[2] : sideRect[0] - GAP;
 
         this.sideSplitter.setVisible(hasSide);
@@ -1547,14 +1386,10 @@ public class UIRecapEditor extends UIElement
         this.place(this.timelineSplitter, new int[] {tl[0], gapY, tl[2], gapY + GAP});
     }
 
-    /** Sets an element's area right away, so the children it lays out next see the new one. */
     private void place(UIElement element, int[] r)
     {
         element.relative(this).x(r[0] - this.area.x).y(r[1] - this.area.y).w(Math.max(1, r[2] - r[0])).h(Math.max(1, r[3] - r[1]));
     }
-
-    /* The drags read the pointer against areas that stay put while they resize, and hold the
-     * value to the same bounds the layout uses, so what is stored is what is shown */
 
     private void dragSide(int mouseX)
     {
@@ -1604,8 +1439,6 @@ public class UIRecapEditor extends UIElement
         this.remember(UIRecapKeys.text("history.layout"), null);
     }
 
-    /* Moving panels */
-
     public UIRecapDock getDragged()
     {
         return this.dragged;
@@ -1621,7 +1454,6 @@ public class UIRecapEditor extends UIElement
         this.dragged = dock;
     }
 
-    /** A panel let go: where it lands decides the layout. */
     public void dropDock(UIRecapDock dock, int mouseX, int mouseY)
     {
         this.dragged = null;
@@ -1640,7 +1472,6 @@ public class UIRecapEditor extends UIElement
         }
         else if (dock == this.viewportDock)
         {
-            /* The viewport goes where it was dropped, so the side column goes to the other side */
             l.sideLeft = !left;
         }
         else
@@ -1661,7 +1492,6 @@ public class UIRecapEditor extends UIElement
         this.saveLayout();
     }
 
-    /** Where a dragged panel would land under the pointer, to draw it before it is let go. */
     private Area dropTarget(int mouseX, int mouseY)
     {
         Area target = new Area();
@@ -1696,8 +1526,6 @@ public class UIRecapEditor extends UIElement
         return target;
     }
 
-    /* Layout templates */
-
     private void openLayoutMenu()
     {
         UIContext context = this.getContext();
@@ -1721,18 +1549,11 @@ public class UIRecapEditor extends UIElement
         });
     }
 
-    /* The window and layout menu of the bar on top, as the film studio's */
-
     public boolean isLayoutLocked()
     {
         return this.layouts.locked;
     }
 
-    /**
-     * The same entries as the film studio's window and layout menu, for the recap editor's own
-     * panels: which side panels are shown, the layout templates, saving one, putting the layout
-     * back as it came, locking it, and where the side column and the timeline go.
-     */
     public void fillWindowMenu(mchorse.bbs_mod.ui.utils.context.ContextMenuManager menu)
     {
         RecapLayout l = this.layout;
@@ -1797,8 +1618,6 @@ public class UIRecapEditor extends UIElement
         UIOverlay.addOverlay(this.getContext(), prompt);
     }
 
-    /* Input */
-
     @Override
     protected boolean subKeyPressed(UIContext context)
     {
@@ -1809,7 +1628,6 @@ public class UIRecapEditor extends UIElement
             return true;
         }
 
-        /* Ctrl Z steps back, Ctrl Y or Ctrl Shift Z forward; a focused text field keeps its own */
         if (context.getKeyAction() != KeyAction.RELEASED && !context.isFocused() && Window.isCtrlPressed())
         {
             int key = context.getKeyCode();
@@ -1839,16 +1657,11 @@ public class UIRecapEditor extends UIElement
         return super.subKeyPressed(context);
     }
 
-    /* Rendering */
-
     @Override
     public void render(UIContext context)
     {
         this.updateFlight();
 
-        /* As in the film studio: the mouse is the flown camera's for as long as the flight lasts,
-         * hidden and held, and given back while an overlay needs clicking or when the flight ends.
-         * With the pointer away nothing of the interface answers to it. */
         this.panel.dashboard.orbitUI.setFreeLook(this.isFlying() && !mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay.has(context));
 
         if (this.panel.dashboard.orbitUI.isFreeLook())
@@ -1862,7 +1675,6 @@ public class UIRecapEditor extends UIElement
         if (this.record != null)
         {
             FontRenderer font = context.batcher.getFont();
-            /* After back, rename, save, video and, when shown, the dimension button; before undo, redo and history */
             int left = BAR_X + (this.travelButton != null && this.travelButton.isVisible() ? 132 : 106);
             String name = font.limitToWidth(this.record.name, Math.max(20, this.area.w - left - (BAR_X + 130)));
 

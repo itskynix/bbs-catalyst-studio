@@ -79,12 +79,6 @@ public abstract class FormRenderer <T extends Form>
         return Collections.emptyList();
     }
 
-    /**
-     * The shape of this form's skeleton, or null when it has none. The one question the bone
-     * widgets ask a form - the tree list, the pose editor's bone column, the bone picker menus -
-     * so they no longer have to know whether they are looking at a cubic model, a BOBJ armature or
-     * a vanilla entity model.
-     */
     public IBoneHierarchy getBoneHierarchy()
     {
         return null;
@@ -119,10 +113,6 @@ public abstract class FormRenderer <T extends Form>
         }
     }
 
-    /**
-     * The form alone, without the name and hotkey cards {@link #renderUI} lays over it — for a
-     * host that draws its own captions around the picture.
-     */
     public final void renderPreview(UIContext context, int x1, int y1, int x2, int y2)
     {
         this.renderInUI(context, x1, y1, x2, y2);
@@ -203,12 +193,6 @@ public abstract class FormRenderer <T extends Form>
         this.form.unapplyStates();
     }
 
-    /**
-     * The form's illusions: the form drawn again {@code illusions_count} times, each copy one place
-     * further along the chosen pattern and one more of the offset transform on, fainter than the last.
-     * With a delay set, the copies are the film's business (they trail the actor in time), so none
-     * are laid out here.
-     */
     private void renderIllusions(FormRenderingContext context)
     {
         FormIllusionValues illusions = this.form.illusions;
@@ -274,12 +258,10 @@ public abstract class FormRenderer <T extends Form>
         }
     }
 
-    /** One copy's place: n steps along the direction, n of the offset transform, and a shiver off both */
     private void illusionStep(MatrixStack stack, FormIllusionValues.Placement place, Transform step, boolean cumulative, float jitter, int n, long moment)
     {
         stack.translate(place.position().x, place.position().y, place.position().z);
 
-        /* A copy on a ring turned to look at the form, or away from it */
         if (place.turned())
         {
             Vector3f axis = place.axis() == 0 ? new Vector3f(1F, 0F, 0F) : place.axis() == 2 ? new Vector3f(0F, 0F, 1F) : new Vector3f(0F, 1F, 0F);
@@ -292,7 +274,6 @@ public abstract class FormRenderer <T extends Form>
             stack.translate(FormIllusions.noise(n, 1, moment) * jitter, FormIllusions.noise(n, 2, moment) * jitter, FormIllusions.noise(n, 3, moment) * jitter);
         }
 
-        /* The same on every copy, or growing with the copy's number; a copy with no transform is the form's own pose, untouched */
         Transform total = new Transform();
         int times = cumulative ? n : 1;
 
@@ -322,13 +303,6 @@ public abstract class FormRenderer <T extends Form>
         matrix.mul(this.createEvaluatedTransform(transition).createMatrix());
     }
 
-    /**
-     * The form's own transform as it is actually rendered: its transform, its overlay and
-     * whatever else was hung on it. Public because the film's orbit camera attaches to this
-     * frame - what the camera follows has to be what the eye sees, not just where the replay
-     * stands.
-     */
-    /** Saved animation plus overlays and external pose contributions. */
     public Transform createEvaluatedTransform(float transition)
     {
         Transform transform = this.createTransform();
@@ -359,13 +333,6 @@ public abstract class FormRenderer <T extends Form>
         transform.addRotation(overlay);
     }
 
-    /**
-     * Form-local displacement of the form's origin from its rest pose this frame, used to drag the
-     * entity's shadow under the form's perceived position. The base form simply reports its own
-     * transform's translation (so transform keyframes shift the shadow); subclasses can override to
-     * add their own motion (e.g. {@link ModelFormRenderer} folds in anchor-bone root motion). The
-     * caller maps the result to world axes with the render target.
-     */
     public Vector3f getShadowDisplacement(IEntity entity, float transition)
     {
         MatrixStack stack = new MatrixStack();

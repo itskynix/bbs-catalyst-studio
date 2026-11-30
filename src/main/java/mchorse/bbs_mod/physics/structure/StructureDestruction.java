@@ -5,7 +5,6 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.physics.forms.PhysicsForms;
 import mchorse.bbs_mod.physics.forms.PhysicsType;
 
-/** Stored setup only. Runtime poses never travel into a saved/copied form. */
 public final class StructureDestruction
 {
     public static final String KEY = "bbs_physics:destruction";

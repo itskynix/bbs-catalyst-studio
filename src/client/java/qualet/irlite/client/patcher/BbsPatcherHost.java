@@ -11,12 +11,6 @@ import java.io.InputStream;
 import java.nio.file.Path;
 import java.util.List;
 
-/**
- * {@link PatcherHost} for the BBS addon: the Minecraft game dir, Iris's shaderpacks
- * directory + listing, BBS's {@code UIUtils} folder-open, and the 6 .irlights bundled
- * under {@code assets/irlite/patches/} (embedded from {@code patches/} at build time).
- * Installed at client init via {@code Patcher.install(new BbsPatcherHost())}.
- */
 public final class BbsPatcherHost implements PatcherHost
 {
     private static final Logger LOG = LoggerFactory.getLogger("irlite");

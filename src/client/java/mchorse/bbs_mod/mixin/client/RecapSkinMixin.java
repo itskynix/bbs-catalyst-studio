@@ -8,7 +8,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** The skin and cape Recap Studio gives a recorded player, for the one draw of it. */
 @Mixin(AbstractClientPlayerEntity.class)
 public class RecapSkinMixin
 {

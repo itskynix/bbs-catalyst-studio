@@ -33,22 +33,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 
-/**
- * The trigger box editor, laid out in three columns. Left: the components, the variables of the flow
- * with their types and starting values, and the events. Middle: the Viewport tab with the box's size
- * and a live preview, and the Flow tab, which the Node | Code switch in its top right corner shows as
- * the node board or as the same flow written out in Java. Right: Details of the picked node, or of
- * the box when no node is picked.
- *
- * <p>Edits go straight into the block entity on this side, so the box in the world follows every
- * change; closing the editor, or the save button, sends the whole box to the server.</p>
- */
 public class UITriggerBoxMenu extends UIBaseMenu
 {
     private static final int TOP = 24;
     private static final int LEFT_W = 160;
     private static final int RIGHT_W = 180;
-    /** The menu bar, above the tab bar. */
     private static final int BAR = 18;
     private static final int HEAD = BAR + TOP;
 
@@ -75,9 +64,7 @@ public class UITriggerBoxMenu extends UIBaseMenu
     private final List<Runnable> boxSync = new ArrayList<>();
     private boolean codeDirty = true;
 
-    /** The variable being dragged out of the left panel, or null. */
     private FlowVariable dragging;
-    /** The variable open in Details, or null; a picked node takes Details over. */
     private FlowVariable selectedVariable;
     private int viewportSync;
 
@@ -96,7 +83,6 @@ public class UITriggerBoxMenu extends UIBaseMenu
             this.graph.add(FlowNodeTypes.ON_ENTER, 40, 60);
         }
 
-        /* Top bar: tabs over the middle column, the Node | Code switch in its right corner, save and close */
         this.tabs = new UIFlowSegment(List.of(key("tab.viewport"), key("tab.flow")), List.of(Icons.BLOCK, Icons.GRAPH), false, (i) -> this.setTab(i));
         this.tabs.relative(this.viewport).x(LEFT_W).y(BAR).w(220).h(TOP);
 
@@ -111,27 +97,22 @@ public class UITriggerBoxMenu extends UIBaseMenu
         save.relative(this.viewport).x(1F, -44).y(BAR + 2).wh(20, 20);
         close.relative(this.viewport).x(1F, -22).y(BAR + 2).wh(20, 20);
 
-        /* Shortcuts: Ctrl + S saves and says so; Ctrl + Z and Ctrl + Y walk the history; Ctrl + D copies the picked cards */
         this.main.keys().register(mchorse.bbs_mod.ui.Keys.SAVE, this::saveWithNotice);
         this.main.keys().register(mchorse.bbs_mod.ui.Keys.UNDO, this::undo);
         this.main.keys().register(mchorse.bbs_mod.ui.Keys.REDO, this::redo);
         this.main.keys().register(DUPLICATE, () -> this.board.duplicatePicked()).active(() -> this.board.isVisible());
 
-        /* The orbit camera of the Viewport tab; it takes the mouse only where no panel does */
         this.orbit.setFovRoll(false);
         this.uiOrbit.orbit = this.orbit;
         this.uiOrbit.setControl(true);
         this.uiOrbit.setEnabled(false);
 
-        /* Left column */
         this.left = UI.scrollView(4, 6);
         this.left.relative(this.viewport).x(0).y(HEAD).w(LEFT_W).h(1F, -HEAD);
 
-        /* Right column, before the board: picking a node (setGraph picks none) fills it */
         this.details = UI.scrollView(4, 6);
         this.details.relative(this.viewport).x(1F, -RIGHT_W).y(HEAD).w(RIGHT_W).h(1F, -HEAD);
 
-        /* Middle column */
         UIElement center = new UIElement();
 
         center.relative(this.viewport).x(LEFT_W).y(HEAD).w(1F, -LEFT_W - RIGHT_W).h(1F, -HEAD);
@@ -160,7 +141,6 @@ public class UITriggerBoxMenu extends UIBaseMenu
         this.main.add(this.uiOrbit);
         this.main.add(this.left, center, this.details, this.tabs, this.mode, save, close, this.createMenuBar());
 
-        /* Over everything: the variable being dragged, as a pill under the cursor */
         UIElement ghost = new UIElement()
         {
             @Override
@@ -190,8 +170,6 @@ public class UITriggerBoxMenu extends UIBaseMenu
         this.tabs.setValue(lastTab);
         this.mode.setValue(lastMode);
 
-        /* Everything the selection callback touches exists by now: the graph goes in last, and
-         * its first (empty) pick fills Details with the box */
         this.board.setGraph(this.graph);
         this.applyVisibility();
         this.fillLeft();
@@ -199,11 +177,8 @@ public class UITriggerBoxMenu extends UIBaseMenu
         this.snapshot();
     }
 
-    /* Menu bar */
-
     private static final mchorse.bbs_mod.ui.utils.keys.KeyCombo DUPLICATE = new mchorse.bbs_mod.ui.utils.keys.KeyCombo("trigger_box_duplicate", key("duplicate"), org.lwjgl.glfw.GLFW.GLFW_KEY_D, org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_CONTROL);
 
-    /** File, Edit and View, in the look of the dashboard's own menu bar. */
     private UIElement createMenuBar()
     {
         UIElement bar = new UIElement()
@@ -294,7 +269,6 @@ public class UITriggerBoxMenu extends UIBaseMenu
         });
     }
 
-    /** A flow from the clipboard, as copied by File > Copy flow, replaces this one; a broken clipboard says so. */
     private void pasteFlow()
     {
         mchorse.bbs_mod.data.types.MapType data = mchorse.bbs_mod.data.DataToString.mapFromString(Window.getClipboard());
@@ -310,14 +284,11 @@ public class UITriggerBoxMenu extends UIBaseMenu
         this.snapshot();
     }
 
-    /* History: whole flow snapshots, so any edit, wire or move can be walked back */
-
     private final List<String> history = new ArrayList<>();
     private int historyIndex = -1;
     private boolean historyDirty;
     private int quietTicks;
 
-    /** An edit was made: the code view is stale, and the history takes a snapshot once the typing settles. */
     private void changed()
     {
         this.codeDirty = true;
@@ -325,7 +296,6 @@ public class UITriggerBoxMenu extends UIBaseMenu
         this.quietTicks = 0;
     }
 
-    /** Puts the flow as it is now on the history, dropping whatever was undone past it. */
     private void snapshot()
     {
         String now = mchorse.bbs_mod.data.DataToString.toString(this.graph.toData());
@@ -377,7 +347,6 @@ public class UITriggerBoxMenu extends UIBaseMenu
         }
     }
 
-    /** Loads a flow into this box's graph and rebuilds everything that shows it. */
     private void restore(mchorse.bbs_mod.data.types.MapType data)
     {
         if (data == null)
@@ -401,7 +370,6 @@ public class UITriggerBoxMenu extends UIBaseMenu
     {
         super.update();
 
-        /* Typing settles after half a second without a change: then it goes on the history as one step */
         if (this.historyDirty && ++this.quietTicks >= 10)
         {
             this.snapshot();
@@ -417,7 +385,6 @@ public class UITriggerBoxMenu extends UIBaseMenu
         {
             this.dragging = null;
 
-            /* Dropped on the Flow board: Ctrl a Get, Alt a Set, on a data input a Get wired in, else a small menu */
             if (this.board.isVisible() && this.board.area.isInside(mouseX, mouseY))
             {
                 this.context.setMouse(mouseX, mouseY);
@@ -464,7 +431,6 @@ public class UITriggerBoxMenu extends UIBaseMenu
         mchorse.bbs_mod.client.TriggerBoxClient.save(this.box);
     }
 
-    /** Ctrl + S and the save button: sent to the server, with a notice on screen. */
     private void saveWithNotice()
     {
         this.send();
@@ -472,7 +438,6 @@ public class UITriggerBoxMenu extends UIBaseMenu
         UIUtils.playClick();
     }
 
-    /** The orbit camera on or off: on, it circles the box and the player is seen from outside; off, the view is the player's again. */
     private void setOrbiting(boolean orbiting)
     {
         if (this.orbiting == orbiting)
@@ -503,8 +468,6 @@ public class UITriggerBoxMenu extends UIBaseMenu
         }
     }
 
-    /* Tabs and the switch */
-
     private void setTab(int tab)
     {
         lastTab = tab;
@@ -515,7 +478,6 @@ public class UITriggerBoxMenu extends UIBaseMenu
     {
         lastMode = mode;
 
-        /* The switch is about the flow: using it from the Viewport takes you there */
         if (this.tabs.getValue() != 1)
         {
             this.tabs.setValue(1);
@@ -573,13 +535,6 @@ public class UITriggerBoxMenu extends UIBaseMenu
         this.fillDetails(node);
     }
 
-    /* Viewport tab */
-
-    /**
-     * The Viewport tab is the world itself: the middle stays open, an orbit camera circles the box
-     * (drag to turn, wheel to zoom) and the box is drawn with a dashed outline only while this editor
-     * is open. Its size and offset live in Details on the right, the one place they are edited.
-     */
     private void createViewportTab()
     {
         UILabel hint = UI.label(key("viewport.hint")).color(Colors.WHITE).background(0x80000000);
@@ -588,7 +543,6 @@ public class UITriggerBoxMenu extends UIBaseMenu
         this.viewportTab.add(hint);
     }
 
-    /** Points the orbit camera at the middle of the box, from a little above, far enough to see all of it. */
     private void aimOrbit()
     {
         net.minecraft.util.math.Box volume = this.box.getWorldBox();
@@ -639,14 +593,11 @@ public class UITriggerBoxMenu extends UIBaseMenu
         }
     }
 
-    /* Left column */
-
     private UILabel header(IKey label)
     {
         return UI.label(label).background(0x40000000);
     }
 
-    /** A wide element with a 20 wide one at its right. */
     private UIElement pair(UIElement wide, UIElement side)
     {
         UIElement row = new UIElement();
@@ -663,7 +614,6 @@ public class UITriggerBoxMenu extends UIBaseMenu
     {
         this.left.removeAll();
 
-        /* Components */
         UIButton volume = new UIButton(key("component.volume"), (b) ->
         {
             this.selectedVariable = null;
@@ -673,7 +623,6 @@ public class UITriggerBoxMenu extends UIBaseMenu
 
         this.left.add(this.header(key("components")), volume);
 
-        /* Variables */
         UIIcon add = new UIIcon(Icons.ADD, (b) ->
         {
             int n = this.graph.variables.size() + 1;
@@ -705,7 +654,6 @@ public class UITriggerBoxMenu extends UIBaseMenu
             this.left.add(UI.label(key("no_variables")).color(0xff7d8794));
         }
 
-        /* Events */
         this.left.add(this.header(key("events")));
 
         boolean any = false;
@@ -742,17 +690,12 @@ public class UITriggerBoxMenu extends UIBaseMenu
         this.left.resize();
     }
 
-    /**
-     * A variable in the left panel, one row: the grip to drag it onto the board, its name with its
-     * type and a [] for lists, and the remove button. Clicking the row opens it in Details.
-     */
     private UIElement variableRow(FlowVariable variable)
     {
         UIIcon remove = new UIIcon(Icons.REMOVE, (b) -> this.removeVariable(variable));
 
         remove.tooltip(key("remove_variable"));
 
-        /* The grip: drag it onto the board for a Get or a Set */
         UIElement grip = new UIElement()
         {
             @Override
@@ -831,7 +774,6 @@ public class UITriggerBoxMenu extends UIBaseMenu
         return row;
     }
 
-    /** Opens the variable in Details, leaving the board with nothing picked. */
     private void selectVariable(FlowVariable variable)
     {
         this.selectedVariable = variable;
@@ -846,7 +788,6 @@ public class UITriggerBoxMenu extends UIBaseMenu
 
         this.graph.variables.remove(variable);
 
-        /* Its nodes keep the id and show as pointing at an invalid variable, never at another one */
         if (used > 0)
         {
             this.context.notifyError(key("variable_in_use").format(variable.name, used));
@@ -862,7 +803,6 @@ public class UITriggerBoxMenu extends UIBaseMenu
         this.refreshDetails();
     }
 
-    /** Details of a variable: its name, type, scope, whether it is a list, and its starting value or items. */
     private void fillVariableDetails(FlowVariable variable)
     {
         UITextbox name = new UITextbox(64, (text) ->
@@ -874,7 +814,6 @@ public class UITriggerBoxMenu extends UIBaseMenu
                 return;
             }
 
-            /* Nodes hold the variable's id, so the new name shows on every one of them at once */
             variable.name = fresh;
             this.changed();
             this.fillLeft();
@@ -882,7 +821,6 @@ public class UITriggerBoxMenu extends UIBaseMenu
 
         name.setText(variable.name);
 
-        /* The type, picked from a drop down list; a new type resets the value (or the items) */
         UIComboBox type = new UIComboBox(key("type." + variable.type).get(), (t) -> {}, (callback) -> callback.accept(new ArrayList<>()), null)
         {
             @Override
@@ -915,7 +853,6 @@ public class UITriggerBoxMenu extends UIBaseMenu
             }
         };
 
-        /* Where its value lives: this box, the whole world, or each entity */
         UIComboBox scope = new UIComboBox(key("scope." + variable.scope).get(), (t) -> {}, (callback) -> callback.accept(new ArrayList<>()), null)
         {
             @Override
@@ -945,7 +882,6 @@ public class UITriggerBoxMenu extends UIBaseMenu
 
         UIToggle array = new UIToggle(key("is_array"), variable.isArray, (b) ->
         {
-            /* Turning a value into a list keeps it as the first item; a list back into a value keeps its first item */
             List<String> items = FlowValues.list(variable.value);
 
             variable.isArray = b.getValue();
@@ -989,7 +925,6 @@ public class UITriggerBoxMenu extends UIBaseMenu
         this.details.add(delete);
     }
 
-    /** A list's items, [0], [1], [2]..., each in the field of its type with a remove button, and + for one more. */
     private void fillListEditor(FlowVariable variable)
     {
         List<String> items = FlowValues.list(variable.value);
@@ -1055,7 +990,6 @@ public class UITriggerBoxMenu extends UIBaseMenu
         this.details.add(this.pair(add, FlowFields.hintButton(key("hint.add_item"))));
     }
 
-    /** The field of one value of a type: a switch, a number, three numbers, a colour, a picker slot or text. */
     private UIElement valueEditor(String type, String value, Consumer<String> setter)
     {
         if (UIFlowSlot.isSlot(type))
@@ -1067,7 +1001,6 @@ public class UITriggerBoxMenu extends UIBaseMenu
         {
             case "entity" ->
             {
-                /* The entity of the event, a player online, or a typed selector, name or UUID */
                 return FlowFields.combo(value, setter, FlowFields::entities, key("entity_placeholder"));
             }
             case "color" ->
@@ -1137,8 +1070,6 @@ public class UITriggerBoxMenu extends UIBaseMenu
         return FlowTheme.typeColor(type);
     }
 
-    /* Right column */
-
     private void refreshDetails()
     {
         this.fillDetails(this.board.selected);
@@ -1146,14 +1077,12 @@ public class UITriggerBoxMenu extends UIBaseMenu
 
     private void fillDetails(FlowNode node)
     {
-        /* A selection made while the menu is still being built: the constructor fills Details at its end */
         if (this.details == null)
         {
             return;
         }
 
         this.details.removeAll();
-        /* The Details fields of a previous fill are gone: only the Viewport tab's stay in sync */
         this.boxSync.subList(this.viewportSync, this.boxSync.size()).clear();
 
         if ((node == null || node.getType() == null) && this.selectedVariable != null && this.graph.variables.contains(this.selectedVariable))
@@ -1217,7 +1146,6 @@ public class UITriggerBoxMenu extends UIBaseMenu
             return;
         }
 
-        /* One Actor: a name prefix, or an actor of a film, then of one of its replays */
         List<String> modes = List.of(TriggerBoxBlockEntity.ACTOR_PREFIX, TriggerBoxBlockEntity.ACTOR_FILM);
         UICirculate mode = new UICirculate((b) ->
         {
@@ -1266,14 +1194,12 @@ public class UITriggerBoxMenu extends UIBaseMenu
         this.details.add(UI.label(IKey.constant(this.board.title(node) + "  #" + node.id)).color(type.kind.color));
         this.details.add(new mchorse.bbs_mod.ui.framework.elements.utils.UIText(key("node_desc." + type.id)).color(FlowTheme.dim(), false));
 
-        /* The variable a Get, Set or Add points at, picked from a drop down list by its id */
         if (type.params.stream().anyMatch((p) -> p.id().equals("variable")))
         {
             this.details.add(UI.label(key("param.variable")));
             this.details.add(this.variablePicker(node));
         }
 
-        /* Data inputs: a wired one says so, a free one takes a typed-in value */
         List<String> inputs = node.dataInputs();
 
         if (!inputs.isEmpty())
@@ -1303,7 +1229,6 @@ public class UITriggerBoxMenu extends UIBaseMenu
             }
         }
 
-        /* Growable outputs, each with its own weight or case value when it has one */
         if (type.growableOutputs())
         {
             this.details.add(this.header(key("outputs")));
@@ -1340,7 +1265,6 @@ public class UITriggerBoxMenu extends UIBaseMenu
             this.details.add(UI.row(2, more, fewer));
         }
 
-        /* Settings */
         boolean settings = false;
 
         for (FlowNodeType.Param param : type.params)
@@ -1390,7 +1314,6 @@ public class UITriggerBoxMenu extends UIBaseMenu
         this.details.add(remove);
     }
 
-    /** A data input's row: its name in the colour of its type, then "wired" or the value it reads. */
     private UIElement inputField(FlowNode node, String pin)
     {
         String declared = node.declaredInputType(pin);
@@ -1416,7 +1339,6 @@ public class UITriggerBoxMenu extends UIBaseMenu
         }
         else if (declared.equals("entity") || this.graph.inputType(node, pin).equals("entity"))
         {
-            /* An entity pin, or the value of a Set on an entity variable: the same list everywhere */
             field = FlowFields.combo(node.param(pin), (text) ->
             {
                 node.params.put(pin, text);
@@ -1476,7 +1398,6 @@ public class UITriggerBoxMenu extends UIBaseMenu
         return row;
     }
 
-    /** The variable of a Get, Set or Add: a button that lists the flow's variables, by id. */
     private UIElement variablePicker(FlowNode node)
     {
         if (this.graph.variables.isEmpty())
@@ -1565,8 +1486,6 @@ public class UITriggerBoxMenu extends UIBaseMenu
         return textbox;
     }
 
-    /* Drawing */
-
     @Override
     protected void preRenderMenu(UIRenderingContext context)
     {
@@ -1580,7 +1499,6 @@ public class UITriggerBoxMenu extends UIBaseMenu
         int w = this.width;
         int h = this.height;
 
-        /* Top bar, side columns; the middle stays open on the Viewport tab so the world shows through */
         int divider = FlowTheme.border();
 
         context.batcher.box(0, BAR, w, HEAD, FlowTheme.chrome());

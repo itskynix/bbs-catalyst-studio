@@ -30,11 +30,6 @@ public class UIReplaysListPanel extends UIElement
     public final UIElement content = new UIElement();
     public final UIElement bar = new UIElement();
     public final UIIcon addReplay;
-    /**
-     * The one thing the bar is worth its height for. Duplicating, removing and presets live in the
-     * list's own context menu, where every other thing done to a replay lives; searching has
-     * nowhere else to go, and a list of a hundred replays needs it far more than it needs buttons.
-     */
     public final UITextbox search;
 
     public final UIIcon scrollToTop;
@@ -95,7 +90,6 @@ public class UIReplaysListPanel extends UIElement
 
         this.bodyPartsSection.relative(this.content).x(padding).y(1F, -padding).w(1F, -padding * 2).anchorY(1F);
         this.bodyPartsSection.fields.add(this.bodyParts);
-        /* Lay out the section first: its natural height sets the bottom of the replay list. */
         this.content.add(this.bar, this.bodyPartsSection, this.replays);
 
         this.content.relative(this).x(0).y(0).w(1F).h(1F);

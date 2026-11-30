@@ -1,14 +1,5 @@
 package mchorse.bbs_mod.recap;
 
-/**
- * What a recap can show, hide or override, as its editor's right panel lists it. Each option is
- * kept in the recap itself, so every recap remembers its own look.
- *
- * <p>A {@link Group#HUD} option is a piece of the game's interface and is off until asked for, a
- * {@link Group#SCENE} option a part of the scene and on until hidden, and a {@link Group#OVERRIDE}
- * option replaces what the recording had and is off until switched on; some of those carry a
- * number ({@link #hasValue}).</p>
- */
 public enum RecapOption
 {
     CHAT("chat", Group.HUD),
@@ -65,7 +56,6 @@ public enum RecapOption
         this.max = max;
     }
 
-    /** Whether the option starts switched on. */
     public boolean onByDefault()
     {
         return this.group == Group.SCENE;

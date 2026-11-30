@@ -9,53 +9,6 @@ import org.lwjgl.opengl.GL43;
 
 import java.nio.ByteBuffer;
 
-/**
- * Generic 2D depth atlas with a static quadtree tile layout — the grid,
- * tier split and cell aspect are constructor parameters, so one class can
- * back several independent atlases (spot tiles, point face-blocks, ...).
- *
- * The physical texture is a gridX x gridY grid of CELLS; a cell is
- * (tileSize * cellAspectX) x (tileSize * cellAspectY) pixels. A static
- * quadtree layout (tierCells = {full 1x1, split 2x2, split 4x4}) subdivides
- * some cells into smaller tiles. The flat TILE index enumerates tier-0
- * tiles first, then tier-1 sub-tiles cell by cell (2x2 row-major inside the
- * cell), then tier-2 (4x4 row-major). With N0/N1/N2 = tierCells:
- * <pre>
- *   tier 0: tile in [0, N0)                    -> cell = tile,
- *           sub = (0, 0), div = 1
- *   tier 1: tile in [N0, N0 + 4*N1)            -> j = tile - N0,
- *           cell = N0 + j/4, sub = (j%4 % 2, j%4 / 2), div = 2
- *   tier 2: tile in [N0 + 4*N1, N0+4*N1+16*N2) -> j = tile - N0 - 4*N1,
- *           cell = N0 + N1 + j/16, sub = (j%16 % 4, j%16 / 4), div = 4
- *
- *   cellW = tileSize * cellAspectX, cellH = tileSize * cellAspectY
- *   rect origin = (cellX*cellW + subX*(cellW/div),
- *                  cellY*cellH + subY*(cellH/div)),
- *   rect extent = (cellW/div) x (cellH/div); unitSizePx = tileSize/div.
- * </pre>
- * INVARIANT: every tile origin is a multiple of its own extent in BOTH
- * axes (power-of-two subdivision of a whole cell) — downstream mip filters
- * shift origins right in lockstep with sizes and depend on this
- * (SpotShadowPyramid / SpotShadowEvsm lockstep shifts).
- *
- * The per-tile tables cache cellX/cellY/subX/subY/div only (tileSize is
- * preset-mutable, so pixel coords are always computed on the fly).
- *
- * TWO layers: the LIVE atlas is what the shader samples; the STATIC atlas
- * holds a light's static-only content (model blocks + world blocks) so that
- * on frames with a dynamic caster the base can be restored with a GPU copy
- * ({@link #copyStaticToLive}) instead of re-rendering every static caster.
- * The static atlas is allocated lazily on the first overlay bake — a scene
- * with no dynamic casters near lamps never pays its VRAM.
- *
- * Format DEPTH_COMPONENT32F, NEAREST, manual compare in the shader (no
- * fixed-function compare). Lazy alloc: nothing until the first bake.
- *
- * The constructor is GL-free (tables only) — instances are safe to build in
- * static initializers off the GL thread. NOTE: this class deliberately does
- * NOT enforce a tile-count cap; consumers whose dirty masks are 64-bit longs
- * must guard {@code tileCount() <= 64} in their own static-init.
- */
 final class DepthTileAtlas
 {
     private final String debugName;
@@ -66,11 +19,7 @@ final class DepthTileAtlas
     private int tileSize;
 
     private final int tileCount;
-    /** Tier t's tiles occupy the flat-index range
-     *  [tierFirstTile[t], tierFirstTile[t+1]). */
     private final int[] tierFirstTile = new int[4];
-    // Per-tile layout tables — deliberately tileSize-independent (the tile
-    // resolution is preset-mutable at runtime; only the grid topology is static).
     private final int[] tileCellX;
     private final int[] tileCellY;
     private final int[] tileSubX;
@@ -118,7 +67,7 @@ final class DepthTileAtlas
         for (int tier = 0; tier < 3; tier++)
         {
             this.tierFirstTile[tier] = tile;
-            int div = 1 << tier; // 1 | 2 | 4
+            int div = 1 << tier;
             for (int c = 0; c < tierCells[tier]; c++, cell++)
             {
                 int cx = cell % gridX;
@@ -154,14 +103,11 @@ final class DepthTileAtlas
         return this.tileSize * this.cellAspectY * this.gridY;
     }
 
-    /** Lazy — returns 0 until the first bake allocates (keeps VRAM free when no light exists). */
     public int getGlTextureId()
     {
         return this.glTextureId;
     }
 
-    /** FBO of the requested layer (false = live, true = static), allocating it
-     *  on first use. */
     public int getFboId(boolean staticLayer)
     {
         if (staticLayer)
@@ -179,26 +125,21 @@ final class DepthTileAtlas
         return this.glFboId;
     }
 
-    /** Number of addressable tiles in the quadtree layout. */
     public int tileCount()
     {
         return this.tileCount;
     }
 
-    /** First flat tile index of tier {@code t} — the tier ranges are contiguous. */
     public int tierStartTile(int t)
     {
         return this.tierFirstTile[t];
     }
 
-    /** Number of tiles in tier {@code t}. */
     public int tierTileCount(int t)
     {
         return this.tierFirstTile[t + 1] - this.tierFirstTile[t];
     }
 
-    /** Tier (0|1|2) of a flat tile index — a piecewise range lookup over the
-     *  contiguous tier ranges (see the class layout formula). */
     public int tileTier(int tile)
     {
         if (tile < this.tierFirstTile[1])
@@ -208,30 +149,23 @@ final class DepthTileAtlas
         return tile < this.tierFirstTile[2] ? 1 : 2;
     }
 
-    /** Pixel X of a tile's rect origin (see the class layout formula). */
     public int tilePixelX(int tile)
     {
         int cellW = this.tileSize * this.cellAspectX;
         return this.tileCellX[tile] * cellW + this.tileSubX[tile] * (cellW / this.tileSizeDiv[tile]);
     }
 
-    /** Pixel Y of a tile's rect origin (see the class layout formula). */
     public int tilePixelY(int tile)
     {
         int cellH = this.tileSize * this.cellAspectY;
         return this.tileCellY[tile] * cellH + this.tileSubY[tile] * (cellH / this.tileSizeDiv[tile]);
     }
 
-    /** Square unit extent of one tile: tileSize / (1|2|4). The tile's full
-     *  rect is (unit * cellAspectX) x (unit * cellAspectY) pixels. */
     public int unitSizePx(int tile)
     {
         return this.tileSize / this.tileSizeDiv[tile];
     }
 
-    /** GPU-copy one tile's full rect from the static atlas into the live
-     *  atlas — restores a light's static base before its dynamic casters are
-     *  drawn on top, without re-rendering any static geometry. */
     public void copyStaticToLive(int tile)
     {
         int unit = this.unitSizePx(tile);
@@ -239,9 +173,6 @@ final class DepthTileAtlas
             unit * this.cellAspectX, unit * this.cellAspectY);
     }
 
-    /** GPU-copy an arbitrary pixel rect from the static atlas into the live
-     *  atlas. Lazily allocates BOTH layers — a first-frame overlay copy must
-     *  not hit textureId 0. */
     public void copyStaticToLiveRect(int x, int y, int w, int h)
     {
         if (!this.initialized)
@@ -279,8 +210,6 @@ final class DepthTileAtlas
             (long) this.getAtlasWidth() * this.getAtlasHeight() * 4L);
     }
 
-    /** Allocate one depth atlas texture + FBO, cleared to far plane. Returns
-     *  {textureId, fboId}; restores the GL texture/FBO bindings it touched. */
     private int[] createAtlas()
     {
         int prevTex = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
@@ -328,9 +257,6 @@ final class DepthTileAtlas
         return new int[] { textureId, fboId };
     }
 
-    /** Bytes of the currently resident depth layers (0 when nothing is
-     *  allocated) — feeds the preset-flip budget's "about to be freed"
-     *  accounting in {@link ShadowVramBudget}. */
     public long allocatedBytes()
     {
         long layer = (long) this.getAtlasWidth() * this.getAtlasHeight() * 4L;
@@ -346,13 +272,8 @@ final class DepthTileAtlas
         return total;
     }
 
-    /** Frees this atlas's own textures/FBOs only — cascading dependent
-     *  filter storage (pyramid/EVSM) is the owning facade's job. */
     public void delete()
     {
-        // _deleteTexture (not raw glDeleteTextures): drops the id from GlStateManager's
-        // per-unit binding cache — a raw delete leaves a stale entry that silently
-        // skips a future bind when the driver reuses the name.
         if (this.initialized)
         {
             GlStateManager._deleteTexture(this.glTextureId);
@@ -371,9 +292,6 @@ final class DepthTileAtlas
         }
     }
 
-    /** Switch tile resolution; frees this atlas's own storage and re-inits on
-     *  next access. The owning facade must cascade-delete dependent filters
-     *  (their level counts / temp storage derive from the tile size). */
     public void setTileSize(int newSize)
     {
         if (newSize == this.tileSize)

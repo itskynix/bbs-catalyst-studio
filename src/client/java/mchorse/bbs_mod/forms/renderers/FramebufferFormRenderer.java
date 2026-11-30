@@ -84,8 +84,6 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
     {
         if (this.form.parts.getAll().isEmpty())
         {
-            /* Nothing in it yet, so there is no picture to show - stand a figure in the cell
-             * instead, at the size the video form draws its own placeholder at. */
             int size = 32;
 
             context.batcher.scaledIcon(Icons.PLAYER, Colors.WHITE, (x1 + x2 - size) / 2F, (y1 + y2 - size) / 2F, size);
@@ -113,11 +111,6 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         }
     }
 
-    /**
-     * How deep in nested framebuffer forms the render currently is. The profiler's timer keeps
-     * a single start per subsystem, so only the outermost framebuffer runs it - an inner one
-     * would restart the clock and the outer one's remainder would be lost.
-     */
     private static int renderDepth;
 
     @Override
@@ -162,7 +155,6 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
             if (glowActive && hasEyes && hasNonEyes)
             {
-                /* 1. Pass: Sahnenin normal Minecraft ışıklandırmasıyla gölgeli yüz / ten dokusu */
                 Framebuffer faceFb = pool.get(width, height);
                 FramebufferDebug.beginRender(this.form, context, faceFb);
 
@@ -176,7 +168,6 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
                     pool.release(faceFb);
                 }
 
-                /* 2. Pass: Tam parlak parlayan göz modelleri (player/eyes, player/eyes_1px vb.) */
                 Framebuffer eyesFb = pool.get(width, height);
                 FramebufferDebug.beginRender(this.form, context, eyesFb);
 
@@ -192,7 +183,6 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             }
             else
             {
-                /* Tek pass: Glow kapalıysa normal sahne ışığı, yalnızca göz varsa parlak */
                 boolean glowThisPass = glowActive && hasEyes;
                 Framebuffer framebuffer = pool.get(width, height);
                 FramebufferDebug.beginRender(this.form, context, framebuffer);
@@ -219,7 +209,6 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         }
     }
 
-    /** Diagnostic (see {@link FramebufferDebug}): every nested part reports its bindings and what it left in the buffer. */
     @Override
     protected void renderBodyPart(BodyPart part, FormRenderingContext context)
     {
@@ -340,31 +329,17 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         FramebufferDebug.state("entry", context);
 
         GL30.glCullFace(GL30.GL_FRONT);
-        /* Both lights along Z, one each way. The picture in here is meant to be flat, and the
-         * two vanilla lights are what a flat one is made of - but pointing both at the camera
-         * lights only the faces that happen to look back at it. The framebuffer renders under a
-         * Y-flipped ortho with front faces culled, so a two-sided quad (a billboard draws both
-         * of its sides) keeps the side whose normal points away, and that side came out at
-         * MINECRAFT_AMBIENT_LIGHT alone - 40% - while a one-sided model next to it stayed lit. */
         RenderSystem.setShaderLights(new Vector3f(0F, 0F, 1F), new Vector3f(0F, 0F, -1F));
         RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(-1F, 1F, 1F, -1F, -500F, 500F), VertexSorter.BY_Z);
         ModelViewStack.push();
         ModelViewStack.identityTop();
 
-        /* Pushing the identity is not enough - the programs read the APPLIED matrix, and in the
-         * interface that is the GUI's translate(0, 0, -11000): with our ortho reaching only
-         * 500 units deep, every vertex of the parts landed outside it and the buffer stayed
-         * empty. In the world the applied matrix is the identity already, so nothing changes. */
         RenderSystem.applyModelViewMatrix();
 
         framebuffer.apply();
 
-        /* Whoever was drawing before us may have left a scissor box — the UI clips its
-         * viewport that way — and it would clip this framebuffer's own pixels too. */
         RenderSystem.disableScissor();
 
-        /* Transparent clear: whatever was drawn before us may have left an opaque clear colour,
-         * and clearing this buffer with it would give the finished picture a solid background. */
         RenderSystem.clearColor(0F, 0F, 0F, 0F);
         FramebufferDebug.clearState("clear");
         framebuffer.clear();
@@ -373,33 +348,13 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         context.stack.peek().getPositionMatrix().identity();
         context.stack.peek().getNormalMatrix().identity();
 
-        /* The nested forms render under an ortho projection into this framebuffer — deferring
-         * their translucent pixels into the world's queue would replay them with the wrong
-         * projection, so they render single-pass as before. Render-last is off here for the
-         * same reason: a part postponed out of this buffer would come back in the world. */
         boolean queueWasActive = FormTranslucentQueue.suspend();
         boolean renderLastWasActive = FormRenderLast.suspend();
 
-        /* Full bright on the way in: the quad that draws the finished picture applies the
-         * caller's lightmap once, so letting it shade the parts inside the buffer too would
-         * land the very same shading on them twice. */
         int light = context.light;
 
         context.light = LightmapTextureManager.MAX_LIGHT_COORDINATE;
 
-        /* Blending as GL really holds it, not as GlStateManager's cache believes. A shader pack's
-         * per-draw-buffer blend modes are set by Iris with indexed GL calls the cache never sees,
-         * and put back through the cache - which skips the real call when it already thinks the
-         * default is in place. So after a pack's entity program the world runs with the alpha
-         * factors ZERO/ONE (keep what the target already holds) on draw buffer 0, while the cache
-         * says ONE/ZERO. This buffer is cleared to alpha 0, and every part's defaultBlendFunc()
-         * was a no-op against that cache: the parts painted their colours, alpha stayed 0, and the
-         * quad drew a fully transparent picture - only in the world pass, only under a pack (the
-         * shadow pass and the UI carry no such override, and there the same buffer filled fine).
-         * A raw reset puts GL at the default, the tracked calls put the cache there too, and from
-         * here the parts' own blend calls mean what they say. Nothing is put back afterwards: the
-         * pack re-applies its overrides on its next program bind, and a cache that agrees with GL
-         * is the state everything else assumes. */
         GL14.glBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
         GL11.glEnable(GL11.GL_BLEND);
         RenderSystem.defaultBlendFunc();
@@ -425,10 +380,6 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
         GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, prevDraw);
         GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, prevRead);
-        /* All four: whoever called us may have placed the viewport off the origin - the preview
-         * cache does, sliding it so a list cell's on-screen box lands at its own framebuffer's
-         * corner. Putting it back at (0, 0) drew the quad off that framebuffer and the cell
-         * showed nothing. */
         GL30.glViewport(x, y, width, height);
 
         if (scissorEnabled)
@@ -444,8 +395,6 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         ModelViewStack.pop();
         RenderSystem.applyModelViewMatrix();
 
-        /* As they were, not as they usually are: the world sorts by distance from the camera,
-         * and leaving BY_Z behind would mis-order its translucency for the rest of the frame. */
         RenderSystem.setProjectionMatrix(projectionMatrix, vertexSorter);
         GL11.glCullFace(cullFace);
 
@@ -499,8 +448,6 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
         actorName = actorName.trim();
 
-        /* 0. The actors the film is drawing this very frame: works with the GUI closed
-         * (world preview) and in exports, where there is no film panel to ask. */
         IEntity actor = mchorse.bbs_mod.film.FilmEntityRenderer.findActor(actorName);
 
         if (actor != null)
@@ -508,7 +455,6 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             return new Vec3d(actor.getX(), actor.getY() + this.getEntityEyeHeight(actor), actor.getZ());
         }
 
-        /* 1. Film / Replay sahnesindeki aktörleri kontrol et */
         UIDashboard dashboard = BBSModClient.getDashboardIfCreated();
 
         if (dashboard != null)
@@ -517,7 +463,6 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
             if (filmPanel != null)
             {
-                /* A. Canlı IEntity haritasından kontrol et */
                 Map<String, IEntity> entities = filmPanel.getController() != null ? filmPanel.getController().getEntities() : null;
 
                 if (entities != null && !entities.isEmpty())
@@ -536,7 +481,6 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
                     }
                 }
 
-                /* B. Film verisindeki Replay listesinden isim ve keyframe enterpolasyonu ile kontrol et */
                 if (filmPanel.getData() != null)
                 {
                     for (Replay replay : filmPanel.getData().replays.getList())
@@ -569,7 +513,6 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             }
         }
 
-        /* 2. Minecraft dünyasındaki canlı entity'leri kontrol et */
         MinecraftClient mc = MinecraftClient.getInstance();
 
         if (mc.world != null)
@@ -587,7 +530,6 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         return null;
     }
 
-    /** Sets (or, with NaN, clears) the transient gaze offset on every model part; it is never written into the saved pose. */
     private void setGaze(float x, float y)
     {
         for (BodyPart part : this.form.parts.getAllTyped())
@@ -607,7 +549,6 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         }
     }
 
-    /** Older saves may carry exploded pupil values in the stored poses; make them harmless. */
     private static void sanitizePupil(ModelForm modelForm, Pose pose)
     {
         if (pose == null)
@@ -640,8 +581,6 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
     {
         int target = this.form.targetType.get();
 
-        /* Previews and the GUI have no scene to look at; with no target the pupils are plainly
-         * free: nothing is written, so the form editor and the dope sheet own the bones. */
         if (context.ui || target == FramebufferForm.TARGET_NONE)
         {
             this.setGaze(Float.NaN, 0F);
@@ -680,9 +619,6 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             return;
         }
 
-        /* The head's matrix in world space (the entity's placement and every transform on the
-         * way here), and the target in the very same space: bringing the target into the head's
-         * local space is then one inverse, with no camera involved. */
         Matrix4f headWorld = new Matrix4f(context.world.peek().getPositionMatrix());
 
         if (!headWorld.isFinite() || Math.abs(headWorld.determinant()) < 1.0E-8F)
@@ -710,7 +646,6 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         float lookX = MathUtils.clamp(targetLocal.x / len, -1F, 1F) * maxOffset;
         float lookY = MathUtils.clamp(targetLocal.y / len, -1F, 1F) * (maxOffset * 0.75F);
 
-        /* Micro-saccades & physiological jitter, only while a valid target is tracked */
         if (saccadeFreq > 0F && saccadeAmp > 0F)
         {
             double time = (System.currentTimeMillis() / 1000.0) * saccadeFreq;
@@ -737,7 +672,6 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
     private void renderModel(Texture texture, VertexFormat format, Supplier<ShaderProgram> shader, MatrixStack matrices, int overlay, int light, int overlayColor, float transition, boolean defer)
     {
-        /* The glowing eyes layer sits a hair in front of the face layer so the two coplanar quads do not z-fight. */
         float insetZ = -this.form.inset.get() * 0.0625F + (format == VertexFormats.POSITION_TEXTURE_COLOR ? 0.0004F : 0F);
 
         matrices.push();
@@ -746,7 +680,6 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         float w = texture.width;
         float h = texture.height;
 
-        /* TL = top left, BR = bottom right*/
         Vector4f crop = new Vector4f(0, 0, 0, 0);
         float uvTLx = crop.x / w;
         float uvTLy = crop.y / h;
@@ -758,9 +691,6 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         uvQuad.p3.set(uvTLx, uvBRy, 0);
         uvQuad.p4.set(uvBRx, uvBRy, 0);
 
-        /* Calculate quad's size (vertices, not UV). The scale sizes the quad the framebuffer is
-         * shown on, not what is drawn into it — the body parts always fill the whole texture,
-         * so raising it can't push them past the framebuffer's own edges. */
         float scale = this.form.scale.get() * 2F;
         float ratioX = (w > h ? h / w : 1F) * scale;
         float ratioY = (h > w ? w / h : 1F) * scale;
@@ -798,11 +728,8 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         BBSModClient.getTextures().bindTexture(texture);
         RenderSystem.setShader(shader);
 
-        /* No raw bind here: the draw binds its own samplers, and a bind on whatever unit is
-         * active would land behind GlStateManager's back - see BillboardFormRenderer. */
         builder = Bufs.begin(VertexFormat.DrawMode.TRIANGLES, format);
 
-        /* Front */
         this.fill(format, builder, matrix, quad.p3.x, quad.p3.y, color, uvQuad.p3.x, uvQuad.p3.y, overlay, light, normal, 1F)/*$ nx*/.next()/**/;
         this.fill(format, builder, matrix, quad.p2.x, quad.p2.y, color, uvQuad.p2.x, uvQuad.p2.y, overlay, light, normal, 1F)/*$ nx*/.next()/**/;
         this.fill(format, builder, matrix, quad.p1.x, quad.p1.y, color, uvQuad.p1.x, uvQuad.p1.y, overlay, light, normal, 1F)/*$ nx*/.next()/**/;
@@ -811,7 +738,6 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         this.fill(format, builder, matrix, quad.p4.x, quad.p4.y, color, uvQuad.p4.x, uvQuad.p4.y, overlay, light, normal, 1F)/*$ nx*/.next()/**/;
         this.fill(format, builder, matrix, quad.p2.x, quad.p2.y, color, uvQuad.p2.x, uvQuad.p2.y, overlay, light, normal, 1F)/*$ nx*/.next()/**/;
 
-        /* Back */
         this.fill(format, builder, matrix, quad.p1.x, quad.p1.y, color, uvQuad.p1.x, uvQuad.p1.y, overlay, light, normal, -1F)/*$ nx*/.next()/**/;
         this.fill(format, builder, matrix, quad.p2.x, quad.p2.y, color, uvQuad.p2.x, uvQuad.p2.y, overlay, light, normal, -1F)/*$ nx*/.next()/**/;
         this.fill(format, builder, matrix, quad.p3.x, quad.p3.y, color, uvQuad.p3.x, uvQuad.p3.y, overlay, light, normal, -1F)/*$ nx*/.next()/**/;
@@ -825,11 +751,6 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
         if (defer && FormTranslucentQueue.isActive())
         {
-            /* The framebuffer's content is transparent-background by nature, so the whole quad
-             * defers into the sorted translucent pass. The command binds the framebuffer's live
-             * texture at flush — and the pool hands the same buffer to the next form of the
-             * same size, so several deferred quads would all show the last-rendered content;
-             * a known trade-off of the pooled framebuffer scheme. */
             ShaderProgram finalShader = RenderSystem.getShader();
             VertexBuffer buffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
 
@@ -841,17 +762,10 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             Vector3f origin = modelView.transformPosition(matrix.getTranslation(new Vector3f()));
             Vector3f planeNormal = FormTranslucentQueue.quadPlaneNormal(modelView, matrix);
 
-            /* The quad's opaque texels also draw right here, writing depth, because the sort
-             * alone cannot order this quad against a model it sits inside: a semi-transparent
-             * layer of the parent model (a skin's hat layer) sorts by its group's pivot, which
-             * is always further than the quad's own plane, so it replays first. With depth in
-             * the buffer that layer lands over the quad by the depth test, pixel by pixel,
-             * instead of the two fighting over who overwrites whom. */
             ShaderProgram cutout = this.form.glow.get() ? finalShader : GameRenderer.getRenderTypeEntityCutoutProgram();
 
             if (cutout != null)
             {
-                /* The world pass draws with depth writes on; this only re-asserts it. */
                 RenderSystem.depthMask(true);
 
                 buffer.bind();
@@ -907,8 +821,6 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         MatrixStack childStack = new MatrixStack();
         MatrixCache children = new MatrixCache();
 
-        /* The body parts live in the framebuffer's ortho box (-1..1 across the whole texture),
-         * and the quad that shows it is that box times the scale and the aspect ratio. */
         float scaleX = scale * (height > width ? width / height : 1F);
         float scaleY = scale * (width > height ? height / width : 1F);
 
@@ -944,7 +856,6 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             return null;
         }
 
-        /* Flatten positions only: gizmo orientation and rotation sampling need a full basis. */
         Matrix4f projected = new Matrix4f(child).setTranslation(child.m30() * scaleX, child.m31() * scaleY, 0F);
 
         return new Matrix4f(parent).mul(projected);

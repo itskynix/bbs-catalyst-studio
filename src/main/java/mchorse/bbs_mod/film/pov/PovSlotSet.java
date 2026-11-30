@@ -6,11 +6,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * The items of a group of slots at once (a chest's, a crafting grid's, the player's inventory),
- * so the group keys as one row of the dope sheet instead of one row per slot. Never changed in
- * place: an edit makes a new set, which is what lets a keyframe hold one without copying it.
- */
 public final class PovSlotSet
 {
     public static final PovSlotSet EMPTY = new PovSlotSet(Collections.emptyList());
@@ -39,7 +34,6 @@ public final class PovSlotSet
         return this.items.size();
     }
 
-    /** The slot's item; an empty one past the end, so a smaller set reads as a bigger one with nothing in the rest */
     public ItemStack get(int slot)
     {
         return slot >= 0 && slot < this.items.size() ? this.items.get(slot) : ItemStack.EMPTY;
@@ -50,7 +44,6 @@ public final class PovSlotSet
         return this.items;
     }
 
-    /** The same set with one slot changed, grown to have that slot if it was smaller */
     public PovSlotSet with(int slot, ItemStack stack)
     {
         List<ItemStack> items = new ArrayList<>(this.items);
@@ -65,7 +58,6 @@ public final class PovSlotSet
         return new PovSlotSet(items);
     }
 
-    /** The same set cut or padded to a size */
     public PovSlotSet resized(int size)
     {
         List<ItemStack> items = new ArrayList<>(size);

@@ -10,11 +10,6 @@ import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.KeyframeSegment;
 
-/**
- * A plain form property: the track drives the property's runtime value, which is what the form
- * reports while something is animating it. Off the end of the track the runtime value is dropped
- * and the property shows its own again.
- */
 public class PropertyTrack implements TrackBehaviour
 {
     @Override
@@ -44,8 +39,6 @@ public class PropertyTrack implements TrackBehaviour
     {
         BaseValueBasic property = FormUtils.getProperty(root, track.toKey());
 
-        /* A track whose path no longer resolves on this form (a removed body part, or a state authored
-         * against another form) is skipped, not thrown on. */
         if (property != null)
         {
             property.setRuntimeValue(null);

@@ -8,10 +8,6 @@ import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * The {@code armor_slots} block of a model's config: a fixed slot per {@link ArmorType} keyed by the
- * type's lowercase name, matching the on-disk map. Inactive (boneless) slots stay out of the file.
- */
 public class ArmorSlotsValue extends ValueGroup
 {
     public ArmorSlotsValue(String id)

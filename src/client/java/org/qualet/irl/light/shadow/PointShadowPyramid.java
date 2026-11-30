@@ -10,49 +10,15 @@ import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GL42;
 import org.lwjgl.opengl.GL43;
 
-/**
- * Min/max mip pyramid over the LIVE point shadow atlas (F1b). Flat static like
- * {@link SpotShadowPyramid}, but the storage stays PER-TIER: one
- * GL_TEXTURE_2D_ARRAY per {@link PointDepthAtlas} tier (three GLSL sampler
- * sets, irl_pointShadowPyramid/1/2), face-major within the tier
- * (layer = localBlock*6 + face), RG32F, base level = face/2, mip chain down to
- * one texel per face. The inject samples it (registered as 2D in Iris, rebound
- * to 2D_ARRAY by the host mod's SamplerBinding mixin, like the cookie array)
- * for a 4-texelFetch conservative classification before PCSS; taps whose
- * footprint crosses a cube-face border skip the early-out entirely (occluders
- * on the adjacent face are invisible to a face-local pyramid — the full PCSS
- * path handles the seam via per-tap face re-select).
- *
- * Same batched contract as {@link SpotShadowPyramid}: ShadowBaker marks blocks
- * dirty (GLOBAL block index, one bit per block — all 6 faces always dirty
- * together) after every write to their live faces and calls
- * {@link #flushDirty()} once after the point loop — one GL-state snapshot per
- * batch, one barrier per mip level per tier. Pass 0 texelFetches the depth
- * atlas directly: the block's 3x2 face rect is resolved from the blockOrigin
- * uniform + the compile-time FACE_OFF table (the atlas mirror of
- * PointDepthAtlas.FACE_COL/FACE_ROW); deeper levels texelFetch the pyramid
- * itself with an explicit lod.
- *
- * 2D-array texture bindings are NOT tracked by GlStateManager (its cache is
- * 2D-only), so raw glBindTexture + glGet-restore is used for that target;
- * everything else mirrors SpotShadowPyramid.
- */
 public final class PointShadowPyramid
 {
-    private static final int[] texId = new int[3];   // one 2D-array per tier
+    private static final int[] texId = new int[3];
     private static final int[] levels = new int[3];
-    /** Blocks each tier's array physically backs (layers = blocks*6). Grown
-     *  in {@link ShadowVramBudget}-approved chunks by {@link #flushDirty};
-     *  0 until the tier's first dirty block. */
     private static final int[] capBlocks = new int[3];
-    /** One bit per GLOBAL block (1L << block); long because the atlas layout
-     *  allows up to 64 blocks (guarded in PointDepthAtlas). */
     private static long dirtyMask = 0L;
 
-    // Compute programs + uniform locations — the GLSL sources are
-    // size-independent, every size flows through uniforms.
-    private static int progCube = 0;   // pass 0: depth atlas -> pyramid lod 0
-    private static int progMip = 0;    // lod L-1 -> lod L
+    private static int progCube = 0;
+    private static int progMip = 0;
     private static int uCubeSrc, uCubeSlot, uCubeDstSize, uCubeBlockOrigin;
     private static int uMipSrc, uMipSrcLod, uMipLayerBase, uMipDstSize;
     private static boolean programsAttempted = false;
@@ -62,9 +28,9 @@ public final class PointShadowPyramid
         "layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;\n" +
         "layout(rg32f, binding = 0) uniform writeonly image2DArray dstMip;\n" +
         "uniform sampler2D srcAtlas;\n" +
-        "uniform int slot;\n" +                      // LOCAL block index inside the tier (dst layer base / 6)
+        "uniform int slot;\n" +
         "uniform ivec2 dstSize;\n" +
-        "uniform ivec2 blockOrigin;\n" +             // pixel origin of the block (its col-0/row-0 face corner)
+        "uniform ivec2 blockOrigin;\n" +
         "const ivec2 FACE_OFF[6] = ivec2[6](ivec2(0,0), ivec2(1,0), ivec2(2,0),\n" +
         "                                   ivec2(0,1), ivec2(1,1), ivec2(2,1));\n" +
         "void main()\n" +
@@ -112,15 +78,11 @@ public final class PointShadowPyramid
     private PointShadowPyramid()
     {}
 
-    /** Lazy — 0 until the first flush; bound by name via the host mod's sampler
-     *  mixins (registered 2D, rebound to GL_TEXTURE_2D_ARRAY). */
     public static int getGlTextureId(int tier)
     {
         return texId[tier];
     }
 
-    /** Mark one GLOBAL block's 6 pyramid faces stale. Call after every
-     *  bake/copy that changed any of the block's live faces. */
     public static void markDirty(int block)
     {
         if (block >= 0 && block < PointDepthAtlas.blockCount())
@@ -144,8 +106,6 @@ public final class PointShadowPyramid
         dirtyMask = 0L;
     }
 
-    /** Rebuild every dirty block's pyramid (all 6 faces) in one batch. Call once
-     *  per bake, after the point loop (before the SSBO flush / Iris passes). */
     public static void flushDirty()
     {
         if (dirtyMask == 0L)
@@ -162,7 +122,7 @@ public final class PointShadowPyramid
         ensurePrograms();
         if (progCube == 0 || progMip == 0)
         {
-            return; // inert on failure — the GLSL pyrMax>0 guard falls back to full PCSS
+            return;
         }
         ensureCapacities(mask);
 
@@ -172,7 +132,6 @@ public final class PointShadowPyramid
             probe.counter("pyr.pt", Long.bitCount(mask));
         }
 
-        // --- save the touched state once per batch ---
         int prevProgram = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
         int unit = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE) - GL13.GL_TEXTURE0;
         int prevTex = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
@@ -186,8 +145,6 @@ public final class PointShadowPyramid
 
         GL42.glMemoryBarrier(GL42.GL_SHADER_IMAGE_ACCESS_BARRIER_BIT);
 
-        // pass 0: depth atlas -> pyramid lod 0, all dirty blocks tier by tier
-        // (blocks are tier-contiguous), one barrier for the whole pass
         GlStateManager._glUseProgram(progCube);
         GL20.glUniform1i(uCubeSrc, unit);
         GlStateManager._bindTexture(depthTex);
@@ -195,8 +152,6 @@ public final class PointShadowPyramid
         {
             int base = PointDepthAtlas.tierFaceSizePx(t) / 2;
             int start = PointDepthAtlas.tierStartBlock(t);
-            // capBlocks-bounded: a block past the tier's physical capacity
-            // (growth denied by the budget) has no layers to write
             int end = start + Math.min(PointDepthAtlas.tierBlockCount(t), capBlocks[t]);
             boolean bound = false;
             for (int b = start; b < end; b++)
@@ -218,9 +173,6 @@ public final class PointShadowPyramid
         }
         GL42.glMemoryBarrier(GL42.GL_TEXTURE_FETCH_BARRIER_BIT);
 
-        // passes 1..levels-1, tier by tier: one image bind + one barrier per
-        // LEVEL, all the tier's dirty blocks (same barrier count as the three
-        // per-tier flushes of the cube-array layout)
         GlStateManager._glUseProgram(progMip);
         GL20.glUniform1i(uMipSrc, unit);
         for (int t = 0; t < 3; t++)
@@ -257,7 +209,6 @@ public final class PointShadowPyramid
             }
         }
 
-        // --- restore ---
         GL11.glBindTexture(GL30.GL_TEXTURE_2D_ARRAY, prevArr);
         GlStateManager._bindTexture(prevTex);
         GlStateManager._glUseProgram(prevProgram);
@@ -271,7 +222,6 @@ public final class PointShadowPyramid
         }
     }
 
-    /** Blocks of tier {@code t} the array physically backs (0 = none). */
     static int allocatedBlocks(int t)
     {
         return capBlocks[t];
@@ -282,15 +232,11 @@ public final class PointShadowPyramid
         return capBlocks[tier] > local && texId[tier] != 0 && progCube != 0 && progMip != 0;
     }
 
-    /** True when the compute programs failed to build — this filter will
-     *  never allocate or dispatch, so it must not constrain the budget. */
     static boolean inert()
     {
         return programsAttempted && (progCube == 0 || progMip == 0);
     }
 
-    /** Bytes of the currently resident tier arrays — feeds the preset-flip
-     *  budget's "about to be freed" accounting. */
     static long allocatedBytes()
     {
         long total = 0;
@@ -305,9 +251,6 @@ public final class PointShadowPyramid
         return total;
     }
 
-    /** Per-tier cooldown (in flushes) after a failed glTexStorage3D — bounds
-     *  the retry/log storm of a genuinely OOM'd card while still recovering
-     *  once VRAM frees up. */
     private static final int[] growRetryDelay = new int[3];
 
     private static void ensurePrograms()
@@ -335,9 +278,6 @@ public final class PointShadowPyramid
         }
     }
 
-    /** Grow every tier the dirty mask touches past its current capacity, up
-     *  to the budget-approved block count (demand-sized: a tier no lamp ever
-     *  ranks into never allocates). */
     private static void ensureCapacities(long mask)
     {
         int prevArr = GL11.glGetInteger(GL30.GL_TEXTURE_BINDING_2D_ARRAY);
@@ -357,12 +297,10 @@ public final class PointShadowPyramid
             {
                 if (growRetryDelay[t] > 0)
                 {
-                    growRetryDelay[t]--; // OOM cooldown; writes stay capBlocks-bounded
+                    growRetryDelay[t]--;
                 }
                 else
                 {
-                    // approved >= needed by the acquire-cap invariant; max() keeps
-                    // a stray block writable even if that invariant ever slips
                     ensureTier(t, Math.max(needed, ShadowVramBudget.approvedPointBlocks(t)));
                 }
             }
@@ -370,11 +308,6 @@ public final class PointShadowPyramid
         GL11.glBindTexture(GL30.GL_TEXTURE_2D_ARRAY, prevArr);
     }
 
-    /** (Re)allocate tier {@code t} at {@code targetBlocks} blocks (layers =
-     *  blocks*6, same level count), preserving the already-filtered layers of
-     *  the old array via a per-level GPU copy — growth must not force a
-     *  re-bake of untouched blocks. Leaves GL_TEXTURE_2D_ARRAY bound to the
-     *  new texture (the caller restores). */
     private static void ensureTier(int t, int targetBlocks)
     {
         targetBlocks = Math.min(targetBlocks, PointDepthAtlas.tierBlockCount(t));
@@ -388,9 +321,6 @@ public final class PointShadowPyramid
         int newTex = GL11.glGenTextures();
         GL11.glBindTexture(GL30.GL_TEXTURE_2D_ARRAY, newTex);
         GL43.glTexStorage3D(GL30.GL_TEXTURE_2D_ARRAY, lv, GL30.GL_RG32F, base, base, targetBlocks * 6);
-        // GL_TEXTURE_IMMUTABLE_FORMAT flips to TRUE only on a successful
-        // glTexStorage* — on OOM the name has no storage: keep the old valid
-        // array (and its filtered data) untouched and retry after a cooldown
         if (GL11.glGetTexParameteri(GL30.GL_TEXTURE_2D_ARRAY, GL42.GL_TEXTURE_IMMUTABLE_FORMAT) != GL11.GL_TRUE)
         {
             GL11.glDeleteTextures(newTex);
@@ -411,7 +341,6 @@ public final class PointShadowPyramid
         GL11.glTexParameteri(GL30.GL_TEXTURE_2D_ARRAY, GL12.GL_TEXTURE_MAX_LEVEL, lv - 1);
         if (texId[t] != 0 && capBlocks[t] > 0)
         {
-            // order prior imageStore writes before the copy reads them
             GL42.glMemoryBarrier(GL42.GL_ALL_BARRIER_BITS);
             for (int lod = 0; lod < lv; lod++)
             {
@@ -453,9 +382,6 @@ public final class PointShadowPyramid
         return prog;
     }
 
-    /** Free the textures (called with PointDepthAtlas.delete(), e.g. preset
-     *  switch). 2D-array bindings are not tracked by GlStateManager, so a raw
-     *  delete is safe here (unlike the 2D spot pyramid). */
     public static void delete()
     {
         ShadowBaker.invalidateOverlays();

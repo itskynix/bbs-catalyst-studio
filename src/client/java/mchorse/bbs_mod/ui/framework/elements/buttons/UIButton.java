@@ -23,7 +23,6 @@ public class UIButton extends UIClickable<UIButton> implements ITextColoring
     public int customHighlightColor;
     public boolean background = true;
 
-    /** In a glass window: the accent-filled button, the one to press. Every other one is dark glass. */
     public boolean primaryStyle;
 
     public UIButton(IKey label, Consumer<UIButton> callback)
@@ -92,7 +91,6 @@ public class UIButton extends UIClickable<UIButton> implements ITextColoring
     {
         if (this.background)
         {
-            /* Every button is the rounded one: dark glass unless it is the primary action or has a colour of its own */
             if (this.custom)
             {
                 UIGlassButton.paintColored(this, context, this.hover ? this.customHighlightColor : this.customColor);

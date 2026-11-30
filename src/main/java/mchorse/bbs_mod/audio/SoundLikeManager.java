@@ -15,9 +15,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 
-/**
- * Manages audio files' like/unlike status
- */
 public class SoundLikeManager
 {
     private static final String LIKED_SOUNDS_FILE = "liked_sounds.dat";

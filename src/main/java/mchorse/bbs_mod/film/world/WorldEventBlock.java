@@ -4,10 +4,6 @@ import mchorse.bbs_mod.data.types.MapType;
 
 import java.util.UUID;
 
-/**
- * Represents a world event block on the {@link WorldTimeline}.
- * Double-clicking this block in the UI opens its embedded {@link SubDopeSheet}.
- */
 public class WorldEventBlock
 {
     public static final String TYPE_DISPATCH_TRAIN = "mtr_dispatch_train";
@@ -32,7 +28,6 @@ public class WorldEventBlock
     public transient long activeVehicleId = 0L;
     public transient boolean dispatched = false;
     public transient Boolean lastDoorOpenState = null;
-    /** True while a take is still writing this block; it must not drive the vehicle it is recording */
     public transient boolean recording = false;
 
     public WorldEventBlock()

@@ -15,7 +15,6 @@ public abstract class BaseValueGroup extends BaseValue
 
     public abstract BaseValue get(String key);
 
-    /** A group has no value of its own — resetting one resets everything under it. */
     @Override
     public void reset()
     {

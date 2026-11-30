@@ -110,22 +110,18 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor, IBo
 
     private static Map<Class, Supplier<UIForm>> panels = new HashMap<>();
 
-    /* Palette for picking a form for body parts */
     public UIFormPalette palette;
 
-    /* Main form editor element */
     public UIElement formEditor;
     public UIPickableFormRenderer renderer;
     public UIForm editor;
 
-    /* States editor */
     public UIElement statesEditor;
     public UIAnimationStateEditor statesKeyframes;
     public UIIcon openStates;
     public UIIcon plause;
     public UIIcon shiftDuration;
 
-    /* Forms sidebar */
     public UIElement forms;
     public UIForms formsList;
     private UIIcon addFormList;
@@ -135,10 +131,8 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor, IBo
     private UIIcon removeFormList;
     public UIBodyPartEditor bodyPartEditor;
 
-    /* When on, the viewport gizmo edits the selected body part's attachment transform instead of the form's own */
     private boolean bodyPartGizmo;
 
-    /* Sidebar icons */
     public UIElement icons;
     public UIIcon finish;
     public UIIcon openStateEditor;
@@ -154,19 +148,10 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor, IBo
     private float cursorFraction;
     private boolean playing;
 
-    /** Armed viewport eyedropper (see {@link #startBonePicking}); null when idle. */
     private Consumer<Pair<Form, String>> bonePicking;
 
-    /** Upper part of the sidebar (toolbar + forms list); shrinks by the body part editor's height. */
     private UIElement listSection;
 
-    /**
-     * Fills the registry. Called by BBS while it initialises, and followed by the event that
-     * lets addons add to it.
-     *
-     * <p>This used to be a static initialiser, which ran whenever something first touched the
-     * class — a moment nobody chose and an addon could not aim at.</p>
-     */
     public static void setup()
     {
         register(BillboardForm.class, UIBillboardForm::new);
@@ -213,11 +198,6 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor, IBo
         return supplier == null ? null : supplier.get();
     }
 
-    /**
-     * The panel registered for a form's own class, or for the nearest class it extends, so a
-     * form built on top of one of BBS's own is editable through its parent's panel until it
-     * brings one of its own.
-     */
     private static Supplier<UIForm> findPanel(Class clazz)
     {
         while (clazz != null && clazz != Object.class)
@@ -259,7 +239,6 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor, IBo
 
         this.forms = new UIElement();
 
-        /* The tree's share is of the whole editor, measured from its left edge. */
         UISplitter draggable = UISplitter.fraction("form_editor.tree", 0.1F, 0F, 0.5F);
         draggable.measure(this.forms, this).onChange(() -> this.forms.w(draggable.getValue()).resize());
 
@@ -343,8 +322,6 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor, IBo
         this.formsList.relative(listSection).y(20).h(1F, -20).w(1F);
         listSection.add(listToolbarBg, listToolbar, this.formsList);
 
-        /* Pinned to the sidebar's bottom at content height (see resizeSidebar) —
-         * the forms list above takes whatever the editor doesn't need. */
         this.bodyPartEditor = new UIBodyPartEditor(this);
         this.bodyPartEditor.relative(this.forms).w(1F).y(1F).h(0).anchorY(1F);
 
@@ -447,11 +424,6 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor, IBo
         this.setUndoId("form_editor");
     }
 
-    /**
-     * Arm the viewport eyedropper: the next left click reports what the stencil has
-     * under the cursor — the picked (form, bone) pair, or null on a miss — instead
-     * of selecting it in the editor. One-shot; see {@link UIBonePicker.Viewport}.
-     */
     public void startBonePicking(Consumer<Pair<Form, String>> callback)
     {
         this.stopBonePicking();
@@ -463,7 +435,6 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor, IBo
         return this.bonePicking != null;
     }
 
-    /** Cancel an armed eyedropper, delivering null so its owner can reset its state. */
     public void stopBonePicking()
     {
         Consumer<Pair<Form, String>> callback = this.bonePicking;
@@ -478,9 +449,6 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor, IBo
 
     public boolean clickViewport(UIContext context, StencilFormFramebuffer stencil)
     {
-        /* An armed eyedropper wins over everything the click could otherwise do
-         * (gizmo, selection) — that is the whole point of the mode. A left click
-         * disarms it: a bone delivers, a miss cancels; right click just cancels. */
         if (this.bonePicking != null)
         {
             if (context.mouseButton == 1)
@@ -492,9 +460,6 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor, IBo
 
             if (context.mouseButton == 0)
             {
-                /* Shift+click keeps the editor's regular pick reachable while armed:
-                 * disarm first (the pick rebuilds the panels, which would orphan the
-                 * armed state), then fall through to the normal selection below. */
                 if (Window.isShiftPressed())
                 {
                     this.stopBonePicking();
@@ -564,10 +529,6 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor, IBo
         return Gizmo.INSTANCE.start(stencilIndex, context.mouseX, context.mouseY, transform, drag);
     }
 
-    /**
-     * Whether the viewport gizmo edits the selected body part's attachment transform. Requires the
-     * mode toggle to be on AND a body part (not the root form) to be selected.
-     */
     public boolean isBodyPartGizmoMode()
     {
         UIForms.FormEntry current = this.formsList.getCurrentFirst();
@@ -586,15 +547,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor, IBo
 
         if (drag != null)
         {
-            /* Same frame GLOBAL is DRAWN in (UIPickableFormRenderer#renderAxes):
-             * the preview's scene axes, which the model block's immersive editing
-             * turns with the block. Both sides must read it from the renderer. */
             drag.setGlobalAxes(this.renderer.getSceneAxes());
-            /* Sampled matrices live in the form's own frame, while the gizmo's
-             * origin and axes are read back out of the render matrix — which
-             * carries the renderer's transform. Lift the samples into the same
-             * frame (a no-op in a plain preview, the block's rotation inside an
-             * immersively edited model block) or the drag runs off the handles. */
             drag.setJacobian(GizmoDrag.computeTranslateJacobian(
                 transform.getTransform(),
                 () ->
@@ -608,21 +561,12 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor, IBo
                 transform.getTransform(),
                 () ->
                 {
-                    /* Always sample the rotation-bearing matrix &mdash; the
-                     * UI's GLOBAL toggle would otherwise hand us an origin
-                     * matrix without rotation, in which the perturbation we
-                     * apply leaves no trace and axis extraction silently
-                     * collapses to identity. */
                     Matrix4f origin = this.getOriginMatrix(transition);
 
                     return origin == null ? new Matrix4f() : MatrixStackUtils.stripScale(this.renderer.toSceneMatrix(origin));
                 }
             ));
             drag.setAdditiveRotationBase(this.poseRotationBase(transform, transition));
-            /* Both bone frames, lifted into the gizmo's frame like the samples above:
-             * LOCAL and PARENT are different frames, and the snapshot must be able to
-             * answer for either — the walk on the axis keys moves a live gesture
-             * between them (UIPropTransform#setEditingAxis). */
             drag.setFrameAxes(
                 this.renderer.toSceneMatrix(this.getOriginMatrix(transition)),
                 this.renderer.toSceneMatrix(this.getParentOriginMatrix(transition))
@@ -632,13 +576,6 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor, IBo
         return drag;
     }
 
-    /**
-     * The additive euler base under the pose editor's channels for the picked
-     * bone ({@link UIModelForm#poseRotationBase}) — the model form's pose stack
-     * (and the animator's actions) sits under the pose track the panel edits.
-     * {@code null} (zero base) for every other transform editor here (body
-     * part, general form transform, states), whose values aren't pose-stacked.
-     */
     private Vector3f poseRotationBase(UIPropTransform transform, float transition)
     {
         if (this.isBodyPartGizmoMode() || this.statesEditor.isVisible() || this.editor == null)
@@ -667,9 +604,6 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor, IBo
 
         if (Window.isCtrlPressed() && !pair.b.isEmpty())
         {
-            /* Ctrl + a valid parent bone attaches the active body part to it; otherwise it
-             * toggles the bone in the pose editor's multi-selection (no rebuild, so the
-             * selection accumulates), matching the film editor. */
             if (this.bodyPartEditor.pickBone(pair) || (this.editor != null && this.editor.toggleBoneSelection(pair.b)))
             {
                 return;
@@ -689,8 +623,6 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor, IBo
 
     private void pickFormBone(Form form, String bone)
     {
-        /* Captured before pickForm rebuilds the editor, so the bone can be routed back to the tab
-         * that was open when the body part was clicked. */
         Class<?> activePanel = this.editor == null ? null : this.editor.getActivePanelClass();
 
         this.formsList.setCurrentForm(form);
@@ -739,10 +671,6 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor, IBo
         this.statesEditor.toggleVisible();
     }
 
-    /**
-     * Put the view back onto the middle of what is being edited, wherever it has been dragged
-     * off to - the same thing C does to the orbit of a film or of a model block.
-     */
     private void centerCamera()
     {
         float height = this.form == null ? 1F : this.form.hitboxHeight.get();
@@ -787,11 +715,6 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor, IBo
         }
     }
 
-    /**
-     * Fill a framebuffer form with the pieces a face is made of: the parent model's own texture
-     * as a flat billboard, its face square erased from the parent so the framebuffer shows
-     * through, and a rig for the eyes on top of it.
-     */
     private void setupFace(FramebufferForm framebuffer, ModelForm parent, String model, double verticalOffset, double depth, boolean glow)
     {
         BaseValue.edit(parent, (v) ->
@@ -868,12 +791,6 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor, IBo
         this.refillState();
     }
 
-    /**
-     * Put a body part at a place among its siblings, wherever that place came from - the menu's
-     * step up or down, or a row carried there and let go.
-     *
-     * @param index where the part is to end up, counted with the part itself still in the list
-     */
     private void moveBodyPart(BodyPart part, int index)
     {
         BodyPartManager manager = part.getManager();
@@ -908,11 +825,6 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor, IBo
         this.refillState();
     }
 
-    /**
-     * A carried part was let go at a slot between its siblings. The slot counts the gaps, the
-     * move counts the parts: dropping past where the part already sits skips over the gap it
-     * left behind, so the slot is one ahead of the place it lands in.
-     */
     private void dropBodyPart(BodyPart part, int slot)
     {
         List<BodyPart> all = part.getManager().getAllTyped();
@@ -996,12 +908,6 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor, IBo
         this.switchEditor(entry.getForm());
     }
 
-    /**
-     * Fit the sidebar around the body part editor's actual content: the editor hugs
-     * the bottom at exactly its content height (capped at half the sidebar, the rest
-     * scrolls), the forms list gets everything above. A hidden editor releases the
-     * whole sidebar to the list — no half reserved for nothing.
-     */
     private void resizeSidebar()
     {
         int h = 0;
@@ -1168,8 +1074,6 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor, IBo
     {
         super.resize();
 
-        /* Window/layout changes re-derive the sidebar split from the content height
-         * the pass above just computed. */
         this.resizeSidebar();
         this.updateFormListButtons();
     }
@@ -1289,8 +1193,6 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor, IBo
         return this.editor.getOrigin(transition);
     }
 
-    /** The space the displayed gizmo should be drawn in, matching the active
-     *  editing panel (mirrors {@link #getOrigin(float)}'s dispatch). */
     public TransformSpace getGizmoSpace()
     {
         var tool = this.getPanelTool();
@@ -1309,12 +1211,6 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor, IBo
         return this.editor.getGizmoSpace();
     }
 
-    /**
-     * Same as {@link #getOrigin(float)} but always returns the rotation-bearing
-     * matrix regardless of LOCAL/GLOBAL UI state. Used by sampling helpers in
-     * {@link GizmoDrag} that derive rotation axes from finite differences of
-     * the bone's linear transform.
-     */
     public Matrix4f getOriginMatrix(float transition)
     {
         var tool = this.getPanelTool();
@@ -1337,8 +1233,6 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor, IBo
         return this.editor.getOriginMatrix(transition);
     }
 
-    /** The parent-frame twin of {@link #getOriginMatrix}, dispatched the same way;
-     *  the pair is what the drag snapshot carries as its two bone frames. */
     public Matrix4f getParentOriginMatrix(float transition)
     {
         var tool = this.getPanelTool();
@@ -1361,9 +1255,6 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor, IBo
         return this.editor.getParentOriginMatrix(transition);
     }
 
-    /**
-     * Tick at which the previewed form is currently posed, matching {@link #preFormRender}.
-     */
     public float getSamplingTick()
     {
         UIContext context = this.getContext();
@@ -1371,12 +1262,6 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor, IBo
         return this.getCursor(context == null ? 0F : context.getTransition());
     }
 
-    /**
-     * Re-applies the active animation state to the previewed form at {@code tick}. Gizmo sampling
-     * (see {@link GizmoDrag#computeRotateAxes}) perturbs a keyframe
-     * transform, which only reaches the bone matrices once the state is re-applied &mdash; the same
-     * pose {@link #preFormRender} performs each frame for rendering.
-     */
     public void applyStateForSampling(float tick)
     {
         if (!this.statesEditor.isVisible())

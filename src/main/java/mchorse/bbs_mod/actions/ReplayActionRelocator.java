@@ -11,12 +11,6 @@ import net.minecraft.util.math.Vec3d;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Remembers where each replay stood when each of its actions happened, then, after its keyframes were
- * rewritten (a batch process, a formation), carries the actions by however far and however much the
- * replay moved at that very tick. An axis the replay had no keyframes on counts as not moved: a
- * process that creates the first keyframes of an axis says nothing about where it was before.
- */
 public class ReplayActionRelocator
 {
     private record Mark(ActionClip clip, Vec3d position, double yaw, boolean x, boolean y, boolean z, boolean turned) {}
@@ -52,7 +46,6 @@ public class ReplayActionRelocator
         return new Vec3d(keyframes.x.interpolate(tick), keyframes.y.interpolate(tick), keyframes.z.interpolate(tick));
     }
 
-    /** Moves the actions along with the replay; returns how many of them moved. */
     public int apply()
     {
         List<Mark> moved = new ArrayList<>();
@@ -75,7 +68,6 @@ public class ReplayActionRelocator
 
         if (!moved.isEmpty())
         {
-            /* One edit of the whole timeline, so one undo takes it all back */
             BaseValue.edit(this.replay.actions, (__) ->
             {
                 for (int i = 0; i < moved.size(); i++)

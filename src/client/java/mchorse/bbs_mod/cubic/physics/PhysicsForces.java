@@ -3,16 +3,10 @@ package mchorse.bbs_mod.cubic.physics;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-/**
- * Force fields acting on the chains: the per-chain gravity (with its relative-gravity rotation) and the
- * global wind. Both produce a per-step acceleration the solver adds during Verlet integration.
- */
 final class PhysicsForces
 {
     private static final float EPS = 1.0e-6f;
 
-    /** Converts film ticks × the user's gust speed into noise-space drift, so a gust speed of 1 evolves the
-     * pattern over roughly a second of playback (20 ticks ≈ one noise cell). */
     private static final float GUST_TIME_SCALE = 0.04F;
 
     private PhysicsForces()
@@ -25,7 +19,6 @@ final class PhysicsForces
 
         if (chain.relativeGravity() && parentRotation != null)
         {
-            /* Model bone forward axis is -Y in this rig convention. */
             parentRotation.transform(out);
         }
 
@@ -33,7 +26,6 @@ final class PhysicsForces
         {
             if (parentRotation != null)
             {
-                /* Apply user rotation in chain local space, then convert back to world space. */
                 Quaternionf inverseParent = new Quaternionf(parentRotation).invert();
                 inverseParent.transform(out);
                 chain.applyGravityRotation(out);
@@ -53,11 +45,6 @@ final class PhysicsForces
         out.normalize().mul(gravity);
     }
 
-    /**
-     * Resolves the wind's unit direction into {@code dirOut} and returns the base acceleration magnitude
-     * ({@code base} × strength), or 0 (leaving {@code dirOut} untouched) when there is no wind. The solver
-     * calls this once per step, then asks for the per-point force via {@link #windForceAt}.
-     */
     static float prepareWind(ModelPhysicsConfig.Wind wind, float base, Vector3f dirOut)
     {
         if (wind == null || !wind.active())
@@ -77,13 +64,6 @@ final class PhysicsForces
         return base * wind.strength();
     }
 
-    /**
-     * The wind acceleration felt at one point. The steady force is {@code dir × baseMagnitude}; turbulence
-     * then modulates the magnitude by a noise field sampled at the point's position and scrolled along the
-     * wind direction over time. Nearby points (along a chain) sample nearby — but not identical — values, so
-     * the chain ripples instead of moving rigidly, and the gust pattern drifts downwind as time advances.
-     * Deterministic: the noise is a pure function of position and film time, so playback and export reproduce.
-     */
     static void windForceAt(Vector3f dir, float baseMagnitude, ModelPhysicsConfig.Wind wind, float time, Vector3f pos, Vector3f out)
     {
         float turbulence = wind.turbulence();
@@ -107,14 +87,12 @@ final class PhysicsForces
         out.set(dir).mul(baseMagnitude * factor);
     }
 
-    /** Two-octave fractal value noise: a slow swell (the gust) plus a faster, weaker ripple (the flutter). */
     private static float fbm(float x, float y, float z)
     {
         return valueNoise(x, y, z) * 0.65F
             + valueNoise(x * 2.3F + 11.1F, y * 2.3F + 7.7F, z * 2.3F + 3.3F) * 0.35F;
     }
 
-    /** Smooth 3D value noise in [-1, 1]: hashed lattice corners, trilinearly interpolated with a smootherstep fade. */
     private static float valueNoise(float x, float y, float z)
     {
         int xi = floor(x);
@@ -136,7 +114,6 @@ final class PhysicsForces
         return lerp(y0, y1, zf);
     }
 
-    /** Integer lattice hash to [-1, 1]; deterministic (int overflow wraps), no shared state. */
     private static float hash(int x, int y, int z)
     {
         int h = x * 374761393 + y * 668265263 + z * 1274126177;

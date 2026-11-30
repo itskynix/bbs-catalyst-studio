@@ -52,40 +52,23 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
 
-/**
- * One category in a form list: a header band that collapses it, and a grid of form cells.
- *
- * <p>An {@link UIItemGrid#embedded() embedded} grid: the list's scroll view lays the
- * categories out down a column, and they all share the list's selection and drag, so a pick
- * runs across categories and a drag started in one can drop into another. Everything that
- * outlives a single category — what a drop does, what a quick action does, the band
- * stretched over several categories — is handed to the {@link UIFormList list}.</p>
- */
 public class UIFormCategory extends UIItemGrid<Form>
 {
     public UIFormList list;
     public FormCategory category;
 
-    /** The form the list has chosen in this category — the editor's and the morph's. */
     public Form selected;
 
-    /**
-     * The form under the cursor when the context menu opened. Menus act on it rather than on
-     * {@link #selected}, so a right-click doesn't have to choose a form to work on it.
-     */
     private Form contextForm;
 
     private String search = "";
 
-    /* The category's forms as shown: narrowed by search */
     private final List<Form> view = new ArrayList<>();
     private int viewMod = -1;
     private String viewSearch;
 
-    /* The header under the cursor, refreshed every frame along with the cells */
     private boolean hoverHeader;
 
-    /* The slice of the scroll view the cells must fall into to be worth painting */
     private final Area window = new Area();
 
     public UIFormCategory(FormCategory category, UIFormList list)
@@ -100,16 +83,11 @@ public class UIFormCategory extends UIItemGrid<Form>
         this.context(this::buildContextMenu);
     }
 
-    /**
-     * The form a context menu (or a subclass adding to it) should act on: the one it was
-     * opened over, or the selected one when opened over the header.
-     */
     public Form getContextForm()
     {
         return this.contextForm == null ? this.selected : this.contextForm;
     }
 
-    /** Offer pasting whatever form is on the clipboard; silent when it doesn't hold one. */
     protected void pasteFormAction(ContextMenuManager menu)
     {
         try
@@ -122,7 +100,6 @@ public class UIFormCategory extends UIItemGrid<Form>
         {}
     }
 
-    /** Offer removing one form. With several picked the group menu already offers their removal. */
     protected void removeFormAction(ContextMenuManager menu, Form form)
     {
         if (this.isGroupContext())
@@ -137,10 +114,6 @@ public class UIFormCategory extends UIItemGrid<Form>
         }).label(UIKeys.FORMS_CATEGORIES_CONTEXT_REMOVE_FORM);
     }
 
-    /**
-     * Whether a menu opened over a form should act on the whole multi-selection instead —
-     * the form is one of several picked.
-     */
     public boolean isGroupContext()
     {
         Form form = this.getContextForm();
@@ -313,14 +286,11 @@ public class UIFormCategory extends UIItemGrid<Form>
         }
     }
 
-    /* Content */
-
     public void search(String search)
     {
         this.search = search.toLowerCase();
     }
 
-    /** The forms as displayed: in the order the user arranged them, narrowed by the search. */
     public List<Form> getForms()
     {
         if (this.viewMod != this.category.getModCount() || !this.search.equals(this.viewSearch))
@@ -359,24 +329,18 @@ public class UIFormCategory extends UIItemGrid<Form>
         return this.category.visible.get();
     }
 
-    /** A category the search leaves nothing in folds away entirely, band included. */
     @Override
     protected int contentSize()
     {
         return this.isHiddenBySearch() ? 0 : super.contentSize();
     }
 
-    /** Shift-ranges run within one category. */
     @Override
     protected Object scope()
     {
         return this.category;
     }
 
-    /**
-     * Where a form sits, relative to the category's top: its cell when the category is
-     * expanded, the header otherwise. -1 when the form isn't shown here.
-     */
     public int getFormY(Form form)
     {
         int index = this.selection.indexOf(this.getForms(), form);
@@ -394,7 +358,6 @@ public class UIFormCategory extends UIItemGrid<Form>
         this.category.visible.set(!this.category.visible.get());
     }
 
-    /** The forms whose cells overlap an area given relative to this category's top-left. */
     public List<Form> getFormsIn(Area area)
     {
         List<Form> hit = new ArrayList<>();
@@ -424,15 +387,12 @@ public class UIFormCategory extends UIItemGrid<Form>
         this.selected = form;
     }
 
-    /* Cell hooks */
-
     @Override
     protected String caption(Form form)
     {
         return form.getDisplayName();
     }
 
-    /** Zoomed out past the name strip (or with a name longer than it), the cell says its name by the cursor. */
     @Override
     protected boolean showsCaption(UIContext context, Form form, int cellWidth)
     {
@@ -442,7 +402,6 @@ public class UIFormCategory extends UIItemGrid<Form>
     @Override
     protected boolean onOpen(Form form)
     {
-        /* Ctrl is picking, not choosing */
         if (Window.isCtrlPressed())
         {
             return false;
@@ -465,8 +424,6 @@ public class UIFormCategory extends UIItemGrid<Form>
 
         return true;
     }
-
-    /* Input */
 
     @Override
     public boolean subMouseClicked(UIContext context)
@@ -506,7 +463,6 @@ public class UIFormCategory extends UIItemGrid<Form>
         return super.subMouseClicked(context);
     }
 
-    /** Shift + drag stretches a band across the categories; a Shift-click that goes nowhere extends the pick. */
     @Override
     protected boolean pressItem(int index, UIContext context)
     {
@@ -530,7 +486,6 @@ public class UIFormCategory extends UIItemGrid<Form>
             return true;
         }
 
-        /* A press over nothing drops the pick; the band is the list's, not this grid's */
         this.selection.clear();
         this.fireCallback();
 
@@ -542,24 +497,18 @@ public class UIFormCategory extends UIItemGrid<Form>
     {
         super.applySelectionOnClick(form, index);
 
-        /* Ctrl only picks; a plain click also chooses the form for the editor and the morph */
         if (!Window.isCtrlPressed())
         {
             this.select(form, true);
         }
     }
 
-    /** Every category's forms can be carried — a read-only one's get copied by the drop. */
     @Override
     protected List<Form> dragPayload(Form form)
     {
         return this.selection.contains(form) ? new ArrayList<>(this.selection.getItems()) : Collections.singletonList(form);
     }
 
-    /**
-     * A header collapses on release, not on press, so that a press can also begin dragging
-     * the category. The list finishes the drag itself, after every category has had its say.
-     */
     @Override
     public boolean subMouseReleased(UIContext context)
     {
@@ -571,7 +520,6 @@ public class UIFormCategory extends UIItemGrid<Form>
         return super.subMouseReleased(context);
     }
 
-    /** The keyboard walks the cells; it's the list's scroll view that has to follow. */
     @Override
     protected void scrollIntoView(int index)
     {
@@ -586,9 +534,6 @@ public class UIFormCategory extends UIItemGrid<Form>
         forms.scroll.scrollIntoView(y, this.layout.getCellHeight() + this.layout.getGap(), this.layout.getGap());
     }
 
-    /* Drop */
-
-    /** The drag is the list's: only the category under the cursor speaks, and clears what it said on leaving. */
     @Override
     protected void updateDropTarget(boolean inside, int x, int y)
     {
@@ -603,7 +548,6 @@ public class UIFormCategory extends UIItemGrid<Form>
         }
     }
 
-    /** A category that can't take forms in offers no slot. */
     @Override
     protected void reportDropTarget(int x, int y)
     {
@@ -628,7 +572,6 @@ public class UIFormCategory extends UIItemGrid<Form>
         }
     }
 
-    /** While a user category is dragged over this one, say whether it would land above or below. */
     private void reportCategoryDropTarget(UIContext context)
     {
         ItemDrag<UserFormCategory> drag = this.list.categoryDrag;
@@ -641,14 +584,11 @@ public class UIFormCategory extends UIItemGrid<Form>
         drag.setTarget(this, this.contentY(context) < this.area.h / 2 ? 0 : 1);
     }
 
-    /* Rendering */
-
     @Override
     public void render(UIContext context)
     {
         if (this.isHiddenBySearch())
         {
-            /* Nothing to show, but the height must still follow (down to nothing) */
             this.relayout();
 
             return;
@@ -680,7 +620,6 @@ public class UIFormCategory extends UIItemGrid<Form>
         this.hoverHeader = inside && this.layout.isHeader(this.contentY(context));
     }
 
-    /** Only what the scroll view shows; the categories above and below are laid out but needn't be drawn. */
     @Override
     protected Area visibleWindow()
     {
@@ -721,12 +660,8 @@ public class UIFormCategory extends UIItemGrid<Form>
         boolean expanded = this.isExpanded();
         boolean dragged = this.category instanceof UserFormCategory user && this.list.categoryDrag.isDragging(user);
 
-        /* The band is chrome, like the bars around a panel, and stays readable over the
-         * world when the palette has no background of its own */
         batcher.box(x, y, ex, ey, BBSSettings.color(BBSSettings.chromeSurface(), Colors.A50));
 
-        /* A category holding the chosen form wears the pick itself: folded or scrolled away, the
-         * form cannot say where it lives, and its category is the only thing left that can. */
         RowStyle.row(batcher, x, y, this.area.w, FormGridLayout.HEADER, 0, false, this.hoverHeader, this.selected != null);
 
         boolean lit = this.hoverHeader || this.selected != null;
@@ -750,13 +685,11 @@ public class UIFormCategory extends UIItemGrid<Form>
     @Override
     protected void renderCell(UIContext context, Form form, int x, int y, int w, int h, CellState state)
     {
-        /* The chosen form keeps its frame inside a group too — it's the one the editor edits */
         state.selected = form == this.selected;
 
         FormCellRenderer.render(context, form, x, y, w, h, state);
     }
 
-    /** The whole category lights up under a drop, with the caret between cells on top. */
     @Override
     protected void renderInsertion(UIContext context, int insertion)
     {
@@ -765,7 +698,6 @@ public class UIFormCategory extends UIItemGrid<Form>
         super.renderInsertion(context, insertion);
     }
 
-    /** The edge line between categories where a dragged category lands. */
     private void renderCategoryDropTarget(UIContext context)
     {
         Batcher2D batcher = context.batcher;

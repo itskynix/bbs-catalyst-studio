@@ -19,7 +19,6 @@ import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Optional raw capture; I/O failure disables export, never the renderer. */
 public final class ProfileCapture
 {
     private static final boolean CSV = Boolean.getBoolean("irlite.profileCsv");
@@ -83,7 +82,6 @@ public final class ProfileCapture
         }
     }
 
-    /** Hash Iris's assembled source inputs at program creation, before its GL transforms. */
     public static void programSource(Object source)
     {
         if (!VlProfiler.isEnabled()) return;

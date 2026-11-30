@@ -4,9 +4,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-/**
- * Mixin accessor for MTR's client-side {@code VehicleRidingMovement} state.
- */
 @Pseudo
 @Mixin(targets = "org.mtr.mod.client.VehicleRidingMovement", remap = false)
 public interface VehicleRidingMovementAccessor

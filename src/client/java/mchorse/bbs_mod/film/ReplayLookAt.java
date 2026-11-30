@@ -18,17 +18,6 @@ import org.joml.Vector3d;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-/**
- * Turns a replay's actor toward a target after its keyframes were applied: another replay, the
- * film camera or a point in the world. The recorded pose is the base and is blended toward the
- * aimed one by the {@code look_at_weight} track, so 0 is the animation as authored and 1 is a full
- * lock.
- *
- * <p>The turn is the model block's look-at, step for step: the aim is followed as a continuous
- * yaw that never jumps when the target passes behind, the head takes the turn up to the model's
- * head limit and the body takes the rest, and once the body has wound most of a full turn round
- * the head eases back to the middle so the turn can be folded back by 360 degrees unseen.</p>
- */
 public class ReplayLookAt
 {
     public static final int OFF = 0;
@@ -36,17 +25,14 @@ public class ReplayLookAt
     public static final int CAMERA = 2;
     public static final int POINT = 3;
 
-    /** The model block's defaults for a form without a model view */
     private static final float DEFAULT_LIMIT = 45F;
     private static final double DEFAULT_EYE = 1.62D;
 
-    /** Yaw, head yaw, body yaw and pitch, in degrees as an entity holds them */
     private static final int YAW = 0;
     private static final int HEAD = 1;
     private static final int BODY = 2;
     private static final int PITCH = 3;
 
-    /** The continuous aim of every actor and what it was given last, the model block's own state */
     private static final Map<IEntity, State> STATES = new WeakHashMap<>();
 
     private static class State
@@ -81,8 +67,6 @@ public class ReplayLookAt
             return;
         }
 
-        /* What the entity is drawn from: the frame before when the film stepped one tick, the same
-         * as before when the tick was only asked again, and nothing when it jumped */
         float[] before;
 
         if (state.out != null && ticks == state.tick + 1)
@@ -136,11 +120,8 @@ public class ReplayLookAt
         double distance = Math.sqrt(dx * dx + dz * dz);
         float initialYaw = base[BODY];
 
-        /* The aim in the replay's yaw: 0 faces +Z, turning toward -X */
         float yaw = distance < 1.0E-4D ? initialYaw : (float) Math.toDegrees(Math.atan2(dz, dx)) - 90F;
 
-        /* updateLookYawContinuous, started on the branch of the body so a body that has wound
-         * several turns over the recording is not unwound by the first aim */
         if (Float.isNaN(state.currentYaw))
         {
             state.lastYaw = yaw;
@@ -189,7 +170,6 @@ public class ReplayLookAt
                 headRel = 0F;
                 anchorYaw = 0F;
 
-                /* snapLookYawToBase: the full turn is folded back while the head is centred */
                 state.lastYaw = yaw;
                 state.currentYaw = initialYaw;
             }
@@ -200,8 +180,6 @@ public class ReplayLookAt
             }
         }
 
-        /* Blended with the recording on the continuous turn itself, so a partial weight turns
-         * part of the way instead of taking a shortcut across the back */
         float baseHead = MathHelper.wrapDegrees(base[HEAD] - initialYaw);
         float baseLook = MathHelper.wrapDegrees(base[YAW] - initialYaw);
         float body = initialYaw + anchorYaw * weight;
@@ -215,7 +193,6 @@ public class ReplayLookAt
         return out;
     }
 
-    /** The model block's head share of the turn: up to the limit, and back to the middle over the last 45 degrees of a full turn */
     private static float getHeadYaw(float constraint, float yawDelta, float travel)
     {
         float headYawBase = MathHelper.clamp(yawDelta, -constraint, constraint);

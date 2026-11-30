@@ -35,34 +35,6 @@ import org.joml.Vector4f;
 
 import java.util.Map;
 
-/**
- * The physics gun and the gravity gun in the film editor's preview, on top of the integrated
- * physics engine (BBS CS).
- *
- * <p>The engine records a film ahead of the cursor and plays the recording back, so a tool cannot
- * reach into a live world and drag a body about: whatever it does has to become part of the film,
- * or the next recording would not have it. Every action is therefore one ordinary, undoable edit
- * of the film, written with the engine's own vocabulary:</p>
- *
- * <ul>
- * <li><b>Grab</b> (physics gun, left button held): the beam locks onto the middle of the body or
- * ragdoll limb under the mouse, and a target follows the mouse at the same distance (the wheel
- * brings it nearer or pushes it away). Letting go yanks the body towards the target: an impulse
- * clip on the cursor tick, aimed from the middle of the body at the target, as hard as the target
- * was dragged away.</li>
- * <li><b>Freeze</b> (physics gun, right button): the body's simulated motion is baked to keys up to
- * the cursor tick and the animation handle goes to 1, so it stays exactly where it was on that
- * tick, in mid-air if that is where it was.</li>
- * <li><b>Tear</b> (physics gun, Alt with the left button on a ragdoll limb): a tear clip on the
- * cursor tick, kicking the limb the way the camera looks.</li>
- * <li><b>Launch</b> and <b>pull</b> (gravity gun, left and right button): an impulse clip that
- * throws the body the way the camera looks, or pulls it towards the camera.</li>
- * </ul>
- *
- * <p>A push only moves what physics owns, so an object still held by its animation (the handle at
- * 1) is let go on the same tick: the handle is keyed from 1 on the tick before to 0 on the tick of
- * the push.</p>
- */
 public final class PhysicsToolController
 {
     public enum Tool
@@ -83,32 +55,21 @@ public final class PhysicsToolController
 
     private static Tool picked = Tool.NONE;
 
-    /* The physics gun's grab */
     private static Hit grabbed;
     private static float distance;
     private static final Vector3f target = new Vector3f();
 
-    /* The last thing a tool did, flashed over the preview */
     private static long flashAt;
     private static final Vector3f flash = new Vector3f();
     private static String message;
     private static long messageAt;
 
-    /**
-     * What a ray met: one shape of one movable body, in world space.
-     *
-     * @param body   the engine's body
-     * @param replay the replay of the actor the body belongs to
-     * @param center the middle of the shape the ray met, in world coordinates
-     * @param size   the shape's largest half extent, for how far a push on it should reach
-     */
     private record Hit(SceneBody body, Replay replay, Vector3f center, float size, float distance)
     {}
 
     private PhysicsToolController()
     {}
 
-    /** The tool picked in the editor, or the one the player holds when none is */
     public static Tool tool()
     {
         if (picked != Tool.NONE)
@@ -138,17 +99,12 @@ public final class PhysicsToolController
         grabbed = null;
     }
 
-    /** Puts the picked tool away; a tool held in hand stays up */
     public static void reset()
     {
         picked = Tool.NONE;
         grabbed = null;
     }
 
-    /**
-     * Whether a tool wants this click before anything else in the editor does: a tool is up and the
-     * mouse is over the film preview. The orbit camera asks this before it takes the button.
-     */
     public static boolean capturesMouse(UIContext context)
     {
         UIFilmPanel panel = PhysicsAim.filmPanel();
@@ -156,7 +112,6 @@ public final class PhysicsToolController
         return panel != null && tool() != Tool.NONE && panel.preview != null && panel.preview.isVisible() && panel.preview.area.isInside(context);
     }
 
-    /** Gives the player one of the tools: straight into a free slot in creative, through the give command otherwise */
     public static boolean give(PhysicsToolItem.Kind kind)
     {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -188,9 +143,6 @@ public final class PhysicsToolController
         return true;
     }
 
-    /* Aiming */
-
-    /** Where the tool aims: the mouse, or the middle of the picture while the mouse is locked into looking around */
     private static int[] aim(UIContext context, UIFilmPanel panel, Area viewport)
     {
         if (panel.dashboard.orbitUI.isFreeLook())
@@ -201,7 +153,6 @@ public final class PhysicsToolController
         return new int[] {context.mouseX, context.mouseY};
     }
 
-    /** The mouse ray: where it starts in the world, and the way it goes */
     private static Vector3f[] ray(UIFilmPanel panel, Area viewport, int mouseX, int mouseY)
     {
         Camera camera = panel.getCamera();
@@ -216,7 +167,6 @@ public final class PhysicsToolController
         return new Vector3f[] {origin, direction};
     }
 
-    /** Where a world point lands on the preview, or null when it is behind the camera */
     private static float[] project(UIFilmPanel panel, Area viewport, Vector3f world)
     {
         Camera camera = panel.getCamera();
@@ -232,16 +182,11 @@ public final class PhysicsToolController
         return new float[] {viewport.x + (clip.x / clip.w + 1F) / 2F * viewport.w, viewport.y + (1F - clip.y / clip.w) / 2F * viewport.h};
     }
 
-    /** The physics scene the preview draws, or null when there is none (physics off, no Jolt, nothing simulated) */
     private static FilmScene scene(UIFilmPanel panel)
     {
         return panel.getController() == null || panel.getController().editorController == null ? null : FilmScenes.get(panel.getController().editorController);
     }
 
-    /**
-     * The movable body nearest along the ray: every shape of every body the engine is simulating is
-     * tested as the box it is drawn as in the debug overlay, where the body stands on the frame being drawn.
-     */
     private static Hit pick(UIFilmPanel panel, Vector3f origin, Vector3f direction)
     {
         FilmScene scene = scene(panel);
@@ -296,7 +241,6 @@ public final class PhysicsToolController
         return best;
     }
 
-    /** The distance along the ray to a turned box, or -1 when the ray misses it */
     private static float rayBox(Vector3f origin, Vector3f direction, Vector3f center, Quaternionf rotation, Vector3f half)
     {
         Quaternionf inverse = new Quaternionf(rotation).conjugate();
@@ -355,8 +299,6 @@ public final class PhysicsToolController
         return null;
     }
 
-    /* Input */
-
     public static boolean mouseClicked(UIContext context, UIFilmPanel panel, Area viewport)
     {
         Tool tool = tool();
@@ -373,7 +315,6 @@ public final class PhysicsToolController
 
         if (tool == Tool.PHYSICS && context.mouseButton == 1 && grabbed != null)
         {
-            /* The right button while holding: the held body stays where it is */
             freeze(panel, grabbed, tick);
             grabbed = null;
 
@@ -409,7 +350,6 @@ public final class PhysicsToolController
             return true;
         }
 
-        /* The gravity gun: the left button launches the way the camera looks, the right one pulls towards it */
         Vector3f way = context.mouseButton == 0
             ? new Vector3f(ray[1])
             : new Vector3f(ray[0]).sub(hit.center()).normalize();
@@ -419,7 +359,6 @@ public final class PhysicsToolController
         return true;
     }
 
-    /** Letting go of the left button yanks what the physics gun holds towards where it was dragged */
     public static boolean mouseReleased(UIContext context, UIFilmPanel panel)
     {
         if (grabbed == null || context.mouseButton != 0)
@@ -453,13 +392,6 @@ public final class PhysicsToolController
         return true;
     }
 
-    /* What the tools write */
-
-    /**
-     * An impulse clip on the cursor tick, aimed at the hit body alone: shoving along {@code way} at
-     * {@code speed} blocks a second, reaching just past the shape that was hit (a whole crate, or the
-     * one limb a ragdoll was taken by, which is what makes it spin).
-     */
     private static void push(UIFilmPanel panel, Hit hit, int tick, Vector3f way, float speed)
     {
         Replay replay = hit.replay();
@@ -485,7 +417,6 @@ public final class PhysicsToolController
         done(panel, hit.center(), UIKeys.FILM_PHYSICS_TOOL_LAUNCHED);
     }
 
-    /** A tear clip on the cursor tick for the ragdoll limb that was hit, kicked the way the camera looks */
     private static void tear(UIFilmPanel panel, Hit hit, int tick, Vector3f way)
     {
         Replay replay = hit.replay();
@@ -507,7 +438,6 @@ public final class PhysicsToolController
         done(panel, hit.center(), UIKeys.FILM_PHYSICS_TOOL_TORN.format(hit.body().bone));
     }
 
-    /** The body's simulated motion baked to keys through the cursor tick, so it holds the pose of that tick */
     private static void freeze(UIFilmPanel panel, Hit hit, int tick)
     {
         FilmScene scene = scene(panel);
@@ -523,10 +453,6 @@ public final class PhysicsToolController
         done(panel, hit.center(), UIKeys.FILM_PHYSICS_TOOL_FROZEN.format(result.keys()));
     }
 
-    /**
-     * Lets the form at {@code path} go to physics on {@code local}, when its animation still holds it:
-     * the handle is keyed at its current value on the tick before and at 0 on the tick itself.
-     */
     private static void release(Replay replay, String path, int local)
     {
         Form root = replay.form.get();
@@ -579,9 +505,6 @@ public final class PhysicsToolController
         messageAt = System.nanoTime();
     }
 
-    /* Every frame */
-
-    /** Moves the grab's target after the mouse and draws the beam, the flash, the sight and the hint */
     public static void render(UIContext context, UIFilmPanel panel, Area viewport)
     {
         Tool tool = tool();
@@ -613,7 +536,6 @@ public final class PhysicsToolController
 
                 if (end != null)
                 {
-                    /* The pull: a dotted line from the middle of the body to where it will be yanked */
                     line(context, start, end, Colors.setA(0xFFFFFF, 0.6F));
                     ring(context, end[0], end[1], 3F, Colors.setA(0xFFFFFF, 0.9F));
                 }
@@ -633,7 +555,6 @@ public final class PhysicsToolController
             }
         }
 
-        /* With the mouse free the pointer itself aims; locked into looking around, a sight marks the middle */
         if (panel.dashboard.orbitUI.isFreeLook())
         {
             int sight = Colors.setA(color, 0.9F);
@@ -675,7 +596,6 @@ public final class PhysicsToolController
         }
     }
 
-    /** A curving beam of glowing beads from the muzzle to the target, swaying a little over time */
     private static void beam(UIContext context, float[] from, float[] to, int color)
     {
         float time = System.nanoTime() / 1.0E9F;

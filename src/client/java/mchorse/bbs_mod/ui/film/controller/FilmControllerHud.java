@@ -20,19 +20,12 @@ import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.profiler.BBSProfiler;
 
-/**
- * The editor's overlay on the film preview. Split out of {@link UIFilmController} because it
- * only READS — every number on screen belongs to something else (the mouse control, the take,
- * the selection), and drawing them was the longest single stretch of the controller.
- */
 public class FilmControllerHud
 {
-    /** The side of the selected replay's form thumbnail. */
     private static final int FORM_SIZE = 40;
 
     private final UIFilmController controller;
 
-    /** Lays the selection card out against the fitted frame while the preview is zoomed. */
     private final PreviewHud cardHud = new PreviewHud();
 
     public FilmControllerHud(UIFilmController controller)
@@ -40,22 +33,11 @@ public class FilmControllerHud
         this.controller = controller;
     }
 
-    /**
-     * Everything the editor draws over the preview: the stick guide while an actor is driven by
-     * hand, the recording tally, the loop and flight-speed marks, the selected replay's name and
-     * form thumbnail — then the gizmo, the pick highlight and the orbit widget on top.
-     *
-     * <p>Which corner each of them lands in is the point of the split: the top left is what the
-     * editor is <em>doing</em> (recording, looping, flying), the top right is what is
-     * <em>selected</em> (the replay, its form, what the gizmo is on). Everything is stacked
-     * through {@link PreviewHud}, so no line moves because another one happens to be showing.
-     */
     public void render(UIContext context, PreviewHud hud, Area navBlock)
     {
         Area area = hud.getFrame();
         int mode = this.controller.mouse.getMode();
 
-        /* Render recording overlay */
         if (this.controller.isRecording())
         {
             String tally = this.controller.getRecordingCountdown() <= 0
@@ -103,7 +85,6 @@ public class FilmControllerHud
 
         if (this.controller.getControlled() != null && mode > 0)
         {
-            /* Render helpful guides for sticks and triggers controls */
             String label = UIKeys.FILM_GROUPS_LEFT_STICK.get();
 
             if (mode == 2)
@@ -144,10 +125,6 @@ public class FilmControllerHud
             this.renderProfiler(context, hud);
         }
 
-        /* The visual gizmo draws here, before the picking preview, so the bone /
-         * sphere hover highlights composite on top of it. It moved out of the
-         * world pass into the UI pipeline so its translucent parts blend
-         * correctly (see Gizmo#renderInterface). */
         if (this.controller.canShowGizmo())
         {
             BBSProfiler.begin(BBSProfiler.Timer.GIZMO);
@@ -156,8 +133,6 @@ public class FilmControllerHud
         }
 
         BBSProfiler.begin(BBSProfiler.Timer.PICK_PREVIEW);
-        /* The highlight is the pick buffer laid over the picture: over the zoomed and panned one,
-         * which is also what the pick read the cursor against, cut to the preview */
         context.batcher.clip(preview.bounds(), context);
         this.controller.picker.renderPreview(context, image);
         context.batcher.unclip(context);
@@ -168,20 +143,8 @@ public class FilmControllerHud
         this.controller.orbit.handleOrbiting(context);
     }
 
-    /**
-     * What the gizmo is on, for the line under the actor's name, or {@code null} when no gizmo
-     * is shown. The replay's own placement is named by its timeline category — that is where
-     * its keys land, and no single track owns it; everything else is named by
-     * {@link UIKeyframeEditor#getTargetLabel}, which knows whether the useful name is the
-     * track's or a bone picked inside it.
-     */
-    /**
-     * The per-frame call counters of the hot paths, bottom left. Numbers come from the
-     * previous finished frame's snapshot, so they don't flicker mid-frame.
-     */
     private void renderProfiler(UIContext context, PreviewHud hud)
     {
-        /* Milliseconds first: they rank the subsystems. Counts below verify the caches. */
         for (BBSProfiler.Timer timer : BBSProfiler.Timer.VALUES)
         {
             String label = String.format("%s: %.2f ms", timer.name().toLowerCase(java.util.Locale.ROOT), BBSProfiler.getMs(timer));
@@ -195,17 +158,10 @@ public class FilmControllerHud
         }
     }
 
-    /**
-     * The selected replay's name, what the gizmo is on, and its form's thumbnail, in the top right
-     * of {@code area}. With {@code thumbOut} the thumbnail is not drawn but handed back, for a caller
-     * that draws the rest under a transform the 3D thumbnail cannot follow.
-     */
     private void renderSelection(UIContext context, PreviewHud hud, Area area, Replay replay, Area[] thumbOut)
     {
         Form form = replay.form.get();
 
-        /* The thumbnail stands to the right of the whole stack, so the lines are laid out
-         * in what is left of the corner rather than running under it. */
         if (form != null)
         {
             hud.inset(PreviewHud.Anchor.TOP_RIGHT, FORM_SIZE + PreviewHud.GAP);
@@ -214,10 +170,6 @@ public class FilmControllerHud
         Area block = hud.text(context, PreviewHud.Anchor.TOP_RIGHT, replay.getName(), Colors.WHITE);
         Area last = block;
 
-        /* What the gizmo is on, under the actor's name — the gizmo's position in the scene
-         * is the only other clue, and a root gizmo standing at a bone's height is not one.
-         * Only while a gizmo is actually shown: with nothing selected the line would be
-         * answering a question nobody asked. */
         String targetLabel = this.editTargetLabel();
 
         if (targetLabel != null)
@@ -227,7 +179,6 @@ public class FilmControllerHud
 
         if (form != null)
         {
-            /* Centred on the lines it belongs to, but never pushed out through the top. */
             Area thumbnail = new Area();
 
             thumbnail.setSize(FORM_SIZE, FORM_SIZE);
@@ -248,19 +199,12 @@ public class FilmControllerHud
             hud.include(PreviewHud.Anchor.TOP_RIGHT, thumbnail, (c) ->
             {
                 c.batcher.clip(thumbnail.x, thumbnail.y, thumbnail.w, thumbnail.h, c);
-                /* renderPreview, not renderUI: the form's own name card would repeat the
-                 * replay's name standing right beside it. */
                 FormUtilsClient.renderPreview(form, c, thumbnail.x, thumbnail.y, thumbnail.ex(), thumbnail.ey());
                 c.batcher.unclip(c);
             });
         }
     }
 
-    /**
-     * The selection card while the preview is zoomed or panned: it belongs to the picture, so it is
-     * laid out against the fitted frame as usual and then drawn through the same scale and shift
-     * that put the picture where it is - text, wash and thumbnail alike - cut to the preview.
-     */
     private void renderSelectionZoomed(UIContext context, Area frame, Area image, Area preview, Replay replay)
     {
         this.cardHud.begin(frame);
@@ -294,7 +238,6 @@ public class FilmControllerHud
 
         if (thumb[0] != null && form != null)
         {
-            /* The 3D thumbnail is drawn into a rectangle of the screen, so it gets the mapped one */
             int x1 = Math.round(dx + thumb[0].x * scale);
             int y1 = Math.round(dy + thumb[0].y * scale);
             int x2 = Math.round(dx + thumb[0].ex() * scale);
@@ -330,7 +273,6 @@ public class FilmControllerHud
         UIKeyframeEditor editor = this.controller.panel.replayEditor.keyframeEditor;
         String label = editor == null ? null : editor.getTargetLabel();
 
-        /* Nothing to ask (the track was rebuilt under us) — the path is still better than nothing. */
         return label != null ? label : StringUtils.fileName(target.bone());
     }
 }

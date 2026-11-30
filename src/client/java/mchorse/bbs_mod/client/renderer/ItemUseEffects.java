@@ -20,20 +20,8 @@ import net.minecraft.world.World;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-/**
- * Vanilla's eating and drinking effects for actors playing back a film: the
- * crumbs flying out of the mouth, the chewing and gulping, the burp at the end.
- *
- * <p>Live players get all of this from vanilla itself - it runs while the item
- * use ticks. A film's actor never ticks one: the use is a clip, so the schedule
- * ({@code LivingEntity.tickItemStackUsage} and its consumption effects, taken
- * off the 1.20.4 bytecode) is replayed from the clip's own phase instead. The
- * long window an author may give a clip is respected: crumbs keep flying for as
- * long as the eating lasts.</p>
- */
 public class ItemUseEffects
 {
-    /** The last film tick each hand emitted on, per actor. */
     private static final Map<IEntity, int[]> LAST = new WeakHashMap<>();
 
     public static void tick(Replay replay, IEntity entity, int tick)
@@ -55,8 +43,6 @@ public class ItemUseEffects
 
         last[index] = tick;
 
-        /* Effects ride a running film only: a paused timeline would spit crumbs
-         * forever and a scrubbed one would spit a whole meal at once. */
         if (tick != previous + 1)
         {
             return;
@@ -66,7 +52,6 @@ public class ItemUseEffects
 
         if (use == null)
         {
-            /* The bite that just ended: vanilla's finishing burst and burp. */
             ItemUsePose.Use before = ReplayItemUse.compute(replay, tick - 1, mainHand);
 
             if (before != null && before.action() == UseAction.EAT)
@@ -83,8 +68,6 @@ public class ItemUseEffects
             return;
         }
 
-        /* shouldSpawnConsumptionEffects: snacks emit from the first tick, a full
-         * meal only after 7 ticks, and either way every 4th tick of the use. */
         int left = Math.round(use.window() - use.elapsed());
         boolean due = VersionCompat.isSnack(use.stack());
 
@@ -96,7 +79,6 @@ public class ItemUseEffects
         }
     }
 
-    /** {@code LivingEntity.spawnConsumptionEffects} plus its {@code spawnItemParticles}. */
     private static void spawn(IEntity entity, ItemStack stack, UseAction action, int count)
     {
         World world = entity.getWorld();
@@ -139,13 +121,6 @@ public class ItemUseEffects
             (random.nextFloat() - random.nextFloat()) * 0.2F + 1F);
     }
 
-    /**
-     * ⚠ {@code World#playSound(PlayerEntity except, ...)} means the opposite of
-     * what it reads like on the client: {@link ClientWorld} plays the sound only
-     * when {@code except} IS the local player (vanilla calls it from the local
-     * player's own code, everyone else's sounds arrive as packets). Passing
-     * {@code null} would be silence, so the client entry point is used directly.
-     */
     private static void playSound(World world, double x, double y, double z, SoundEvent sound, float volume, float pitch)
     {
         if (sound != null && world instanceof ClientWorld clientWorld)
@@ -154,7 +129,6 @@ public class ItemUseEffects
         }
     }
 
-    /** {@code PlayerEntity.eatFood}'s tail: only actual food burps. */
     private static void burp(IEntity entity, ItemStack stack)
     {
         World world = entity.getWorld();

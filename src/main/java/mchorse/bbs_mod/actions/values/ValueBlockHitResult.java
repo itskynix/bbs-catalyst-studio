@@ -63,7 +63,6 @@ public class ValueBlockHitResult extends ValueGroup
 
     public void shift(double x, double y, double z)
     {
-        /* The block moves by whole blocks, and the clicked point with it, so it stays on the block */
         int dx = (int) Math.floor(x + 0.5D);
         int dy = (int) Math.floor(y + 0.5D);
         int dz = (int) Math.floor(z + 0.5D);

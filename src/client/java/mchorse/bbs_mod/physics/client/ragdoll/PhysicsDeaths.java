@@ -12,7 +12,6 @@ import mchorse.bbs_mod.physics.ragdoll.DeathReplay;
 
 import java.util.*;
 
-/** One take can kill several other actors. Their events belong to the film, not the shooter's clips. */
 public final class PhysicsDeaths
 {
     private record Hit(String victim, UUID entity, int tick, Point point, Point direction) {}
@@ -47,7 +46,6 @@ public final class PhysicsDeaths
     public static boolean isTaking() { return taking; }
     public static void prepareEditor(Film target) { preparedEditor = target; }
 
-    /** Called only for a real gameplay take. Editing pose channels alone must not replace deaths. */
     public static void actionRecording(String id, int replay, int start, boolean recording)
     {
         if (recording && preparedEditor != null && preparedEditor.getId().equals(id))
@@ -67,7 +65,6 @@ public final class PhysicsDeaths
             first = start;
             taking = true;
             last = first - 1;
-            // The old take must not kill the actor before this take's new bullet arrives.
             for (Replay replay : film.replays.getList())
             {
                 var old = replay.actions.getClips(DeathActionClip.class).stream()
@@ -85,7 +82,6 @@ public final class PhysicsDeaths
 
     private static void receive(String filmId, String owner, Hit hit)
     {
-        // Packets sent before stop arrive before the action-recording reply on the same connection.
         if (film == null || !film.getId().equals(filmId) || !Objects.equals(source, owner) || hit.tick < 0
             || !finite(hit.point) || !finite(hit.direction) || !seen.add(hit.entity)) return;
         Replay victim = find(film, hit.victim);
@@ -126,7 +122,6 @@ public final class PhysicsDeaths
     public static boolean merge(Film target)
     {
         if (film == null || target == null || !target.getId().equals(film.getId()) || source == null) return false;
-        // Reconcile even the live film: BBS replaces the recording actor's action track.
         boolean[] changed = {false};
         BaseValue.edit(target, value ->
         {
@@ -149,8 +144,6 @@ public final class PhysicsDeaths
                     replay.actions.addClip(clip);
                     changed[0] = true;
                 }
-                // BBS's action reply replaces the recording actor's entire tail, including
-                // deaths beyond this take. Put those back without duplicating live events.
                 for (Captured saved : retained)
                 {
                     if (!replay.getId().equals(saved.victim) || inRange(replay, saved.clip.tick.get())) continue;

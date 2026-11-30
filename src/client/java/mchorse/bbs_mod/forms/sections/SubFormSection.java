@@ -15,7 +15,6 @@ import java.util.Map;
 
 public abstract class SubFormSection extends FormSection
 {
-    /** The icon every category of this section wears in a form list. */
     protected abstract Icon getIcon();
 
     protected Map<String, FormCategory> categories = new LinkedHashMap<>();

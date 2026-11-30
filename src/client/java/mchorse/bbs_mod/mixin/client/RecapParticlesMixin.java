@@ -13,7 +13,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Recap Studio leaving the particles out of the world while hiding them, and tracking replayed ones for scrubbing. */
 @Mixin(ParticleManager.class)
 public class RecapParticlesMixin
 {
@@ -25,8 +24,6 @@ public class RecapParticlesMixin
             info.cancel();
         }
     }
-
-    /* The visibility filter, by kind: what would be spawned of a hidden kind is not */
 
     @Inject(method = "addParticle(Lnet/minecraft/particle/ParticleEffect;DDDDDD)Lnet/minecraft/client/particle/Particle;", at = @At("HEAD"), cancellable = true, require = 0)
     private void bbs$recapFilterParticle(ParticleEffect effect, double x, double y, double z, double vx, double vy, double vz, CallbackInfoReturnable<Particle> info)

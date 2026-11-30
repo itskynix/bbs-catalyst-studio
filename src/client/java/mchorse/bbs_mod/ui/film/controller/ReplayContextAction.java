@@ -44,7 +44,6 @@ public class ReplayContextAction extends ContextAction
 
         if (form != null)
         {
-            /* Flush batcher before rendering model */
             context.batcher.flush();
 
             int size = h - 4;

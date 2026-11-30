@@ -18,11 +18,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.UnaryOperator;
 
-/**
- * Select bones in the list and enable them through the property below it.
- * Stiffness and other physical parameters describe all enabled strands together.
- * Collision shapes are configured separately in the Collision tab.
- */
 public class UIChainSection extends UIBoneSection
 {
     public UIButton takeFromModel;
@@ -53,7 +48,6 @@ public class UIChainSection extends UIBoneSection
         this.gravity = this.knob(-2D, 2D, PhysicsKeys.BALLOON_GRAVITY, (v) -> this.edit((chain) -> chain.withGravity(v)));
         this.falloff = this.knob(0D, 1D, PhysicsKeys.CHAIN_FALLOFF, (v) -> this.edit((chain) -> chain.withFalloff(v)));
 
-        /* Degrees, so it steps in fives like the ragdoll's angles do. */
         this.bend = new UITrackpad((v) ->
         {
             if (!this.syncing)
@@ -74,8 +68,6 @@ public class UIChainSection extends UIBoneSection
         this.selfCollision.tooltip(PhysicsKeys.CHAIN_SELF_COLLISION_TOOLTIP);
 
     }
-
-    /* Editing */
 
     @Override
     protected void setParticipation(List<String> bones, boolean ticked)
@@ -99,11 +91,6 @@ public class UIChainSection extends UIBoneSection
         return this.chain.bones().contains(bone);
     }
 
-    /**
-     * Copies the strands BBS's own chain physics lists for this model — every bone from each chain's
-     * start down to its end, which {@link ChainBones} already walks for the collision pass. Added to
-     * what is ticked rather than replacing it, so an author can import and then keep ticking.
-     */
     private void takeFromModel()
     {
         if (this.form == null || this.model == null || !(this.model.model instanceof Model cubic))
@@ -118,7 +105,6 @@ public class UIChainSection extends UIBoneSection
         this.editComposition((chain) -> chain.withBones(bones));
     }
 
-    /** Writes one edit and nothing else — see {@link UIBoneSection} on why it must not relayout. */
     private void edit(UnaryOperator<FormChain> edit)
     {
         if (this.form == null)
@@ -131,10 +117,6 @@ public class UIChainSection extends UIBoneSection
         FormChains.set(this.form, this.chain);
     }
 
-    /**
-     * An edit that can change which rows exist — ticking a bone, importing, clearing. Safe to
-     * rebuild from: every caller is a click, and clicks are not the render pass.
-     */
     private void editComposition(UnaryOperator<FormChain> edit)
     {
         boolean had = !this.chain.bones().isEmpty();
@@ -150,8 +132,6 @@ public class UIChainSection extends UIBoneSection
             this.syncKnobs();
         }
     }
-
-    /* Syncing the UI */
 
     public void setForm(Form form)
     {
@@ -174,7 +154,6 @@ public class UIChainSection extends UIBoneSection
         this.rebuild();
     }
 
-    /** The values only — never the layout. See {@link #edit} for why that separation is load-bearing. */
     private void syncKnobs()
     {
         if (this.stiffness == null)
@@ -200,12 +179,6 @@ public class UIChainSection extends UIBoneSection
         }
     }
 
-    /**
-     * The knobs only appear once there is a strand for them to describe.
-     *
-     * <p>Only ever called from a click or from {@link #setForm} — never from a value callback, and
-     * never from the render pass; see {@link #edit}.</p>
-     */
     private void rebuild()
     {
         this.removeAll();

@@ -25,15 +25,8 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.function.Consumer;
 
-/**
- * The post-process volume's panel: the box and how it blends in, then the effect stack - added from
- * the same library window as the post-process effects clip - with the picked layer's switch,
- * intensity, parameters and colour. The intensity and the parameters are the volume's slot
- * properties, so what is set here is what a replay keyframes.
- */
 public class UIPostProcessFormPanel extends UIFormPanel<PostProcessForm>
 {
-    /* Stands in while no layer is picked, so a bound field always has something to read and write */
     private static final ValueFloat NOTHING = new ValueFloat("nothing", 0F);
     private static final ValueBoolean NOTHING_ON = new ValueBoolean("nothing", false);
 
@@ -70,7 +63,6 @@ public class UIPostProcessFormPanel extends UIFormPanel<PostProcessForm>
         UIToggle guides = UIValues.toggle(UIKeys.FORMS_POST_VOLUME_GUIDES, () -> this.form.showGuides);
         guides.tooltip(UIKeys.FORMS_POST_VOLUME_GUIDES_TOOLTIP);
 
-        /* The stack */
         this.list = new UIPovEntryList<>(this::layerLabel, (l) -> this.pick(l.isEmpty() ? null : l.get(0)));
         this.list.background();
         this.list.h(16 * 6);
@@ -223,7 +215,6 @@ public class UIPostProcessFormPanel extends UIFormPanel<PostProcessForm>
         this.empty.setVisible(this.form.stack.getAllTyped().isEmpty());
     }
 
-    /** Shows only the parameters the picked layer's effect has, with their names and ranges */
     private void pick(PostEffectStack.Layer layer)
     {
         PostEffect effect = layer == null ? null : PostEffect.get(layer.effect.get());

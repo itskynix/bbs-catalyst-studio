@@ -19,18 +19,6 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-/**
- * One chapter being walked: a frame around the place the current step points at, and a card
- * beside it with the words and a "Continue". Nothing else changes — the editor underneath
- * keeps taking clicks, so the card explains a thing while the thing stays usable.
- *
- * <p>Lives in the menu's overlay layer, under the overlays proper: a settings window or a
- * prompt that opens meanwhile goes over the card, the way it goes over everything else.</p>
- *
- * <p>A step whose anchor is nowhere to be seen when its turn comes is skipped without a word.
- * One whose anchor disappears while it is up (a tab switched away) waits a moment for it to
- * come back, then moves on: a card pointing at nothing is worse than a step missed.</p>
- */
 public class UITour extends UIElement
 {
     private static final int CARD_WIDTH = 220;
@@ -38,7 +26,6 @@ public class UITour extends UIElement
     private static final int PADDING = 8;
     private static final int MARGIN = 4;
 
-    /** How long a step keeps waiting for its anchor to come back, in ticks. */
     private static final long PATIENCE = 60L;
 
     private static final int DIMMED = Colors.setA(Colors.WHITE, 0.7F);
@@ -55,7 +42,6 @@ public class UITour extends UIElement
     private int index = -1;
     private boolean finished;
 
-    /** Where the current anchor was last seen; the card is placed against it. */
     private final Area anchor = new Area();
     private boolean anchored;
     private long missingSince = -1L;
@@ -100,7 +86,6 @@ public class UITour extends UIElement
         return this.finished;
     }
 
-    /** Take the tour down without ticking the chapter off — it will be offered again. */
     public void abandon()
     {
         this.finished = true;
@@ -137,7 +122,6 @@ public class UITour extends UIElement
         this.text.text(step.text());
         this.counter.label = UIKeys.ONBOARDING_TOUR_COUNTER.format(this.index + 1, this.chapter.steps().size());
 
-        /* Two passes: the text learns its width on the first and its line count on the second */
         this.card.resize();
         this.card.resize();
     }
@@ -173,10 +157,6 @@ public class UITour extends UIElement
         super.render(context);
     }
 
-    /**
-     * The current step's anchor, skipping forward past steps whose anchors aren't there. A step
-     * already on screen gets {@link #PATIENCE} to see its anchor again before it is given up.
-     */
     private Area locate(UIContext context)
     {
         while (!this.finished)
@@ -217,11 +197,6 @@ public class UITour extends UIElement
         return null;
     }
 
-    /**
-     * Beside the anchor on whichever side has room, in this order: right, left, below, above.
-     * A place too large to have a side (the preview filling the screen) gets the card inside
-     * itself, along its bottom edge.
-     */
     private void place()
     {
         Area a = this.anchor;
@@ -264,13 +239,6 @@ public class UITour extends UIElement
         this.card.resize();
     }
 
-    /**
-     * Everything but the place goes under the same dimming an overlay puts on the screen — the
-     * dimming only, no blur: painting the place back sharp over a blurred screen never quite
-     * lined up at a fractional interface scale. The place itself gets a frame that breathes so
-     * the eye finds it, and the card gets its own surface. The dimming is paint, not glass: the
-     * editor under it still takes clicks.
-     */
     private void renderHighlight(UIContext context, Area a)
     {
         int primary = BBSSettings.primaryColor.get() & Colors.RGB;
@@ -298,7 +266,6 @@ public class UITour extends UIElement
             context.batcher.box(c.x, c.y, c.ex(), c.ey(), BBSSettings.raisedSurface());
         }
 
-        /* The accent stripe stays clear of the glass card's round corners */
         int inset = glass ? 6 : 0;
 
         context.batcher.box(c.x, c.y + inset, c.x + 2, c.ey() - inset, Colors.A100 | primary);

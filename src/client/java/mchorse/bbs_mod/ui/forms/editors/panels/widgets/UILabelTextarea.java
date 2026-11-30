@@ -7,11 +7,6 @@ import mchorse.bbs_mod.ui.framework.elements.input.text.utils.TextLine;
 
 import java.util.function.Consumer;
 
-/**
- * The label's multi line text field. It remembers the last selected range after the focus goes
- * elsewhere (a text area drops its selection then), so a colour picked beside it can still be put on
- * what was selected.
- */
 public class UILabelTextarea extends UITextarea<TextLine>
 {
     private int start;
@@ -29,7 +24,6 @@ public class UILabelTextarea extends UITextarea<TextLine>
     {
         super.setText(text);
 
-        /* A text area drops trailing empty lines on load; a label keeps them */
         int trailing = 0;
 
         for (int i = text.length() - 1; i >= 0 && text.charAt(i) == '\n'; i--)
@@ -48,13 +42,11 @@ public class UILabelTextarea extends UITextarea<TextLine>
         this.start = this.end = 0;
     }
 
-    /** The first character of the remembered selection, counted over the whole text. */
     public int getSelectionStart()
     {
         return this.start;
     }
 
-    /** One past its last character; equal to the start when nothing is selected. */
     public int getSelectionEnd()
     {
         return this.end;

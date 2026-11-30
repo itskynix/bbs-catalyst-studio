@@ -207,7 +207,6 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
                     builder.vertex(m, (float) x2, (float) y2, (float) z2).texture(u1, 1F)/*$ nx*/.next()/**/;
                     builder.vertex(m, (float) x3, (float) y3, (float) z3).texture(u2, 1F)/*$ nx*/.next()/**/;
                     builder.vertex(m, (float) x4, (float) y4, (float) z4).texture(u2, 0F)/*$ nx*/.next()/**/;
-                    /* Other side */
                     builder.vertex(m, (float) x4, (float) y4, (float) z4).texture(u2, 0F)/*$ nx*/.next()/**/;
                     builder.vertex(m, (float) x3, (float) y3, (float) z3).texture(u2, 1F)/*$ nx*/.next()/**/;
                     builder.vertex(m, (float) x2, (float) y2, (float) z2).texture(u1, 1F)/*$ nx*/.next()/**/;
@@ -222,7 +221,6 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
                     builder.vertex(m, (float) x2, (float) y2, (float) z2).texture(u1, 1F)/*$ nx*/.next()/**/;
                     builder.vertex(m, (float) x3, (float) y3, (float) z3).texture(u2, 1F)/*$ nx*/.next()/**/;
                     builder.vertex(m, (float) x4, (float) y4, (float) z4).texture(u2, 0F)/*$ nx*/.next()/**/;
-                    /* Other side */
                     builder.vertex(m, (float) x4, (float) y4, (float) z4).texture(u2, 0F)/*$ nx*/.next()/**/;
                     builder.vertex(m, (float) x3, (float) y3, (float) z3).texture(u2, 1F)/*$ nx*/.next()/**/;
                     builder.vertex(m, (float) x2, (float) y2, (float) z2).texture(u1, 1F)/*$ nx*/.next()/**/;

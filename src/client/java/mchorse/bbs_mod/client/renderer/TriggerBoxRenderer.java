@@ -16,15 +16,8 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 
-/**
- * Draws a trigger box in the world only when someone is meant to see it. With the debug screen
- * (F3) open, its volume and its block get a solid outline, the way a model block's hitbox does;
- * while its editor is open, the volume gets a dashed outline, HUD or no HUD. In plain play, and with
- * the HUD hidden (F1) outside the editor, nothing at all.
- */
 public class TriggerBoxRenderer implements BlockEntityRenderer<TriggerBoxBlockEntity>
 {
-    /** The box the editor has open. */
     public static BlockPos editing;
 
     private static final float DASH = 0.3F;
@@ -46,8 +39,6 @@ public class TriggerBoxRenderer implements BlockEntityRenderer<TriggerBoxBlockEn
         BlockPos pos = box.getPos();
         boolean edited = pos.equals(editing);
 
-        /* F1 hides it, except in its own editor: BBS screens hide the HUD while they are open,
-         * and the editor's Viewport tab is exactly where the outline has to show */
         if (mc.options.hudHidden && !edited)
         {
             return;
@@ -81,7 +72,6 @@ public class TriggerBoxRenderer implements BlockEntityRenderer<TriggerBoxBlockEn
         RenderSystem.enableDepthTest();
     }
 
-    /** The twelve edges of the box as dashes of thin bars, each edge's dashes spread to end on its corners. */
     private static void dashed(MatrixStack matrices, Box b, float r, float g, float bl, float a, float t)
     {
         BufferBuilder builder = Bufs.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);

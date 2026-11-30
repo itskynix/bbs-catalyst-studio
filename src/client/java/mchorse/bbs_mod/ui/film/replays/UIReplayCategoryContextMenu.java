@@ -11,15 +11,6 @@ import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.utils.categories.CategoryPath;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-/**
- * What a folder of the replay list has to say for itself — its name and its colour — as a popup at
- * the cursor rather than a dialog in the middle of the screen: it is opened from the row it edits,
- * and looking at that row while typing is the whole point.
- *
- * <p>There is nothing to confirm here. The colour lands as it is picked; the name lands when the
- * field is left or the popup goes away, so a rename sweeps the replays once instead of once per
- * letter typed.</p>
- */
 public class UIReplayCategoryContextMenu extends UIContextMenu
 {
     private static final int WIDTH = 140;
@@ -30,7 +21,6 @@ public class UIReplayCategoryContextMenu extends UIContextMenu
     private final UIElement column;
     private final UIReplayList list;
 
-    /** Where the folder is now — a rename moves it, and the next edit has to find it there. */
     private String path;
     private int picked;
 
@@ -70,10 +60,6 @@ public class UIReplayCategoryContextMenu extends UIContextMenu
         this.path = this.list.applyCategoryEdit(this.path, this.name.getText(), this.picked);
     }
 
-    /**
-     * Closing the popup is as much a way of finishing a name as leaving the field is — a click
-     * outside takes both the focus and the popup, and only one of them would have been noticed.
-     */
     @Override
     public void removeFromParent()
     {

@@ -16,21 +16,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * The skeleton of a vanilla entity model, as the mob form sees it.
- *
- * <p>Bones are addressed by the names vanilla itself gave them ({@code head}, {@code left_arm}),
- * read off the {@link ModelPart} tree rather than off the model's Java fields. Field names are
- * remapped in a production jar, so a pose authored in one environment used to be unusable in the
- * other, the list of bones was unreadable in a release, and {@code Pose}'s left/right mirror table
- * (which matches {@code left_something}, not {@code leftSomething}) never fired for a mob at all.
- *
- * <p>The rig also carries an ORDER: {@link #ordered()} is a depth-first walk from the roots, and
- * that position is what the picking pass writes into the lightmap channel for each part. It is
- * rebuilt every session and never persisted — only names are saved — so it only has to agree with
- * itself, which it does by construction (the id-emitting mixin and {@code updateStencilMap} both
- * read this one list).
- */
 public class MobRig implements IBoneHierarchy
 {
     private final List<ModelPart> ordered = new ArrayList<>();
@@ -41,13 +26,6 @@ public class MobRig implements IBoneHierarchy
     private final Map<String, List<String>> children = new LinkedHashMap<>();
     private final List<String> roots = new ArrayList<>();
 
-    /**
-     * Canonical name to the Java field name the same part used to be addressed by, in THIS
-     * environment. A pose saved before the rig existed is keyed by that field name — dev poses by
-     * {@code leftArm}, release poses by {@code field_3398} — and each environment repairs its own
-     * data by resolving through this table. The editor only ever writes canonical names, so a pose
-     * drifts to them the first time it is touched; nothing is rewritten behind the user's back.
-     */
     private final Map<String, String> legacyNames = new LinkedHashMap<>();
 
     public MobRig(EntityModel model)
@@ -65,9 +43,6 @@ public class MobRig implements IBoneHierarchy
             this.visit(root, null, fieldNames);
         }
 
-        /* A part that never showed up in anyone's children map - a model that built its
-         * ModelParts outside the named-children path. Keep it listed under its field name
-         * rather than losing the bone. */
         for (Map.Entry<String, ModelPart> entry : scraped.entrySet())
         {
             if (!this.names.containsKey(entry.getValue()))
@@ -87,11 +62,6 @@ public class MobRig implements IBoneHierarchy
         }
     }
 
-    /**
-     * Every {@link ModelPart} field up the model's class hierarchy. The rig no longer NAMES bones
-     * by these fields, but it still needs them as entry points into the tree (a model keeps its
-     * limbs, not the root it was built from) and as the legacy alias table.
-     */
     private static Map<String, ModelPart> scrape(EntityModel model)
     {
         Map<String, ModelPart> fields = new LinkedHashMap<>();
@@ -129,7 +99,6 @@ public class MobRig implements IBoneHierarchy
         return fields;
     }
 
-    /** Climbs from every part the model kept a field for to the top of its tree. */
     private static List<ModelPart> roots(Collection<ModelPart> parts)
     {
         List<ModelPart> roots = new ArrayList<>();
@@ -231,10 +200,6 @@ public class MobRig implements IBoneHierarchy
         return base + "." + index;
     }
 
-    /**
-     * The pose's entry for a bone, falling back to the name the same bone used to be saved under.
-     * The single read every poser goes through, so back-compatibility lives in one place.
-     */
     public PoseTransform resolve(Pose pose, String bone)
     {
         PoseTransform transform = pose.transforms.get(bone);
@@ -259,7 +224,6 @@ public class MobRig implements IBoneHierarchy
         return this.ordered.isEmpty();
     }
 
-    /** The bone's position in {@link #ordered()}, or -1 when the part is not part of this rig. */
     public int index(ModelPart part)
     {
         Integer index = this.indices.get(part);
@@ -295,7 +259,6 @@ public class MobRig implements IBoneHierarchy
         return this.parents.get(key);
     }
 
-    /** Already the build order: a depth-first walk from the roots. */
     @Override
     public List<String> getGroupKeysInHierarchyOrder()
     {

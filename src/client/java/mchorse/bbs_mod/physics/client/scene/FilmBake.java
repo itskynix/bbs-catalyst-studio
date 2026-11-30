@@ -17,7 +17,6 @@ import mchorse.bbs_mod.physics.structure.StructureDestruction;
 
 import java.util.function.Supplier;
 
-/** Film-editor entry point: bake the shown actor, including its nested forms, in one undo step. */
 public final class FilmBake
 {
     private FilmBake()
@@ -55,7 +54,6 @@ public final class FilmBake
                 return;
             }
 
-            /* The confirmation targets the actor chosen on click, even if selection changes. */
             FilmScene scene = panel.getController() == null ? null : FilmScenes.get(panel.getController().editorController);
 
             if (panel.getData() != film || !film.replays.getList().contains(replay) || scene == null)

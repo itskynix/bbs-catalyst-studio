@@ -14,10 +14,6 @@ import mchorse.bbs_mod.ui.utils.values.UIValues;
 
 import java.util.function.Supplier;
 
-/**
- * The Effects tab of the text form: the letters burning away and breaking apart. Kept apart from
- * the text's own options, which are about how it is laid out and shaped.
- */
 public class UILabelEffectsPanel extends UIFormPanel<LabelForm>
 {
     public UIColor burnColor;
@@ -32,7 +28,6 @@ public class UILabelEffectsPanel extends UIFormPanel<LabelForm>
     {
         super(editor);
 
-        /* Dissolve */
         this.burnColor = UIValues.color(() -> this.form.dissolveBurnColor);
         this.dissolveMode = new UICirculate((b) -> this.form.dissolveMode.set(b.getValue()));
         this.dissolveMode.addLabel(key("dissolve_mode.linear"));
@@ -40,7 +35,6 @@ public class UILabelEffectsPanel extends UIFormPanel<LabelForm>
         this.dissolveMode.addLabel(key("dissolve_mode.luma"));
         this.dissolveMode.tooltip(key("dissolve_mode_tooltip"));
         UIValues.resettable(this.dissolveMode, () -> this.form.dissolveMode, () -> this.dissolveMode.setValue(this.form.dissolveMode.get()));
-        /* Shows what the form holds, not its first label: the circulate starts at 0 whatever the form says */
         this.dissolveMode.valueBinding(() ->
         {
             if (this.form != null && this.dissolveMode.getValue() != this.form.dissolveMode.get())
@@ -58,7 +52,6 @@ public class UILabelEffectsPanel extends UIFormPanel<LabelForm>
             UI.labelRow(key("dissolve_burn_color"), this.burnColor)
         );
 
-        /* Shatter */
         UISection shatter = new UISection(key("section.shatter"));
 
         shatter.fields.add(
@@ -69,7 +62,6 @@ public class UILabelEffectsPanel extends UIFormPanel<LabelForm>
         this.options.add(dissolve, shatter);
     }
 
-    /** A trackpad for a 0..1-like value, limited to the range its value allows. */
     private UITrackpad ranged(Supplier<ValueFloat> value, double min, double max, IKey tooltip)
     {
         UITrackpad trackpad = UIValues.trackpad(value::get);

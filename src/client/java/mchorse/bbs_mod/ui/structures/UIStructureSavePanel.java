@@ -30,12 +30,6 @@ import net.minecraft.util.math.Vec3i;
 import java.util.Locale;
 import java.util.function.BiConsumer;
 
-/**
- * The structure wand's save dialog: the region turning in a preview on the left, exactly as the
- * file will hold it, and on the right its name, its two corners as numbers — a last chance to
- * nudge them, and the preview follows every change — and whether a form of it goes to "Recent".
- * Enter saves, Escape leaves the selection as it was.
- */
 public class UIStructureSavePanel extends UIOverlayPanel
 {
     private static final int SIDE = 200;
@@ -60,9 +54,6 @@ public class UIStructureSavePanel extends UIOverlayPanel
     private boolean tooBig;
     private boolean filling;
 
-    /**
-     * @param callback the name and whether a form goes to "Recent", once the user confirmed
-     */
     public UIStructureSavePanel(String name, BiConsumer<String, Boolean> callback)
     {
         super(UIKeys.STRUCTURE_WAND_SAVE_TITLE);
@@ -120,7 +111,6 @@ public class UIStructureSavePanel extends UIOverlayPanel
         return Batcher2D.getDefaultTextRenderer();
     }
 
-    /** One coordinate of a corner, colored like the corner it belongs to. */
     private UITrackpad corner(int color)
     {
         UITrackpad trackpad = new UITrackpad((v) -> this.applyCorners());
@@ -132,7 +122,6 @@ public class UIStructureSavePanel extends UIOverlayPanel
         return trackpad;
     }
 
-    /** Whether any of the six is under the hand right now. */
     private boolean isDragging()
     {
         for (UITrackpad trackpad : new UITrackpad[] {this.ax, this.ay, this.az, this.bx, this.by, this.bz})
@@ -146,7 +135,6 @@ public class UIStructureSavePanel extends UIOverlayPanel
         return false;
     }
 
-    /** Show the selection's corners; the trackpads' callbacks stay quiet meanwhile. */
     private void fill()
     {
         BlockPos a = StructureSelection.getA();
@@ -164,7 +152,6 @@ public class UIStructureSavePanel extends UIOverlayPanel
         this.filling = false;
     }
 
-    /** A corner typed in: the selection in the world moves with it, and so does the preview. */
     private void applyCorners()
     {
         if (this.filling)
@@ -175,8 +162,6 @@ public class UIStructureSavePanel extends UIOverlayPanel
         StructureSelection.setA(new BlockPos((int) this.ax.getValue(), (int) this.ay.getValue(), (int) this.az.getValue()));
         StructureSelection.setB(new BlockPos((int) this.bx.getValue(), (int) this.by.getValue(), (int) this.bz.getValue()));
 
-        /* Capturing walks every block in the region, and a drag fires this every frame. The box in
-         * the world follows the hand; the preview catches up when the hand lets go. */
         if (!this.isDragging())
         {
             this.rebuildPreview();
@@ -209,36 +194,22 @@ public class UIStructureSavePanel extends UIOverlayPanel
         StructureManager.setPreview(data);
         this.form.structure.set(data == null ? "" : id);
 
-        /* The whole thing in view: the pivot sits under the middle of its footprint, so the
-         * camera looks at half its height from far enough to fit its longest side */
         float extent = Math.max(size.getX(), Math.max(size.getY(), size.getZ()));
 
         this.renderer.setPosition(0, size.getY() / 2F, 0);
         this.renderer.setDistance(Math.max(3F, extent * 1.1F + 1.5F));
     }
 
-    /**
-     * What the user typed, as a file path: lower case, spaces as underscores, anything that has no
-     * business in a path dropped — a name like "My House" shouldn't be an error.
-     */
     private static String sanitize(String name)
     {
         return name.trim().toLowerCase(Locale.ROOT).replace(' ', '_').replaceAll("[^a-z0-9/._-]", "");
     }
 
-    /** Whether this is a name a file can be written under, and read back by the id it becomes. */
     private static boolean isValid(String path)
     {
         return !path.isEmpty() && !path.contains("..") && !path.startsWith("/") && !path.endsWith("/");
     }
 
-    /**
-     * The line under the field: the id the name will actually become, or why it can't become one.
-     *
-     * <p>The name is a path under BBS's structures folder, so it holds {@code a-z 0-9 _ - . /} —
-     * a Cyrillic name has nothing to turn into here. Said plainly, as it is typed, instead of the
-     * field quietly emptying itself on save.</p>
-     */
     private void updateHint()
     {
         String path = sanitize(this.name.getText());
@@ -254,7 +225,6 @@ public class UIStructureSavePanel extends UIOverlayPanel
 
         if (!isValid(name))
         {
-            /* What they typed stays: it is theirs, and the hint below already says what is wrong */
             this.getContext().notifyError(UIKeys.STRUCTURE_WAND_SAVE_INVALID);
             this.getContext().focus(this.name);
 
@@ -293,7 +263,6 @@ public class UIStructureSavePanel extends UIOverlayPanel
     {
         super.renderBackground(context);
 
-        /* The preview's own ground, darker than the panel, so the box reads against it */
         this.renderer.area.render(context.batcher, BBSSettings.chromeSurface());
     }
 

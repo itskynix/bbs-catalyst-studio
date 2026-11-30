@@ -159,21 +159,16 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
     public UIIcon duplicateFilm;
 
-    /** "Unpack Film": shown on the right of the top bar while a tutorial film is open, see {@link #openTutorial}. */
     public UIIcon unpackTutorial;
 
-    /** The block each tutorial film was first laid out around this session, so reopening it gives the same film. */
     private static final java.util.Map<String, net.minecraft.util.math.BlockPos> TUTORIAL_ORIGINS = new java.util.HashMap<>();
 
-    /* Main editors */
     public UIClipsPanel cameraEditor;
     public UIReplaysEditor replayEditor;
     public UIClipsPanel actionEditor;
-    /** The overlay clips of the picked replay's point of view, on the POV timeline. */
     public UIClipsPanel povActionEditor;
     public UIWorldTimelinePanel worldEditor;
 
-    /* Icon bar buttons */
     public UIIcon openFilmMenu;
     public UIIcon openCameraEditor;
     public UIIcon openReplayEditor;
@@ -187,7 +182,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     private boolean entered;
     public boolean playerToCamera;
 
-    /* Entity control */
     private UIFilmController controller = new UIFilmController(this);
     private UIFilmUndoHandler undoHandler;
 
@@ -205,7 +199,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     private boolean newFilm;
     private double timelineXMin = Double.NaN;
     private double timelineXMax = Double.NaN;
-    /* Vertical timeline scrolls per film id, so switching film tabs restores where each one was left */
     private final ScrollMemory<String> cameraScrolls = new ScrollMemory<>();
     private final ScrollMemory<String> actionScrolls = new ScrollMemory<>();
     private final ScrollMemory<String> replayScrolls = new ScrollMemory<>();
@@ -213,7 +206,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
     private FilmQueueExporter queueExporter;
 
-    /* Docking: panel ids arranged by the dock layout */
     private static final String PANEL_MAIN_ID = "main";
     private static final String PANEL_PREVIEW_ID = "preview";
     private static final String PANEL_EDIT_AREA_ID = "editArea";
@@ -221,9 +213,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     private static final String PANEL_REPLAY_PROPS_ID = "replayProps";
     private UIElement selectedMainEditorPanel;
 
-    /**
-     * Initialize the camera editor with a camera profile.
-     */
     public UIFilmPanel(UIDashboard dashboard)
     {
         super(dashboard);
@@ -241,7 +230,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.editArea = new UIElement();
         this.preview = new UIFilmPreview(this);
 
-        /* Editors */
         this.cameraEditor = new UIClipsPanel(this, BBSMod.getFactoryCameraClips()).target(this.editArea);
         this.cameraEditor.full(this.main);
 
@@ -264,7 +252,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
         this.selectedMainEditorPanel = this.cameraEditor;
 
-        /* Not MORE: that icon is the film list now, and the menu beside it must not read the same */
         this.openFilmMenu = new UIIcon(Icons.GEAR, (b) ->
         {
             this.getContext().replaceContextMenu(this::fillFilmContextMenu);
@@ -291,17 +278,12 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.openPovEditor.tooltip(UIKeys.FILM_OPEN_POV_EDITOR);
         this.openWorldEditor.tooltip(UIKeys.FILM_OPEN_WORLD_EDITOR);
 
-        /* What the tour of this editor points at. The three editor buttons (camera, character, POV) are one place: they
-         * only mean something as a pair. */
         TourAnchors.register("film.preview", () -> this.preview);
         TourAnchors.register("film.editors", () -> this.openCameraEditor, () -> this.openReplayEditor, () -> this.openPovEditor);
         TourAnchors.register("film.timeline", () -> this.main);
         TourAnchors.register("film.properties", () -> this.editArea);
         TourAnchors.register("film.export", () -> this.preview.recordVideo);
 
-        /* The right of the top bar keeps the core actions only: the editors (camera, replay, and the
-         * point of view one the POV integration adds), and saving. The layout lock, the data
-         * manager and what the film menu held live in the menu bar at the top left. */
         this.actions()
             .editor(this.openCameraEditor, this.cameraEditor::isVisible)
             .editor(this.openReplayEditor, () -> this.replayEditor.isVisible() && !this.replayEditor.isPovMode())
@@ -321,13 +303,10 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.openOverlay.setVisible(false);
         this.actions().sync();
 
-        /* Setup elements */
-
         this.main.add(this.cameraEditor, this.replayEditor, this.worldEditor);
         this.add(this.controller);
         this.overlay.namesList.setFileIcon(Icons.FILM);
 
-        /* Register keybinds */
         IKey modes = UIKeys.CAMERA_EDITOR_KEYS_MODES_TITLE;
         IKey editor = UIKeys.CAMERA_EDITOR_KEYS_EDITOR_TITLE;
         IKey looping = UIKeys.CAMERA_EDITOR_KEYS_LOOPING_TITLE;
@@ -412,7 +391,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             }
         }).active(active).category(editor);
 
-        /* Dockable layout, shared with the particle editor. The menus live in the dashboard's menu bar. */
         this.dock = new UIDockLayout();
         this.dock.relative(this.editor).x(0).y(0).w(1F).h(1F);
         this.dock.source(this.createLayoutSource())
@@ -479,11 +457,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.add(element);
         this.add(new UIUndoKeys(this::undo, this::redo).full(this));
 
-        /* Only while the editor is on screen and holding the custom size (enterEditing turns it on,
-         * leaveEditing off). isVisible() alone stays true for a panel the dashboard has taken off
-         * screen, and turning the custom size on from there - a preview setting changed in the
-         * settings window over another panel - makes the world render at that size and get drawn
-         * over the whole window, interface and all, since no film panel is showing to hold it. */
         IValueListener refreshPreviewOnVideoResolution = (v, f) ->
         {
             if (this.isVisible() && this.hasParent() && BBSRendering.isCustomSize()) this.applyPreviewSizeToBBS();
@@ -501,9 +474,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.onAppear(this::enterEditing);
         this.onDisappear(this::leaveEditing);
         this.onClose(this::leaveScreen);
-        /* Out of the editor: the server lets go of what this player was working on */
         this.onClose(() -> StudioLocks.sendEditing("", -1));
-        /* The green screen is the editor's: the world comes back as the editor is left */
         this.onClose(() -> BBSRendering.setGreenScreen(false));
     }
 
@@ -557,7 +528,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     @Override
     public String getHubName()
     {
-        /* The card's own name with the hub suffix, so the tab follows the language and the rename to Film Studio */
         return UIKeys.CENTRAL_HUB_TAB_SUFFIX.get().replace("%s", UIKeys.CENTRAL_HUB_CARD_FILMS_TITLE.get());
     }
 
@@ -572,7 +542,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.dock.refreshVisibility();
     }
 
-    /** Runs after every dock layout pass; the dock owns panel visibility, this owns what's inside them. */
     private void onDockLayoutChanged()
     {
         this.updateMainEditorVisibility(this.hasFilmInCurrentTab());
@@ -601,8 +570,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.cameraEditor.setTimelineVisible(mainActive && cameraVisible);
         this.cameraEditor.setPropertiesVisible(editAreaActive && cameraVisible);
 
-        /* The recording editor toggles internally between its keyframe and action
-         * timelines; both share main (timeline) and editArea (parameters). */
         this.replayEditor.setTimelineVisible(mainActive && replayVisible);
         this.replayEditor.setPropertiesVisible(editAreaActive && replayVisible);
 
@@ -621,18 +588,11 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.getFilmLayoutSettings().setDockUnlocked(ValueEditorLayout.FILM, !this.dock.isLocked());
     }
 
-    /**
-     * Whether the replay editor is the chosen main editor, as opposed to the camera one.
-     * Deliberately not {@code replayEditor.isVisible()}: that also goes false when both
-     * dock panels are collapsed for a full-screen preview, which is precisely when
-     * dragging an actor around in the viewport is most useful.
-     */
     public boolean isReplayEditorSelected()
     {
         return this.selectedMainEditorPanel == this.replayEditor;
     }
 
-    /** Which editor's own layout id the current view corresponds to. */
     private String currentEditorLayoutId()
     {
         return this.selectedMainEditorPanel == this.replayEditor
@@ -640,7 +600,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             : ValueEditorLayout.FILM_CAMERA;
     }
 
-    /** Bound editors read and write their own tree; the rest share one. */
     private String currentLayoutId()
     {
         String id = this.currentEditorLayoutId();
@@ -668,15 +627,10 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         ValueEditorLayout layout = this.getFilmLayoutSettings();
         String id = this.currentEditorLayoutId();
 
-        /* Binding starts from whatever is on screen rather than from the default. */
         layout.setBound(id, !layout.isBound(id), this.getCurrentFilmLayoutRoot());
         this.dock.refresh();
     }
 
-    /**
-     * Which layout tree the dock reads and writes. The camera and recording editors can each be
-     * bound to their own tree, so the source resolves per call rather than being swapped out.
-     */
     private ILayoutSource createLayoutSource()
     {
         return new ILayoutSource()
@@ -722,7 +676,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         return data;
     }
 
-    /** A layout preset from outside the preset menu — the welcome screen offers the shipped ones. */
     public void applyLayoutPreset(MapType data)
     {
         this.applyFilmLayoutFromPreset(data, 0, 0);
@@ -759,10 +712,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.dock.resetLayout();
     }
 
-    /**
-     * Preferred placement for the recording panels when an older layout, saved before they existed,
-     * is loaded: the replay list under the edit area, its properties to the right of the list.
-     */
     private EditorLayoutNode ensureFilmLayoutPanels(EditorLayoutNode root)
     {
         HashSet<String> ids = new HashSet<>();
@@ -774,7 +723,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         boolean listHidden = this.dock != null && this.dock.isPanelHidden(PANEL_REPLAYS_LIST_ID);
         boolean propsHidden = this.dock != null && this.dock.isPanelHidden(PANEL_REPLAY_PROPS_ID);
 
-        /* If hidden or already present in tree, do not force/re-dock */
         if ((hasList || listHidden) && (hasProps || propsHidden))
         {
             return root;
@@ -782,7 +730,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
         EditorLayoutNode out = root;
 
-        /* If neither is present and neither is hidden, re-dock the entire left column on the LEFT */
         if (!hasList && !listHidden && !hasProps && !propsHidden)
         {
             EditorLayoutNode leftCol = new EditorLayoutNode.SplitterNode(
@@ -821,8 +768,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
         return out;
     }
-
-    /* UE5-style top menu bar */
 
     public static final List<String> LEFT_PANEL_IDS = List.of(PANEL_REPLAYS_LIST_ID, PANEL_REPLAY_PROPS_ID);
 
@@ -868,7 +813,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         }
     }
 
-    /** The menu bar's Window and Layout menu: the side panels, the presets, binding, reset, the lock and hidden panels. */
     @Override
     public boolean hasWindowMenu()
     {
@@ -899,19 +843,11 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         return this.isFilmReadOnly() ? L10n.lang("bbs.multiplayer.read_only_badge").get() : null;
     }
 
-    /* Tutorial films */
-
-    /** Whether the open film is one of the mod's tutorial films, which is never written anywhere. */
     public boolean isTutorial()
     {
         return this.data != null && TutorialFilms.isTutorial(this.data.getId());
     }
 
-    /**
-     * Opens a tutorial film read only: built around the block the player stands on the first time
-     * it is opened this session, then the same film every time after. It plays, scrubs and can be
-     * looked through like any film; nothing about it is saved, synced or put in the recent list.
-     */
     public void openTutorial(String id)
     {
         this.openTutorial(id, true);
@@ -939,12 +875,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         }
     }
 
-    /**
-     * The ground a tutorial's actors are stood on, for Process Replays' Fit to Ground: the first
-     * block met going down from a little above where the film was opened, so a roof or a tree top
-     * high above the spot is not taken for it; NaN, leaving the actor as it is, when there is none
-     * within reach.
-     */
     private static mchorse.bbs_mod.ui.film.replays.ReplayBatchProcessor.GroundProvider tutorialGround(net.minecraft.world.World world, int y)
     {
         if (world == null)
@@ -964,7 +894,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     @Override
     public void requestData(String id)
     {
-        /* A tab left on a tutorial: built again here, there is no file to ask for */
         if (TutorialFilms.isTutorial(id))
         {
             this.openTutorial(id);
@@ -992,12 +921,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         }));
     }
 
-    /**
-     * "Unpack Film": the open tutorial becomes an ordinary film of the author's, a copy of every
-     * value it holds (replays, keyframes, forms with their physics, camera, effects and action
-     * clips) under a free name next to their other films. The tutorial itself is untouched and
-     * stays in the list.
-     */
     private void unpackTutorial()
     {
         TutorialFilms.Tutorial tutorial = this.data == null ? null : TutorialFilms.get(this.data.getId());
@@ -1067,7 +990,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     @Override
     public void fillToolsMenu(ContextMenuManager menu)
     {
-        /* The editors of the film and the assistant, the same switches as the icons at the right of the bar */
         menu.action(Icons.CAMERA, UIKeys.MENU_TOOLS_CAMERA_EDITOR, this.cameraEditor.isVisible(), () -> this.openCameraEditor.clickItself());
         menu.action(Icons.EDITOR, UIKeys.MENU_TOOLS_REPLAY_EDITOR, this.replayEditor.isVisible() && !this.replayEditor.isPovMode(), () -> this.openReplayEditor.clickItself());
         menu.action(Icons.VIDEO_CAMERA, UIKeys.MENU_TOOLS_POV_EDITOR, this.replayEditor.isVisible() && this.replayEditor.isPovMode(), () -> this.openPovEditor.clickItself());
@@ -1167,8 +1089,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.rightDrawerOverlay.relative(this.editor).x(1F).anchorX(1F).y(0).w(260).h(1F);
         this.rightDrawerOverlay.setVisible(false);
     }
-
-    /* Left Drawer Methods */
 
     public void toggleLeftDrawer()
     {
@@ -1317,8 +1237,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
         this.dock.hidePanels(LEFT_PANEL_IDS);
     }
-
-    /* Right Drawer Methods */
 
     public void toggleRightDrawer()
     {
@@ -1556,8 +1474,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         public final UIIcon restoreBtn;
         public final UIIcon closeBtn;
 
-        /* The slide in from its edge and back out (the interface animation settings time it); null
-         * while it sits in place */
         private SlideState slide;
 
         public UIFilmDrawerContainer(UIFilmPanel filmPanel, String side, Icon icon, IKey title)
@@ -1706,7 +1622,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             }
         }
 
-        /** Slides in from its edge (turning a slide out around), or simply is there with the animations off. */
         public void slideIn()
         {
             if (!OverlayAnimation.isEnabled())
@@ -1726,10 +1641,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             }
         }
 
-        /**
-         * Slides back out and hides itself at the end; hidden at once with the animations off. A
-         * drawer the restore or close-for-good paths hide right away simply stops sliding.
-         */
         public void slideOut()
         {
             if (!this.isVisible() || !OverlayAnimation.isEnabled())
@@ -1758,7 +1669,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         @Override
         protected boolean subMouseClicked(UIContext context)
         {
-            /* On its way out it is no longer there for the mouse */
             return !this.isLeaving() && this.area.isInside(context);
         }
 
@@ -1783,7 +1693,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             if (this.slide != null)
             {
                 boolean done = this.slide.update();
-                /* Off by its own width plus its gap to its edge at 0, in place at 1 */
                 double shown = this.slide.shown();
 
                 if (done)
@@ -1812,7 +1721,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
                 return;
             }
 
-            /* Through the context, so the scissors inside and the mouse move along with the drawing */
             context.shiftX(-shift);
 
             try
@@ -1841,9 +1749,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         }
     }
 
-    /* Multiplayer studio */
-
-    /** The index of the replay picked in the replay editor, -1 for none. */
     public int getSelectedReplayIndex()
     {
         if (this.data == null || this.replayEditor == null)
@@ -1854,18 +1759,14 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         return this.data.replays.getList().indexOf(this.replayEditor.getReplay());
     }
 
-    /* The replays the open film had when last looked at (by identity), to notice one added,
-     * removed, duplicated or moved here, and the film they belong to */
     private final List<Replay> knownReplays = new ArrayList<>();
     private Film knownReplaysFilm;
 
-    /** Whether the changes here go out to the other players: a shared world, a BBS server, the right to write. */
     private boolean isSyncingReplays()
     {
         return this.data != null && StudioLocks.isShared() && ClientNetwork.isIsBBSModOnServer() && StudioLocks.canWrite();
     }
 
-    /** Send a replay (index) or the whole list (-1) to the server, which writes it and passes it on. */
     public void sendReplaySync(int index)
     {
         if (!this.isSyncingReplays() || this.isTutorial())
@@ -1897,7 +1798,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         }
     }
 
-    /** Once a frame: a replay added, removed, duplicated or reordered here goes out as the whole list. */
     private void watchReplayList()
     {
         if (this.data != this.knownReplaysFilm)
@@ -1927,11 +1827,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         }
     }
 
-    /**
-     * Another player's change to a replay (index) or to the list of replays (-1) of the film open
-     * here: taken in at once, and the replay list, the actors and the timeline built again - the
-     * same replay stays picked where it still exists.
-     */
     public void receiveReplaySync(String filmId, int index, BaseType data)
     {
         if (this.data == null || data == null || !this.data.getId().equals(filmId))
@@ -1961,7 +1856,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             replays.get(index).fromData(data);
         }
 
-        /* Taken in from outside: not a change of this player's to send back */
         this.rememberReplays();
 
         replays = this.data.replays.getList();
@@ -1975,13 +1869,11 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.replayEditor.setReplay(picked >= 0 && picked < replays.size() ? replays.get(picked) : null, false, UIReplaysEditor.OrbitReaction.KEEP);
     }
 
-    /** Another player who has this film open for editing (its saves are theirs), or null. */
     public StudioLocks.Entry getFilmLock()
     {
         return this.data == null ? null : StudioLocks.filmHolder(this.data.getId());
     }
 
-    /** Another player recording the picked replay live: it is read only here meanwhile. */
     public StudioLocks.Entry getSelectedReplayRecording()
     {
         int index = this.getSelectedReplayIndex();
@@ -1989,11 +1881,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         return index < 0 ? null : StudioLocks.recordingOf(this.data.getId(), index);
     }
 
-    /**
-     * Once a frame: tell the server what is being worked on (it only goes out when it changes),
-     * and put the editor in step with what other players hold - saving off for a film someone
-     * else has open, the picked replay's editors off while someone else records it.
-     */
     private void syncStudioLocks()
     {
         StudioLocks.sendEditing(this.data == null ? "" : this.data.getId(), this.getSelectedReplayIndex());
@@ -2006,7 +1893,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         boolean filmLocked = this.isFilmReadOnly();
         boolean replayLocked = this.getSelectedReplayRecording() != null;
 
-        /* Only on a change: what else turns these on and off is left alone the rest of the time */
         if (filmLocked != this.studioFilmLocked)
         {
             this.studioFilmLocked = filmLocked;
@@ -2030,12 +1916,10 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         }
     }
 
-    /* What syncStudioLocks last put on the editor */
     private boolean studioFilmLocked;
     private boolean studioReplayLocked;
     private UIElement studioLockedEditor;
 
-    /** Nothing here may be written: another player has the film open, or the server lets this player only look. */
     public boolean isFilmReadOnly()
     {
         return this.isTutorial() || this.getFilmLock() != null || (this.data != null && !StudioLocks.canWrite());
@@ -2044,7 +1928,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     @Override
     public void save()
     {
-        /* Another player has this film open (it would be written over their work), or there is no permission */
         if (this.isFilmReadOnly())
         {
             return;
@@ -2059,7 +1942,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.fillEditMenu(menu);
     }
 
-    /** The menu bar's Edit menu: history and the operations on the whole film. Needs a film. */
     @Override
     public void fillEditMenu(ContextMenuManager menu)
     {
@@ -2077,7 +1959,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             UIOverlay.addOverlay(this.getContext(), new UIUndoHistoryOverlay(UIKeys.FILM_HISTORY_TITLE, this.getUndoHandler().getUndoManager(), this::getData, null), 200, 0.6F);
         });
 
-        /* The film's own physics settings: gravity, speed, precision and how much of the world takes part */
         if (mchorse.bbs_mod.physics.BBSPhysics.integrated())
         {
             Film film = this.data;
@@ -2085,7 +1966,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             menu.action(Icons.PHYSICS, mchorse.bbs_mod.physics.client.forms.PhysicsKeys.FILM_PHYSICS, () ->
                 UIOverlay.addOverlay(this.getContext(), new mchorse.bbs_mod.physics.client.scene.UIFilmPhysicsOverlayPanel(film)));
 
-            /* The hand tools in the preview, and the same two as items for the world */
             mchorse.bbs_mod.physics.PhysicsToolController.Tool picked = mchorse.bbs_mod.physics.PhysicsToolController.picked();
 
             menu.action(picked == mchorse.bbs_mod.physics.PhysicsToolController.Tool.PHYSICS ? Icons.CHECKMARK : Icons.MAGNET, UIKeys.FILM_PHYSICS_TOOL_PHYSICS,
@@ -2172,11 +2052,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         });
     }
 
-    /**
-     * Relative move that snaps the scene's first position keyframe onto the
-     * player's current position ({@code round} optionally snaps the player's
-     * position to whole coordinates) — offered through the move overlay's menu.
-     */
     private Vector3d getMoveToPlayerOffset(boolean round)
     {
         ClientPlayerEntity player = MinecraftClient.getInstance().player;
@@ -2240,11 +2115,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         }
     }
 
-    /**
-     * Builds a queue exporter from all currently-open film tabs and starts it.
-     * If a single-film export is already in progress, or no tabs hold a film,
-     * the call is a no-op and notifies the user.
-     */
     public void startQueueExportFromOpenTabs()
     {
         UIContext context = this.getContext();
@@ -2287,10 +2157,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         return super.canToggleVisibility();
     }
 
-    /**
-     * Invoked by {@link FilmQueueExporter} once it has fully shut down.
-     * Guarded so a stale exporter cannot clear a newer one.
-     */
     public void clearQueueExporter(FilmQueueExporter exporter)
     {
         if (this.queueExporter == exporter)
@@ -2299,10 +2165,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         }
     }
 
-    /**
-     * Sets BBS fake window size to export resolution (from video settings).
-     * Use when starting record, or when entering F1 fullscreen in film panel.
-     */
     public static void applyExportSizeToBBS()
     {
         applyExportSizeToBBS(BBSSettings.videoWidth.get(), BBSSettings.videoHeight.get());
@@ -2317,21 +2179,11 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         BBSRendering.setCustomSize(true, w, h);
     }
 
-    /**
-     * Restores BBS fake window size to the preview block size. Call after recording
-     * ends so the preview is no longer at export resolution.
-     */
     public void restorePreviewSize()
     {
         this.applyPreviewSizeToBBS();
     }
 
-    /**
-     * Applies the preview or export size to BBSRendering. When the camera editor is
-     * visible, uses export resolution so the preview matches export proportions.
-     * Otherwise uses the UI preview area size. Called when the user finishes resizing
-     * the preview, when the panel is laid out, and when switching to/from camera editor.
-     */
     private void applyPreviewSizeToBBS()
     {
         if (this.recorder.isExporting())
@@ -2410,15 +2262,10 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         return -1;
     }
 
-    /**
-     * Camera -> replay -> point of view (the replay editor on its POV timeline) -> world (when MTR
-     * is loaded) -> camera. The POV editor shares the replay panel, so it is its own step here.
-     */
     private void cycleEditors()
     {
         UIElement current = this.panels.get(Math.max(0, this.getPanelIndex()));
 
-        /* Replay -> POV; when no replay has a point of view the step is skipped without a complaint */
         if (current == this.replayEditor && !this.replayEditor.isPovMode() && this.data != null && this.replayEditor.openPov())
         {
             return;
@@ -2439,7 +2286,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         }
     }
 
-    /** The replay editor on its POV timeline: the picked replay's, or the first one with a point of view. */
     private void openPovEditor()
     {
         if (this.data == null)
@@ -2482,7 +2328,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
         this.selectedMainEditorPanel = element;
 
-        /* Switching editors switches the layout tree too when each one is bound to its own. */
         if (previousRoot != this.getCurrentFilmLayoutRoot())
         {
             this.dock.refresh();
@@ -2593,7 +2438,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             return;
         }
 
-        /* Scroll size depends on the freshly loaded clips, so recompute it before clamping the restored scroll. */
         clips.updateScrollSize();
         clips.vertical.setScroll(scroll);
     }
@@ -2639,7 +2483,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
     private void dupeData(String name)
     {
-        /* A tutorial is copied only through Unpack Film, which asks first */
         if (this.isTutorial())
         {
             this.confirmUnpackTutorial();
@@ -2718,12 +2561,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         return data;
     }
 
-    /**
-     * Runs for every panel the dashboard owns, not just the one being looked at - so nothing here may
-     * touch the world. Playback is started from {@link #enterEditing()} instead: a film left open in
-     * this panel used to be replayed into the world the moment any BBS screen was opened, damage
-     * control and all, while the user was in the model editor.
-     */
     private void pickUpRecording()
     {
         Recorder recorder = BBSModClient.getFilms().stopRecording();
@@ -2748,7 +2585,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
                 replay.actions.copyOver(newClips, tick);
             });
 
-            /* The actions of the take arrive after its keyframes: the replay goes out again whole */
             this.sendReplaySync(replayId);
         }
 
@@ -2784,7 +2620,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
                 this.worldEditor.fillData();
             }
 
-            /* Every track of the take, to the server and the others */
             this.sendReplaySync(-1);
             return;
         }
@@ -2823,14 +2658,9 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
         this.applyRecordedMobs(recorder, film);
 
-        /* The take, to the server and the other players' open films */
         this.sendReplaySync(replayId);
     }
 
-    /**
-     * Turn every mob captured during recording into its own replay (with a mob form
-     * and the recorded position/rotation keyframes), then refresh the replay list.
-     */
     private void applyRecordedMobs(Recorder recorder, Film film)
     {
         if (recorder.mobs.isEmpty())
@@ -2858,21 +2688,11 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
     private void enterEditing()
     {
-        /* This also fires while the dashboard is being lazily constructed (the
-         * teleport/record keybinds create it on first use), at which point there's no
-         * context and the editor isn't actually shown. Running the side effects below
-         * there leaks editor state into the plain world — most importantly it adds the
-         * film camera controller (runner) to the GLOBAL camera controller, which then
-         * hijacks the world view and is never removed (the screen is never closed),
-         * freezing the screen until another BBS screen resets the camera controller.
-         * So only do this once the panel is genuinely on screen. */
         if (this.getContext() == null)
         {
             return;
         }
 
-        /* The editor renders the film itself again, so the frame it left standing in the world when
-         * it last closed (see freezeFrame) has to go, or it would double every replay. */
         if (this.data != null)
         {
             BBSModClient.getFilms().unfreeze(this.data.getId());
@@ -2889,17 +2709,11 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
         this.getContext().menu.getRoot().add(this.secretPlay);
 
-        /* The server drives the film - actors, actions, damage control - only while the editor is the
-         * panel on screen, so this is where playback is picked up and disappear() is where it is let go. */
         this.notifyServer(ActionState.RESTART);
     }
 
     private long lastThumbnailCaptureTime;
 
-    /**
-     * Automatically capture current viewport/FBO frame and save as a compact PNG thumbnail
-     * for the film hub project selector cards.
-     */
     public void captureFilmThumbnail()
     {
         if (this.isTutorial() || this.data == null || this.data.getId() == null || this.data.getId().trim().isEmpty() || MinecraftClient.getInstance().world == null)
@@ -3026,7 +2840,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
                 }
                 catch (Throwable t)
                 {
-                    /* Silent ignore thumbnail write exceptions */
                 }
             }, "BBS-Film-Thumbnail-Saver");
 
@@ -3035,14 +2848,12 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         }
         catch (Throwable t)
         {
-            /* Silent ignore GL read errors */
         }
     }
 
     @Override
     public void forceSave()
     {
-        /* A tutorial is read only, whichever way a save is asked for */
         if (this.isTutorial())
         {
             return;
@@ -3052,11 +2863,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.captureFilmThumbnail();
     }
 
-    /**
-     * Leaving the screen. The world effects are not undone here: an editor that was on screen has
-     * already been through {@link #leaveEditing()} by the time this runs (see
-     * {@code UIDashboardPanels.close}), and one that was not never put them up.
-     */
     private void leaveScreen()
     {
         this.captureFilmThumbnail();
@@ -3077,20 +2883,8 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.freezeFrame();
     }
 
-    /**
-     * Opt-in: instead of vanishing with the editor, the tick that was on screen stays in the world,
-     * handed over to a controller that keeps rendering it (see {@link FrozenFilmController}).
-     *
-     * <p>Only when the film editor is the panel being looked at &mdash; {@link #leaveScreen()} runs
-     * for every panel the dashboard owns, so a film nobody had open must not pop into the world on
-     * the way out of, say, the model editor. For the same reason a frame frozen on an earlier exit
-     * is left alone there: it is taken down when the editor genuinely comes back (see
-     * {@link #enterEditing()}).
-     */
     private void freezeFrame()
     {
-        /* No world to leave the frame in: the editor's screen is also torn down on disconnect, and
-         * the replay entities the frozen controller builds would have nowhere to live. */
         if (this.data == null || MinecraftClient.getInstance().world == null || this.dashboard.getPanels().panel != this)
         {
             return;
@@ -3098,8 +2892,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
         if (BBSSettings.editorKeepFrameOnExit.get())
         {
-            /* "Freeze when paused" ruled the forms on a stopped timeline while the editor was open,
-             * so it rules them once the frame is left behind too — isPaused() is that toggle off. */
             BBSModClient.getFilms().freeze(this.data, this.getCursor(), this.controller.isPaused());
         }
         else
@@ -3232,7 +3024,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             this.undoHandler = null;
         }
 
-        /* Everything left in the film menu needs an open film, and so does the layout it locks */
         this.openFilmMenu.setEnabled(data != null);
         this.layoutLock.setEnabled(data != null);
         this.openCameraEditor.setEnabled(data != null);
@@ -3384,10 +3175,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         if (this.data != null && this.undoHandler.getUndoManager().redo(this.data)) UIUtils.playClick();
     }
 
-    /**
-     * Put a recording that is still being collected into the history before the history is walked
-     * or shown — a take in flight is one entry, but it is not in the list until it is sealed.
-     */
     public void flushUndo()
     {
         if (this.undoHandler != null)
@@ -3406,9 +3193,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.setFlight(!this.isFlying());
     }
 
-    /**
-     * Set flight mode
-     */
     public void setFlight(boolean flight)
     {
         if (flight)
@@ -3416,8 +3200,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             this.controller.stopGizmoInteraction();
         }
 
-        /* Flying while the film plays detaches the camera from the clips instead of freezing time;
-         * leaving flight (or opening a camera editor) locks it back onto the active clip. */
         boolean detach = flight && this.isRunning();
 
         {
@@ -3445,20 +3227,13 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         }
     }
 
-    /** The scene camera mode the 0 key goes back to: orbit until another one was used. */
     private int sceneCameraMode = UIFilmController.CAMERA_MODE_ORBIT;
 
-    /** Whether the preview shows a scene camera of the editor's own rather than the render camera. */
     public boolean isSceneCamera()
     {
         return this.controller.getPovMode() != UIFilmController.CAMERA_MODE_CAMERA;
     }
 
-    /**
-     * Switches the preview between the render camera (the camera clips, what is exported) and the
-     * editor's scene camera. The scene camera keeps where it was left - the orbit holds its own pivot,
-     * distance and angles - and flying or turning it never writes into the camera clips.
-     */
     public void toggleSceneCamera()
     {
         int mode = this.controller.getPovMode();
@@ -3478,11 +3253,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         UIUtils.playClick();
     }
 
-    /**
-     * Keys what the preview looks through right now - position, yaw, pitch, roll and FOV - into the
-     * selected camera clip at the playhead, the same way flying the render camera does, but once
-     * and on request: the way to take a framing found with the scene camera into the render.
-     */
     public void addCameraPose()
     {
         if (this.data == null || this.cameraEditor.getClip() == null)
@@ -3562,8 +3332,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         super.update();
     }
 
-    /* Rendering code */
-
     @Override
     public void renderPanelBackground(UIContext context)
     {
@@ -3615,9 +3383,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.updateLogic(context);
     }
 
-    /**
-     * Draw everything on the screen
-     */
     @Override
     public void render(UIContext context)
     {
@@ -3642,8 +3407,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
                 this.timeSpentActiveAccumulator += diff;
             }
 
-            /* Batch updates to once per second to avoid undo history pollution
-             * and reduce set() overhead; display already refreshes every 1s */
             if (this.timeSpentActiveAccumulator >= 1000)
             {
                 long ticks = (long) (this.timeSpentActiveAccumulator / 50);
@@ -3653,16 +3416,10 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             }
         }
 
-        /* The mouse is the flight camera's for as long as the flight lasts, no setting and no
-         * button involved: the pointer is grabbed and hidden the moment flight starts, and given
-         * back the moment it ends. Only when nothing else needs the mouse - an overlay that has
-         * to be clicked through, or an actor whose head that very same movement would be turning. */
         this.dashboard.orbitUI.setFreeLook(this.isFlying()
             && !this.controller.isControlling()
             && !UIOverlay.has(context));
 
-        /* Both hide the pointer, so there is no cursor for the interface to answer to - a
-         * button lighting up under a mouse that isn't there reads as a ghost. */
         if (this.controller.isControlling() || this.dashboard.orbitUI.isFreeLook())
         {
             context.mouseX = context.mouseY = -1;
@@ -3682,8 +3439,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
         this.updateLogic(context);
 
-        /* The world was drawn into the preview just before this: nothing it left in the GL state
-         * (blending, masks, the depth function, a stencil) is the dock's to inherit. */
         RenderSystem.disableScissor();
         GuiState.restoreInMenu();
         GuiState.resetMatrices(context.batcher.getContext().getMatrices());
@@ -3725,15 +3480,10 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         }
     }
 
-    /**
-     * Update logic for such components as repeat fixture, minema recording,
-     * sync mode, flight mode, etc.
-     */
     private void updateLogic(UIContext context)
     {
         Clip clip = this.cameraEditor.getClip();
 
-        /* Loop fixture */
         if (BBSSettings.editorLoop.get() && this.isRunning())
         {
             Vector2i loop = this.getLoopingRange();
@@ -3747,7 +3497,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             }
         }
 
-        /* Animate flight mode */
         if (this.dashboard.orbitUI.canControl())
         {
             this.dashboard.orbit.apply(this.position);
@@ -3755,10 +3504,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             Position current = new Position(this.getCamera());
             boolean check = this.flightEditTime.check();
 
-            /* Only flying the render camera keys its clip. Every other mode is a scene camera of
-             * the editor's own (orbit, free, an actor's eyes), and flying it must leave the
-             * render camera's keyframes exactly as they are - its pose is keyed on request only,
-             * through addCameraPose */
             if (!this.isRunning() && this.cameraEditor.getClip() != null && this.cameraEditor.isVisible() && this.controller.getPovMode() == UIFilmController.CAMERA_MODE_CAMERA)
             {
                 if (!this.lastPosition.equals(current) && check)
@@ -3777,7 +3522,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             this.dashboard.orbit.setup(this.getCamera());
         }
 
-        /* Rewind playback back to 0 */
         if (this.lastRunning && !this.isRunning())
         {
             this.lastRunning = this.runner.isRunning();
@@ -3803,8 +3547,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     {
         super.renderInWorld(context);
 
-        /* Only the main view's camera: a portal or mirror draws the scene again from its own,
-         * and the pick pass and the gizmos would then line up with that view instead */
         if (!BBSRendering.isIrisShadowPass() && !mchorse.bbs_mod.forms.FormPortals.isPassActive() && mchorse.bbs_mod.ui.film.viewport.ViewportSet.tracksFocusedView())
         {
             this.lastProjection.set(RenderSystem.getProjectionMatrix());
@@ -3813,8 +3555,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
         this.controller.renderFrame(context);
     }
-
-    /* IUICameraWorkDelegate implementation */
 
     public void notifyServer(ActionState state)
     {
@@ -3881,10 +3621,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         }
     }
 
-    /**
-     * Drops a marker where the playhead stands, or opens the one already standing there &mdash;
-     * pressing the key twice on the same tick is how you get to naming it without the mouse.
-     */
     private void addMarkerAtCursor()
     {
         if (this.data == null)
@@ -3905,10 +3641,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         }
     }
 
-    /**
-     * Restart the actions and recreate the actors, the same way {@link Keys#FILM_CONTROLLER_RESTART_ACTIONS}
-     * does it manually.
-     */
     public void restartActions()
     {
         this.restartPending = false;
@@ -3917,13 +3649,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.controller.createEntities();
     }
 
-    /**
-     * Automatic restart of the actions upon scrubbing the cursor (see the "restart on seek" setting).
-     * <p>
-     * Both restarting the actions on the server and recreating the actors are way too expensive to
-     * run them on every frame of a scrubbing drag, so the restart waits until the cursor stops
-     * moving for a tick and only then fires once.
-     */
     private void updateRestartOnSeek()
     {
         int cursor = this.getCursor();
@@ -3946,11 +3671,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.restartActions();
     }
 
-    /**
-     * Recreating the actors stops the recording and drops the character control, and both the
-     * playback and the video export move the cursor on their own, so an automatic restart must
-     * stay out of all of those.
-     */
     private boolean canRestartOnSeek()
     {
         return this.data != null
@@ -4014,13 +3734,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         return !this.isFlying();
     }
 
-    /**
-     * Whether a visible clips timeline has a clip selected — i.e. the clip
-     * keybinds (like {@code M} for duration) would claim the key. Preview
-     * shortcuts that share a key with a clip keybind (the motion path toggle)
-     * step aside when this is true, since the clips editor sits before the
-     * controller in the key dispatch and would otherwise never see the press.
-     */
     public boolean hasSelectedClip()
     {
         return (this.cameraEditor != null && this.cameraEditor.isVisible() && this.cameraEditor.getClip() != null)
@@ -4085,25 +3798,14 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         }
     }
 
-    /* The tutorial lock: a tutorial film can be played, scrubbed and looked at, and nothing else */
-
-    /** When the open tutorial was last built again by the safety net. */
     private long tutorialRebuiltAt;
 
-    /** Where and when a refused click was: [x, y, millis]. */
     private final List<long[]> tutorialRipples = new ArrayList<>();
 
-    /** How many rings a refused click sends out, how far apart in time, and how long each lives. */
     private static final int RIPPLE_RINGS = 3;
     private static final long RIPPLE_GAP = 110L;
     private static final long RIPPLE_LIFE = 420L;
 
-    /**
-     * Whether a click on the open tutorial is to be refused. Let through: the top bar and its
-     * buttons (Unpack Film among them), the viewport's buttons — play, loop, flight and the
-     * like, but not recording a replay — and the strip of the camera timeline's ruler, where a
-     * click scrubs. Everything else would select, drag, type or open something that edits.
-     */
     private boolean refusesTutorialClick(UIContext context)
     {
         if (!this.isTutorial() || !this.area.isInside(context))
@@ -4133,7 +3835,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             && context.mouseY < mchorse.bbs_mod.ui.utils.renderers.TimelineRulerRenderer.getRulerBottom(clips.area));
     }
 
-    /** A refused click or key on a tutorial: the critical sound, and three rings out from the pointer. */
     private void refuseTutorial(UIContext context)
     {
         UIUtils.playCriticalError();
@@ -4207,7 +3908,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         return this.isTutorial() ? this : super.childrenTextInput(context);
     }
 
-    /** The keys a tutorial still answers: playing and pausing, stepping, flying the camera, leaving. */
     private boolean allowsTutorialKey(int key)
     {
         return switch (key)
@@ -4220,10 +3920,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         };
     }
 
-    /**
-     * The safety net under the lock: should anything still change the open tutorial, it is built
-     * again as it was, and the change answered like a refused click.
-     */
     private void onTutorialEdited(Film film)
     {
         if (film == null || film != this.data || !this.isTutorial())
@@ -4231,7 +3927,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             return;
         }
 
-        /* Something the editor does on its own right after a film opens must not set off a loop of rebuilding */
         long now = System.currentTimeMillis();
 
         if (now - this.tutorialRebuiltAt < 1000L)
@@ -4292,8 +3987,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     @Override
     public boolean handleKeyPressed(UIContext context)
     {
-        /* Escape lands the flight with the pointer hidden: it gives the pointer back first, and
-         * leaves the editor open, rather than closing the whole screen from under the user. */
         if (this.dashboard.orbitUI.isFreeLook() && context.isPressed(GLFW.GLFW_KEY_ESCAPE))
         {
             this.setFlight(false);

@@ -70,7 +70,6 @@ public class HubThumbnailManager
             }
             catch (Exception e)
             {
-                /* File might be corrupt; re-fetch */
                 file.delete();
             }
         }
@@ -122,7 +121,6 @@ public class HubThumbnailManager
                         }
                         catch (Exception ex)
                         {
-                            /* Thumbnail fetch failed, fallback icon will show */
                         }
                         finally
                         {

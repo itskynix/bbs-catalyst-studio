@@ -18,20 +18,6 @@ public record ModelPhysicsConfig(Map<String, Bone> bones, Wind wind)
         }
     }
 
-    /**
-     * Global wind for the whole model's physics: a single world-space directional force ({@code x}/{@code y}/
-     * {@code z} direction scaled by {@code strength}) added to every chain on top of its gravity. It is one
-     * field for the whole model, not bound to any bone. Strength 0 — or a zero direction — means no wind.
-     *
-     * <p>{@code turbulence} (0..1) makes the wind gust instead of blowing steadily: the magnitude is
-     * modulated by a noise field that drifts downwind over time ({@code turbulenceSpeed}) and varies across
-     * space ({@code turbulenceScale}), so points along a chain ripple rather than move rigidly. Turbulence 0
-     * leaves a steady force.
-     *
-     * <p>{@code local} makes the direction relative to the model instead of the world: when set, the
-     * {@code x}/{@code y}/{@code z} direction is rotated by the model's world orientation, so the wind
-     * follows the model as it turns. When clear, the direction is a fixed world vector.
-     */
     public record Wind(float strength, float x, float y, float z, float turbulence, float turbulenceSpeed, float turbulenceScale, boolean local)
     {
         public static final Wind NONE = new Wind(0F, 1F, 0F, 0F, DEFAULT_TURBULENCE, DEFAULT_TURBULENCE_SPEED, DEFAULT_TURBULENCE_SCALE, false);

@@ -9,26 +9,11 @@ import qualet.irlite.forms.ValueReplaySelection;
 
 import java.util.Objects;
 
-/**
- * Hands a light's own effects ({@link LightEffects}) to the engine as a
- * {@link LightProfile}, right after the light itself was registered.
- *
- * <p>Both registration paths — the scanner ({@code LightCollector}) and the form
- * renderers — call {@link #apply} with the same form, and the profile attaches to the
- * registration by the form's identity, the same key the light was registered under.
- * A light whose effects are all at their defaults sends no profile at all, so the
- * shader treats it exactly as before this feature existed.</p>
- *
- * <p>The quality knobs of the profile (march steps and tap strides)
- * are filled from the global settings, not from the form: they are frame-cost knobs,
- * not look knobs, and stay global on purpose.</p>
- */
 public final class LightEffectsRegistration
 {
     private LightEffectsRegistration()
     {}
 
-    /** Per-form scratch: the profile and the two decoded replay lists, kept on the form itself. */
     private static final class Cache
     {
         final LightProfile profile = new LightProfile();
@@ -36,7 +21,6 @@ public final class LightEffectsRegistration
         final Targets light = new Targets();
     }
 
-    /** One replay list: decoded once per distinct string, re-resolved to tokens every frame. */
     private static final class Targets
     {
         private String value;
@@ -85,11 +69,6 @@ public final class LightEffectsRegistration
         LightEffects e = form.effects;
         long id = System.identityHashCode(form);
 
-        /* BBS writes runtime values on the rendered form (also for animation states).
-         * A numeric track overrides inheritance for its section without mutating the
-         * saved switches. Reset/removal of its keys releases that override again.
-         * Test presence, not value inequality: a key equal to the local default must
-         * still override globals. Empty channels leave runtime values null. */
         boolean animatedNoise = e.vlNoiseAmount.getRuntimeValue() != null
             || e.vlNoiseScale.getRuntimeValue() != null
             || e.vlNoiseSpeed.getRuntimeValue() != null
@@ -134,7 +113,6 @@ public final class LightEffectsRegistration
         p.selectedReplays = cache.outline.automatic || e.selectedReplays.get();
         p.selectedLightReplays = cache.light.automatic || e.selectedLightReplays.get();
 
-        /* Volumetric: the look knobs are the light's own, the cost knobs stay global. */
         p.intensity = animatedVl || e.vlEnabled.get() ? e.vlIntensity.get() : 0F;
         p.maxDist = e.vlMaxDist.get();
         p.tipBoost = e.vlTipBoost.get();
@@ -147,14 +125,11 @@ public final class LightEffectsRegistration
         p.shadowStride = IrliteConfig.vlShadowStride();
         p.noiseStride = IrliteConfig.vlNoiseStride();
 
-        /* Flags mirror VlGlobalsBuffer's bit layout: bit0 VL shadows, bit1 noise, bit8 outline,
-         * bit9 front rim, bit10 glow, bits 11-12 target. */
         p.flags = (e.vlShadows.get() ? 1 : 0)
             | (animatedNoise || e.vlNoise.get() ? 2 : 0)
             | (animatedOutline || cache.outline.automatic || e.outline.get() ? 256 : 0)
             | (animatedFront || e.outlineFront.get() ? 512 : 0)
             | (animatedGlow || e.outlineGlow.get() ? 1024 : 0)
-            /* The replay list is the target in automatic mode, including BlockForms. */
             | ((cache.outline.automatic ? 0 : e.outlineTarget.get()) << 11);
 
         p.strength = e.outlineStrength.get();
@@ -171,7 +146,6 @@ public final class LightEffectsRegistration
         LightRegistry.setProfile(id, p);
     }
 
-    /** Fill one half of a light's own settings from the global IRLights settings and switch that half on. */
     public static void copyGlobals(LightEffects e, boolean vl)
     {
         if (vl)

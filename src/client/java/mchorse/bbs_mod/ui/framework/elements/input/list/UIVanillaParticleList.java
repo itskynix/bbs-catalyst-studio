@@ -9,7 +9,6 @@ import net.minecraft.util.Identifier;
 import java.util.List;
 import java.util.function.Consumer;
 
-/** Small, static samples: opening the picker never spawns or ticks world particles. */
 public class UIVanillaParticleList extends UIStringList
 {
     private static final int PREVIEW_SIZE = 16;

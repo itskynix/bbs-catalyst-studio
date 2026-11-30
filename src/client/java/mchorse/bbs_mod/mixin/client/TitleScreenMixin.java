@@ -43,7 +43,6 @@ public abstract class TitleScreenMixin extends Screen
         }
     }
 
-    /** The studio's square button beside the menu: the Central Hub without a world */
     @Inject(method = "init", at = @At("TAIL"))
     private void bbs$addHubButton(CallbackInfo ci)
     {

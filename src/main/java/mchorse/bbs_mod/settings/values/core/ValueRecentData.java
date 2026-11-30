@@ -12,15 +12,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.UnaryOperator;
 
-/**
- * What the user opened last in each of the data panels — films, particle effects, models —
- * newest first, so an empty tab can offer the way back into yesterday's work.
- *
- * <p>Keyed by content type id. An entry is the document's id and when it was last opened;
- * touching an id again moves it to the front. Nothing here looks at the disk: a rename or a
- * removal is mirrored by the panel that did it, the same way it mirrors its tabs, and whatever
- * went missing behind the panel's back is simply left out when the list is shown.</p>
- */
 public class ValueRecentData extends BaseValue
 {
     public static class Entry
@@ -37,7 +28,6 @@ public class ValueRecentData extends BaseValue
 
     private final Map<String, List<Entry>> recent = new LinkedHashMap<>();
 
-    /** Entries kept per content type; the oldest fall off the end. */
     private int limit = 20;
 
     public ValueRecentData(String id)
@@ -59,7 +49,6 @@ public class ValueRecentData extends BaseValue
         return entries == null ? Collections.emptyList() : Collections.unmodifiableList(entries);
     }
 
-    /** The document was just opened: to the front, stamped with now. */
     public void touch(String type, String id)
     {
         if (type == null || id == null)
@@ -108,7 +97,6 @@ public class ValueRecentData extends BaseValue
         this.rewrite(type, (id) -> id.startsWith(oldPrefix) ? newPrefix + id.substring(oldPrefix.length()) : id);
     }
 
-    /** Map every id of a type; null drops the entry. The time of a renamed entry stays. */
     private void rewrite(String type, UnaryOperator<String> mapper)
     {
         List<Entry> entries = this.recent.get(type);

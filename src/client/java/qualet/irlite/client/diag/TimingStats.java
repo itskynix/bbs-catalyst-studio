@@ -2,7 +2,6 @@ package qualet.irlite.client.diag;
 
 import java.util.Arrays;
 
-/** Exact short-window statistics; p95 uses the nearest-rank definition. */
 final class TimingStats
 {
     long sumNs;
@@ -46,8 +45,6 @@ final class TimingStats
 
     private long[] sorted()
     {
-        // Sample order is not part of a timing window. Sort its owned storage
-        // once, then share it between console/HUD percentile reads until add().
         if (!sorted)
         {
             Arrays.sort(values, 0, samples);

@@ -7,10 +7,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * Vanilla nudges a player whose feet sit inside a block back out of it; a seated driver is placed
- * on the vehicle's floor every tick, and that nudge fighting the placement shook the view.
- */
 @Mixin(ClientPlayerEntity.class)
 public class VehicleRideBlocksMixin
 {

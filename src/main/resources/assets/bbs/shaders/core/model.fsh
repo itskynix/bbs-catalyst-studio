@@ -9,17 +9,10 @@ uniform float FogEnd;
 uniform vec4 FogColor;
 uniform int PassMode;
 
-/* Dissolve: x = progress (0 is off), y = width of the burning edge, z = mode (0 linear, 1 noise,
- * 2 luma), w = noise frequency. The burn colour is rgb; the range is the form's lowest point and
- * its height, in the frame DissolveMat leads to. */
 uniform vec4 DissolveParams;
 uniform vec4 DissolveBurn;
 uniform vec2 DissolveRange;
-/* A form sliced in 3D keeps what lies on the positive side of this plane, in eye space. (0, 0, 0, 1)
- * keeps everything. */
 uniform vec4 SlicePlane;
-/* Set Material Value fill: x = axis (0 off, 1 vertical, 2 horizontal), y = value, z and w = the bone's
- * extent along that axis. What lies past the value is left dark, as the empty part of a gauge. */
 uniform vec4 MaterialMask;
 
 in float vertexDistance;
@@ -85,7 +78,6 @@ void main()
         {
             float luma = dot(color.rgb, vec3(0.299, 0.587, 0.114));
 
-            /* The brightest burns first; noise keeps a flat colour from going all at once */
             value = (1.0 - luma) * 0.7 + fbm3(dissolvePos * DissolveParams.w) * 0.3;
         }
         else if (DissolveParams.z > 0.5)
@@ -94,7 +86,6 @@ void main()
         }
         else
         {
-            /* From the top down */
             value = 1.0 - (dissolvePos.y - DissolveRange.x) / max(DissolveRange.y, 0.0001);
         }
 
@@ -112,9 +103,6 @@ void main()
 
     color *= vertexColor * ColorModulator;
 
-    /* Two-pass translucency: pass 1 keeps only opaque texels (they write depth), pass 2 —
-     * deferred, sorted far-to-near, no depth write — keeps only the semi-transparent ones.
-     * The test uses final alpha, so form/bone color alpha counts too. PassMode 0 = single pass. */
     if (PassMode == 1 && color.a < 0.999)
     {
         discard;
@@ -138,7 +126,6 @@ void main()
 
     if (burning)
     {
-        /* The edge glows: its own colour, untouched by light and overlay */
         color.rgb = DissolveBurn.rgb;
     }
     else

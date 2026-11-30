@@ -42,8 +42,6 @@ public class UIMobFormPanel extends UIFormPanel<MobForm>
             this.form.mobID.set(id);
             this.form.mobNBT.set(nbt);
         });
-        /* Another mob is another skeleton: the bone list and the pose group are only right
-         * again once the whole panel is refilled, which is what startEdit does. */
         this.mob.onClose(() -> this.editor.startEdit(this.form));
 
         this.options.add(UI.label(UIKeys.FORMS_EDITORS_MOB_ID), this.mob, this.pick, slim, this.poseEditor);
@@ -59,10 +57,7 @@ public class UIMobFormPanel extends UIFormPanel<MobForm>
         MobRig rig = MobFormRenderer.getRig(this.form);
 
         this.poseEditor.setValuePose(form.pose);
-        /* The mob id is the pose group, so a chicken's presets don't show up under a zombie. */
         this.poseEditor.setPose(form.pose.get(), this.form.mobID.get());
-        /* No flipped-parts table: vanilla part names are already left_/right_, which is exactly
-         * what Pose's own mirror rule matches. */
         this.poseEditor.fillGroups(rig, null, true, null);
 
         this.options.resize();

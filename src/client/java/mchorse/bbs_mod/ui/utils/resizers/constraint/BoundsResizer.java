@@ -7,12 +7,6 @@ import mchorse.bbs_mod.ui.utils.resizers.DecoratedResizer;
 import mchorse.bbs_mod.ui.utils.resizers.IResizer;
 import mchorse.bbs_mod.utils.MathUtils;
 
-/**
- * Bounds resizer
- *
- * This resizer class allows to keep the element within the bounds of
- * current viewport
- */
 public class BoundsResizer extends DecoratedResizer
 {
     public UIElement target;

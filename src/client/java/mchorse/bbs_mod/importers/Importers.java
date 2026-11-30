@@ -13,27 +13,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * Registry for file importers that are being dragged into the folder.
- *
- * Following importers would be nice to have:
- *
- * - Gif to sequence of PNGs
- * - mp3/mp4/flac/aiff to wav
- * - PNG 1.7 skin to PNG 1.8 skin
- * - Models (as folders, as multiple files, etc.)
- * - Jpeg to PNG
- * - PNG copy
- * - WAV to WAV mono
- */
 public class Importers
 {
     private final static List<IImporter> importers = new ArrayList<>();
 
-    /**
-     * Fills the registry. Called by BBS while it initialises, and followed by the event that
-     * lets addons add to it.
-     */
     public static void setup()
     {
         importers.add(new ToPNGImporter(UIKeys.IMPORTER_JPEG, ".jpg", ".jpeg"));
@@ -48,12 +31,6 @@ public class Importers
         importers.add(new WAVImporter());
     }
 
-    /**
-     * Adds an importer — what happens to a file of some type dragged into an assets folder.
-     *
-     * <p>The javadoc above has called this class a registry since it was written; until now it
-     * was one only for BBS itself.</p>
-     */
     public static void register(IImporter importer)
     {
         importers.add(importer);

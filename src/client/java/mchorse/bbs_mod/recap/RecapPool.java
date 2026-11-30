@@ -8,14 +8,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-/**
- * Content-addressed binary dictionary for deduplicating repeated payloads across a recap:
- * entity look NBT, item NBT, block entity NBT, HUD text payloads and section palettes.
- *
- * <p>Uses a 64-bit byte-mixing hash with open addressing and mandatory {@link Arrays#equals}
- * verification on every candidate match, eliminating hash collision bugs while keeping memory
- * and disk usage proportional to unique content only.</p>
- */
 public final class RecapPool
 {
     private static final byte[] EMPTY = new byte[0];
@@ -50,7 +42,6 @@ public final class RecapPool
         Arrays.fill(this.buckets, -1);
     }
 
-    /** Interns {@code data}, returning {@code -1} for null or empty arrays, else its {@code 0..N-1} id. */
     public int put(byte[] data)
     {
         if (data == null || data.length == 0)
@@ -99,7 +90,6 @@ public final class RecapPool
         return id;
     }
 
-    /** Interns a UTF-8 string, returning {@code -1} when null or empty. */
     public int putString(String text)
     {
         if (text == null || text.isEmpty())
@@ -117,7 +107,6 @@ public final class RecapPool
         return id;
     }
 
-    /** Returns the bytes stored at {@code id}, or an empty array when {@code id < 0} or out of bounds. */
     public byte[] get(int id)
     {
         if (id < 0 || id >= this.entries.size())
@@ -128,7 +117,6 @@ public final class RecapPool
         return this.entries.get(id);
     }
 
-    /** Returns the decoded UTF-8 string stored at {@code id}, cached after first decode, or {@code ""}. */
     public String getString(int id)
     {
         if (id < 0 || id >= this.entries.size())
@@ -147,7 +135,6 @@ public final class RecapPool
         return cached;
     }
 
-    /** Copies all entries from {@code other}, returning a remap table from {@code other}'s ids to this pool's ids. */
     public int[] mergeFrom(RecapPool other)
     {
         if (other == null || other.isEmpty())
@@ -269,7 +256,6 @@ public final class RecapPool
         return pool;
     }
 
-    /** Preserves exact serialized entry indices on load while rebuilding the hash index. */
     private void appendLoaded(byte[] bytes)
     {
         int id = this.entries.size();

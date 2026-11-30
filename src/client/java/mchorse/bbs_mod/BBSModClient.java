@@ -205,10 +205,8 @@ public class BBSModClient implements ClientModInitializer
     private static float originalFramebufferScale;
     private static boolean customGUIScale;
 
-    /** The OptiFine CEM models of the installed resource packs; null until the client has started. */
     private static CemSourcePack cemSourcePack;
 
-    /** Minecraft's own textures; null until the client has started. */
     private static MinecraftSourcePack minecraftSourcePack;
 
     public static CemSourcePack getCemSourcePack()
@@ -216,16 +214,10 @@ public class BBSModClient implements ClientModInitializer
         return cemSourcePack;
     }
 
-    /**
-     * Read the resource packs again and drop everything built on what they said before. A pack going
-     * on or off changes which models and textures exist, and nothing else would notice: the watchdog
-     * watches BBS's own folder, and a link a pack serves has no file behind it to watch.
-     */
     private static void reloadFromResourcePacks()
     {
         VanillaParticlePreview.clearCache();
 
-        /* The first reload runs before the client has started; both packs index themselves when made. */
         if (cemSourcePack == null)
         {
             return;
@@ -339,7 +331,6 @@ public class BBSModClient implements ClientModInitializer
         return keyRecapInstant;
     }
 
-    /** Returns the dashboard without creating it. Used to avoid creating UI when handling keys before the user has opened BBS. */
     public static UIDashboard getDashboardIfCreated()
     {
         if (dashboard != null)
@@ -359,12 +350,6 @@ public class BBSModClient implements ClientModInitializer
         return dashboard;
     }
 
-    /**
-     * The dashboard, created if it wasn't there, but not necessarily built in full.
-     *
-     * <p>Only {@link DashboardWarmup}, which is what finishes it a step at a time, has any
-     * business with a half built dashboard — everybody else wants {@link #getDashboard()}.</p>
-     */
     public static UIDashboard getUnfinishedDashboard()
     {
         if (dashboard == null)
@@ -375,29 +360,16 @@ public class BBSModClient implements ClientModInitializer
         return dashboard;
     }
 
-    /**
-     * Whether BBS's UI is on screen right now, i.e. whether the ui_scale setting
-     * should drive the window's scale factor (see WindowMixin).
-     */
     public static void setCustomGUIScale(boolean enabled)
     {
         customGUIScale = enabled;
     }
 
-    /**
-     * GUI scale that should be forced upon the window, or 0 to leave
-     * Minecraft's own scale in charge (BBS UI closed, or ui_scale is 0).
-     */
     public static float getCustomGUIScale()
     {
         return customGUIScale ? BBSSettings.userIntefaceScale.get() : 0F;
     }
 
-    /**
-     * The scale at which GUI is being rendered right now (GUI pixels to
-     * framebuffer pixels). Unlike the ui_scale setting itself, this is always
-     * the actual applied value, including the "0 = Minecraft's scale" mode.
-     */
     public static float getGUIScale()
     {
         return (float) MinecraftClient.getInstance().getWindow().getScaleFactor();
@@ -443,7 +415,6 @@ public class BBSModClient implements ClientModInitializer
 
         Morph morph = Morph.getMorph(player);
 
-        /* Animation state trigger */
         if (morph != null && morph.getForm() != null && morph.getForm().findState(key, (form, state) ->
         {
             ClientNetwork.sendFormTrigger(state.id.get(), ServerNetwork.STATE_TRIGGER_MORPH);
@@ -451,7 +422,6 @@ public class BBSModClient implements ClientModInitializer
         }))
             return;
 
-        /* Animation state trigger for items*/
         ModelProperties main = getItemStackProperties(player.getStackInHand(Hand.MAIN_HAND));
         ModelProperties offhand = getItemStackProperties(player.getStackInHand(Hand.OFF_HAND));
 
@@ -469,7 +439,6 @@ public class BBSModClient implements ClientModInitializer
         }))
             return;
 
-        /* Change form based on the hotkey */
         for (Form form : BBSModClient.getFormCategories().getRecentForms().getCategories().get(0).getForms())
         {
             if (form.hotkey.get() == key)
@@ -497,8 +466,6 @@ public class BBSModClient implements ClientModInitializer
     @Override
     public void onInitializeClient()
     {
-        /* Every resource reload: the pack list changed, or the user pressed F3+T. It fires before the
-         * client has started too, which reloadFromResourcePacks sits out. */
         ResourceManagerHelper.get(ResourceType.CLIENT_RESOURCES).registerReloadListener(new SimpleSynchronousResourceReloadListener()
         {
             @Override
@@ -514,8 +481,6 @@ public class BBSModClient implements ClientModInitializer
             }
         });
 
-        /* The client half of the addons, picked up before anything client side is posted. Their
-         * common half is registered by BBSMod, from the "bbs-addon" entrypoint. */
         FabricLoader.getInstance()
             .getEntrypointContainers("bbs-client-addon", BBSAddonMod.class)
             .forEach((container) ->
@@ -540,9 +505,6 @@ public class BBSModClient implements ClientModInitializer
         l10n = new L10n();
         l10n.register((lang) -> Collections.singletonList(Link.assets("strings/" + lang + ".json")));
 
-        /* Addons add their own language files here, so the event goes out before the load and not
-         * after it — otherwise every addon label would show its raw key until the next language
-         * switch, or every addon would have to reload the whole thing a second time. */
         BBSMod.events.post(new RegisterL10nEvent(l10n));
 
         l10n.reload();
@@ -551,8 +513,6 @@ public class BBSModClient implements ClientModInitializer
 
         particles = new ParticleManager(() -> new File(BBSMod.getAssetsFolder(), "particles"));
 
-        /* Both of these are read by the objects made right below, and both lists are rebuilt
-         * on every asset reload — so the moment to add to them is before the first build. */
         BBSMod.events.post(new RegisterModelLoadersEvent());
         BBSMod.events.post(new RegisterFormSectionsEvent());
 
@@ -567,8 +527,6 @@ public class BBSModClient implements ClientModInitializer
 
         BBSResources.init();
 
-        /* While the dashboard is open or a model block is held, model blocks
-         * are targetable as at least a full cube even with a tiny hitbox. */
         ModelBlock.editingCheck = () ->
         {
             if (UIScreen.getCurrentMenu() instanceof UIDashboard)
@@ -682,7 +640,6 @@ public class BBSModClient implements ClientModInitializer
         UIKeys.C_KEYBIND_CATGORIES.load(KeyCombo.getCategoryKeys());
         UIKeys.C_KEYBIND_CATGORIES_TOOLTIP.load(KeyCombo.getCategoryKeys());
 
-        /* Replace audio clip with client version that plays audio */
         BBSMod.getFactoryCameraClips()
             .register(Link.bbs("audio"), AudioClientClip.class, new ClipFactoryData(Icons.SOUND, 0xffc825))
             .register(Link.bbs("video"), VideoClientClip.class, new ClipFactoryData(Icons.VIDEO_CAMERA, 0xd21f3c))
@@ -691,9 +648,6 @@ public class BBSModClient implements ClientModInitializer
             .register(Link.bbs("actor_eye"), mchorse.bbs_mod.camera.clips.misc.ActorEyeClientClip.class, new ClipFactoryData(Icons.CAMERA, 0x2fa8a0))
             .register(Link.bbs("curve"), CurveClientClip.class, new ClipFactoryData(Icons.ARC, 0xff1493));
 
-        /* The client-side registries, each followed by the event that lets addons add to it.
-         * They used to fill themselves in static initialisers, so the moment depended on who
-         * touched the class first — a moment nobody chose and an addon could not aim at. */
         FormUtilsClient.setup();
         BBSMod.events.post(new RegisterFormRenderersEvent());
 
@@ -727,7 +681,6 @@ public class BBSModClient implements ClientModInitializer
         BBSMod.events.post(new RegisterFilmToolsEvent());
 
 
-        /* Keybinds */
         keyDashboard = this.createKey("dashboard", GLFW.GLFW_KEY_0);
         keyFreeCam = this.createKey("free_cam", GLFW.GLFW_KEY_F7);
         keyItemEditor = this.createKey("item_editor", GLFW.GLFW_KEY_HOME);
@@ -767,7 +720,6 @@ public class BBSModClient implements ClientModInitializer
             mchorse.bbs_mod.graphics.lights.LightManager.beginFrame();
         });
 
-        /* The artificial space scenes go in before the terrain: behind everything, on a far plane of their own */
         WorldRenderEvents.AFTER_SETUP.register(mchorse.bbs_mod.forms.renderers.FakeSpaceFormRenderer::renderWorld);
 
         WorldRenderEvents.BEFORE_ENTITIES.register((context) -> BBSRendering.beginEntityPass());
@@ -829,26 +781,19 @@ public class BBSModClient implements ClientModInitializer
             }
         });
 
-        /* The procedural animator poses actor arms from the film's use state
-         * (a drawn bow, a raised shield), and that state is computed here on
-         * the client - hand it the lookup. */
         ItemUsePose.setSource(ThirdPersonItemUse::get);
 
-        /* Through an actor's eyes the game would outline the player's target; the actor's is drawn instead */
         WorldRenderEvents.BEFORE_BLOCK_OUTLINE.register((context, hit) -> mchorse.bbs_mod.film.eye.PovBlockOutline.allowVanilla());
         WorldRenderEvents.AFTER_TRANSLUCENT.register(mchorse.bbs_mod.film.eye.PovBlockOutline::render);
 
         WorldRenderEvents.LAST.register((context) ->
         {
-            /* Portal windows of the frame - films, entities and model blocks alike - once all of those are drawn */
             FormPortals.flush();
 
-            /* Recap Studio's outlines and see through entities, over the finished world */
             mchorse.bbs_mod.recap.RecapOverlays.composite();
 
             BBSRendering.captureWobbleDepth();
 
-            /* The air bending of the sound waves: over the finished world, under the hand */
             mchorse.bbs_mod.forms.renderers.AudioFormRenderer.flushRipples();
 
             if (videoRecorder.isRecording() && BBSRendering.canRender)
@@ -860,7 +805,6 @@ public class BBSModClient implements ClientModInitializer
             }
         });
 
-        /* The recap transport at the bottom of the pause menu; only for the menu on screen, not the copies a film draws */
         net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, width, height) ->
         {
             if (screen instanceof net.minecraft.client.gui.screen.GameMenuScreen && client.currentScreen == screen
@@ -870,21 +814,17 @@ public class BBSModClient implements ClientModInitializer
             }
         });
 
-        /* A shown recap's blocks: a chunk sent brings the world's real ones, a chunk let go of takes them along */
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents.CHUNK_LOAD.register(mchorse.bbs_mod.recap.RecapWorldOverlay::onChunkLoad);
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents.CHUNK_UNLOAD.register(mchorse.bbs_mod.recap.RecapWorldOverlay::onChunkUnload);
 
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) ->
         {
-            /* A new world starts with nothing of the last one: no recording, no recap shown */
             mchorse.bbs_mod.recap.RecapScene.reset();
             mchorse.bbs_mod.recap.RecapRecorder.onJoin();
         });
 
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
         {
-            /* This can come on the network thread: the recorder and the recap scene are let go on the
-             * game thread, in order before anything of the next world, which also queues there */
             client.execute(() ->
             {
                 mchorse.bbs_mod.recap.RecapScene.reset();
@@ -894,12 +834,8 @@ public class BBSModClient implements ClientModInitializer
             DashboardWarmup.reset();
             client.execute(() -> videos.delete());
 
-            /* Corners are raw coordinates: kept across a world change they would point the wand
-             * at whatever now stands in their place */
             StructureSelection.clear();
 
-            /* A panel export dies with its dashboard without finishing - the sound
-             * capture must not keep accumulating into the next session */
             minecraftSoundCapture.end();
 
             mchorse.bbs_mod.forms.renderers.AudioFormRenderer.stopAll();
@@ -918,8 +854,6 @@ public class BBSModClient implements ClientModInitializer
 
         ClientTickEvents.START_CLIENT_TICK.register((client) ->
         {
-            /* The frame is over: outside of drawing, the player is themselves
-             * again and nothing of the film's use answers for them */
             LivePlayerItemUse.endFrame();
 
             videos.update();
@@ -959,23 +893,17 @@ public class BBSModClient implements ClientModInitializer
 
             if (!mc.isPaused())
             {
-                /* Before the films: the vehicle being driven has moved by the time its actor ticks */
                 VehicleRide.tick(mc);
                 films.update();
                 modelBlockItemRenderer.update();
                 gunItemRenderer.update();
             }
 
-            /* Animated textures keep going in BBS's own screens even while the game is paused
-             * under them — the texture manager pauses it, the film editor doesn't, and a preview
-             * should play in both. With no BBS screen the clock stops with the world, as vanilla's does. */
             if (!mc.isPaused() || mc.currentScreen instanceof UIScreen)
             {
                 textures.update();
             }
 
-            /* Build the dashboard while nothing is asking for it, so that the key below
-             * opens one that is already there */
             DashboardWarmup.tick(mc);
 
             while (keyDashboard.wasPressed()) UIScreen.open(getDashboard());
@@ -1013,8 +941,6 @@ public class BBSModClient implements ClientModInitializer
             while (keyRecapMarker.wasPressed()) mchorse.bbs_mod.recap.RecapRecorder.markerWithMessage();
             while (keyRecapInstant.wasPressed()) mchorse.bbs_mod.recap.RecapRecorder.saveInstantWithMessage();
 
-            /* The recap clock runs on game ticks, and a recap asked for opens once its world is in;
-             * a shown recap's blocks go with the client world they were put on */
             mchorse.bbs_mod.recap.RecapWorldOverlay.tick(mc);
             mchorse.bbs_mod.recap.RecapRecorder.tick(mc);
             mchorse.bbs_mod.recap.RecapWorlds.tick(mc);
@@ -1043,7 +969,6 @@ public class BBSModClient implements ClientModInitializer
             }
         });
 
-        /* Baked structures hold sprite UVs — stale after resource reload (pack switch, F3+A) */
         InvalidateRenderStateCallback.EVENT.register(BakedStructure::invalidateAll);
 
         mchorse.bbs_mod.dev.DevTelemetryHud.init();
@@ -1073,8 +998,6 @@ public class BBSModClient implements ClientModInitializer
 
         ClientLifecycleEvents.CLIENT_STOPPING.register((e) -> BBSResources.stopWatchdog());
 
-        /* Closing the game: a recording still running is kept, and every recap file still on its
-         * way to the disk is written before the game is gone */
         ClientLifecycleEvents.CLIENT_STOPPING.register((e) ->
         {
             try
@@ -1096,8 +1019,6 @@ public class BBSModClient implements ClientModInitializer
 
             provider.register(minecraftSourcePack);
 
-            /* Last under "assets", so the user's own folder and the jar win over a resource pack's
-             * models - which is what lets a pack model be given a config.json or replaced outright. */
             cemSourcePack = new CemSourcePack();
 
             provider.register(cemSourcePack);
@@ -1128,10 +1049,8 @@ public class BBSModClient implements ClientModInitializer
 
         BBSRendering.setup();
 
-        /* Network */
         ClientNetwork.setup();
 
-        /* Entity renderers */
         EntityRendererRegistry.register(BBSMod.ACTOR_ENTITY, ActorEntityRenderer::new);
         EntityRendererRegistry.register(BBSMod.GUN_PROJECTILE_ENTITY, GunProjectileEntityRenderer::new);
 
@@ -1141,7 +1060,6 @@ public class BBSModClient implements ClientModInitializer
         BuiltinItemRendererRegistry.INSTANCE.register(BBSMod.MODEL_BLOCK_ITEM, modelBlockItemRenderer);
         BuiltinItemRendererRegistry.INSTANCE.register(BBSMod.GUN_ITEM, gunItemRenderer);
 
-        /* Create folders */
         BBSMod.getAudioFolder().mkdirs();
         BBSMod.getAssetsPath("textures").mkdirs();
 
@@ -1279,7 +1197,6 @@ public class BBSModClient implements ClientModInitializer
         }
     }
 
-    /** Hold: the radial picker over the film's replays, in the world only (a screen already open owns the keys). */
     private void keyReplayRadial(MinecraftClient mc)
     {
         if (mc.currentScreen != null || getDashboardIfCreated() == null)

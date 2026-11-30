@@ -20,15 +20,6 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.function.Consumer;
 
-/**
- * The application menu bar along the very top of the dashboard — File, Edit, Window &amp; Layout,
- * Tools, Help — and, at its right end, the quick action icons of the editor on screen.
- *
- * <p>There is one bar for every editor. It owns no content of its own: each time the dashboard shows
- * another panel, {@link #setPanel} asks that panel (an {@link IGlobalMenuProvider}) which menus it has,
- * and borrows its row of quick icons until the panel goes. File and Help are never empty: what is
- * true of every editor (back to the hub, exit; What's New, About) is added by the bar itself.</p>
- */
 public class UIGlobalMenuBar extends UIElement
 {
     public static final int HEIGHT = UIMenuBarItem.HEIGHT;
@@ -44,13 +35,11 @@ public class UIGlobalMenuBar extends UIElement
     private final UIMenuBarItem tools;
     private final UIMenuBarItem help;
 
-    /** The two square buttons at the very right end, past the panel's own quick icons. */
     private static final int END_WIDTH = HEIGHT * 2 + 2;
 
     private UIDashboardPanel panel;
     private IGlobalMenuProvider provider;
 
-    /** The quick icons borrowed from the panel on screen, and where they live when they are not on this bar. */
     private UIPanelActionBar borrowed;
     private UIElement borrowedHome;
 
@@ -87,9 +76,6 @@ public class UIGlobalMenuBar extends UIElement
         return item;
     }
 
-    /* Following the panel on screen */
-
-    /** The dashboard shows another panel: its menus and its quick icons take over the bar. */
     public void setPanel(UIDashboardPanel panel)
     {
         this.returnBorrowed();
@@ -115,7 +101,6 @@ public class UIGlobalMenuBar extends UIElement
         this.resize();
     }
 
-    /** Give the quick icons back to the panel they belong to; it still renders them if its own top bar is ever shown. */
     private void returnBorrowed()
     {
         if (this.borrowed != null && this.borrowedHome != null)
@@ -127,7 +112,6 @@ public class UIGlobalMenuBar extends UIElement
         this.borrowedHome = null;
     }
 
-    /** Titles go left to right, each as wide as its text; the hidden ones take no room. */
     private void layoutItems()
     {
         int x = LEFT_MARGIN;
@@ -158,8 +142,6 @@ public class UIGlobalMenuBar extends UIElement
         super.afterResizeApplied();
     }
 
-    /* The menus */
-
     private void fillFileMenu(ContextMenuManager menu)
     {
         if (this.provider != null)
@@ -183,7 +165,6 @@ public class UIGlobalMenuBar extends UIElement
         }
     }
 
-    /** The editor's own layout when it has one; otherwise a way to move between the editors. */
     private void fillWindowMenu(ContextMenuManager menu)
     {
         if (this.provider != null && this.provider.hasWindowMenu())
@@ -222,12 +203,9 @@ public class UIGlobalMenuBar extends UIElement
         menu.action(Icons.HELP, UIKeys.MENU_HELP_ABOUT, () -> this.dashboard.openAbout(this.getContext()));
     }
 
-    /* Drawing */
-
     @Override
     public void render(UIContext context)
     {
-        /* A panel can show or hide its tools menu and rename it as its own tabs change */
         if (this.provider != null)
         {
             boolean wantTools = this.provider.hasToolsMenu();
@@ -242,7 +220,6 @@ public class UIGlobalMenuBar extends UIElement
             }
         }
 
-        /* The icons are measured by the panel that owns them, and that can change while it is on screen */
         if (this.borrowed != null && this.borrowed.getContentWidth() != this.borrowed.area.w)
         {
             this.resize();

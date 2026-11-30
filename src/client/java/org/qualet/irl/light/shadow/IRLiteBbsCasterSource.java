@@ -60,30 +60,6 @@ import mchorse.bbs_mod.mixin.client.WorldBlockEntityTickersAccessor;
 
 import java.util.List;
 
-/**
- * The IRLite {@link ShadowCasterSource}: BBS Form/Film/Morph silhouettes — the
- * distinguishing CAST half of the seam that makes a baked shadow match the BBS
- * in-editor preview (custom morph), where the redactor casts the real vanilla
- * model. Three caster kinds, union of three {@code collect} arms and three
- * {@code emitOccluder} draw arms:
- *
- * <ul>
- *   <li>ENTITY — world {@link LivingEntity}/{@link ItemEntity}, drawn BBS-morph
- *       first ({@link MorphRenderer#renderPlayer}/{@link MorphRenderer#renderLivingEntity}),
- *       vanilla {@link EntityRenderDispatcher} fallback.</li>
- *   <li>MODEL_BLOCK — BBS {@link ModelBlockEntity} props, drawn via the BBS
- *       {@link FormRenderer}.</li>
- *   <li>REPLAY — active Film replay stubs (non-actor), drawn via the BBS
- *       {@link FormRenderer}.</li>
- * </ul>
- *
- * <p>The orchestration ({@link ShadowBaker}/{@link ShadowRenderer}) remains
- * BBS-free; optional silhouette helpers evaluate supported revision paths. See
- * {@code irl-core/docs/shadow-caster-seam-spec.md} for the 5 invariants. Source-side
- * BBS reflection/accessor try/catch lives INSIDE {@code collect} (INVARIANT 4
- * scoping); the {@code emitOccluder} draw arms NEVER catch — a throw propagates
- * to the shared {@code ShadowRenderer.emitCaster} wrapper for run isolation.
- */
 public final class IRLiteBbsCasterSource implements ShadowCasterSource
 {
     private final BbsModelSilhouette silhouettes = new BbsModelSilhouette();
@@ -100,16 +76,10 @@ public final class IRLiteBbsCasterSource implements ShadowCasterSource
         }
         catch (RuntimeException | LinkageError failure)
         {
-            // INVARIANT 4 scoping: a probe failure (BBS drift past the audited layouts)
-            // degrades to UNKNOWN for that caster. Reported once so it never hides as
-            // "no reuse"; the self-test's AssertionError deliberately propagates.
             BbsSilhouetteBridge.reportFailure(failure);
             return CasterRevision.UNKNOWN;
         }
     }
-    /** Match the light collector's camera horizon. This removes the old 72-block
-     *  mismatch for co-located lamp/caster scenes; the global bounded pool remains
-     *  intentionally camera-prioritized for casters beyond this horizon. */
     private static final double COLLECT_DIST = LightCollector.MAX_DIST;
     private static final double COLLECT_DIST_SQ = COLLECT_DIST * COLLECT_DIST;
     private static final int FULL_LIGHT = LightmapTextureManager.pack(15, 15);
@@ -117,16 +87,7 @@ public final class IRLiteBbsCasterSource implements ShadowCasterSource
     private static final long FNV_OFFSET = 1469598103934665603L;
     private static final long FNV_PRIME = 1099511628211L;
 
-    /** Mirror of {@code ShadowBaker.OVERLAP_MARGIN} (private there). The model-block
-     *  arm computes its bounding sphere by hand and emits via the raw
-     *  {@link OccluderSink#emit} escape, which (unlike {@code emitFromBox}) does NOT
-     *  add the cull slack — so add it here to match the entity/replay arms. Keep in sync. */
     private static final float OVERLAP_MARGIN = 0.5f;
-
-    // ===================================================================== //
-    //  collect — WHAT casts (entity -> model-block -> replay; stable arm      //
-    //  order preserves deterministic equal-distance ties in the bounded set).//
-    // ===================================================================== //
 
     @Override
     public void collect(ClientWorld world, Vec3d camPos, float tickDelta, OccluderSink sink)
@@ -134,7 +95,6 @@ public final class IRLiteBbsCasterSource implements ShadowCasterSource
         silhouettes.beginFrame();
         double camX = camPos.x, camY = camPos.y, camZ = camPos.z;
 
-        // --- Arm 1: world entities (vanilla / BBS-morph render path) ---
         for (Entity entity : world.getEntities())
         {
             if (!(entity instanceof LivingEntity) && !(entity instanceof ItemEntity))
@@ -151,16 +111,6 @@ public final class IRLiteBbsCasterSource implements ShadowCasterSource
                 continue;
             }
 
-            // emitFromBox raises the center to mid-height and derives the
-            // circumscribing box-diagonal radius (INVARIANT 5); the sink retains
-            // the bounded nearest set. Entities are always dynamic -> isStatic
-            // false, staticHash 0 (INVARIANT 2). A morphed player/actor DRAWS
-            // its BBS form transformed by the form chain (feet + R_yaw·(T_f +
-            // R_f·S_f·geom)) while the vanilla box does not follow it — a
-            // non-identity chain gets the replay-arm treatment on the vanilla
-            // box dims: fold + primary-rotation expansion, yaw-symmetrized
-            // horizontals, signed vertical center. Identity chains (all plain
-            // entities) keep the legacy emitFromBox channel (tight rh/hv).
             Form morphForm = entityMorphForm(entity);
             Transform morphFt = morphForm == null ? null : foldFormChain(morphForm);
             if (morphForm == null || foldIsIdentity(morphFt))
@@ -182,18 +132,13 @@ public final class IRLiteBbsCasterSource implements ShadowCasterSource
             }
         }
 
-        // --- Arm 2: BBS model blocks (BlockEntity, not in world.getEntities()) ---
         collectModelBlocks(world, camX, camY, camZ, sink);
 
-        // --- Arm 3: BBS film replays (non-actor stubs; actors come via Arm 1) ---
         collectFilmReplays(camX, camY, camZ, tickDelta, sink);
     }
 
     private static void collectModelBlocks(ClientWorld world, double camX, double camY, double camZ, OccluderSink sink)
     {
-        // INVARIANT 4 scoping: all BBS reflection/accessor try/catch stays INSIDE
-        // this collect arm. A throwing collect for one caster degrades to
-        // "absent", never aborts the bake.
         List<BlockEntityTickInvoker> tickers;
         try
         {
@@ -256,8 +201,6 @@ public final class IRLiteBbsCasterSource implements ShadowCasterSource
         }
         if (BbsModelSilhouette.DEBUG && collected != lastModelBlocks)
         {
-            // -Dirlite.debugCasterRevisions: a caster that stops being collected
-            // is invisible to the per-caster UNKNOWN trace, so report set changes.
             System.out.println("[irlite] caster-collect: model blocks " + collected + " (was " + lastModelBlocks + ")");
             lastModelBlocks = collected;
         }
@@ -267,7 +210,6 @@ public final class IRLiteBbsCasterSource implements ShadowCasterSource
 
     private static void collectFilmReplays(double camX, double camY, double camZ, float tickDelta, OccluderSink sink)
     {
-        // INVARIANT 4 scoping: all BBS reflection/accessor try/catch stays INSIDE.
         Films films;
         try { films = BBSModClient.getFilms(); }
         catch (Throwable t) { return; }
@@ -300,14 +242,12 @@ public final class IRLiteBbsCasterSource implements ShadowCasterSource
                 continue;
             }
 
-            // BBS 2.6 keys the film's entities by the replay's stable id, not its list index.
             java.util.Map<String, IEntity> entities = ctrl.getEntities();
             for (int rid = 0; rid < replays.size(); rid++)
             {
                 Replay replay = replays.get(rid);
                 if (replay == null || replay.actor.get())
                 {
-                    // Skip actor replays — real actors come via the entity arm.
                     continue;
                 }
                 IEntity ent = entities.get(replay.getId());
@@ -331,27 +271,11 @@ public final class IRLiteBbsCasterSource implements ShadowCasterSource
                     continue;
                 }
 
-                // INVARIANT 5: replay form hitbox, grown by the form chain the
-                // DRAW applies (form.transform + overlays + config scale — the
-                // old raw-hitbox box under-bounded any scaled replay form), then
-                // rotation-expanded by the primary form rotation. Body yaw is a
-                // per-frame rotation about the feet axis, so the horizontal
-                // extent is SYMMETRIZED (box corner radius + horizontal center
-                // offset) to stay yaw-invariant; the vertical center keeps the
-                // form-translate offset. Non-identity chains use the raw emit
-                // because that sphere is neither feet-centered nor expressible
-                // as emitFromBox's raised box (rh=hv=radius — conservative for
-                // the spot dyn-rect); identity chains keep emitFromBox. Replays
-                // are always dynamic -> isStatic false, staticHash 0 (INVARIANT 2).
                 float hbW = Math.max(0.1f, form.hitboxWidth.get());
                 float hbH = Math.max(0.1f, form.hitboxHeight.get());
                 Transform ft = foldFormChain(form);
                 if (foldIsIdentity(ft))
                 {
-                    // Identity chain (the common untransformed replay): keep the
-                    // legacy emitFromBox channel — its tight per-axis rh/hv keep
-                    // the spot dyn-rect small; the raw-sphere fallback would
-                    // quadruple the rect area for every ordinary replay.
                     Box box = new Box(-hbW * 0.5, 0, -hbW * 0.5, hbW * 0.5, hbH, hbW * 0.5);
                     sink.emitFromBox(ent, CasterType.REPLAY, false, wx, wy, wz, box, 1f, 0L);
                 }
@@ -368,13 +292,6 @@ public final class IRLiteBbsCasterSource implements ShadowCasterSource
         }
     }
 
-    /**
-     * Light forms deliberately emit no depth during a custom shadow bake, but
-     * their body parts are still rendered by BBS after render3D returns. Drop a
-     * form only when its structure consists entirely of Point/Spot lights. A
-     * non-light descendant is conservatively retained, while pure light hosts no
-     * longer consume bounded-pool slots.
-     */
     private static boolean hasShadowGeometry(Form form)
     {
         if (form == null)
@@ -406,10 +323,6 @@ public final class IRLiteBbsCasterSource implements ShadowCasterSource
     {
         try
         {
-            // Only when the dashboard is actually open. getDashboardIfCreated
-            // returns the cached instance even after closing to the world, so
-            // without this its film panel keeps reporting the replay stub and
-            // we'd bake a shadow for a replay that's no longer rendered.
             if (MinecraftClient.getInstance().currentScreen == null)
             {
                 return null;
@@ -433,47 +346,16 @@ public final class IRLiteBbsCasterSource implements ShadowCasterSource
         }
     }
 
-    /**
-     * INVARIANT 5: append a model block's occluder with a bounding sphere that
-     * CIRCUMSCRIBES the geometry exactly as {@link #drawModelBlock} draws it.
-     *
-     * <p>TWO transform layers stack between the hitbox and the drawn pixels.
-     * OUTER (the block transform {@code t}): the draw moves to the block center,
-     * then {@link MatrixStackUtils#applyTransform} translates by
-     * {@code t.translate}, rotates ({@code Rz·Ry·Rx},
-     * {@link Transform#createRotationMatrix}) and scales — pivot = block center
-     * + 1×translate, matching the BBS render (the old 2× fold was a draw-arm
-     * bug, fixed with the 2026-08-10 review). INNER (applied
-     * by BBS inside {@code FormRenderer.render}, which the old sphere ignored —
-     * the root cause of the scaled-form clip/vanish bug): {@code form.transform}
-     * + {@code transformOverlay} + {@code additionalTransforms} (additive fold)
-     * and the bbmodel config scale. {@link #foldFormChain} folds those into the
-     * hitbox half-extents (scale RATCHETED &gt;= 1 — the sphere may only grow
-     * vs the old math) and the inner box is expanded by the primary form
-     * rotation and offset by the folded translate; the result then rides the
-     * outer chain exactly as before. Radius = |outer-expanded half-extents| +
-     * slack; the slack keeps covering what no transform reports (animation
-     * poses, geometry authored past the hitbox).
-     *
-     * <p>Uses the raw {@link OccluderSink#emit} escape because the sphere is
-     * neither feet-centered nor x/z-symmetric, so {@code emitFromBox} cannot
-     * express it. INVARIANT 2/3 unchanged (all dynamic, 0L).
-     */
     private static void emitModelBlock(OccluderSink sink, ModelBlockEntity mbe, Form form, Transform t)
     {
         float hbW = Math.max(0.1f, form.hitboxWidth.get());
         float hbH = Math.max(0.1f, form.hitboxHeight.get());
 
-        // Inner chain first: hitbox half-extents grown by the form-chain fold,
-        // expanded by the primary form rotation, offset by the folded translate.
-        // Feet at y=0, centered in x/z -> inner box center = (0, ihy, 0) pre-fold.
         Transform ft = foldFormChain(form);
         expandInnerBox(ft, hbW * 0.5f * foldScale[0], hbH * 0.5f * foldScale[1], hbW * 0.5f * foldScale[2]);
         float fex = innerExt[0], fey = innerExt[1], fez = innerExt[2];
         double ficx = innerCenter[0], ficy = innerCenter[1], ficz = innerCenter[2];
 
-        // Outer (block) chain: abs scale for extents, SIGNED scale for the
-        // center product (a mirror flip moves the center with the geometry).
         float sx = t == null ? 1f : Math.max(0.001f, Math.abs(t.scale.x));
         float sy = t == null ? 1f : Math.max(0.001f, Math.abs(t.scale.y));
         float sz = t == null ? 1f : Math.max(0.001f, Math.abs(t.scale.z));
@@ -488,15 +370,12 @@ public final class IRLiteBbsCasterSource implements ShadowCasterSource
         double tx = t == null ? 0 : t.translate.x;
         double ty = t == null ? 0 : t.translate.y;
         double tz = t == null ? 0 : t.translate.z;
-        // Pivot = block center + ONE t.translate, matching drawModelBlock (which
-        // matches the BBS render since the 2026-08-10 review: translate applied
-        // once, by applyTransform). Keep the two in lockstep.
         double pivotX = pos.getX() + 0.5 + tx;
         double pivotY = pos.getY() + ty;
         double pivotZ = pos.getZ() + 0.5 + tz;
 
-        float ehx, ehy, ehz;       // abs-rotation-expanded half-extents (radius source)
-        double offX, offY, offZ;   // inner center carried through the pivot rotation: R·(scx,scy,scz)
+        float ehx, ehy, ehz;
+        double offX, offY, offZ;
         if (t == null)
         {
             ehx = hx; ehy = hy; ehz = hz;
@@ -504,15 +383,10 @@ public final class IRLiteBbsCasterSource implements ShadowCasterSource
         }
         else
         {
-            // R = Rz·Ry·Rx (createRotationMatrix), identical to applyTransform's order.
             Matrix3f rot = t.createRotationMatrix();
-            // half-extent in world axis i = Σ_j |M[i][j]| · h[j]; JOML Matrix3f is
-            // column-major (m<col><row>), so the world-axis-i row is (m0i, m1i, m2i).
             ehx = Math.abs(rot.m00) * hx + Math.abs(rot.m10) * hy + Math.abs(rot.m20) * hz;
             ehy = Math.abs(rot.m01) * hx + Math.abs(rot.m11) * hy + Math.abs(rot.m21) * hz;
             ehz = Math.abs(rot.m02) * hx + Math.abs(rot.m12) * hy + Math.abs(rot.m22) * hz;
-            // R·(scx,scy,scz) = colX·scx + colY·scy + colZ·scz (columns of the
-            // column-major JOML matrix).
             offX = rot.m00 * scx + rot.m10 * scy + rot.m20 * scz;
             offY = rot.m01 * scx + rot.m11 * scy + rot.m21 * scz;
             offZ = rot.m02 * scx + rot.m12 * scy + rot.m22 * scz;
@@ -521,15 +395,6 @@ public final class IRLiteBbsCasterSource implements ShadowCasterSource
         double cx = pivotX + offX;
         double cy = pivotY + offY;
         double cz = pivotZ + offZ;
-        // Minimal circumscribing radius = half the rotated box's diagonal =
-        // |(ehx,ehy,ehz)|, + cull slack. The plain OVERLAP_MARGIN is not enough here:
-        // the sphere derives from the form's HITBOX, and the drawn model routinely
-        // extends past it, so at a cone/reach boundary the caster culls out ENTIRELY
-        // (the whole shadow blinks — the partial-tile rect slack can't help, it only
-        // widens the rect of casters that survived the cull). Mirror that rect slack,
-        // max(OVERLAP_MARGIN, poseReach·ehy) incl. the sanitizer, on the emitted
-        // sphere: growing a cull sphere is strictly conservative, oversize only
-        // costs bake speed.
         float poseReach = IrliteConfig.shadowPoseReach();
         if (!(poseReach >= 0f))
         {
@@ -538,16 +403,7 @@ public final class IRLiteBbsCasterSource implements ShadowCasterSource
         float slack = Math.max(OVERLAP_MARGIN, poseReach * ehy);
         float radius = (float) Math.sqrt((double) ehx * ehx + (double) ehy * ehy + (double) ehz * ehz) + slack;
 
-        // INVARIANT 2 (CONSERVATIVE, LOCKED): mark ALL model blocks dynamic. An
-        // animated model block left isStatic=true would FREEZE its shadow at the first
-        // pose; isStatic=false is guaranteed-correct. occType stays MODEL_BLOCK
-        // regardless of isStatic (independent axes).
-        // TODO(Ф3 perf-debt, Open Q1): mark genuinely-static model-blocks isStatic=true
-        // once a safe BBS animation probe is confirmed — see shadow-phase3-port-plan.md §8.
         boolean isStatic = false;
-        // INVARIANT 3: per-caster CONTENT only (the order-independent cross-caster
-        // avalanche+count fold lives in the shared ShadowBaker). Non-static casters
-        // supply EXACTLY 0L; dead today (isStatic hardcoded false).
         long staticHash = isStatic
             ? modelBlockHash((float) cx, (float) cy, (float) cz, t, System.identityHashCode(form))
             : 0L;
@@ -555,35 +411,13 @@ public final class IRLiteBbsCasterSource implements ShadowCasterSource
         sink.emit(mbe, CasterType.MODEL_BLOCK, isStatic, (float) cx, (float) cy, (float) cz, radius, staticHash);
     }
 
-    /** Scratch of {@link #foldFormChain} (collect runs on the render thread only):
-     *  per-component scale fold (RATCHETED &gt;= 1) and additive translate fold. */
     private static final float[] foldScale = new float[3];
     private static final float[] foldTranslate = new float[3];
-    /** Sign of the folded Y scale: a mirrored (negative-Y) chain draws BELOW the
-     *  feet, so the inner box center must flip with it (extents stay abs). */
     private static float foldSignY = 1f;
 
-    /** Inner-box expansion scratch of {@link #expandInnerBox} (render thread only). */
     private static final float[] innerExt = new float[3];
     private static final double[] innerCenter = new double[3];
 
-    /**
-     * Fold every transform source BBS stacks between the hitbox and the drawn
-     * pixels INSIDE the caster's anchor transform: {@code form.transform} +
-     * {@code transformOverlay} + {@code additionalTransforms} (additive scale
-     * and translate fold, mirroring {@code FormRenderer.createTransform}) and
-     * the bbmodel config scale (multiplicative; PURE cache read — never
-     * {@code ModelManager.getModel}, which enqueues a load for models no render
-     * path asked for — through the version-bridged {@link #modelConfigScale},
-     * inside its own inner try so config drift degrades only that factor).
-     * Scale components are RATCHETED to &gt;= 1: the fold may
-     * only GROW the old hitbox-only sphere, never shrink it, so a scaled-DOWN
-     * form keeps today's bound and no previously-working scene can regress.
-     * The primary form rotation is returned for the callers' |R| expansion
-     * (overlay/additional rotations are recording-pose tracks, near-identity
-     * in practice; the pose slack covers the residual). INVARIANT 4: BBS drift
-     * lands in the catch and degrades to the identity fold.
-     */
     private static Transform foldFormChain(Form form)
     {
         foldScale[0] = foldScale[1] = foldScale[2] = 1f;
@@ -630,8 +464,6 @@ public final class IRLiteBbsCasterSource implements ShadowCasterSource
             float cfgX = 1f, cfgY = 1f, cfgZ = 1f;
             if (form instanceof ModelForm mf)
             {
-                // Own try: config-scale drift must degrade ONLY the config
-                // factor, never the user transform fold already computed above.
                 try
                 {
                     ModelInstance model = BBSModClient.getModels().models.get(mf.model.get());
@@ -664,11 +496,6 @@ public final class IRLiteBbsCasterSource implements ShadowCasterSource
         }
     }
 
-    /** BBS 2.3 exposes the ModelInstance config scale as a public FIELD; BBS 2.4+
-     *  replaced it with getScale() — a direct field read compiles against the
-     *  2.3.1 jar but throws NoSuchFieldError on newer hosts. One addon jar spans
-     *  both (the UITrackpad#limit precedent): {@link BbsSilhouetteBridge} resolves
-     *  whichever accessor exists ONCE; null (unresolved host) folds the identity. */
     private static Vector3f modelConfigScale(ModelInstance model)
     {
         try
@@ -681,14 +508,6 @@ public final class IRLiteBbsCasterSource implements ShadowCasterSource
         }
     }
 
-    /**
-     * Expand the folded inner (form-space) box through the primary form
-     * rotation: half-extents {@code ih*} (already fold-scaled, feet-anchored,
-     * centered in x/z, growing along {@code foldSignY}·Y) become the
-     * |R|-expanded {@link #innerExt}, and {@link #innerCenter} = folded
-     * translate + R·(0, ihy·signY, 0) — the box center carried through the
-     * feet-pivot rotation. {@code ft == null} = identity rotation.
-     */
     private static void expandInnerBox(Transform ft, float ihx, float ihy, float ihz)
     {
         float sy = ihy * foldSignY;
@@ -709,11 +528,6 @@ public final class IRLiteBbsCasterSource implements ShadowCasterSource
         innerCenter[2] = foldTranslate[2] + rf.m12 * sy;
     }
 
-    /** True when the fold is the identity (unit ratcheted scale, positive sign,
-     *  zero translate) and the primary rotation is zero — callers then keep the
-     *  legacy emitFromBox channel, whose tight per-axis extents keep the spot
-     *  dyn-rect small (the raw-sphere fallback would inflate its area ~4x for
-     *  every untransformed caster). */
     private static boolean foldIsIdentity(Transform ft)
     {
         if (foldScale[0] != 1f || foldScale[1] != 1f || foldScale[2] != 1f
@@ -725,11 +539,6 @@ public final class IRLiteBbsCasterSource implements ShadowCasterSource
         return ft == null || (ft.rotate.x == 0f && ft.rotate.y == 0f && ft.rotate.z == 0f);
     }
 
-    /** The BBS form a world entity is DRAWN as, or null for a plain vanilla
-     *  entity: player morphs via {@code Morph.getMorph}, living entities via
-     *  the {@code SelectorOwner} path — the same order {@link #drawEntity}
-     *  renders them in. Pure reads only — never {@code SelectorOwner.check()},
-     *  which mutates selector state. INVARIANT 4: throws degrade to null. */
     private static Form entityMorphForm(Entity entity)
     {
         try
@@ -752,10 +561,6 @@ public final class IRLiteBbsCasterSource implements ShadowCasterSource
         }
     }
 
-    /** Static-occluder signature for a model block: which form it shows plus its
-     *  baked center plus the scale + rotation the center alone doesn't capture.
-     *  Per-caster CONTENT ONLY — the order-independent cross-caster fold lives in
-     *  the shared ShadowBaker (INVARIANT 3). */
     private static long modelBlockHash(float wx, float wy, float wz, Transform t, int formIdentity)
     {
         long h = FNV_OFFSET;
@@ -765,14 +570,7 @@ public final class IRLiteBbsCasterSource implements ShadowCasterSource
         {
             h = mix(h, t.scale.x); h = mix(h, t.scale.y); h = mix(h, t.scale.z);
             h = mix(h, t.rotate.x); h = mix(h, t.rotate.y); h = mix(h, t.rotate.z);
-            // BBS 2.2.1 removed Transform.rotate2 — the legacy second rotation now
-            // folds into the single `rotate`, so hashing `rotate` alone is sufficient.
         }
-        // WARNING (Ф3 audit): this deliberately covers only form-IDENTITY + Transform,
-        // NOT the form's internal morph/animation pose. It is dead today (isStatic is
-        // hardcoded false). If the Open-Q1 animation probe is ever enabled, isStatic=true
-        // MUST be gated on a confirmed NON-animating morph — a stable Transform alone is
-        // NOT sufficient, or the old animated-block freeze (INVARIANT 2) returns.
         return h;
     }
 
@@ -780,14 +578,6 @@ public final class IRLiteBbsCasterSource implements ShadowCasterSource
     {
         return (h ^ (Float.floatToRawIntBits(v) & 0xffffffffL)) * FNV_PRIME;
     }
-
-    // ===================================================================== //
-    //  emitOccluder — HOW to draw ONE shortlisted caster. The shared wrapper  //
-    //  owns the null/inPass guard, depth pins, the setBaking gate, the once-   //
-    //  per-pass flush, INVARIANT 1 matrix re-establish, and the INVARIANT 4    //
-    //  try/catch + terminateRun. We ONLY append geometry; we NEVER catch our   //
-    //  own throw, flush, or repair matrices.                                  //
-    // ===================================================================== //
 
     @Override
     public void emitOccluder(Object caster, int type, float tickDelta, OccluderBatch batch)
@@ -800,17 +590,13 @@ public final class IRLiteBbsCasterSource implements ShadowCasterSource
                 drawModelBlock((ModelBlockEntity) caster, b.matrices(), b.immediate(), cam, tickDelta);
             case CasterType.REPLAY ->
                 drawReplay((IEntity) caster, b.matrices(), cam, tickDelta);
-            default /* ENTITY */ ->
+            default ->
                 drawEntity((Entity) caster, b.matrices(), b.immediate(), tickDelta);
         }
     }
 
     private static void drawEntity(Entity entity, MatrixStack matrices, VertexConsumerProvider.Immediate immediate, float tickDelta)
     {
-        // Light-relative bake: emit geometry relative to the pass anchor (= the
-        // light view's origin, ShadowRenderer.currentOrigin*). Subtract in double
-        // BEFORE the float cast inside matrices.translate / dispatcher.render so
-        // the offsets stay sub-block-magnitude far from the world origin.
         double ox = ShadowRenderer.currentOriginX();
         double oy = ShadowRenderer.currentOriginY();
         double oz = ShadowRenderer.currentOriginZ();
@@ -819,8 +605,6 @@ public final class IRLiteBbsCasterSource implements ShadowCasterSource
         double cz = MathHelper.lerp(tickDelta, entity.lastRenderZ, entity.getZ()) - oz;
         float yaw = entity.getYaw(tickDelta);
 
-        // BBS morph first so morphed players/actors bake their visible
-        // silhouette; vanilla dispatcher is the fallback.
         boolean rendered = false;
         if (entity instanceof AbstractClientPlayerEntity player)
         {
@@ -860,16 +644,6 @@ public final class IRLiteBbsCasterSource implements ShadowCasterSource
         }
         Transform t = mbe.getProperties().getTransform();
 
-        // Feet = block center at pos.getY() (no +0.5 in Y); t.translate is NOT
-        // folded in — applyTransform below applies it ONCE, exactly like the
-        // BBS render (ModelBlockEntityRenderer: translate(0.5,0,0.5) then
-        // applyTransform). The old code folded translate into the feet AND let
-        // applyTransform add it again, displacing every baked silhouette by one
-        // translate vector from the visible model (review 2026-08-10; the
-        // sphere pivot in emitModelBlock moved to 1× in the same commit — the
-        // two halves must always agree or the cull starts blinking). Light-
-        // relative bake: subtract the pass anchor (= the light view origin) in
-        // double before matrices.translate's float cast.
         double ox = ShadowRenderer.currentOriginX();
         double oy = ShadowRenderer.currentOriginY();
         double oz = ShadowRenderer.currentOriginZ();
@@ -901,9 +675,6 @@ public final class IRLiteBbsCasterSource implements ShadowCasterSource
             return;
         }
 
-        // Light-relative bake: subtract the pass anchor (= the light view origin)
-        // in double before matrices.translate's float cast. The Y-rotation below
-        // is unaffected (it is about the anchor-relative feet, orientation-only).
         double ox = ShadowRenderer.currentOriginX();
         double oy = ShadowRenderer.currentOriginY();
         double oz = ShadowRenderer.currentOriginZ();

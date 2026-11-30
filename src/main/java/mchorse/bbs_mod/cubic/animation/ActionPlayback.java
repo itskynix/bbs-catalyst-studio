@@ -34,11 +34,6 @@ public class ActionPlayback
         this.priority = priority;
     }
 
-    /* Action playback control methods */
-
-    /**
-     * Rewinds the animation (if config allows)
-     */
     public void rewind()
     {
         if (this.config.loop)
@@ -49,9 +44,6 @@ public class ActionPlayback
         this.stopFade();
     }
 
-    /**
-     * Whether this action playback finished fading
-     */
     public boolean finishedFading()
     {
         return this.fading != Fade.FINISHED && this.fade <= 0;
@@ -67,35 +59,23 @@ public class ActionPlayback
         return this.fading == Fade.IN;
     }
 
-    /**
-     * Whether this action playback is fading
-     */
     public boolean isFading()
     {
         return this.fading != Fade.FINISHED && this.fade > 0;
     }
 
-    /**
-     * Start fading out
-     */
     public void fadeOut()
     {
         this.fade = (int) this.config.fade;
         this.fading = Fade.OUT;
     }
 
-    /**
-     * Start fading in
-     */
     public void fadeIn()
     {
         this.fade = (int) this.config.fade;
         this.fading = Fade.IN;
     }
 
-    /**
-     * Reset fading
-     */
     public void stopFade()
     {
         this.fade = 0;
@@ -113,12 +93,6 @@ public class ActionPlayback
         return this.fade;
     }
 
-    /**
-     * Calculate fade factor with given partial ticks
-     *
-     * A value closer to 1 means started fading, meanwhile closer to 0
-     * is almost finished fading.
-     */
     public float getFadeFactor(float transition)
     {
         float factor = (this.fade - transition) / this.config.fade;
@@ -126,15 +100,10 @@ public class ActionPlayback
         return this.fading == Fade.OUT ? factor : 1 - factor;
     }
 
-    /**
-     * Set speed of an action playback
-     */
     public void setSpeed(double speed)
     {
         this.speed = speed * this.config.speed;
     }
-
-    /* Update methods */
 
     public void update()
     {

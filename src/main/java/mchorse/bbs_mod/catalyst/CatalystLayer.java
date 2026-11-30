@@ -10,15 +10,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
-/**
- * Represents a single layer within a CatalystComposition.
- *
- * LayerType enum:
- *   SOLID  - flat color plate / background
- *   SCENE  - BBS film / replay scene layer
- *   AUDIO  - audio track
- *   NULL   - null/guide layer (invisible, logic only)
- */
 public class CatalystLayer
 {
     public enum LayerType
@@ -62,16 +53,16 @@ public class CatalystLayer
         {
             switch (this)
             {
-                case AUDIO:       return 0xFF88602A; // Gold/Brown
-                case ADJUSTMENT:  return 0xFFE67E22; // Orange
-                case NULL:        return 0xFF444455; // Slate Gray
-                case TEXT:        return 0xFF27AE60; // Green
-                case SCENE:       return 0xFF2980B9; // Blue
-                case VIDEO:       return 0xFF8E44AD; // Purple
-                case IMAGE:       return 0xFF16A085; // Teal
-                case NESTED:      return 0xFF3E7C9C; // Steel blue
-                case NESTED_AUDIO: return 0xFF2F6B5A; // Deep green
-                default:          return 0xFF6B4A82; // Magenta (SOLID)
+                case AUDIO:       return 0xFF88602A;
+                case ADJUSTMENT:  return 0xFFE67E22;
+                case NULL:        return 0xFF444455;
+                case TEXT:        return 0xFF27AE60;
+                case SCENE:       return 0xFF2980B9;
+                case VIDEO:       return 0xFF8E44AD;
+                case IMAGE:       return 0xFF16A085;
+                case NESTED:      return 0xFF3E7C9C;
+                case NESTED_AUDIO: return 0xFF2F6B5A;
+                default:          return 0xFF6B4A82;
             }
         }
 
@@ -91,75 +82,58 @@ public class CatalystLayer
         }
     }
 
-    /* ── Fields ── */
     public String    id         = UUID.randomUUID().toString().substring(0, 8);
     public String    name       = "Layer";
     public LayerType layerType  = LayerType.SOLID;
     public int       color      = 0xFF6B4A82;
     public boolean   visible    = true;
     public boolean   locked     = false;
-    public boolean   muted      = false;  // Quick-mute for AUDIO / VIDEO audio tracks
-    public boolean   solo       = false;  // Solo mode: only this layer is audible/visible
-    // ── AE-style twirl-down transform hierarchy state (transient UI, not saved) ──
-    public transient boolean expanded       = false;  // true = transform tree is open
-    // Bitmask of which sub-property rows are expanded (P=1, S=2, R=4, T=8, A=16)
+    public boolean   muted      = false;
+    public boolean   solo       = false;
+    public transient boolean expanded       = false;
     public transient int     expandedProps  = 0;
     public int       startFrame = 0;
     public int       duration   = 300;
-    public int       opacity    = 100; // 0 - 100 %
-    public String    blendMode  = "NORMAL"; // NORMAL, MULTIPLY, SCREEN, ADD, OVERLAY
-    public String    resourcePath = ""; // Resource or asset file path (film id, image, video, audio)
+    public int       opacity    = 100;
+    public String    blendMode  = "NORMAL";
+    public String    resourcePath = "";
 
-    /* ── Media & Audio Properties ── */
-    public float     volume       = 1.0F; // 0.0 to 1.0
-    /** The gain put on the clip over its volume, in decibels: -24 to +24 from the gain window */
+    public float     volume       = 1.0F;
     public float     gainDb       = 0.0F;
-    public float     pan          = 0.0F; // -1.0 (Left) .. 0.0 (Center) .. +1.0 (Right)
-    public int       audioOffset  = 0; // Frame offset
-    public int       mediaOffset  = 0; // In-point cut/split offset in frames
-    public int       mediaDuration = 0; // Cached media duration in frames (if known)
-    public int       filmFps      = 20; // FPS / tick-rate for SCENE/Film layer (default 20 TPS)
+    public float     pan          = 0.0F;
+    public int       audioOffset  = 0;
+    public int       mediaOffset  = 0;
+    public int       mediaDuration = 0;
+    public int       filmFps      = 20;
 
-    /* ── Edit timeline ── */
-    /** The track the clip sits on, counted within its kind (audio clips on audio tracks, the rest on video ones); -1 until placed */
     public int       track        = -1;
 
-    /** Crop, as fractions of the picture cut off each side (0 to 1) */
     public float     cropLeft     = 0F;
     public float     cropRight    = 0F;
     public float     cropTop      = 0F;
     public float     cropBottom   = 0F;
     public boolean   flipH        = false;
     public boolean   flipV        = false;
-    /** Zoom X and Y are edited together */
     public boolean   scaleLocked  = true;
 
-    /** The clip's post-process effects, from the effect library */
     public final mchorse.bbs_mod.camera.clips.fx.PostEffectStack effects = new mchorse.bbs_mod.camera.clips.fx.PostEffectStack("effects");
 
-    /** A video clip and the audio clip made from its sound share this id; empty when the clip stands alone */
     public String    linkId       = "";
-    /** A video clip whose sound lives on a linked audio clip plays none of its own */
     public boolean   muteOwnAudio = false;
 
-    /** How the clip comes in: "" (cut), "cross_dissolve", "dip_to_black" or "slide", over transitionFrames */
     public String    transitionIn     = "";
     public int       transitionFrames = 15;
 
-    /** Whether the clip lives on the audio tracks */
-    /** An audio clip sits on the audio tracks: a sound, or the sound of a nested timeline */
     public boolean isAudioClip()
     {
         return this.layerType == LayerType.AUDIO || this.layerType == LayerType.NESTED_AUDIO;
     }
 
-    /** A clip that plays another timeline of the project, whose id is the clip's path */
     public boolean isNested()
     {
         return this.layerType == LayerType.NESTED || this.layerType == LayerType.NESTED_AUDIO;
     }
 
-    /* ── Transient Cache (Waveform, Video, Image & Profiler) ── */
     public transient volatile Object  cachedWaveform = null;
     public transient volatile boolean isWaveformLoading = false;
     public transient volatile String  cachedWaveformPath = null;
@@ -169,22 +143,19 @@ public class CatalystLayer
     public transient volatile String  cachedImagePath = null;
     public transient volatile double  lastRenderMs = 0.0;
 
-    /* ── Text Layer Properties ── */
     public int       textColor    = 0xFFFFFFFF;
     public int       fontSize     = 16;
     public boolean   lineWrapping = true;
     public boolean   shadow       = true;
 
-    /* ── Transform / Pivot Properties ── */
-    public float     posX         = 0.0F; // X offset in pixels from canvas center
-    public float     posY         = 0.0F; // Y offset in pixels from canvas center
+    public float     posX         = 0.0F;
+    public float     posY         = 0.0F;
     public float     scaleX       = 1.0F;
     public float     scaleY       = 1.0F;
-    public float     rotation     = 0.0F; // Rotation in degrees
-    public float     anchorX      = 0.5F; // 0.0 to 1.0 (pivot point)
-    public float     anchorY      = 0.5F; // 0.0 to 1.0 (pivot point)
+    public float     rotation     = 0.0F;
+    public float     anchorX      = 0.5F;
+    public float     anchorY      = 0.5F;
 
-    /* ── Keyframe Animation Channels & Stopwatch Flags ── */
     public boolean animPosX     = false;
     public boolean animPosY     = false;
     public boolean animScaleX   = false;
@@ -207,7 +178,6 @@ public class CatalystLayer
     public final KeyframeChannel<Float> channelVolume   = new KeyframeChannel<>("volume", KeyframeFactories.FLOAT);
     public final KeyframeChannel<Float> channelPan      = new KeyframeChannel<>("pan", KeyframeFactories.FLOAT);
 
-    /** The channel of one axis, named by a SUB_PROP_ constant */
     public KeyframeChannel<Float> channelFor(int singleProp)
     {
         switch (singleProp)
@@ -226,10 +196,6 @@ public class CatalystLayer
         }
     }
 
-    /**
-     * The diamond of a field: a key is put down at the frame holding what the field shows there, or
-     * the key that is there is taken away. Returns whether the frame has a key now.
-     */
     public boolean toggleKeyframeSingle(int singleProp, int frame)
     {
         if (this.hasKeyframeAtSingle(singleProp, frame))
@@ -261,7 +227,6 @@ public class CatalystLayer
         return true;
     }
 
-    /** The frame of the closest key before ({@code direction} -1) or after (1) a frame on a channel, or -1 */
     public static int neighbourKey(KeyframeChannel<?> channel, int frame, int direction)
     {
         if (channel == null)
@@ -288,7 +253,6 @@ public class CatalystLayer
         return found;
     }
 
-    /** Keys made or removed in the curve editor: a channel with keys animates, one without does not */
     public void syncAnimFlags()
     {
         this.animPosX = !this.channelPosX.isEmpty();
@@ -303,10 +267,6 @@ public class CatalystLayer
         this.animPan = !this.channelPan.isEmpty();
     }
 
-    /**
-     * Takes the clip that follows this one into it: it runs on to the end of the other, and the keys of
-     * the other's channels, the effects' too, come across, apart from any that sit where this one's already are.
-     */
     public void absorb(CatalystLayer next)
     {
         this.duration += next.duration;
@@ -365,7 +325,6 @@ public class CatalystLayer
         into.sort();
     }
 
-    /** Slides every key of the clip's ten channels by some frames, for a clip that is moved along the timeline */
     public void moveKeyframes(int delta)
     {
         if (delta == 0)
@@ -451,7 +410,6 @@ public class CatalystLayer
         }
     }
 
-    /* Single-axis property bit constants */
     public static final int SUB_PROP_POS_X    = 101;
     public static final int SUB_PROP_POS_Y    = 102;
     public static final int SUB_PROP_SCALE_X  = 103;
@@ -618,8 +576,6 @@ public class CatalystLayer
         }
     }
 
-    /* ── Constructors ── */
-
     public CatalystLayer() {}
 
     public CatalystLayer(String name, String typeStr, int color)
@@ -636,13 +592,11 @@ public class CatalystLayer
         this.color     = color;
     }
 
-    /** Quick factory: Solid plate (plain color). */
     public static CatalystLayer solid(String name)
     {
         return new CatalystLayer(name, LayerType.SOLID, LayerType.SOLID.defaultColor());
     }
 
-    /** Quick factory: Scene / film layer. */
     public static CatalystLayer scene(String name)
     {
         return new CatalystLayer(name, LayerType.SCENE, LayerType.SCENE.defaultColor());
@@ -674,13 +628,11 @@ public class CatalystLayer
         return dest;
     }
 
-    /** The gain as the factor it multiplies the sound by */
     public float gainFactor()
     {
         return this.gainDb == 0F ? 1F : (float) Math.pow(10D, this.gainDb / 20D);
     }
 
-    /** The volume at a frame with the gain on it: what is played and mixed */
     public float computeVolumeWithGain(int frame)
     {
         return this.computeEffectiveVolume(frame) * this.gainFactor();
@@ -699,7 +651,6 @@ public class CatalystLayer
     @Deprecated
     public void evaluateChannels(int frame)
     {
-        /* Legacy in-place evaluation for backwards compatibility */
         float[] eff = this.computeEffective(frame);
 
         this.posX = eff[0];
@@ -716,24 +667,17 @@ public class CatalystLayer
 
     private static final String[] CHANNEL_KEYS = {"channelPosX", "channelPosY", "channelScaleX", "channelScaleY", "channelRotation", "channelOpacity", "channelAnchorX", "channelAnchorY", "channelVolume", "channelPan"};
 
-    /** A copy of the clip with an id of its own, keyframes and all */
     public CatalystLayer duplicate()
     {
         CatalystLayer copy = new CatalystLayer();
 
         copy.fromData(this.toData());
         copy.id = UUID.randomUUID().toString().substring(0, 8);
-        /* A copy is not part of the original's pair */
         copy.linkId = "";
 
         return copy;
     }
 
-    /**
-     * Cuts the clip in two at {@code frame}: this clip keeps what is before it, the returned one gets
-     * the rest - the same media from where the cut is, and the keyframes past it. Null when the frame
-     * isn't inside the clip. The second part comes in with a plain cut.
-     */
     public CatalystLayer splitAt(int frame)
     {
         if (frame <= this.startFrame || frame >= this.startFrame + this.duration)
@@ -771,7 +715,6 @@ public class CatalystLayer
             return;
         }
 
-        /* Split all 10 animation channels */
         this.splitChannel(this.channelPosX, target.channelPosX, splitFrame, this.posX);
         this.splitChannel(this.channelPosY, target.channelPosY, splitFrame, this.posY);
         this.splitChannel(this.channelScaleX, target.channelScaleX, splitFrame, this.scaleX);
@@ -783,7 +726,6 @@ public class CatalystLayer
         this.splitChannel(this.channelVolume, target.channelVolume, splitFrame, this.volume);
         this.splitChannel(this.channelPan, target.channelPan, splitFrame, this.pan);
 
-        /* Update stopwatch animation flags for target and source */
         target.animPosX = this.animPosX && !target.channelPosX.isEmpty();
         target.animPosY = this.animPosY && !target.channelPosY.isEmpty();
         target.animScaleX = this.animScaleX && !target.channelScaleX.isEmpty();
@@ -814,7 +756,6 @@ public class CatalystLayer
             return;
         }
 
-        /* Check if there are keys on both sides of the split point */
         boolean hasBefore = false;
         boolean hasAfter = false;
         boolean hasAtSplit = false;
@@ -837,7 +778,6 @@ public class CatalystLayer
             }
         }
 
-        /* If split occurs in the middle of an active interpolation, preserve the curve at the cut boundary */
         if (!hasAtSplit && hasBefore && hasAfter)
         {
             float splitVal = source.interpolate(splitFrame, defaultValue);
@@ -858,7 +798,6 @@ public class CatalystLayer
                 copy.copy(kf);
                 target.add(copy);
 
-                /* Strictly later keys belong to target piece; key exactly at splitFrame is retained in both */
                 if (kf.getTick() > splitFrame)
                 {
                     source.remove(i);
@@ -963,8 +902,6 @@ public class CatalystLayer
         }
     }
 
-    /* ── Serialization ── */
-
     public MapType toData()
     {
         MapType data = new MapType();
@@ -983,7 +920,6 @@ public class CatalystLayer
         data.putString("blendMode",    this.blendMode);
         data.putString("resourcePath", this.resourcePath);
 
-        /* Media & Audio properties */
         data.putFloat ("volume",       this.volume);
         data.putFloat ("gainDb",       this.gainDb);
         data.putFloat ("pan",          this.pan);
@@ -992,7 +928,6 @@ public class CatalystLayer
         data.putInt   ("mediaDuration", this.mediaDuration);
         data.putInt   ("filmFps",      this.filmFps);
 
-        /* Edit timeline */
         data.putInt   ("track",        this.track);
         data.putFloat ("cropLeft",     this.cropLeft);
         data.putFloat ("cropRight",    this.cropRight);
@@ -1011,13 +946,11 @@ public class CatalystLayer
             data.put("effects", this.effects.toData());
         }
 
-        /* Text properties */
         data.putInt   ("textColor",    this.textColor);
         data.putInt   ("fontSize",     this.fontSize);
         data.putBool  ("lineWrapping", this.lineWrapping);
         data.putBool  ("shadow",       this.shadow);
 
-        /* Transform properties */
         data.putFloat ("posX",         this.posX);
         data.putFloat ("posY",         this.posY);
         data.putFloat ("scaleX",       this.scaleX);
@@ -1026,7 +959,6 @@ public class CatalystLayer
         data.putFloat ("anchorX",      this.anchorX);
         data.putFloat ("anchorY",      this.anchorY);
 
-        /* Keyframe animation channels */
         if (!this.channelPosX.isEmpty()) data.put("channelPosX", this.channelPosX.toData());
         if (!this.channelPosY.isEmpty()) data.put("channelPosY", this.channelPosY.toData());
         if (!this.channelScaleX.isEmpty()) data.put("channelScaleX", this.channelScaleX.toData());
@@ -1070,7 +1002,6 @@ public class CatalystLayer
         if (data.has("blendMode"))    this.blendMode    = data.getString("blendMode");
         if (data.has("resourcePath")) this.resourcePath = data.getString("resourcePath").replace('\\', '/');
 
-        /* Media & Audio properties */
         if (data.has("volume"))       this.volume       = data.getFloat("volume");
         if (data.has("gainDb"))       this.gainDb       = data.getFloat("gainDb");
         if (data.has("pan"))          this.pan          = data.getFloat("pan");
@@ -1079,7 +1010,6 @@ public class CatalystLayer
         if (data.has("mediaDuration")) this.mediaDuration = data.getInt("mediaDuration");
         if (data.has("filmFps"))      this.filmFps      = Math.max(1, data.getInt("filmFps"));
 
-        /* Edit timeline */
         if (data.has("track"))        this.track        = data.getInt("track");
         if (data.has("cropLeft"))     this.cropLeft     = data.getFloat("cropLeft");
         if (data.has("cropRight"))    this.cropRight    = data.getFloat("cropRight");
@@ -1102,13 +1032,11 @@ public class CatalystLayer
             this.effects.fromData(new mchorse.bbs_mod.data.types.ListType());
         }
 
-        /* Text properties */
         if (data.has("textColor"))    this.textColor    = data.getInt("textColor");
         if (data.has("fontSize"))     this.fontSize     = data.getInt("fontSize");
         if (data.has("lineWrapping")) this.lineWrapping = data.getBool("lineWrapping");
         if (data.has("shadow"))       this.shadow       = data.getBool("shadow");
 
-        /* Transform properties */
         if (data.has("posX"))         this.posX         = data.getFloat("posX");
         if (data.has("posY"))         this.posY         = data.getFloat("posY");
         if (data.has("scaleX"))       this.scaleX       = data.getFloat("scaleX");
@@ -1117,7 +1045,6 @@ public class CatalystLayer
         if (data.has("anchorX"))      this.anchorX      = data.getFloat("anchorX");
         if (data.has("anchorY"))      this.anchorY      = data.getFloat("anchorY");
 
-        /* Keyframe animation channels */
         if (data.has("channelPosX")) this.channelPosX.fromData(data.get("channelPosX"));
         if (data.has("channelPosY")) this.channelPosY.fromData(data.get("channelPosY"));
         if (data.has("channelScaleX")) this.channelScaleX.fromData(data.get("channelScaleX"));

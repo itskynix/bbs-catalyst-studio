@@ -15,43 +15,19 @@ public class ColumnResizer extends AutomaticResizer
     private int y;
     private int w;
 
-    /**
-     * Visible children marked with {@link UIElement#expand()} in the current pass
-     */
     private int expanders;
 
-    /**
-     * Height each of them gets on top of the one it asked for, and the remainder of that
-     * division, handed out a pixel at a time so the column fills exactly. Negative until the
-     * first expanding child asks for it, see {@link #expand()}
-     */
     private int share = -1;
     private int remainder;
 
-    /**
-     * Default width
-     */
     private int width;
 
-    /**
-     * Keeps on adding elements vertically without shifting them into
-     * the next row and resize the height of the element
-     */
     private boolean vertical;
 
-    /**
-     * Stretch column to the full width of the parent element
-     */
     private boolean stretch;
 
-    /**
-     * Scroll mode, this will automatically calculate the scroll area
-     */
     private boolean scroll;
 
-    /**
-     * Place elements after it reached the bottom on the left, instead of the right
-     */
     private boolean flip;
 
     public static ColumnResizer apply(UIElement element, int margin)
@@ -131,9 +107,6 @@ public class ColumnResizer extends AutomaticResizer
     @Override
     public void apply(Area area, IResizer resizer, ChildResizer child)
     {
-        /* A child hidden with setVisible(false) must not keep its slot — it used to leave a
-         * blank row (the "Tracks" section of a non-model form showed a 20px hole where the
-         * bone-tracks toggle would be). */
         if (!child.element.isVisible())
         {
             area.set(this.parent.area.x, this.parent.area.y, 0, 0);
@@ -155,8 +128,6 @@ public class ColumnResizer extends AutomaticResizer
             h = this.height;
         }
 
-        /* The height the child asked for is its minimum; the leftover of the column is added on
-         * top of it. Only in vertical mode: a wrapping column has no single leftover to share. */
         if (this.vertical && child.element.isExpanding())
         {
             h += this.expand();
@@ -206,15 +177,6 @@ public class ColumnResizer extends AutomaticResizer
         }
     }
 
-    /**
-     * Height an expanding child gets on top of the one it asked for: an equal share of what this
-     * column has left over after the others.
-     *
-     * <p>Measured on the first such child rather than in {@link #apply(Area)}, because a column
-     * that is itself laid out by another one only learns its own height when that parent places
-     * it &mdash; which happens after its own {@code apply(Area)} has already run. By the time a
-     * child is being placed, {@code this.parent.area} is this pass' area.</p>
-     */
     private int expand()
     {
         if (this.share < 0)
@@ -236,10 +198,6 @@ public class ColumnResizer extends AutomaticResizer
         return share;
     }
 
-    /**
-     * How tall this column is before anything expands, i.e. the sum of the heights its visible
-     * children asked for
-     */
     private int contentH()
     {
         int y = this.padding * 2;

@@ -8,10 +8,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * A game screen drawn by a POV interface clip leaves its slot tooltip to the clip, which draws it
- * after the film's cursor and what the cursor carries, so the tooltip is the topmost of them.
- */
 @Mixin(HandledScreen.class)
 public class PovHandledScreenMixin
 {

@@ -13,21 +13,6 @@ import net.minecraft.client.render.GameRenderer;
 
 import java.nio.ByteBuffer;
 
-/**
- * What a pass drawn into the middle of the interface (the picking pass of the film preview) must
- * hand back: the framebuffer and viewport it was started with, the scissor, the depth, colour and
- * blend state, and the program and vertex array - those two not by their raw ids but by unbinding
- * them through the game's own calls.
- *
- * <p>The game remembers which program and which vertex array it bound last ({@code ShaderProgram}'s
- * active program, {@code BufferRenderer}'s current vertex buffer) and skips a bind that would change
- * nothing; Sodium keeps the same kind of memory. Putting the raw ids of the moment before the pass
- * back left GL running one program while those caches named the one the pass used last, so the
- * next draw of the interface that wanted that one skipped the bind and ran with the wrong program,
- * its projection and its vertex layout: panels drawn on top of each other and at the wrong scale,
- * from the moment the mouse came over the preview (that is when this pass runs). Unbinding through
- * the game resets the caches together with GL, and every next draw binds what it needs.</p>
- */
 public class GlStateGuard
 {
     private final int[] viewport = new int[4];
@@ -58,7 +43,6 @@ public class GlStateGuard
         guard.framebuffer = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
         guard.activeTexture = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
 
-        /* On the stack: this runs every frame the mouse is over the preview */
         try (MemoryStack stack = MemoryStack.stackPush())
         {
             ByteBuffer mask = stack.malloc(4);
@@ -96,7 +80,6 @@ public class GlStateGuard
         if (this.blend) RenderSystem.enableBlend(); else RenderSystem.disableBlend();
         if (this.cull) RenderSystem.enableCull(); else RenderSystem.disableCull();
 
-        /* No program and no vertex array, with the game's memory of them cleared along (see above) */
         ShaderProgram any = GameRenderer.getPositionColorProgram();
 
         if (any != null)

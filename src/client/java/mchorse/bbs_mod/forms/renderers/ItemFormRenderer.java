@@ -70,7 +70,6 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
         int light = context.light;
 
         context.stack.push();
-        /* The form's own frame: what the lattice is laid in */
         Matrix4f frame = new Matrix4f(context.stack.peek().getPositionMatrix());
 
         if (context.isPicking())
@@ -91,8 +90,6 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
         BlockFormRenderer.color.set(context.color);
         FormColorBlend.blend(BlockFormRenderer.color, this.form.color.get());
 
-        /* Dissolve and shatter, for the visible draw only. A dissolving item draws now, in the
-         * model shader, instead of through the deferred pass that would replay it unburnt. */
         FormFxValues fx = this.form.fx;
         boolean dissolve = !context.isPicking() && fx.isDissolving() && FormFx.supportsDissolve()
             && FormFx.beginDissolve(fx, new Matrix4f(context.stack.peek().getPositionMatrix()).invert(), -0.5F, 1F);
@@ -108,7 +105,6 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
             substitute = FormFx.shatter(substitute, new ShatterField(fx, context.stack.peek().getPositionMatrix(), ShatterField.CELL, false));
         }
 
-        /* The lattice bends the geometry first, so it is the outermost: shattering and tinting see it bent */
         LatticeDeform bend = context.isPicking() ? null : LatticeDeform.forPlain(this.form);
 
         if (bend != null)
@@ -116,8 +112,6 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
             substitute = FormFx.lattice(substitute, frame, bend);
         }
 
-        /* Publishing the form's camera-space origin opts its translucent layers into the
-         * deferred sorted pass (see CustomVertexConsumerProvider#draw(RenderLayer)). */
         if (!context.isPicking() && !dissolve)
         {
             Vector3f origin = context.stack.peek().getPositionMatrix().getTranslation(new Vector3f());

@@ -20,10 +20,6 @@ import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
-/**
- * Keyframe editor for targetActor property.
- * Clean, always-visible dropdown button in the Details panel to pick scene/world actors.
- */
 public class UITargetActorKeyframeFactory extends UIKeyframeFactory<String>
 {
     private UIButton pick;
@@ -45,7 +41,6 @@ public class UITargetActorKeyframeFactory extends UIKeyframeFactory<String>
         this.updateActor();
     }
 
-    /** Only the "Actor" gaze mode takes a name: with "None" or "Camera" keyed here the picker has nothing to say. */
     private boolean isActorMode()
     {
         var graph = this.editor.getGraph();

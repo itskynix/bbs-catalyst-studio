@@ -44,12 +44,10 @@ public class VoxTransform extends VoxBaseNode
 
                 if (splits.length == 3)
                 {
-                    /* Stupid coordinate systems... */
                     translate.set(-Integer.parseInt(splits[0]), Integer.parseInt(splits[1]), Integer.parseInt(splits[2]));
                 }
             }
 
-            /* Assemble the main result */
             Matrix4f transform = new Matrix4f();
 
             transform.set(rotation);

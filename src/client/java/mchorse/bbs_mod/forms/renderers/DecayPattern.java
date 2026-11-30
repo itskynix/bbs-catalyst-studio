@@ -2,25 +2,8 @@ package mchorse.bbs_mod.forms.renderers;
 
 import mchorse.bbs_mod.forms.forms.DecayForm;
 
-/**
- * The maths of the decay: for a point in space, how much of it is decayed and in what colour.
- *
- * <p>It works in two steps. {@link #field} is what the point is - when it decays and how its pattern
- * runs - and depends only on the point, the preset, the seed and the scale. {@link #compose} turns that
- * into a colour for the current progress, softness and colours, and is cheap. A cache can keep the
- * field and only compose again while the progress is animated.</p>
- *
- * <p>The same maths runs on the GPU in {@code assets/bbs/shaders/core/decay.fsh}, with the same integer
- * hash, so the shader and the CPU atlas used under a shader pack draw the same pattern. A change here
- * has to be made there too.</p>
- *
- * <p>The spread is normalised: every point has a decay time {@code t} between 0 and 1, and the progress
- * reaches it. At progress 0 nothing shows; at progress 1 the reach is past every {@code t} with the
- * softness on top, so every point of the volume is covered whatever its noise and its distance.</p>
- */
 public class DecayPattern
 {
-    /** The values one sample needs, read from the form once per frame */
     public static class Params
     {
         public int preset;
@@ -56,13 +39,11 @@ public class DecayPattern
             out[2] = color.b;
         }
 
-        /** What the field depends on */
         public int fieldSignature()
         {
             return (this.preset * 31 + this.seed) * 31 + Float.floatToIntBits(this.scale);
         }
 
-        /** What the composed colour depends on, on top of the field */
         public int composeSignature()
         {
             int h = Float.floatToIntBits(this.progress);
@@ -113,7 +94,6 @@ public class DecayPattern
         return v < 0F ? 0F : (v > 1F ? 1F : v);
     }
 
-    /** Smooth value noise, 0 to 1 */
     public static float noise(double x, double y, double z, int seed)
     {
         int xi = (int) Math.floor(x);
@@ -142,7 +122,6 @@ public class DecayPattern
         return y0 + (y1 - y0) * fz;
     }
 
-    /** Three octaves of the noise, with the contrast pulled up so the blotches have shape: 0 to 1 */
     public static float fbm(double x, double y, double z, int seed)
     {
         float v = noise(x, y, z, seed) * 0.5F + noise(x * 2.03, y * 2.03, z * 2.03, seed + 17) * 0.3F + noise(x * 4.1, y * 4.1, z * 4.1, seed + 41) * 0.2F;
@@ -150,7 +129,6 @@ public class DecayPattern
         return clamp01((v - 0.5F) * 1.7F + 0.5F);
     }
 
-    /** The two nearest feature distances of a 3D cellular noise, written into out[0] and out[1] */
     public static void voronoi(double x, double y, double z, int seed, float[] out)
     {
         int xi = (int) Math.floor(x);
@@ -190,14 +168,6 @@ public class DecayPattern
         out[1] = f2;
     }
 
-    /**
-     * What one point is, before any progress. {@code x, y, z} is where the pattern is read (world
-     * blocks on a wall, the form's own space on an object); {@code y01} is how high up the box the
-     * point is, 0 to 1; {@code radial} how far from the centre, 0 at the middle and 1 at a corner.
-     *
-     * <p>Cracks: f[0] the decay time, f[1] the distance to the nearest break in blocks, f[2] the
-     * distance to the nearest fine branch. Other presets: f[0] the decay time, f[1] a shade.</p>
-     */
     public static void field(Params p, double x, double y, double z, float y01, float radial, float[] f, float[] scratch)
     {
         double s = p.scale;
@@ -207,7 +177,6 @@ public class DecayPattern
 
         if (p.preset == DecayForm.PRESET_CRACKS)
         {
-            /* Warp the point, so the cell borders wander like a break and do not run straight */
             double warp = 0.35 / s * 2.0;
             double wx = x + (noise(x * s * 1.3, y * s * 1.3, z * s * 1.3, p.seed + 61) - 0.5) * warp;
             double wy = y + (noise(x * s * 1.3, y * s * 1.3, z * s * 1.3, p.seed + 62) - 0.5) * warp;
@@ -219,7 +188,6 @@ public class DecayPattern
             voronoi(wx * s * 2.6, wy * s * 2.6, wz * s * 2.6, p.seed + 313, scratch);
             f[2] = (scratch[1] - scratch[0]) / (float) (s * 2.6);
 
-            /* Breaks reach outwards from the middle */
             f[0] = clamp01(radial * 0.7F + fbm(x * s * 0.8, y * s * 0.8, z * s * 0.8, p.seed + 7) * 0.3F);
 
             return;
@@ -243,7 +211,6 @@ public class DecayPattern
             {
                 value = fbm(x * s * 0.9, y * s * 0.9, z * s * 0.9, p.seed) * 0.65F + noise(x * s * 3.5, y * s * 3.5, z * s * 3.5, p.seed + 5) * 0.35F;
                 value += (rnd(hash((int) Math.floor(x * 16.0), (int) Math.floor(y * 16.0), (int) Math.floor(z * 16.0), p.seed + 3)) - 0.5F) * 0.14F;
-                /* Moss climbs: the bottom first */
                 time = (1F - value) * 0.6F + radial * 0.2F + y01 * 0.2F;
                 shade = noise(x * s * 7.0, y * s * 7.0, z * s * 7.0, p.seed + 9);
 
@@ -251,7 +218,6 @@ public class DecayPattern
             }
             case DecayForm.PRESET_STAIN:
             {
-                /* Stretched downwards, so it reads as something that ran, from the top */
                 value = fbm(x * s * 1.5, y * s * 0.32, z * s * 1.5, p.seed);
                 time = (1F - value) * 0.65F + radial * 0.15F + (1F - y01) * 0.2F;
                 shade = noise(x * s * 4.0, y * s * 1.2, z * s * 4.0, p.seed + 9);
@@ -272,7 +238,6 @@ public class DecayPattern
         f[1] = shade;
     }
 
-    /** The colour of a point with the given field at the current progress: rgb in out[0..2], opacity times the form's in out[3] */
     public static void compose(Params p, float[] f, float[] out)
     {
         out[3] = 0F;
@@ -301,7 +266,6 @@ public class DecayPattern
 
             core = Math.max(core, branch * 0.85F);
 
-            /* The worn rim of a break, and with the depth inset the dark that pools round it */
             float haloWidth = width * (2.4F + p.depthInset * 18F);
             float halo = (1F - smoothstep(width, haloWidth, f[1])) * gate * (0.32F + p.depthInset * 2F);
             float alpha = Math.min(1F, core + halo * (1F - core));
@@ -324,7 +288,6 @@ public class DecayPattern
             return;
         }
 
-        /* The reach passes every decay time at progress 1, the softness and the body's width included */
         float u = (progress * (1F + 2.2F * soft) - f[0]) / soft;
         float alpha = smooth(u);
 
@@ -354,7 +317,6 @@ public class DecayPattern
         out[3] = alpha * p.opacity;
     }
 
-    /** {@link #field} and {@link #compose} in one go, for one point */
     public static void sample(Params p, double x, double y, double z, float y01, float radial, float[] out, float[] scratch)
     {
         float[] f = new float[4];

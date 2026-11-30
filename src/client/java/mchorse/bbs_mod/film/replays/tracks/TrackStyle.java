@@ -14,14 +14,6 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * What each kind of track looks like in a timeline: its colour and its icon.
- *
- * <p>Both are keyed by the last segment of a track's address — the property's own name — so the same
- * kind of thing wears the same colour and icon wherever it appears, on any form and in any film.
- * These tables used to sit inside the replay editor panel, which made every other timeline ask a
- * panel what a track should look like.</p>
- */
 public class TrackStyle
 {
     private static final Map<String, Integer> COLORS = new HashMap<>();
@@ -33,20 +25,14 @@ public class TrackStyle
         LABELS.put(property, Objects.requireNonNull(label));
     }
 
-    /** Labels never change serialized addresses. IKey remains live across language reloads. */
     public static IKey label(TrackId id)
     {
         return id.kind() == TrackKind.PROPERTY && LABELS.containsKey(id.subject())
             ? LABELS.get(id.subject()) : IKey.constant(id.label());
     }
 
-    /**
-     * The model track swaps out the whole thing being animated, so it doesn't belong to any of the
-     * families below - it gets a violet of its own, clear of the axes, the items and the armour.
-     */
     private static final int MODEL_TRACK = 0x9d6cff;
 
-    /* Item channel families - see setupItemColors() */
     private static final int HOTBAR_FIRST = Colors.ORANGE;
     private static final int HOTBAR_LAST = 0xe0245e;
     private static final int OFF_HAND = 0xff3a74;
@@ -55,16 +41,11 @@ public class TrackStyle
     private static final int ARMOR_LEGS = 0x5698db;
     private static final int ARMOR_FEET = 0x407cc0;
 
-    /**
-     * Fills the tables. Called by BBS while it initialises, and followed by the event that
-     * lets addons add to them.
-     */
     public static void setup()
     {
         setupColors();
         setupIcons();
 
-        /* Set Material Value, the physics field and the artificial space scene: named in the player's language */
         LABELS.put("material_value", UIKeys.FORMS_EDITOR_MODEL_MATERIAL_VALUE);
         LABELS.put("openness", mchorse.bbs_mod.l10n.L10n.lang("bbs.ui.replays.tracks.properties.openness"));
         LABELS.put("material_color", UIKeys.FORMS_EDITOR_MODEL_MATERIAL_VALUE_COLOR);
@@ -81,7 +62,6 @@ public class TrackStyle
         {
             LABELS.put(id, mchorse.bbs_mod.l10n.L10n.lang("bbs.ui.forms.editors.fake_space." + id));
         }
-        /* The decay form's own tracks */
         for (String id : new String[] {"decay_progress", "edge_softness", "depth_inset", "primary_color", "edge_color"})
         {
             LABELS.put(id, mchorse.bbs_mod.l10n.L10n.lang("bbs.ui.forms.editors.decay." + id));
@@ -111,12 +91,6 @@ public class TrackStyle
         LABELS.put("wind_speed", UIKeys.FORMS_EDITORS_HEIGHT_FOG_WIND_SPEED);
     }
 
-    /**
-     * Gives a property of an addon's its own look on the timeline.
-     *
-     * <p>Keyed by the property's own name, the last segment of a track's address — the same
-     * way BBS keys its own, so the same thing wears the same colour wherever it appears.</p>
-     */
     public static void register(String property, Icon icon, int color)
     {
         ICONS.put(property, icon);
@@ -152,7 +126,6 @@ public class TrackStyle
         COLORS.put("cape_texture", 0xc23616);
         COLORS.put("model", MODEL_TRACK);
 
-        /* 3D Audio tracks */
         COLORS.put("volume", 0xffc825);
         COLORS.put("radius", 0x2ecc71);
         COLORS.put("pan", 0x9b59b6);
@@ -164,23 +137,19 @@ public class TrackStyle
         COLORS.put("waveDistortion", 0x48a6e0);
         COLORS.put("jitter", 0xff7675);
 
-        /* Camera Shake channels */
         COLORS.put("shake_intensity", 0xff5555);
         COLORS.put("shake_frequency", 0xffaa00);
         COLORS.put("shake_fov", 0x55aaff);
         COLORS.put("shake_roll", 0xaa55ff);
 
-        /* Framebuffer Gaze Tracking channels */
         COLORS.put("targetActor", 0x38ada9);
         COLORS.put("targetType", 0x4a69bd);
 
-        /* Compound FX & Height Fog channels */
         COLORS.put("compound_fx", 0x9b59b6);
         COLORS.put("baseHeight", 0x2ecc71);
         COLORS.put("density", 0x3498db);
         COLORS.put("falloff", 0xe67e22);
 
-        /* Decay channels */
         COLORS.put("decay_progress", 0xc27a3a);
         COLORS.put("edge_softness", 0xd9b23f);
         COLORS.put("noise_scale", 0x7fb069);
@@ -189,15 +158,6 @@ public class TrackStyle
         COLORS.put("edge_color", 0xd9a066);
     }
 
-    /**
-     * Fourteen item rows sat in one shade of orange, which read as one long stripe. They are
-     * two things, so they get two families: the hands warm, the armour cool as metal.
-     *
-     * The hotbar drifts from orange to raspberry down its nine rows, and the off hand - which
-     * comes right after them - carries on where they end, a shade brighter. So the warm run
-     * reads as one thing with an order, while a glance still tells row from row. The armour
-     * cools downwards the same way, lightest at the helmet.
-     */
     private static void setupItemColors()
     {
         int last = ReplayKeyframes.HOTBAR_SIZE - 1;
@@ -207,7 +167,6 @@ public class TrackStyle
             COLORS.put(ReplayKeyframes.hotbarChannelId(i), Colors.lerp(HOTBAR_FIRST, HOTBAR_LAST, i / (float) last) & Colors.RGB);
         }
 
-        /* Sits right below the hotbar in the list, so it picks the run up where it ends */
         COLORS.put("item_off_hand", OFF_HAND);
 
         COLORS.put("item_head", ARMOR_HEAD);
@@ -215,8 +174,6 @@ public class TrackStyle
         COLORS.put("item_legs", ARMOR_LEGS);
         COLORS.put("item_feet", ARMOR_FEET);
 
-        /* Not an item but the pointer at one, so it stays out of both families. Without this it
-         * falls through to the default blue, which is now the armour's tone. */
         COLORS.put("selected_slot", Colors.WHITE & Colors.RGB);
     }
 
@@ -231,11 +188,6 @@ public class TrackStyle
         for (String key : keys) ICONS.put(key, icon);
     }
 
-    /**
-     * The face of each state track. Exhaustive on purpose: a state added to the table has to be
-     * given an icon here too, and the compiler is what says so rather than a blank icon column
-     * noticed later in a timeline.
-     */
     private static Icon stateIcon(EntityState state)
     {
         return switch (state)
@@ -250,31 +202,20 @@ public class TrackStyle
         };
     }
 
-    /**
-     * Every track carries an icon: an empty slot in the icon column reads as "this row is a lesser
-     * kind of thing" when it only ever meant "nobody got around to it". Rows that belong together
-     * wear the same icon on purpose - the nine hotbar slots, the six particle user values, the label's
-     * shadow - so the column groups the timeline at a glance instead of naming each row twice.
-     */
     private static void setupIcons()
     {
-        /* Axes. Anything that is one component of a vector wears its axis' letter. */
         putIcons(Icons.X, "x", "vX", "offsetX", "offset_x", "anchorX");
         putIcons(Icons.Y, "y", "vY", "offsetY", "offset_y", "anchorY");
         putIcons(Icons.Z, "z", "vZ", "offset_z");
 
-        /* Rotations, by the plane they turn in */
-        /* Two pairs, each pair alike: the actor's own yaw and pitch, then the head's and the body's. */
         putIcons(Icons.VERTICAL, "yaw", "pitch", "scattering_pitch");
         putIcons(Icons.HORIZONTAL, "headYaw", "bodyYaw", "scattering_yaw", "max");
         ICONS.put("rotation", Icons.ORBIT);
 
-        /* The pro camera's depth of field. There is no interface icon in the atlas: the eye stands for the blur. */
         ICONS.put("aperture", Icons.FULLSCREEN);
         ICONS.put("bokeh_intensity", Icons.SPARKLES);
         ICONS.put("general_blur", Icons.VISIBLE);
 
-        /* Movement and state of the actor */
         for (EntityState state : EntityState.values())
         {
             ICONS.put(state.id, stateIcon(state));
@@ -285,7 +226,6 @@ public class TrackStyle
         ICONS.put("leaning", Icons.ARC);
         ICONS.put("roll", Icons.ORBIT);
 
-        /* The form itself */
         ICONS.put("visible", Icons.VISIBLE);
         ICONS.put("texture", Icons.MATERIAL);
         ICONS.put("model", Icons.POSE);
@@ -316,19 +256,15 @@ public class TrackStyle
         ICONS.put("density", Icons.FILTER);
         ICONS.put("falloff", Icons.FADING);
 
-        /* The decay */
         ICONS.put("decay_progress", Icons.FADING);
         ICONS.put("edge_softness", Icons.FILTER);
         ICONS.put("noise_scale", Icons.SCALE);
         ICONS.put("depth_inset", Icons.ARROW_DOWN);
         putIcons(Icons.COLOR, "primary_color", "edge_color");
 
-        /* Pose and transform, and their overlays - see getIcon(), which folds the numbered
-         * overlays onto the thing they overlay: an overlay is that thing, layered. */
         ICONS.put("pose", Icons.POSE);
         ICONS.put("transform", Icons.ALL_DIRECTIONS);
 
-        /* The label */
         ICONS.put("text", Icons.FONT);
         ICONS.put("anchorLines", Icons.LIST);
         putIcons(Icons.FADING, "shadowX", "shadowY");
@@ -336,7 +272,6 @@ public class TrackStyle
         ICONS.put("background", Icons.SQUARE);
         ICONS.put("offset", Icons.OUTLINE);
 
-        /* The controller. Both axes of a stick, and both triggers, share their side's icon. */
         putIcons(Icons.LEFT_STICK, "stick_lx", "stick_ly");
         putIcons(Icons.RIGHT_STICK, "stick_rx", "stick_ry");
         putIcons(Icons.TRIGGER, "trigger_l", "trigger_r");
@@ -344,7 +279,6 @@ public class TrackStyle
 
         setupItemIcons();
 
-        /* Particles */
         putIcons(Icons.PARTICLE, "user1", "user2", "user3", "user4", "user5", "user6");
         ICONS.put("paused", Icons.TIME);
         ICONS.put("frequency", Icons.STOPWATCH);
@@ -352,7 +286,6 @@ public class TrackStyle
         ICONS.put("settings", Icons.GEAR);
         ICONS.put("physics_targets", Icons.PHYSICS);
 
-        /* 3D Audio tracks */
         ICONS.put("volume", Icons.SOUND);
         ICONS.put("radius", Icons.SPHERE);
         ICONS.put("pan", Icons.HORIZONTAL);
@@ -362,7 +295,6 @@ public class TrackStyle
         ICONS.put("waveColor", Icons.SOUND);
         ICONS.put("waveDistortion", Icons.SOUND);
 
-        /* Camera Shake channels */
         ICONS.put("shake_intensity", Icons.SOUND);
         ICONS.put("shake_frequency", Icons.REFRESH);
         ICONS.put("shake_fov", Icons.FULLSCREEN);
@@ -371,8 +303,6 @@ public class TrackStyle
 
     private static void setupItemIcons()
     {
-        /* The whole hotbar wears one icon: nine rows of the same thing, which is what they are.
-         * The row's number is in its name, and its shade already walks down the run. */
         for (int i = 0; i < ReplayKeyframes.HOTBAR_SIZE; i++)
         {
             ICONS.put(ReplayKeyframes.hotbarChannelId(i), Icons.HOTBAR);
@@ -384,7 +314,6 @@ public class TrackStyle
         ICONS.put("item_legs", Icons.ARMOR_LEGGINGS);
         ICONS.put("item_feet", Icons.ARMOR_BOOTS);
 
-        /* Not an item but the pointer at one */
         ICONS.put("selected_slot", Icons.POINTER);
         ICONS.put("has_cape", Icons.POSE);
         ICONS.put("cape_texture", Icons.IMAGE);

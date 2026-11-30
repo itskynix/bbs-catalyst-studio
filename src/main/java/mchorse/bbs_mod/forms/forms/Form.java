@@ -49,7 +49,6 @@ import java.util.List;
 
 public abstract class Form extends ValueGroup
 {
-    /** Sentinel in {@link #disabledTracks} meaning every track of this form is hidden on the timeline. */
     public static final String DISABLED_ALL = "*";
 
     public final ValueBoolean visible = new ValueBoolean("visible", true);
@@ -58,16 +57,10 @@ public abstract class Form extends ValueGroup
     public final ValueString trackName = new ValueString("track_name", "");
     public final ValueFloat lighting = new ValueFloat("lighting", 1F);
 
-    /** Color overlay (RGB = color, A = strength): mixes the rendered pixels toward the color, surviving shader packs. */
     public final ValueColor overlayColor = new ValueColor("color_overlay", new Color(1F, 1F, 1F, 0F));
 
-    /** Explicit render layer ({@link #LAYER_AUTO} keeps the old heuristics — see the model renderer). */
     public final ValueInt renderLayer = new ValueInt("render_layer", 0);
 
-    /**
-     * Draw after every other form of the pass (the client's FormRenderLast): the per-form cure
-     * for a semi-transparent form hiding what is behind it, instead of reordering the list.
-     */
     public final ValueBoolean renderLast = new ValueBoolean("render_last", false);
 
     public static final int LAYER_AUTO = 0;
@@ -85,82 +78,48 @@ public abstract class Form extends ValueGroup
     public final List<ValueTransform> additionalTransforms = new ArrayList<>();
     public final List<ValuePose> additionalOverlays = new ArrayList<>();
 
-    /* Hitbox properties */
     public final ValueBoolean hitbox = new ValueBoolean("hitbox", false);
     public final ValueFloat hitboxWidth = new ValueFloat("hitboxWidth", 0.5F);
     public final ValueFloat hitboxHeight = new ValueFloat("hitboxHeight", 1.8F);
     public final ValueFloat hitboxSneakMultiplier = new ValueFloat("hitboxSneakMultiplier", 0.9F);
     public final ValueFloat hitboxEyeHeight = new ValueFloat("hitboxEyeHeight", 0.9F);
 
-    /* Morphing properties */
     public final ValueFloat hp = new ValueFloat("hp", 20F);
     public final ValueFloat speed = new ValueFloat("movement_speed", 0.1F);
     public final ValueFloat stepHeight = new ValueFloat("step_height", 0.5F);
 
     public final ValueInt hotkey = new ValueInt("keybind", 0);
 
-    /* Behaviour carried by the form itself, so it goes wherever the form goes - worn from the podium,
-     * placed on a model block or given to a replay. Set in the form editor's General panel. */
-
-    /* Interactive openables: while the form is worn, a door, trapdoor, fence gate or chest is
-     * opened by holding use and moving the mouse, a share of the way at a time, instead of at once */
     public final ValueBoolean interactiveOpenables = new ValueBoolean("interactive_openables", false);
-    /** How far an openable swings when fully open, in degrees while it is being moved */
     public final ValueFloat openableAngle = new ValueFloat("openable_angle", 90F, 15F, 135F);
-    /** How far it must be opened (0.1 to 0.9 of the way) for letting go to finish the opening; below it closes again */
-    /** Letting go keeps it at the angle it was let go at, instead of finishing the opening or closing it */
     public final ValueBoolean holdOpenAngle = new ValueBoolean("hold_open_angle", false);
     public final ValueFloat openableThreshold = new ValueFloat("openable_threshold", 0.5F, 0.1F, 0.9F);
 
-    /* Locomotion smoothing: an actor with this form speeds up, turns and stops with some inertia on the screen, and lands exactly on its keyed place */
     public final ValueBoolean locomotionSmoothing = new ValueBoolean("locomotion_smoothing", false);
-    /** The time the smoothing takes to settle, in seconds */
     public final ValueFloat locomotionTime = new ValueFloat("locomotion_time", 0.3F, 0.05F, 2F);
 
-    /* AI: an actor with this form walks about by itself inside the film's navigation volume, waiting a little at each place it gets to */
     public final ValueBoolean hasAi = new ValueBoolean("has_ai", false);
     public final ValueFloat aiIdleMin = new ValueFloat("ai_idle_min", 1F, 0F, 120F);
     public final ValueFloat aiIdleMax = new ValueFloat("ai_idle_max", 4F, 0F, 120F);
-    /** Walking speed, in blocks per second */
     public final ValueFloat aiSpeed = new ValueFloat("ai_speed", 1.6F, 0.3F, 8F);
-    /** Another number is another walk */
     public final ValueInt aiSeed = new ValueInt("ai_seed", 0, 0, 9999);
     public final ValueBoolean aiAvoidance = new ValueBoolean("ai_avoidance", true);
-    /** Turn to face the way it moves */
     public final ValueBoolean orientToMovement = new ValueBoolean("orient_to_movement", true);
-    /** Turn to face where it is heading for, the controller's wish, which wins over the way it moves */
     public final ValueBoolean useControllerDesiredRotation = new ValueBoolean("use_controller_desired_rotation", false);
-    /** How fast it turns, in degrees per second */
     public final ValueFloat rotationRate = new ValueFloat("rotation_rate", 360F, 30F, 1080F);
 
-    /** The ids of the settings above, which takes saved before they moved here kept on the replay */
     public static final String[] BEHAVIOUR_IDS = {"interactive_openables", "openable_angle", "openable_threshold", "locomotion_smoothing", "locomotion_time",
         "has_ai", "ai_idle_min", "ai_idle_max", "ai_speed", "ai_seed", "ai_avoidance", "orient_to_movement", "use_controller_desired_rotation", "rotation_rate"};
 
-    /**
-     * The turn of the mask's plane, in degrees. They sit on the form itself, not in the mask:
-     * only a property of the form is a track of the timeline, so the mask can be turned over time.
-     */
     public final ValueFloat maskRotationX = new ValueFloat("mask_rotation_x", 0F, -360F, 360F);
     public final ValueFloat maskRotationY = new ValueFloat("mask_rotation_y", 0F, -360F, 360F);
     public final ValueFloat maskRotationZ = new ValueFloat("mask_rotation_z", 0F, -360F, 360F);
 
-    /**
-     * The mask's animation in its own plane, on top of where it was placed: a slide along the
-     * plane and a stretch of the shape about its middle, as a layer's mask is animated in a
-     * compositor. Tracks of the timeline, like the rotation.
-     */
     public final ValueFloat maskPosX = new ValueFloat("mask_pos_x", 0F);
     public final ValueFloat maskPosY = new ValueFloat("mask_pos_y", 0F);
     public final ValueFloat maskScaleX = new ValueFloat("mask_scale_x", 1F);
     public final ValueFloat maskScaleY = new ValueFloat("mask_scale_y", 1F);
 
-    /**
-     * The 3D slice: a plane in the form's own space, through the point {@code slice_pos_*} and facing up
-     * turned by pitch, yaw and roll, that cuts the form, keeping what is above it (below, inverted).
-     * Tracks of the timeline, like the mask's rotation. The angles have no limit: a plane may turn any
-     * number of times over a shot.
-     */
     public final ValueFloat slicePosX = new ValueFloat("slice_pos_x", 0F);
     public final ValueFloat slicePosY = new ValueFloat("slice_pos_y", 0F);
     public final ValueFloat slicePosZ = new ValueFloat("slice_pos_z", 0F);
@@ -169,10 +128,8 @@ public abstract class Form extends ValueGroup
     public final ValueFloat sliceRoll = new ValueFloat("slice_roll", 0F);
     public final ValueBoolean sliceInvert = new ValueBoolean("slice_invert", false);
 
-    /** Ghost copies of the form: their count, spread and opacity are tracks, the rest sets how they are laid out */
     public final FormIllusionValues illusions;
 
-    /** Geometric mask the form is drawn through (circle, rectangle or custom shape). */
     public final FormMask mask = new FormMask("mask", this.maskRotationX, this.maskRotationY, this.maskRotationZ, this.maskPosX, this.maskPosY, this.maskScaleX, this.maskScaleY);
 
     public final BodyPartManager parts = new BodyPartManager("parts");
@@ -183,13 +140,6 @@ public abstract class Form extends ValueGroup
 
     private final List<StatePlayer> statePlayers = new ArrayList<>();
 
-    /**
-     * Bumped whenever anything that can move this form's evaluated pose changes: every value
-     * notification bubbling through this form ({@link #postNotify(BaseValue, int)}) and the
-     * animation state applications, which write silently. Together with the render frame's
-     * epoch this keys the per-frame pose caches; a spare bump costs one cache miss (today's
-     * behaviour), a missed one costs correctness — so bumping errs generous.
-     */
     private int poseVersion;
 
     public int getPoseVersion()
@@ -222,7 +172,6 @@ public abstract class Form extends ValueGroup
         this.shaderShadow.invisible();
         this.additiveColor.invisible();
 
-        /* Not animated: one-off authoring switches, like the hitbox or the hotkey. */
         this.pickable.invisible();
         this.renderLayer.invisible();
         this.renderLast.invisible();
@@ -297,7 +246,6 @@ public abstract class Form extends ValueGroup
         this.add(this.states);
     }
 
-    /** Apply the global overlay counts to existing forms as well as newly created ones. */
     public final void syncOverlayTracks()
     {
         int transforms = BBSSettings.recordingTransformOverlays == null ? 0 : BBSSettings.recordingTransformOverlays.get();
@@ -377,8 +325,6 @@ public abstract class Form extends ValueGroup
         return null;
     }
 
-    /* Animation states */
-
     public boolean findState(int hotkey, IStateFoundCallback callback)
     {
         if (callback == null)
@@ -438,9 +384,6 @@ public abstract class Form extends ValueGroup
 
     public void applyStates(float transition)
     {
-        /* States mutate the pose without notifications; bump only when there are any, so a
-         * state-less form keeps one pose version across its render passes and the per-frame
-         * pose caches hold. */
         if (!this.statePlayers.isEmpty())
         {
             this.poseVersion += 1;
@@ -465,8 +408,6 @@ public abstract class Form extends ValueGroup
         }
     }
 
-    /* Morphing */
-
     public void onMorph(LivingEntity entity)
     {
         float hp = this.hp.get();
@@ -490,8 +431,6 @@ public abstract class Form extends ValueGroup
         VersionCompat.setStepHeight(entity, 0.5F);
     }
 
-    /* ID and display name */
-
     public String getFormId()
     {
         if (this.cachedID == null)
@@ -509,11 +448,6 @@ public abstract class Form extends ValueGroup
         return name.isEmpty() ? this.getFormId() : name;
     }
 
-    /**
-     * The icon this kind of form wears — the one on its main tab in the form editor, and the one a
-     * timeline draws on the row of a body part holding it. Declared here so the two agree by
-     * construction instead of by two lists kept in step by hand.
-     */
     public Icon getIcon()
     {
         return Icons.GEAR;
@@ -536,17 +470,6 @@ public abstract class Form extends ValueGroup
         return this.getFormId();
     }
 
-    /**
-     * What a timeline calls a track of this form: the animator's own track name when they set one,
-     * otherwise the form's name followed by the property.
-     *
-     * <p>Never the raw address. A track's address is a chain of body part ids, and an id is a
-     * random eight characters — readable as data, meaningless as a label. (It was the part's list
-     * position before stable ids, which read no better and moved when parts were reordered.)</p>
-     *
-     * <p>Empty {@code property} asks for the form's label alone, and answers with the custom name
-     * or nothing — the callers that show a form itself have their own fallback.</p>
-     */
     public String getTrackName(String property)
     {
         String custom = this.trackName.get();
@@ -567,11 +490,9 @@ public abstract class Form extends ValueGroup
         }
         else
         {
-            /* Asked of the address itself: a bone track reads "head", not "pose.bones.head". */
             last = track.label();
         }
 
-        /* An address segment (a body part's stable id, or a legacy index) is not a name. */
         boolean address = StableIds.isStableId(last) || StringUtils.isInteger(last);
         String leaf = address ? "" : last;
         String owner = this.getTrackLabel();
@@ -584,15 +505,6 @@ public abstract class Form extends ValueGroup
         return leaf.isEmpty() ? owner : owner + "/" + leaf;
     }
 
-    /**
-     * What a timeline calls this form when it prefixes one of its tracks: the animator's own track
-     * name when set, otherwise the names of the forms it hangs under as a body part, root-first.
-     * Empty for a root form, whose tracks stand for the replay itself and need no prefix.
-     *
-     * <p>This is the label side of a track's identity; the address side is
-     * {@link FormUtils#getPath}. They must not be confused: the address is
-     * built from random stable ids and is unreadable by design.</p>
-     */
     public String getTrackLabel()
     {
         String custom = this.trackName.get();
@@ -616,8 +528,6 @@ public abstract class Form extends ValueGroup
 
         return String.join("/", names);
     }
-
-    /* Update */
 
     public void update(IEntity entity)
     {
@@ -643,8 +553,6 @@ public abstract class Form extends ValueGroup
         }
     }
 
-    /* Data comparison and (de)serialization */
-
     @Override
     protected String resolveReadKey(String key)
     {
@@ -657,7 +565,6 @@ public abstract class Form extends ValueGroup
         this.syncOverlayTracks();
         if (data instanceof MapType map)
         {
-            /* Compatibility with older forms */
             if (map.has("bodyParts"))
             {
                 MapType bodyParts = map.getMap("bodyParts");
@@ -682,20 +589,13 @@ public abstract class Form extends ValueGroup
 
         if (data instanceof MapType map)
         {
-            /* Compatibility with state triggers */
             FormUtils.readOldStateTriggers(this, map);
 
-            /* The "animatable" toggle was removed; a disabled one meant the form had no tracks,
-             * which is now expressed by hiding every track of the form on the timeline. */
             if (map.has("animatable") && !map.getBool("animatable", true))
             {
                 this.disabledTracks.get().add(DISABLED_ALL);
             }
 
-            /* The "additive color" toggle was removed (its brighten math clipped to plain white
-             * under shader packs). Old scenes that used it convert to the color overlay: the tint
-             * becomes the overlay color at the tint's alpha, and the multiply tint resets to white.
-             * Not pixel-identical, but the closest the overlay can honestly do. */
             if (this.additiveColor.get())
             {
                 if (this.get("color") instanceof ValueColor colorValue)

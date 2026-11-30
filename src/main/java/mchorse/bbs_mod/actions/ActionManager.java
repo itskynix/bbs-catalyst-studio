@@ -24,13 +24,6 @@ public class ActionManager
     private Map<ServerPlayerEntity, ActionRecorder> recorders = new HashMap<>();
     private Map<ServerWorld, DamageControl> dc = new HashMap<>();
 
-    /**
-     * Stopping, not just forgetting: playback borrows the first person player's equipment and
-     * only gives it back on stop, so dropping the players on the floor here would leave them
-     * dressed as the film - their own items gone with the server they left. Damage control is
-     * held the same way, and stopping is what makes the world it was keeping get put back
-     * rather than saved broken.
-     */
     public void reset()
     {
         for (ActionPlayer player : this.players)
@@ -46,9 +39,6 @@ public class ActionManager
         this.players.clear();
         this.recorders.clear();
 
-        /* Whatever is left is held by hand (/bbs dc start). The server is going away, so this
-         * is the last chance to put those worlds back - forgetting them here is what used to
-         * save the damage into the world for good. */
         List<DamageControl> remaining = new ArrayList<>(this.dc.values());
 
         this.dc.clear();
@@ -59,7 +49,6 @@ public class ActionManager
         }
     }
 
-    /** Give a leaving player their equipment back and drop any playback that was dressing them. */
     public void stopFor(ServerPlayerEntity player)
     {
         this.players.removeIf((next) ->
@@ -102,8 +91,6 @@ public class ActionManager
         }
     }
 
-    /* Actions playback */
-
     public void syncData(String filmId, DataPath key, BaseType data)
     {
         for (ActionPlayer player : this.players)
@@ -142,22 +129,14 @@ public class ActionManager
     {
         if (film != null)
         {
-            /* One playback per film, and the one asked for last wins. Playing a film for several
-             * players at once (/bbs film @a play) called this once per player, and each call put
-             * its own full cast into the world - the scene was acted two, three, five times over,
-             * on top of itself, while stopping and seeking only ever reached the first. */
             this.stop(film.getId());
 
             ActionPlayer player = new ActionPlayer(serverPlayer, world, film, tick, countdown, exception, type);
 
             this.players.add(player);
 
-            /* Built and registered first, only then does it put anything into the world */
             player.init();
 
-            /* The playback itself holds damage control, and lets go in ActionPlayer#stop - so
-             * every way a playback can end, including ones added later, puts the world back
-             * without having to remember to say so here. */
             this.trackDamage(world, player);
 
             return player;
@@ -182,16 +161,12 @@ public class ActionManager
         }
     }
 
-    /* Actions recording */
-
     public void startRecording(Film film, ServerPlayerEntity entity, int tick, int countdown, int replayId)
     {
         ActionRecorder recorder = new ActionRecorder(film, entity, tick, countdown);
 
         this.play(entity, entity.getServerWorld(), film, tick, countdown, replayId, PlayerType.RECORDING);
 
-        /* The recording outlives the playback that drives it - the film can reach its end while
-         * the take is still going - so the recorder holds damage control in its own right. */
         this.trackDamage(recorder.getWorld(), recorder);
 
         this.recorders.put(entity, recorder);
@@ -227,15 +202,11 @@ public class ActionManager
         return remove;
     }
 
-    /* Damage control */
-
-    /** Whether anything is being kept intact right now - the cheap check the block hook needs. */
     public boolean isTracking()
     {
         return !this.dc.isEmpty();
     }
 
-    /** Take a hold on the world's snapshot by hand, for /bbs dc start. */
     public void trackDamage(ServerWorld world)
     {
         this.trackDamage(world, null);
@@ -246,7 +217,6 @@ public class ActionManager
         this.dc.computeIfAbsent(world, DamageControl::new).acquire(owner);
     }
 
-    /** Let go of a hold taken by hand, for /bbs dc stop. */
     public void stopDamage(ServerWorld world)
     {
         this.stopDamage(world, null);
@@ -258,9 +228,6 @@ public class ActionManager
 
         if (damageControl != null && damageControl.release(owner))
         {
-            /* Dropped before restoring, not after: putting a block back is itself a block
-             * change, and a door or a bed puts its other half back too - a snapshot still
-             * reachable from here would be written to while it's being walked. */
             this.dc.remove(world);
 
             damageControl.restore();
@@ -277,16 +244,6 @@ public class ActionManager
         }
     }
 
-    /**
-     * Put a world back the way its snapshot remembers it WITHOUT letting go of anyone's hold.
-     * The film editor's restart rewinds a LIVING playback (stopping and starting again blinked
-     * the whole cast), and the stop/start restart used to put the world back by dying — the
-     * rewind keeps everything alive, so the world reset has to be asked for out loud.
-     *
-     * <p>The snapshot steps out of the registry for the walk — putting a block back is itself a
-     * block change and would be captured into the very snapshot being restored — and steps back
-     * in, emptied, to keep recording from here on with the same holders.
-     */
     public void restoreDamage(ServerWorld world)
     {
         DamageControl damageControl = this.dc.remove(world);
@@ -306,10 +263,6 @@ public class ActionManager
         }
     }
 
-    /**
-     * Take a region out of every snapshot. Block changes go into all of them (see
-     * {@link #changedBlock}), so a region only stays gone if it leaves all of them too.
-     */
     public void forgetBlocks(BlockPos min, BlockPos max)
     {
         for (DamageControl control : this.dc.values())

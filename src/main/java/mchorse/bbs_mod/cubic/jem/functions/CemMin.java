@@ -4,10 +4,6 @@ import mchorse.bbs_mod.math.IExpression;
 import mchorse.bbs_mod.math.MathBuilder;
 import mchorse.bbs_mod.math.functions.NNFunction;
 
-/**
- * CEM {@code min(x, y, ...)} — the smallest of a variadic list of numbers (BBS's built-in {@code min}
- * only takes two arguments).
- */
 public class CemMin extends NNFunction
 {
     public CemMin(MathBuilder builder, IExpression[] expressions, String name) throws Exception

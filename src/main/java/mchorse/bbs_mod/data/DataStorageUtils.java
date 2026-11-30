@@ -47,8 +47,6 @@ public class DataStorageUtils
 {
     private static final byte[] EMPTY = new byte[0];
 
-    /* PacketByteBuf */
-
     public static byte[] writeToBytes(BaseType type)
     {
         if (type == null)
@@ -125,8 +123,6 @@ public class DataStorageUtils
         return null;
     }
 
-    /* NBT */
-
     public static NbtElement toNbt(BaseType type)
     {
         if (type instanceof ByteType byteType)
@@ -171,7 +167,6 @@ public class DataStorageUtils
         }
         else if (type instanceof ShortArrayType shortArrayType)
         {
-            /* NBT has no short array, so widen to an int array (lossless). */
             int[] ints = new int[shortArrayType.value.length];
 
             for (int i = 0; i < ints.length; i++)
@@ -312,8 +307,6 @@ public class DataStorageUtils
         return null;
     }
 
-    /* Vector2i */
-
     public static ListType vector2iToData(Vector2i vector)
     {
         ListType list = new ListType();
@@ -338,8 +331,6 @@ public class DataStorageUtils
 
         return defaultValue;
     }
-
-    /* Vector3f */
 
     public static ListType vector3fToData(Vector3f vector)
     {
@@ -366,8 +357,6 @@ public class DataStorageUtils
 
         return defaultValue;
     }
-
-    /* Quaternionf (stored x, y, z, w) */
 
     public static ListType quaternionfToData(Quaternionf quaternion)
     {
@@ -396,8 +385,6 @@ public class DataStorageUtils
         return defaultValue;
     }
 
-    /* Vector3d */
-
     public static ListType vector3dToData(Vector3d vector)
     {
         ListType list = new ListType();
@@ -423,8 +410,6 @@ public class DataStorageUtils
 
         return defaultValue;
     }
-
-    /* Vector4f */
 
     public static ListType vector4fToData(Vector4f vector)
     {
@@ -452,8 +437,6 @@ public class DataStorageUtils
 
         return defaultValue;
     }
-
-    /* Matrix3f */
 
     public static ListType matrix3fToData(Matrix3f matrix)
     {
@@ -490,8 +473,6 @@ public class DataStorageUtils
 
         return defaultValue;
     }
-
-    /* List<String> */
 
     public static ListType stringListToData(Collection<String> strings)
     {

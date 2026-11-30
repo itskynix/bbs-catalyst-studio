@@ -13,7 +13,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
 
-/** The folder where users drop .irlights files: {@code <gameDir>/<patchesDirName>/patches}. */
 public final class PatchLibrary
 {
     public static final String EXTENSION = ".irlights";
@@ -61,14 +60,6 @@ public final class PatchLibrary
         Patcher.host().openFolder(dir());
     }
 
-    /** Syncs the bundled patches (from the host) into {@code dir} so they track the mod jar.
-     *  A bundled file is (re)written whenever its on-disk bytes differ from the jar's copy:
-     *  this unpacks missing files and, crucially, refreshes stale ones left over from an older
-     *  jar (e.g. a patch missing a newly added op) — keeping the canonical set in lockstep with
-     *  the SSBO struct contract so an updated mod can't be defeated by leftover disk files.
-     *  Runs at most once per session. User-authored patches use their own file names (never in
-     *  {@link PatcherHost#bundledPatches()}) and are untouched; to keep a hand-edited variant of
-     *  a bundled patch, save it under a different name. */
     private static void extractBundled(Path dir, PatcherHost host)
     {
         if (extracted)

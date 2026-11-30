@@ -8,13 +8,6 @@ import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.ClipContext;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
-/**
- * Drag modifier
- * 
- * This modifier is responsible for creating follow like 
- * behavior by memorizing previous position/angle and then 
- * linearly interpolating it using given factor.
- */
 public class DragClip extends ComponentClip
 {
     public final ValueBoolean deterministic = new ValueBoolean("deterministic", true);

@@ -6,20 +6,9 @@ import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.utils.clips.ClipContext;
 
-/**
- * A single kick of the field of view, for beats and hits: at the first tick of the clip the FOV is
- * thrown off its value by {@link #intensity} degrees and then settles back by itself over
- * {@link #punchDuration} ticks, along the decay curve picked. A negative intensity narrows the
- * view (a zoom-in punch), a positive one widens it (a zoom-out).
- *
- * <p>It works on top of whatever the clips under it made of the camera, so no curve has to be drawn:
- * drop the clip on the beat and set the numbers.</p>
- */
 public class FovPunchClip extends CameraClip
 {
-    /** Fast at the start and gentle at the end, never crossing the base FOV. */
     public static final int DECAY_EXPONENTIAL = 0;
-    /** Overshoots the base FOV and wobbles around it, losing strength as it settles. */
     public static final int DECAY_ELASTIC = 1;
 
     public static final int DECAYS = 2;
@@ -37,10 +26,6 @@ public class FovPunchClip extends CameraClip
         this.add(this.decay);
     }
 
-    /**
-     * How much of the punch is left {@code progress} of the way through it: 1 at the start,
-     * 0 at the end (progress 0..1).
-     */
     public static float shape(int decay, float progress)
     {
         if (progress <= 0F)
@@ -59,7 +44,6 @@ public class FovPunchClip extends CameraClip
             return left * left * (float) Math.cos(progress * 3F * Math.PI);
         }
 
-        /* Exponential out, shifted so it lands exactly on zero at the end */
         float k = 6F;
         float end = (float) Math.exp(-k);
 

@@ -21,41 +21,11 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 
-/**
- * Parser for OptiFine CEM models (.jem entity model + .jpm part models).
- *
- * <p>It converts the CEM geometry into BBS's existing {@link Model} system. The coordinate handling
- * mirrors Blockbench's own OptiFine JEM importer ({@code js/formats/optifine/optifine_jem.js}) — the
- * authoritative reference — so models look the same as they do in Blockbench:</p>
- * <ul>
- *     <li>A top-level part's pivot is {@code -translate} (all three axes negated); its boxes use
- *     {@code coordinates} directly (no offset).</li>
- *     <li>A submodel's pivot is its own {@code translate} (plus the parent submodel's pivot, for
- *     submodels nested two or more levels deep); its boxes use {@code coordinates + the submodel's
- *     pivot}. A submodel does NOT inherit its parent PART's translate.</li>
- *     <li>{@code invertAxis} is assumed to be the standard {@code "xy"} and is not applied (Blockbench
- *     does the same) — anything else is reported as a warning; rotations are taken as-is; X is not
- *     mirrored.</li>
- * </ul>
- * Boxes are stored with <b>per-face</b> UV ({@link ModelUV}); CEM's box-format {@code textureOffset}
- * is expanded into the six faces by {@link ModelCube#setupBoxUV}, honouring the part's
- * {@code mirrorTexture "u"}. A uniform {@code sizeAdd} becomes the cube's inflate; a per-axis
- * {@code sizesAdd} is baked into the geometry.
- *
- * <p>Animations (the {@code "animations"} block) are collected separately into a {@link CemAnimation}
- * — they are a per-frame procedural expression system, not keyframes.</p>
- *
- * <p>Whatever the parser had to work around (an unsupported attribute, a duplicate bone id, a box
- * without coordinates) is reported once per quirk in {@link Result#warnings()}, for the loader to
- * print against the model's name.</p>
- */
 public class JemModelParser
 {
-    /** Resolves an external {@code "model"} reference (.jpm filename) to its parsed JSON, or null. */
     public interface JpmResolver extends Function<String, JsonObject>
     {}
 
-    /** Result of parsing a .jem: the geometry model, its (possibly empty) procedural CEM animation, and the quirks met on the way. */
     public record Result(Model model, CemAnimation animation, Collection<String> warnings)
     {}
 
@@ -64,7 +34,6 @@ public class JemModelParser
         return parse(jem, resolver, parser, CemHierarchy.NONE);
     }
 
-    /** @param hierarchy what the file leaves to the vanilla model: reparenting and pivot overrides, see {@link CemHierarchy}. */
     public static Result parse(JsonObject jem, JpmResolver resolver, MolangParser parser, CemHierarchy hierarchy)
     {
         Parse parse = new Parse(new Model(parser), new CemAnimation());
@@ -86,8 +55,6 @@ public class JemModelParser
             return parse.result();
         }
 
-        /* Collect entries, merging the multiple model entries that target the same bone (e.g. the
-         * five "root" entries of player.jem) into a single bone with several definitions. */
         Map<String, GroupInfo> infos = new LinkedHashMap<>();
 
         for (JsonElement element : jem.getAsJsonArray("models"))
@@ -109,10 +76,8 @@ public class JemModelParser
             collectAnimations(entry, parse.animation);
         }
 
-        /* The parts' ids are taken before any submodel is named, so a submodel can never shadow a part. */
         parse.ids.addAll(infos.keySet());
 
-        /* Each model entry is a top-level bone (Blockbench keeps the part list flat). */
         for (GroupInfo info : infos.values())
         {
             JsonObject primary = info.defs.get(0);
@@ -129,7 +94,6 @@ public class JemModelParser
             checkAttach(parse, info);
             model.topGroups.add(info.group);
 
-            /* A shell: the file draws nothing in it. Noted now, before the rig hangs other parts on it. */
             if (!hasGeometry(info.group))
             {
                 parse.shells.add(info.group);
@@ -145,15 +109,6 @@ public class JemModelParser
         return parse.result();
     }
 
-    /**
-     * Fold a layer's geometry into a base model as a material — the wool onto the sheep, the outer skin
-     * onto the drowned, the armour onto the horse. A layer is the same skeleton drawn again with other
-     * boxes, so its cubes go onto the base's bones of the same ids, under the material; a bone the base
-     * does not have comes along under its parent's counterpart, and stays still: the layer's program is
-     * the base's repeated and is not run, which a bone only the layer animates is told about.
-     *
-     * @return the quirks met, for the loader to print against the model's name.
-     */
     public static Collection<String> graft(Result base, Result layer, String material)
     {
         Set<String> warnings = new LinkedHashSet<>();
@@ -199,24 +154,6 @@ public class JemModelParser
         }
     }
 
-    /**
-     * Lay the vanilla rig over the flat file (see {@link CemHierarchy}): give the parts the file left
-     * empty vanilla's rotation points, then reparent flat top-level parts onto their vanilla parent.
-     * Geometry is unaffected — BBS composes child bones from their absolute pivots, and a parent with
-     * no rest rotation contributes nothing at rest — so a part keeps its rest position while now
-     * following the parent's animation. A reparented part is told to the animation as parent-relative:
-     * the pack positions it against the parent's rotation point, the way OptiFine composes vanilla
-     * children.
-     *
-     * <p>Only an empty part takes vanilla's pivot. A pack keeps most vanilla parts as empty shells at a
-     * zero translate and reads their positions, and what such a shell holds in OptiFine is vanilla's own
-     * rotation point: the villager's head is animated about the neck, the magma cube's layers hang off
-     * {@code segment4.ty}, the blaze's body cancels {@code stick1.ty}. A part with geometry is placed
-     * where its file says — a pack that moved the cow's body rotation into a submodel meant it. An
-     * empty part hung on a parent stands at vanilla's offset from that parent's pivot, wherever the file
-     * put the parent — the guardian's spikes hang off a head the pack rotates about its own point — and
-     * so agrees with the vanilla frame the program is seeded from.</p>
-     */
     private static void applyHierarchy(Parse parse, CemHierarchy hierarchy)
     {
         if (hierarchy == null || hierarchy.isEmpty())
@@ -250,7 +187,6 @@ public class JemModelParser
         }
     }
 
-    /** Give a shell vanilla's pivot — against the parent it hangs on, or the model — parents before children. */
     private static void place(Parse parse, ModelGroup group, ModelGroup parent, CemHierarchy hierarchy)
     {
         Vector3f offset = parent == null ? null : hierarchy.offsets.get(group.id);
@@ -270,12 +206,6 @@ public class JemModelParser
 
     private static final Vector3f ZERO = new Vector3f();
 
-    /**
-     * A part marked {@code attach} is added to the vanilla part rather than put in its place, so
-     * OptiFine draws it over the vanilla geometry. There is no vanilla geometry here - the pack's own
-     * boxes are all there is of the part. That is fine for the one use every pack makes of the flag,
-     * a signature hung on the root with no boxes at all, and a loss for a part that has some.
-     */
     private static void checkAttach(Parse parse, GroupInfo info)
     {
         for (JsonObject def : info.defs)
@@ -307,19 +237,11 @@ public class JemModelParser
         return false;
     }
 
-    /** A flag, whether written as a boolean or as the string {@code "true"} - packs do both. */
     private static boolean isTrue(JsonObject object, String key)
     {
         return object.has(key) && object.get(key).isJsonPrimitive() && object.get(key).getAsString().equalsIgnoreCase("true");
     }
 
-    /**
-     * Add a definition's boxes/sprites to a bone and recurse into its submodels (as child bones).
-     *
-     * @param boxOffset   offset added to this definition's box coordinates (zero for a top-level part,
-     *                    the submodel's own pivot for a submodel).
-     * @param groupOrigin this bone's pivot, accumulated into its submodels' translates when depth >= 1.
-     */
     private static void readContent(Parse parse, ModelGroup group, JsonObject def, Vector3f boxOffset, Vector3f groupOrigin, int depth)
     {
         boolean geometry = def.has("boxes") || def.has("sprites");
@@ -375,8 +297,6 @@ public class JemModelParser
     {
         Vector3f origin = translate(def);
 
-        /* Submodels two or more levels deep accumulate the parent submodel's pivot (Blockbench does
-         * this only for depth >= 1, so a part's direct submodels keep their own raw translate). */
         if (depth >= 1)
         {
             origin.add(parentOrigin);
@@ -389,15 +309,6 @@ public class JemModelParser
         readContent(parse, group, def, origin, origin, depth + 1);
     }
 
-    /**
-     * Merge an external .jpm part model (referenced via {@code "model"}) into the entry, letting the
-     * entry's own keys win.
-     *
-     * <p>A reference that resolves to nothing leaves the entry as it stands — a bone with no boxes and
-     * no animation — and says so. It is the one quirk that costs a whole limb rather than a detail, and
-     * it looks exactly like a model that was drawn that way: the {@code player cem+} pack asks for a
-     * {@code player_face.jpm} it does not ship, and the face simply was not there.</p>
-     */
     private static JsonObject resolveEntry(JsonObject entry, JpmResolver resolver, Parse parse)
     {
         if (!entry.has("model") || resolver == null)
@@ -439,11 +350,6 @@ public class JemModelParser
         group.current.copy(group.initial);
     }
 
-    /**
-     * The coordinate handling assumes the standard {@code "xy"} inversion (see the class javadoc). A
-     * definition that declares anything else — or nothing at all, which OptiFine reads as no inversion
-     * — is laid out in a different convention and may come out flipped; say so instead of guessing.
-     */
     private static void checkInvertAxis(Parse parse, JsonObject def)
     {
         String invert = getString(def, "invertAxis", "");
@@ -454,7 +360,6 @@ public class JemModelParser
         }
     }
 
-    /** Whether the definition mirrors its box UV horizontally ({@code mirrorTexture "u"}); a vertical mirror has no counterpart here. */
     private static boolean mirrorTexture(Parse parse, JsonObject def)
     {
         String mirror = getString(def, "mirrorTexture", "").toLowerCase();
@@ -484,7 +389,6 @@ public class JemModelParser
         cube.origin.set(coords.get(0).getAsFloat() + offset.x, coords.get(1).getAsFloat() + offset.y, coords.get(2).getAsFloat() + offset.z);
         cube.pivot.set(cube.origin);
 
-        /* The UV is laid out from the box's authored size - growth never changes it. */
         setupBoxUV(cube, object, mirror);
 
         if (object.has("sizeAdd"))
@@ -502,10 +406,6 @@ public class JemModelParser
         return cube;
     }
 
-    /**
-     * Per-axis growth ({@code sizesAdd}) has no native counterpart - the cube's inflate is uniform - so
-     * it is baked into the geometry: the box grows by the amount on both sides of every axis.
-     */
     private static void grow(ModelCube cube, JsonArray sizesAdd)
     {
         float x = sizesAdd.get(0).getAsFloat();
@@ -517,7 +417,6 @@ public class JemModelParser
         cube.size.add(x * 2, y * 2, z * 2);
     }
 
-    /** CEM sprites are flat textured quads (a box of depth 1) using a single texture offset. */
     private static ModelCube parseSprite(Parse parse, JsonObject object, Vector3f offset)
     {
         JsonArray coords = coordinates(parse, object, "sprite");
@@ -550,7 +449,6 @@ public class JemModelParser
         return cube;
     }
 
-    /** A box's/sprite's six {@code coordinates}, or null (with a warning) when they are missing or short - one bad box must not cost the model. */
     private static JsonArray coordinates(Parse parse, JsonObject object, String what)
     {
         JsonArray coords = object.has("coordinates") && object.get("coordinates").isJsonArray() ? object.getAsJsonArray("coordinates") : null;
@@ -565,11 +463,6 @@ public class JemModelParser
         return coords;
     }
 
-    /**
-     * Build the six per-face {@link ModelUV}s for a box: either the box-format {@code textureOffset}
-     * (the standard MC unwrap, handled by {@link ModelCube#setupBoxUV}, mirrored on request) or the
-     * individual face UVs, which are taken as authored.
-     */
     private static void setupBoxUV(ModelCube cube, JsonObject object, boolean mirror)
     {
         if (object.has("textureOffset"))
@@ -610,7 +503,6 @@ public class JemModelParser
         return ModelUV.fromXY(uv.get(0).getAsFloat(), uv.get(1).getAsFloat(), uv.get(2).getAsFloat(), uv.get(3).getAsFloat());
     }
 
-    /** Append every {@code "animations"} statement of a model entry, in order, to the CEM animation. */
     private static void collectAnimations(JsonObject entry, CemAnimation animation)
     {
         if (!entry.has("animations"))
@@ -647,10 +539,6 @@ public class JemModelParser
         return new Vector3f(t.get(0).getAsFloat(), t.get(1).getAsFloat(), t.get(2).getAsFloat());
     }
 
-    /**
-     * A bone id no other bone of this parse has: a duplicate gets underscores appended. Animations
-     * address bones by id, so a renamed duplicate is out of their reach - hence the warning.
-     */
     private static String uniqueId(Parse parse, ModelGroup parent, String id)
     {
         if (id == null)
@@ -678,7 +566,6 @@ public class JemModelParser
         return object.has(key) && object.get(key).isJsonPrimitive() ? object.get(key).getAsString() : fallback;
     }
 
-    /** A bone being assembled: its {@link ModelGroup} and its merged definitions. */
     private static class GroupInfo
     {
         public final ModelGroup group;
@@ -690,14 +577,12 @@ public class JemModelParser
         }
     }
 
-    /** One parse's working state: the model being built, its animation, the bone ids taken so far, the shells and the quirks met. */
     private static class Parse
     {
         public final Model model;
         public final CemAnimation animation;
         public final Set<String> ids = new HashSet<>();
 
-        /** The parts the file draws nothing in — the shells a pack only reads, whose pivots are vanilla's to give. */
         public final Set<ModelGroup> shells = new HashSet<>();
         public final Set<String> warnings = new LinkedHashSet<>();
 
@@ -707,7 +592,6 @@ public class JemModelParser
             this.animation = animation;
         }
 
-        /** Note a quirk once - a pack repeats the same one on every part. */
         public void warn(String message)
         {
             this.warnings.add(message);

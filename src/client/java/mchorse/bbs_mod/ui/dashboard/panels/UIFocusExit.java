@@ -6,15 +6,10 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-/**
- * The way back out of the full screen view for the mouse: nothing to see until the pointer touches
- * the middle of the screen's top edge, then a small button there. Escape does the same.
- */
 public class UIFocusExit extends UIElement
 {
     public static final int WIDTH = 150;
     public static final int HEIGHT = 18;
-    /* How close to the edge the pointer comes to call it up */
     private static final int REACH = 3;
 
     private final Runnable exit;

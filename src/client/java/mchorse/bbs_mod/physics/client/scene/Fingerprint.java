@@ -23,14 +23,6 @@ import java.util.Collections;
 import java.util.HexFormat;
 import java.util.List;
 
-/**
- * A digest of what something was made from, fed in a canonical order: two inputs that say the same
- * thing digest the same, whatever order they were built in — a map's keys go in sorted, numbers go
- * in by their bits — and two that say anything different do not.
- *
- * <p>Every value goes in with a tag and, where it has one, a length, so that no two different
- * sequences of values can run together into the same bytes.</p>
- */
 final class Fingerprint
 {
     private final MessageDigest digest;
@@ -101,7 +93,6 @@ final class Fingerprint
         return this;
     }
 
-    /** A piece of BBS data, whole, with a map's keys in sorted order. */
     Fingerprint put(BaseType data)
     {
         if (data == null)
@@ -212,17 +203,14 @@ final class Fingerprint
             return this;
         }
 
-        /* A kind of data this does not know: whatever it says, it says through its own words. */
         return this.tag('?').put(data.getClass().getName()).put(data.toString());
     }
 
-    /** The digest of everything put in, and this fingerprint is spent. */
     byte[] digest()
     {
         return this.digest.digest();
     }
 
-    /** The first {@code bytes} bytes of the digest, as hexadecimal — a name for a file, say. */
     String hex(int bytes)
     {
         return HexFormat.of().formatHex(this.digest(), 0, bytes);

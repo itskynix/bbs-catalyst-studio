@@ -45,37 +45,18 @@ import java.util.Comparator;
 import java.util.Iterator;
 import java.util.List;
 
-/**
- * Draws the terrain seen through a portal window when Sodium owns the chunk rendering.
- *
- * <p>Sodium replaces the vanilla chunk storage with its own region storage, so the vanilla pass of
- * {@link FormPortals} finds nothing to draw. This class is the only one that names Sodium: it is
- * loaded by {@link FormPortals} exclusively after {@code FabricLoader.isModLoaded("sodium")}, and
- * the accessor mixins it uses are filtered by {@code BBSClientMixinPlugin} in the same way.</p>
- *
- * <p>Sodium's own render lists hold what the real camera sees, which is not what the partner's
- * window shows. The lists are therefore built again from every built section the same way the
- * vanilla pass picks its chunks - in front of the window and near it - and handed to Sodium's
- * chunk renderer directly. Stencil, depth and the oblique projection are plain GL state and
- * uniforms, so they reach Sodium's draw calls untouched.</p>
- */
 public final class SodiumPortalBridge
 {
-    /** A region with the sections of it that were picked, and how far it is from the window. */
     private record Entry(ChunkRenderList list, float distance)
     {}
 
-    /** The sorted lists as Sodium's chunk renderer asks for them. */
     private static final class PickedLists implements ChunkRenderListIterable
     {
         private final ObjectArrayList<ChunkRenderList> lists;
 
-        /** Whether an Iris shader pack draws the terrain */
         private final boolean shaders;
 
-        /** The GL state the chunk program draws with, read once per pass while diagnosing */
         private String seen;
-        /** The framebuffer the pass was moved to under a shader pack, or 0 */
         private int retargeted;
 
         private PickedLists(ObjectArrayList<ChunkRenderList> lists, boolean shaders)
@@ -87,11 +68,6 @@ public final class SodiumPortalBridge
         @Override
         public Iterator<ChunkRenderList> iterator(boolean reverse)
         {
-            /* Sodium asks for the lists after its program (or Iris's) is bound and its framebuffer set
-             * up, and before the first draw: the one point the draw can still be pointed elsewhere.
-             * Iris's solid and cutout framebuffers write to the buffers of before the translucent flip,
-             * which a pack no longer reads this late in the frame (see IrisPortalTerrain); its
-             * translucent one already follows the flip. */
             int irisBound = diagnose ? GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING) : 0;
 
             this.retargeted = this.shaders && !reverse ? IrisPortalTerrain.retarget() : 0;
@@ -105,15 +81,9 @@ public final class SodiumPortalBridge
         }
     }
 
-    /** Whether this pass writes the diagnostic line; set for one pass per shader pack state. */
     private static boolean diagnose;
-    /** The shader pack state the last line was written for: null before the first */
     private static Boolean diagnosedShaders;
 
-    /**
-     * Preserves OpenGL state around Sodium chunk rendering so that subsequent pipeline passes
-     * (such as portal model block entities and film actors) are not affected by leaked state.
-     */
     private static final class GlStateGuard
     {
         private int program;
@@ -193,7 +163,6 @@ public final class SodiumPortalBridge
 
         public void restore()
         {
-            /* 1. Unbind Sodium's shader program through Minecraft's cache and restore previous program if any */
             ShaderProgram any = GameRenderer.getPositionColorProgram();
 
             if (any != null)
@@ -210,7 +179,6 @@ public final class SodiumPortalBridge
                 GlStateManager._glUseProgram(this.program);
             }
 
-            /* 2. Unbind Sodium's VAO and buffers, then restore saved bindings */
             GL30.glBindVertexArray(this.vao);
 
             if (this.vao == 0)
@@ -221,7 +189,6 @@ public final class SodiumPortalBridge
             GlStateManager._glBindBuffer(GL15.GL_ARRAY_BUFFER, this.arrayBuffer);
             GL15.glBindBuffer(GL15.GL_ELEMENT_ARRAY_BUFFER, this.elementArrayBuffer);
 
-            /* 3. Restore depth state */
             if (this.depthTest)
             {
                 RenderSystem.enableDepthTest();
@@ -234,7 +201,6 @@ public final class SodiumPortalBridge
             RenderSystem.depthMask(this.depthMask);
             RenderSystem.depthFunc(this.depthFunc);
 
-            /* 4. Restore stencil state */
             if (this.stencilTest)
             {
                 GL11.glEnable(GL11.GL_STENCIL_TEST);
@@ -248,10 +214,8 @@ public final class SodiumPortalBridge
             GL11.glStencilFunc(this.stencilFunc, this.stencilRef, this.stencilValueMask);
             GL11.glStencilOp(this.stencilFail, this.stencilPassDepthFail, this.stencilPassDepthPass);
 
-            /* 5. Restore color mask */
             RenderSystem.colorMask(this.colorMask[0] != 0, this.colorMask[1] != 0, this.colorMask[2] != 0, this.colorMask[3] != 0);
 
-            /* 6. Restore blend state */
             if (this.blend)
             {
                 RenderSystem.enableBlend();
@@ -263,7 +227,6 @@ public final class SodiumPortalBridge
 
             RenderSystem.blendFuncSeparate(this.blendSrcRgb, this.blendDstRgb, this.blendSrcAlpha, this.blendDstAlpha);
 
-            /* 7. Restore culling */
             if (this.cull)
             {
                 RenderSystem.enableCull();
@@ -273,7 +236,6 @@ public final class SodiumPortalBridge
                 RenderSystem.disableCull();
             }
 
-            /* 8. Reset texture unit to 0 and shader color to white */
             GlStateManager._activeTexture(GL13.GL_TEXTURE0);
             RenderSystem.activeTexture(GL13.GL_TEXTURE0);
             RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
@@ -285,19 +247,8 @@ public final class SodiumPortalBridge
     private SodiumPortalBridge()
     {}
 
-    /**
-     * Draws the sections in front of {@code source} through Sodium.
-     *
-     * @param view the camera view of the real scene
-     * @param modelView {@code view} moved to the partner window
-     * @param source the window the terrain lies in front of
-     * @param projection the oblique projection of the pass
-     * @param camera the real camera position
-     * @param limit how far from the window sections are still picked
-     */
     public static void drawTerrain(Matrix4f view, Matrix4f modelView, Matrix4f source, Matrix4f projection, Vec3d camera, float limit)
     {
-        /* One line per shader pack state: the first pass with a pack on, and the first with it off */
         boolean shaders = isShaderPackInUse();
 
         diagnose = diagnosedShaders == null || diagnosedShaders != shaders;
@@ -341,9 +292,6 @@ public final class SodiumPortalBridge
             return;
         }
 
-        /* The scene is moved by the portal, so the eye the faces are culled against is the partner's eye:
-         * modelView = [A | t] sees a point p as A * (p - camera) + t, which is A * (p - eye) with the
-         * eye below, so Sodium gets that eye and the rotation without the translation. */
         Vec3d eye = virtualEye(modelView, camera);
         Matrix4f rotation = new Matrix4f(modelView).setTranslation(0F, 0F, 0F);
         ChunkRenderMatrices matrices = new ChunkRenderMatrices(projection, rotation);
@@ -364,9 +312,6 @@ public final class SodiumPortalBridge
 
         try
         {
-            /* Sodium's device only hands out command lists inside its managed block, which it opens
-             * around its own terrain layers and closes again. The portal pass runs after that, so it
-             * opens the block itself - and closes only what it opened, never a block it was called in. */
             if (!isDeviceActive())
             {
                 RenderDevice.enterManagedCode();
@@ -384,9 +329,6 @@ public final class SodiumPortalBridge
                     continue;
                 }
 
-                /* Counts the samples of the pass that got through every test - scissor, stencil, depth.
-                 * None with sections drawn means they are cut away; some means they are drawn and
-                 * something later paints over them */
                 GL11.glGetError();
                 lists.seen = null;
 
@@ -445,7 +387,6 @@ public final class SodiumPortalBridge
         return String.valueOf(pass);
     }
 
-    /** Whether an Iris shader pack is shading the world; false without Iris. */
     private static boolean isShaderPackInUse()
     {
         if (!FabricLoader.getInstance().isModLoaded("iris"))
@@ -463,11 +404,6 @@ public final class SodiumPortalBridge
         }
     }
 
-    /**
-     * How many sections were picked, how many of them hold geometry, and how many have their centre in
-     * front of the eye the pass draws from (w above zero after the pass's projection) - the ones the
-     * vertex shader can put on the screen at all.
-     */
     private static String countSections(ObjectArrayList<ChunkRenderList> picked, Matrix4f projection, Matrix4f rotation, Vec3d eye)
     {
         Matrix4f clip = new Matrix4f(projection).mul(rotation);
@@ -510,7 +446,6 @@ public final class SodiumPortalBridge
         return "regionSections=" + sections + ", withGeometry=" + geometry + ", inFrontOfEye=" + front;
     }
 
-    /** The GL state a draw would go out with right now. */
     private static String describeDrawState()
     {
         try
@@ -564,11 +499,6 @@ public final class SodiumPortalBridge
         }
     }
 
-    /**
-     * Whether Sodium's render device is inside its managed block already. Sodium keeps the flag to
-     * itself; asking for a command list is the one public way to find out, and it costs nothing, as
-     * the device hands out the same list every time.
-     */
     private static boolean isDeviceActive()
     {
         try
@@ -583,7 +513,6 @@ public final class SodiumPortalBridge
         }
     }
 
-    /** The world position the moved scene is seen from, in the coordinates of the real camera. */
     private static Vec3d virtualEye(Matrix4f modelView, Vec3d camera)
     {
         Matrix3f linear = new Matrix3f(modelView);
@@ -601,7 +530,6 @@ public final class SodiumPortalBridge
         return new Vec3d(camera.x - offset.x, camera.y - offset.y, camera.z - offset.z);
     }
 
-    /** Every built section in front of the window and near it, grouped by region, the nearest region first. */
     private static ObjectArrayList<ChunkRenderList> pick(RenderRegionManager regions, Matrix4f view, Matrix4f source, Vec3d camera, float limit)
     {
         Matrix4f toLocal = new Matrix4f(source).invert().mul(view);
@@ -624,7 +552,6 @@ public final class SodiumPortalBridge
 
                 toLocal.transformPosition((float) (section.getCenterX() - camera.x), (float) (section.getCenterY() - camera.y), (float) (section.getCenterZ() - camera.z), center);
 
-                /* Only what is in front of the window is seen through its partner, and not far from it */
                 if (center.z < -14F || center.length() > limit)
                 {
                     continue;

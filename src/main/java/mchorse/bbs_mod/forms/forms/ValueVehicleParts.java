@@ -7,11 +7,6 @@ import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.settings.values.IValueListener;
 
-/**
- * The parts of a vehicle that open: doors, the hood, the trunk. Each one is a bone, the axis it
- * swings about and how far it swings open. A part swinging about its yaw axis is a door, and a
- * door has a seat behind it; one swinging about its pitch axis is a lid (hood or trunk).
- */
 public class ValueVehicleParts extends ValueList<ValueVehicleParts.Part>
 {
     public static final int AXIS_YAW = 0;
@@ -69,7 +64,6 @@ public class ValueVehicleParts extends ValueList<ValueVehicleParts.Part>
     {
         public final ValueString bone = new ValueString("bone", "");
         public final ValueInt axis = new ValueInt("axis", AXIS_YAW, AXIS_YAW, AXIS_PITCH);
-        /** Degrees; the sign says which way it swings */
         public final ValueFloat angle = new ValueFloat("angle", 75F, -180F, 180F);
 
         public Part(String id)

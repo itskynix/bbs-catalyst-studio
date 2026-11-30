@@ -1,8 +1,5 @@
 package mchorse.bbs_mod.ui.utils;
 
-/**
- * Scroll direction
- */
 public enum ScrollDirection
 {
     VERTICAL()
@@ -58,19 +55,10 @@ public enum ScrollDirection
         }
     };
 
-    /**
-     * Get position of the area, x = 0 minimum corner, x = 1 maximum corner
-     */
     public abstract int getPosition(Area area,  float x);
 
-    /**
-     * Get dominant side for this scrolling direction
-     */
     public abstract int getSide(Area area);
 
-    /**
-     * Get scrolled amount for given mouse position
-     */
     public abstract int getScroll(Area area, Scroll scroll, int x, int y);
 
     public abstract float getMouse(int x, int y);

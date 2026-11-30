@@ -8,23 +8,8 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.math.MathHelper;
 
-/**
- * Vanilla's own posing of a living entity's model, without a render: the flags the living entity
- * renderer sets before drawing, then {@code animateModel} and {@code setAngles} with the numbers it
- * would pass. The mob form's offline matrices ({@link MobRigMatrices}) and the CEM stage
- * ({@code CemVanillaStage}) both pose the model this way, from one place, so the two cannot drift apart.
- *
- * <p>Model parts are shared with the world's real entities of that kind. The pose left here is the
- * one every render of them overwrites first thing, so it costs nobody anything — except while an
- * entity render is in flight, which is the one moment the writes would be seen: {@link #renderer}
- * answers null then.</p>
- */
 public class VanillaPose
 {
-    /**
-     * The renderer a living entity draws through, or null when there is nothing to pose: an entity that
-     * is not living, one no living renderer takes, or an entity render in flight.
-     */
     public static LivingEntityRenderer renderer(Entity entity)
     {
         if (MobRenderContext.current() != null || !(entity instanceof LivingEntity))
@@ -35,7 +20,6 @@ public class VanillaPose
         return MinecraftClient.getInstance().getEntityRenderDispatcher().getRenderer(entity) instanceof LivingEntityRenderer renderer ? renderer : null;
     }
 
-    /** Pose the renderer's model for this frame of the entity, the way {@code LivingEntityRenderer.render} does before it draws. */
     public static void animate(LivingEntityRenderer renderer, LivingEntity living, float transition)
     {
         EntityModel model = renderer.getModel();

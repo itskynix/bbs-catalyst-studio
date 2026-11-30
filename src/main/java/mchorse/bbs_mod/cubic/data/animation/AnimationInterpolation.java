@@ -41,8 +41,6 @@ public class AnimationInterpolation
         GECKO_LIB_NAMES.put("easeOutBack", Interpolations.BACK_OUT);
         GECKO_LIB_NAMES.put("easeInOutBack", Interpolations.BACK_INOUT);
 
-        /* These are inverted (i.e. in and out swapped places)
-         * because that's how the GeckoLib plugin shows */
         GECKO_LIB_NAMES.put("easeInElastic", Interpolations.ELASTIC_OUT);
         GECKO_LIB_NAMES.put("easeOutElastic", Interpolations.ELASTIC_IN);
         GECKO_LIB_NAMES.put("easeInOutElastic", Interpolations.ELASTIC_INOUT);

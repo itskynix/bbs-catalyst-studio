@@ -7,12 +7,6 @@ import mchorse.bbs_mod.utils.interps.Interpolations;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
-/**
- * Puts an AI actor where its walk (see {@link AiSimulation}) has it, every tick, after the keyframes:
- * the place and the way it faces. The actor's legs and arms swing as it walks because the entity
- * works its limb swing out of how far it moved in the tick, and it moved exactly as far as the walk
- * says - fast when it walks, not at all when it waits.
- */
 public final class AiDriver
 {
     private AiDriver()
@@ -36,12 +30,10 @@ public final class AiDriver
 
         int p = Math.max(0, i - 1);
 
-        /* The tick before as well, so a frame drawn in between blends two places of the walk, not a keyframe and the walk */
         entity.setPosition(track.x[i], track.y[i], track.z[i]);
         entity.setPrevX(track.x[p]);
         entity.setPrevY(track.y[p]);
         entity.setPrevZ(track.z[p]);
-        /* The head leads and the body follows, as a mob's do */
         entity.setYaw(track.headYaw[i]);
         entity.setHeadYaw(track.headYaw[i]);
         entity.setBodyYaw(track.yaw[i]);
@@ -52,7 +44,6 @@ public final class AiDriver
         entity.setPrevPitch(track.pitch[p]);
     }
 
-    /** The previous yaw moved by whole turns next to the current, so the blend between them is the short way round */
     private static float near(float previous, float current)
     {
         while (previous - current > 180F)
@@ -73,11 +64,6 @@ public final class AiDriver
         return degrees - 360D * Math.floor((degrees + 180D) / 360D);
     }
 
-    /**
-     * Writes the walk into the replay's own keyframes - the place and the way it faces, a key every
-     * second tick, joined in a straight line - and turns the AI off, so that what is left is plain
-     * animation to edit. Returns how many ticks were baked, 0 when there was no walk.
-     */
     public static int bake(Replay replay, Film film)
     {
         AiSimulation.Track track = AiSimulation.track(film, replay);
@@ -100,7 +86,6 @@ public final class AiDriver
 
         for (int tick = 0; tick <= last; tick += 2)
         {
-            /* The yaw is unwrapped so that a turn through 180 degrees is not a spin the long way round */
             double yaw = track.yaw[tick];
 
             if (tick > 0)

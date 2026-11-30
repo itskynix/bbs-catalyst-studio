@@ -2,13 +2,11 @@ package mchorse.bbs_mod.utils.keyframes;
 
 import java.util.Random;
 
-/** Standalone checks (no test framework): run its main. */
 public class CubicBezierSolverTest
 {
     private static int failures;
     private static int checks;
 
-    /** The previous implementation, verbatim, as the compatibility reference. */
     private static double legacy(double aValue, double bValue, float aTick, float bTick, float aRx, float aRy, float bLx, float bLy, float x)
     {
         if (x <= 0) return aValue;
@@ -85,7 +83,6 @@ public class CubicBezierSolverTest
         Random random = new Random(1234);
         double[] diffs = new double[20000];
 
-        /* 1. Same curve as the legacy solver: segments with ordinary handles. */
         for (int i = 0; i < 20000; i++)
         {
             float aTick = random.nextInt(50);
@@ -112,13 +109,9 @@ public class CubicBezierSolverTest
         double p99 = diffs[diffs.length * 99 / 100];
         double worstScaled = diffs[diffs.length - 1];
 
-        /* The legacy root finder stops at x within 5e-4 (and its epsilon was scaled by the segment height), which
-         * strong value handles amplify; the new curve is the exact one. So: typical and 99th-percentile deviation
-         * must be tiny, the worst case is only reported. */
         System.out.println("deviation from legacy, relative to the segment range: median " + median + ", p99 " + p99 + ", worst " + worstScaled);
         check(median < 1.0e-4 && p99 < 2.0e-3, "matches legacy within its own tolerance");
 
-        /* 2. Solver accuracy: x(t) == x to machine precision, including flat ends and extreme handles. */
         double[][] cases = {{0, 1}, {0, 0}, {1, 1}, {0.33, 0.67}, {1, 0}, {0.0001, 0.9999}, {0, 1e-9}, {1, 1 - 1e-9}, {-3, 4}};
 
         for (double[] c : cases)
@@ -134,7 +127,6 @@ public class CubicBezierSolverTest
             }
         }
 
-        /* 3. Finite, and no overshoot when there are no value handles (flat segments included). */
         for (int run = 0; run < 200; run++)
         {
             double a = run % 3 == 0 ? 5 : random.nextDouble() * 10;
@@ -151,12 +143,10 @@ public class CubicBezierSolverTest
             }
         }
 
-        /* 4. A flat segment with value handles keeps the handle shape. */
         double mid = BezierUtils.get(3, 3, 0, 10, 4, 6, 4, 6, 0.5F);
 
         check(mid > 3, "flat segment bulges with handles: " + mid);
 
-        /* 5. Determinism. */
         double first = BezierUtils.get(1, 9, 0, 17, 5, 3, 7, -2, 0.37F);
 
         for (int i = 0; i < 100; i++)
@@ -164,7 +154,6 @@ public class CubicBezierSolverTest
             check(BezierUtils.get(1, 9, 0, 17, 5, 3, 7, -2, 0.37F) == first, "same input, same output");
         }
 
-        /* 6. Degenerate segment. */
         check(BezierUtils.get(2, 8, 5, 5, 1, 1, 1, 1, 0.5F) == 2, "zero-width segment yields its start");
 
         System.out.println(checks + " checks, " + failures + " failures");

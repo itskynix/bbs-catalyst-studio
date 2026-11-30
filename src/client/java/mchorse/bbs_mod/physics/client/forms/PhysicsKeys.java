@@ -6,7 +6,6 @@ import mchorse.bbs_mod.physics.collision.CollisionKind;
 import mchorse.bbs_mod.physics.collision.CollisionThickness;
 import mchorse.bbs_mod.physics.ragdoll.RagdollJointKind;
 
-/** The addon's own UI strings, resolved from its language files. */
 public class PhysicsKeys
 {
     public static final IKey SECTION_MOTION = L10n.lang("bbs_physics.forms.sections.motion");
@@ -25,7 +24,6 @@ public class PhysicsKeys
     public static final IKey BONES_ENABLED_MIXED = L10n.lang("bbs_physics.forms.bones_enabled_mixed");
     public static final IKey BONES_ENABLED_TOOLTIP = L10n.lang("bbs_physics.forms.bones_enabled_tooltip");
 
-    /** The bone the knobs are showing and how many more they write into — %s name, %s count. */
     public static final IKey BONES_MULTI = L10n.lang("bbs_physics.forms.bones_multi");
 
     public static final IKey PHYSICS_TITLE = L10n.lang("bbs_physics.forms.physics.title");
@@ -42,7 +40,6 @@ public class PhysicsKeys
     public static final IKey BAKE_TOOLTIP = L10n.lang("bbs_physics.forms.physics.bake_tooltip");
     public static final IKey BAKE_TITLE = L10n.lang("bbs_physics.forms.physics.bake_title");
     public static final IKey BAKE_CONFIRM = L10n.lang("bbs_physics.forms.physics.bake_confirm");
-    /** %s keys, %s tracks, %s ticks. */
     public static final IKey BAKE_DONE = L10n.lang("bbs_physics.forms.physics.bake_done");
     public static final IKey BAKE_NO_SCENE = L10n.lang("bbs_physics.forms.physics.bake_no_scene");
     public static final IKey BAKE_NO_ACTOR = L10n.lang("bbs_physics.forms.physics.bake_no_actor");
@@ -184,7 +181,6 @@ public class PhysicsKeys
     public static final IKey COLLISION_FIT = L10n.lang("bbs_physics.forms.collision.fit");
     public static final IKey COLLISION_FIT_TOOLTIP = L10n.lang("bbs_physics.forms.collision.fit_tooltip");
     public static final IKey COLLISION_CLEAR = L10n.lang("bbs_physics.forms.collision.clear");
-    /** Under the markup tools: marked-up = solid, no modifier needed. */
 
     public static final IKey COLLISION_CONTEXT_COPY = L10n.lang("bbs_physics.forms.collision.context.copy");
     public static final IKey COLLISION_CONTEXT_PASTE = L10n.lang("bbs_physics.forms.collision.context.paste");
@@ -240,7 +236,6 @@ public class PhysicsKeys
     public static final IKey RAGDOLL_MUSCLES = L10n.lang("bbs_physics.forms.ragdoll.muscles");
     public static final IKey RAGDOLL_MUSCLES_TOOLTIP = L10n.lang("bbs_physics.forms.ragdoll.muscles_tooltip");
 
-    /* Active physics: the live controller on a ragdoll */
     public static final IKey ACTIVE_TITLE = L10n.lang("bbs_physics.forms.active.title");
     private static final IKey[] ACTIVE_LABELS = new IKey[mchorse.bbs_mod.physics.ragdoll.ActiveKnob.values().length];
     private static final IKey[] ACTIVE_TOOLTIPS = new IKey[ACTIVE_LABELS.length];

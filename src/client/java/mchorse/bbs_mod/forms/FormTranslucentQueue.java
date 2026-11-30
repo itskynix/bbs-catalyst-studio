@@ -26,23 +26,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
-/**
- * Deferred translucency for forms.
- *
- * <p>Form renderers draw immediately, in entity iteration order, with depth writes on — so a
- * semi-transparent pixel drawn early would occlude anything drawn later behind it. Instead,
- * draws whose texture (or color) has semi-transparency run twice: an immediate opaque pass
- * (shader keeps only opaque texels, which write depth), and a command enqueued here. At the
- * end of the frame — after every form has drawn — {@link #flush()} replays the commands
- * sorted far-to-near, so translucent pixels blend over everything without ever hiding it.
- * It's the sort, not the depth mask, that keeps forms behind them visible: solid geometry
- * keeps writing depth in the replay, so a model's own semi-transparent texels still occlude
- * the ones behind them. Only flat forms (billboards, framebuffer screens, label parts) drop
- * the depth write — they have no self-occlusion to preserve.</p>
- *
- * <p>Commands replay finished draw calls with matrices captured at enqueue time — they never
- * re-run animation, IK or physics.</p>
- */
 public class FormTranslucentQueue
 {
     public static final int PASS_SINGLE = 0;
@@ -52,31 +35,17 @@ public class FormTranslucentQueue
     private static final List<DrawCommand> commands = new ArrayList<>();
     private static boolean active;
 
-    /**
-     * Camera-space origin of the form currently being drawn through the buffered vertex
-     * consumer path (blocks, items) — its translucent layers can't know their position from
-     * the camera-space vertices alone. Non-null also acts as the opt-in for deferring those
-     * layers; picking and UI paths never set it.
-     */
     private static Vector3f sortOrigin;
 
-    /** Non-null while a group is being recorded: added commands collect here instead of the queue. */
     private static GroupCommand group;
 
-    /** Set while an on-top group replays: the render layers inside it must not bring the depth test back. */
     private static boolean noDepth;
 
-    /** Whether replayed render layers have to leave the depth test off - see {@link GroupCommand}. */
     public static boolean isDepthSuppressed()
     {
         return noDepth;
     }
 
-    /**
-     * Settle how the group being recorded is replayed: on top of everything (no depth test, after all
-     * the other commands), and/or pulled a little toward the camera so it does not flicker against a
-     * surface it lies on.
-     */
     public static void configureGroup(boolean onTop, boolean bias)
     {
         if (group != null)
@@ -101,12 +70,6 @@ public class FormTranslucentQueue
         return group != null;
     }
 
-    /**
-     * Start recording a group: until {@link #endGroup()}, added commands collect into one
-     * composite command that replays them in insertion order at flush. For forms whose parts
-     * depend on each other's depth (a label's text against its background) — the group sorts
-     * against other forms as a whole, while its internals keep their original draw order.
-     */
     public static void beginGroup(Vector3f cameraSpaceOrigin, boolean cull)
     {
         group = new GroupCommand(cameraSpaceOrigin, cull);
@@ -128,37 +91,15 @@ public class FormTranslucentQueue
 
     public static boolean isActive()
     {
-        /* The Iris shadow pass re-renders the scene into the shadow map mid-frame: forms there
-         * must draw immediately (the shadow map needs their full geometry), and nothing may
-         * enqueue — the queue belongs to the main pass. */
         return active && !BBSRendering.isIrisShadowPass();
     }
 
-    /**
-     * Whether a draw splits into an immediate opaque pass (writes depth) + a deferred translucent
-     * pass. Only when translucency is <em>intrinsic to the texture</em> and the colour is not
-     * faded: the solid texels draw now and write depth, the see-through ones defer. A uniform
-     * colour fade (alpha &lt; 1) instead takes {@link #needsWholeDefer}, because it drops every
-     * texel below the opaque threshold — the split's immediate pass would draw nothing at all,
-     * leaving a pointless empty draw call per group. False outside an active
-     * queue scope (UI previews, first-person arm), during picking (the stencil needs every pixel),
-     * and on shaders without the PassMode uniform (vanilla programs — the Iris path).
-     */
     public static boolean needsSplit(ShaderProgram shader, StencilMap stencilMap, Texture texture, float alpha)
     {
         return alpha >= 1F && texture != null && texture.hasTranslucency()
             && isActive() && stencilMap == null && shader.getUniform("PassMode") != null;
     }
 
-    /**
-     * Whether the whole draw defers as one unit with depth writes kept on, sorted between models:
-     * a uniform colour fade on the BBS model shader. The faded model keeps writing depth so it
-     * still self-occludes instead of collapsing into an unordered translucent blob, and the
-     * transition out of alpha == 1 stays continuous (no pop). Never true under Iris: model draws
-     * suspend the queue and render immediately in their own phase, because replaying a captured
-     * Iris program at the end of the frame lands after a deferred pack's shading composite
-     * (Photon never shades it — the model vanishes).
-     */
     public static boolean needsWholeDefer(ShaderProgram shader, StencilMap stencilMap, float alpha)
     {
         return alpha < 1F && isActive() && stencilMap == null && shader.getUniform("PassMode") != null;
@@ -186,7 +127,6 @@ public class FormTranslucentQueue
         }
         else
         {
-            /* No scope to defer into — draw right away so no pixels are lost. */
             command.draw();
             command.release();
         }
@@ -196,18 +136,9 @@ public class FormTranslucentQueue
     {
         release();
 
-        /* Switched off, the queue never opens a scope: isActive() stays false, so no draw splits or
-         * defers and add() falls through to drawing right away. That is the same single-pass path
-         * forms already take under a shaderpack — every pixel is drawn, just in entity order with
-         * depth writes, the way it was before this mechanism existed. */
         active = BBSSettings.translucencyQueue.get();
     }
 
-    /**
-     * Temporarily deactivate the queue: nested offscreen renders (framebuffer forms) run under
-     * their own projection mid-frame and must not enqueue into the world's flush. Returns the
-     * previous state for {@link #restore(boolean)}.
-     */
     public static boolean suspend()
     {
         boolean wasActive = active;
@@ -222,10 +153,6 @@ public class FormTranslucentQueue
         active = wasActive;
     }
 
-    /**
-     * Draw all deferred translucent commands, far to near, without depth writes. Deactivates
-     * the queue — later draws (the first-person hand) fall back to single-pass rendering.
-     */
     public static void flush()
     {
         active = false;
@@ -235,16 +162,11 @@ public class FormTranslucentQueue
             return;
         }
 
-        /* With Fabulous! graphics, vanilla's pre-translucent bookkeeping (clear() and
-         * copyDepthFrom() on its transparency framebuffers) leaves FBO 0 — the window itself —
-         * bound at our flush point, and the end-of-frame blit of the main framebuffer would
-         * overwrite everything drawn there. */
         if (MinecraftClient.isFabulousGraphicsOrBetter())
         {
             MinecraftClient.getInstance().getFramebuffer().beginWrite(false);
         }
 
-        /* Far to near - and whatever is meant to be on top of the world after all of it, in the same order */
         commands.sort((a, b) -> a.isOnTop() != b.isOnTop() ? Boolean.compare(a.isOnTop(), b.isOnTop()) : Float.compare(b.distanceSq, a.distanceSq));
 
         GameRenderer gameRenderer = MinecraftClient.getInstance().gameRenderer;
@@ -259,9 +181,6 @@ public class FormTranslucentQueue
         {
             resetBlend();
 
-            /* Solid geometry keeps depth writes for correct self-occlusion — the sort already
-             * ordered the commands between models. Flat single-quad forms don't write, so they
-             * can't occlude each other or anything drawn after this pass. */
             RenderSystem.depthMask(command.depthWrite);
 
             if (command.cull)
@@ -295,20 +214,12 @@ public class FormTranslucentQueue
         gameRenderer.getOverlayTexture().teardownOverlayColor();
     }
 
-    /**
-     * Blending is per-command state, not per-pass: a {@link RenderLayerCommand} ends with the
-     * layer's own endDrawing, and every vanilla translucent layer disables blending there. The
-     * command replayed next — a label's background quad right after its text, a billboard after
-     * a block — would then draw with GL_BLEND off and lose its alpha entirely. Each command
-     * (and each child inside a group) starts from the same known state instead.
-     */
     private static void resetBlend()
     {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
     }
 
-    /** Drop any leftover commands (e.g. a frame whose flush point never ran) and free their resources. */
     private static void release()
     {
         for (DrawCommand command : commands)
@@ -318,7 +229,6 @@ public class FormTranslucentQueue
 
         commands.clear();
 
-        /* A group left open by an aborted render must not leak into the next frame. */
         if (group != null)
         {
             group.release();
@@ -328,11 +238,6 @@ public class FormTranslucentQueue
         sortOrigin = null;
     }
 
-    /**
-     * Camera-space normal of a quad built in a model matrix's z=0 plane: the cross product of
-     * the transformed basis vectors — exact under any affine transform (including non-uniform
-     * scale), unlike rotating (0,0,1). Unnormalized; the sort key math divides it out.
-     */
     public static Vector3f quadPlaneNormal(Matrix4f modelView, Matrix4f modelMatrix)
     {
         Matrix4f full = new Matrix4f(modelView).mul(modelMatrix);
@@ -347,20 +252,11 @@ public class FormTranslucentQueue
         public final boolean cull;
         public final boolean depthWrite;
 
-        /** The origin must be camera-space (a captured model-view translation) — it's the sort key. */
         protected DrawCommand(Vector3f cameraSpaceOrigin, boolean cull, boolean depthWrite)
         {
             this(cameraSpaceOrigin, null, cull, depthWrite);
         }
 
-        /**
-         * A flat single-quad command sorts by the camera's distance to the quad's <em>plane</em>,
-         * not to its centre: a large backdrop's centre swings nearer or further than nearby forms
-         * as the camera orbits, flipping the paint order mid-flight, while the plane distance
-         * holds steady until the camera actually crosses the plane (and for two parallel quads
-         * it is the exact painter's order from any angle). Solid geometry passes a null normal
-         * and keeps sorting by its origin.
-         */
         protected DrawCommand(Vector3f cameraSpaceOrigin, Vector3f cameraSpacePlaneNormal, boolean cull, boolean depthWrite)
         {
             float sortKey = cameraSpaceOrigin.lengthSquared();
@@ -369,8 +265,6 @@ public class FormTranslucentQueue
             {
                 float normalLengthSq = cameraSpacePlaneNormal.lengthSquared();
 
-                /* Squared plane distance: (n·o)²/|n|². A degenerate normal (zero-scaled quad)
-                 * falls back to the origin distance. */
                 if (normalLengthSq > 1e-12F)
                 {
                     float dot = cameraSpacePlaneNormal.dot(cameraSpaceOrigin);
@@ -384,7 +278,6 @@ public class FormTranslucentQueue
             this.depthWrite = depthWrite;
         }
 
-        /** The color overlay captured at enqueue time (see {@link mchorse.bbs_mod.forms.renderers.utils.FormOverlay}); null = none. */
         private Color overlayColor;
 
         public DrawCommand overlayColor(Color overlay)
@@ -394,7 +287,6 @@ public class FormTranslucentQueue
             return this;
         }
 
-        /** Re-bind the captured overlay for the replayed draw; the enqueue-time binding is long gone at flush. */
         protected int bindOverlay()
         {
             return this.overlayColor != null ? FormOverlay.bind(this.overlayColor) : 0;
@@ -408,7 +300,6 @@ public class FormTranslucentQueue
             }
         }
 
-        /** Whether this command is drawn with no depth test, after everything else. */
         public boolean isOnTop()
         {
             return false;
@@ -420,12 +311,6 @@ public class FormTranslucentQueue
         {}
     }
 
-    /**
-     * Replays a cubic model group's static VAO — the two-pass form draws the BBS model shader's
-     * translucent pass, the whole-draw form (a uniform colour fade) the entire draw. Both keep
-     * depth writes: model geometry is solid, so its semi-transparent texels must occlude the
-     * ones behind them within the same model.
-     */
     public static class ModelVAOCommand extends DrawCommand
     {
         private final IModelVAO vao;
@@ -438,7 +323,6 @@ public class FormTranslucentQueue
         private final int light;
         private final int overlay;
 
-        /** The two-pass translucent replay (BBS model shader). */
         public ModelVAOCommand(IModelVAO vao, Texture texture, Matrix4f modelView, Matrix3f normalMat, float r, float g, float b, float a, int light, int overlay, boolean cull)
         {
             this(vao, BBSShaders::getModel, PASS_TRANSLUCENT, true, texture, modelView, normalMat, r, g, b, a, light, overlay, cull);
@@ -481,11 +365,6 @@ public class FormTranslucentQueue
         }
     }
 
-    /**
-     * Replays a BOBJ mesh. Its VBO holds CPU-skinned vertices and is shared between actors
-     * using the same model, so the command keeps an armature snapshot: if someone re-skinned
-     * the VBO since capture (the upload counter moved), it re-uploads from the snapshot first.
-     */
     public static class BOBJCommand extends DrawCommand
     {
         private final BOBJModelVAO vao;
@@ -501,7 +380,6 @@ public class FormTranslucentQueue
         private final int light;
         private final int overlay;
 
-        /** The two-pass translucent replay (BBS model shader). */
         public BOBJCommand(BOBJModelVAO vao, Matrix4f[] armatureSnapshot, int uploadCount, Texture texture, Matrix4f modelView, Matrix3f normalMat, float r, float g, float b, float a, int light, int overlay, boolean cull)
         {
             this(vao, BBSShaders::getModel, PASS_TRANSLUCENT, true, armatureSnapshot, uploadCount, texture, modelView, normalMat, r, g, b, a, light, overlay, cull);
@@ -552,17 +430,11 @@ public class FormTranslucentQueue
         }
     }
 
-    /**
-     * A recorded sequence of commands that replays as one unit in its original internal order.
-     * Sorts against other commands by its own origin; children's origins are ignored.
-     */
     public static class GroupCommand extends DrawCommand
     {
         private final List<DrawCommand> children = new ArrayList<>();
 
-        /** Drawn with no depth test and after every command that is not - the "always on top" mode. */
         public boolean onTop;
-        /** Drawn with a polygon offset toward the camera, against flicker on the surface it lies on. */
         public boolean bias;
 
         @Override
@@ -573,8 +445,6 @@ public class FormTranslucentQueue
 
         public GroupCommand(Vector3f cameraSpaceOrigin, boolean cull)
         {
-            /* Depth writes stay on: the parts depend on each other's depth (text over its
-             * background), and the far-to-near sort already ordered the group among forms. */
             super(cameraSpaceOrigin, cull, true);
         }
 
@@ -628,11 +498,6 @@ public class FormTranslucentQueue
         }
     }
 
-    /**
-     * Replays a buffered vanilla render layer (translucent block/item geometry, label text).
-     * The layer's own startDrawing binds its texture and shader — with Iris that routes
-     * through its override naturally.
-     */
     public static class RenderLayerCommand extends DrawCommand
     {
         private final net.minecraft.client.render.RenderLayer layer;
@@ -641,11 +506,6 @@ public class FormTranslucentQueue
 
         public RenderLayerCommand(net.minecraft.client.render.RenderLayer layer, VertexBuffer buffer, Matrix4f modelView, Vector3f cameraSpaceOrigin)
         {
-            /* Depth writes stay on, matching what these vanilla entity layers do when they draw
-             * themselves (ALL_MASK): a block or an item model is solid geometry — an item's
-             * extruded sprite is a stack of layers — so its faces must occlude each other, or
-             * the back ones pile over the front. Forms behind it stay visible through the
-             * far-to-near sort, not through a disabled depth mask. */
             super(cameraSpaceOrigin, true, true);
 
             this.layer = layer;
@@ -658,17 +518,13 @@ public class FormTranslucentQueue
         {
             this.layer.startDrawing();
 
-            /* startDrawing applied the layer's own write mask — re-assert ours. */
             RenderSystem.depthMask(this.depthWrite);
 
-            /* ... and so is its depth test, which an on-top group wants off */
             if (noDepth)
             {
                 RenderSystem.disableDepthTest();
             }
 
-            /* After startDrawing, which is where the layer's overlay phase bound vanilla's
-             * hurt-flash texture over unit 1: a form's color overlay has to land on top of it. */
             int previousOverlay = this.bindOverlay();
 
             this.buffer.bind();
@@ -687,10 +543,6 @@ public class FormTranslucentQueue
         }
     }
 
-    /**
-     * Replays geometry captured into a retained {@link VertexBuffer} (the CPU model path and
-     * billboards). The buffer is owned by the command and freed after the flush.
-     */
     public static class VertexBufferCommand extends DrawCommand
     {
         private final VertexBuffer buffer;
@@ -703,13 +555,6 @@ public class FormTranslucentQueue
         private final Runnable preDraw;
         private final Runnable postDraw;
 
-        /**
-         * The flat-form replay: a single quad (billboard, framebuffer screen, a label's parts)
-         * deferred without depth writes, so it never occludes what draws behind it. Solid
-         * geometry must not use this — see the explicit constructor below. The plane normal
-         * (see {@link #quadPlaneNormal}) switches the sort key to the quad-plane distance;
-         * null keeps the origin distance (a group's child, whose key is never consulted).
-         */
         public VertexBufferCommand(VertexBuffer buffer, Supplier<ShaderProgram> shader, Texture texture, Matrix4f modelView, Matrix3f normalMat, Vector3f cameraSpaceOrigin, Vector3f cameraSpacePlaneNormal, boolean cull, Runnable preDraw, Runnable postDraw)
         {
             this(buffer, shader, PASS_TRANSLUCENT, false, texture, modelView, normalMat, cameraSpaceOrigin, cameraSpacePlaneNormal, cull, preDraw, postDraw);
@@ -720,11 +565,6 @@ public class FormTranslucentQueue
             this(buffer, true, shader, passMode, depthWrite, texture, modelView, normalMat, cameraSpaceOrigin, cameraSpacePlaneNormal, cull, preDraw, postDraw);
         }
 
-        /**
-         * {@code owned} says whether the command frees the buffer after the flush. A buffer that
-         * lives in a cache (the welded-geometry cache) is only borrowed: it must stay untouched
-         * until the flush, which its owner guarantees by not rebuilding it within the frame.
-         */
         public VertexBufferCommand(VertexBuffer buffer, boolean owned, Supplier<ShaderProgram> shader, int passMode, boolean depthWrite, Texture texture, Matrix4f modelView, Matrix3f normalMat, Vector3f cameraSpaceOrigin, Vector3f cameraSpacePlaneNormal, boolean cull, Runnable preDraw, Runnable postDraw)
         {
             super(cameraSpaceOrigin, cameraSpacePlaneNormal, cull, depthWrite);

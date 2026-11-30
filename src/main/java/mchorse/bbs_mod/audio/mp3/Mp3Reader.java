@@ -10,10 +10,6 @@ import mchorse.bbs_mod.resources.Link;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 
-/**
- * Pure Java MP3 reader using JLayer decoder.
- * Converts MP3 audio frames into 16-bit signed PCM Wave data.
- */
 public class Mp3Reader
 {
     public static Wave read(Link link, InputStream stream) throws Exception
@@ -65,7 +61,6 @@ public class Mp3Reader
         }
         catch (Exception e)
         {
-            /* If we already decoded audio frames, ignore trailing corrupt frames or ID3v1 tags */
             if (baos.size() == 0)
             {
                 throw e;

@@ -14,16 +14,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * Replay manipulation actions: bulk selection, duplicate to crowd target,
- * and actor state resets.
- */
 public class ReplayActions
 {
-    /**
-     * Selects all replays in the film, expanding closed folders so all replays
-     * have corresponding list entries.
-     */
     public static void selectAll(UIReplayList list)
     {
         UIFilmPanel panel = list.panel;
@@ -40,7 +32,6 @@ public class ReplayActions
             return;
         }
 
-        /* Expand all categories so all replays have corresponding rows in list */
         for (String catPath : list.collectCategoryPaths(film))
         {
             film.replayCategories.setExpanded(catPath, true);
@@ -62,10 +53,6 @@ public class ReplayActions
         list.refreshReplayList();
     }
 
-    /**
-     * Resets film actors and replays without having to exit and re-enter the film editor.
-     * Rewinds server actor states and respawns dead/desynced replay entities.
-     */
     public static void resetReplays(UIReplayList list, UIFilmPanel panel)
     {
         if (panel != null)
@@ -94,10 +81,6 @@ public class ReplayActions
         }
     }
 
-    /**
-     * Selects all replays that share a model or form definition with any currently
-     * selected replay.
-     */
     public static void selectSameModel(UIReplayList list, Film film)
     {
         if (film == null)
@@ -122,7 +105,6 @@ public class ReplayActions
             return;
         }
 
-        /* Expand folders containing matched replays so their rows are present */
         for (Replay replay : film.replays.getList())
         {
             if (wanted.contains(identityOf(replay.form.get())))
@@ -165,10 +147,6 @@ public class ReplayActions
         return form == null ? null : form.toData().toString();
     }
 
-    /**
-     * Distributes a total target count evenly across selected replays, organizing
-     * each source replay and its copies into numbered category folders.
-     */
     public static Replay duplicateToTotal(Film film, List<Replay> selected, int total)
     {
         if (selected == null || selected.isEmpty() || total <= 0)
@@ -191,7 +169,6 @@ public class ReplayActions
 
         for (int i = 0; i < count; i++)
         {
-            /* The original takes one of the share, so it is one fewer copy to make */
             int share = base + (i < remainder ? 1 : 0);
             Replay source = selected.get(i);
             String category = uniqueCategory(used, source.getName() + " D #");

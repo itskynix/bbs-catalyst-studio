@@ -22,10 +22,6 @@ import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * The panel of the third person camera: who and which bone it hangs on, the switches of the arm's
- * follow, lag and collision, and the button that opens the keyframes of every number of the arm.
- */
 public class UIThirdPersonClip extends UIClip<ThirdPersonClientClip>
 {
     public UIButton selector;
@@ -111,7 +107,6 @@ public class UIThirdPersonClip extends UIClip<ThirdPersonClientClip>
     {
         super.registerPanels();
 
-        /* Recap Studio picks among the recorded players instead of a film's actors */
         if (this.editor.pickActors() || this.editor instanceof IUIClipTargets)
         {
             this.panels.add(this.section(UIKeys.CAMERA_PANELS_TARGET, this.selector, this.group));

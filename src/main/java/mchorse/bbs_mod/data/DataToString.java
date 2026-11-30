@@ -9,12 +9,6 @@ import mchorse.bbs_mod.utils.StringUtils;
 import java.io.File;
 import java.io.IOException;
 
-/**
- * Data to JSON-like string utility
- *
- * This class is responsible for reading and writing to JSON-like
- * format with indentation.
- */
 public class DataToString
 {
     public static String unescape(String string)

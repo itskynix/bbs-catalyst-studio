@@ -7,24 +7,12 @@ import mchorse.bbs_mod.utils.joml.Matrices;
 import mchorse.bbs_mod.utils.pose.Transform;
 import org.joml.Vector3f;
 
-/**
- * The plain left/right additive drag: horizontal travel nudges the channel by a per-pixel
- * step, no 3D ray. Serves hotkey operations, including uniform scale,
- * when no rendered gizmo snapshot is available.
- */
 public class AdditiveDrag extends DragStrategy
 {
-    /** Uniform (three-axis) scale: one lever drives every axis. */
     private final boolean scaleAll;
 
     private int lastX;
 
-    /* A quaternion bone's euler channels are stale, so the rotate lever can't
-     * walk them like the euler path does (reading them would snap the bone to
-     * whatever the channels last held). Instead the gesture anchors its base to
-     * the cache quaternion's ZYX equivalent once and accumulates its own sweep —
-     * the same total-from-cache semantics as numericRotate — and stores the
-     * result back as a quaternion. */
     private final Vector3f quatBaseDeg = new Vector3f();
     private float quatSweepDeg;
 
@@ -41,7 +29,6 @@ public class AdditiveDrag extends DragStrategy
         return this.scaleAll;
     }
 
-    /** Shift is damped through the step factor instead of the virtual cursor. */
     @Override
     public boolean usesFineCursor()
     {
@@ -57,8 +44,6 @@ public class AdditiveDrag extends DragStrategy
     @Override
     public void begin(int mouseX, int mouseY)
     {
-        /* First anchor only — begin() re-fires on cursor wraps and numeric
-         * resume, and the accumulated sweep must survive those. */
         if (!this.hasStart && this.op == TransformOp.ROTATE && this.isQuatRotate())
         {
             Vector3f base = Matrices.toEulerZYXRadians(this.ctx.cache().quat, new Vector3f());
@@ -100,11 +85,6 @@ public class AdditiveDrag extends DragStrategy
         boolean all = this.op == TransformOp.SCALE && this.scaleAll;
         float factor = this.ctx.additiveFactor(this.op) * (Window.isShiftPressed() ? FINE_DRAG_FACTOR : 1F);
 
-        /* Translate lever: step along the active space's axes as drawn, mapped
-         * to channel units the same way the ray drag does (LOCAL included —
-         * the drawn frame is the truth even for additive layers like pose
-         * overlays). Fallbacks without a drag snapshot: the analytic local
-         * vector for LOCAL, the raw channel lever otherwise. */
         if (this.op == TransformOp.TRANSLATE)
         {
             Vector3f offset = this.spaceTranslateOffset(factor * dx, this.axis, this.axis2);
@@ -231,7 +211,6 @@ public class AdditiveDrag extends DragStrategy
             return null;
         }
 
-        /* Quaternion rotate accumulates its own sweep (the channels are stale). */
         if (this.isQuatRotate())
         {
             return String.format("%.1f°", this.quatSweepDeg);

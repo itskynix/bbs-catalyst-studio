@@ -14,20 +14,10 @@ import java.util.List;
 
 public class TrackerClientClip extends TrackerClip
 {
-    /**
-     * Position produced by the clips underneath at the tick this clip was last
-     * applied at. Relative mode measures the camera's travel against it, and the
-     * camera editor needs the same measurement to invert the placement — see
-     * {@link mchorse.bbs_mod.ui.film.clips.UITrackerClip}.
-     */
     private final Position underneath = new Position();
 
     private boolean evaluated;
 
-    /**
-     * Whether this clip has been applied at least once, i.e. whether
-     * {@link #getUnderneath()} holds anything meaningful.
-     */
     public boolean isEvaluated()
     {
         return this.evaluated;

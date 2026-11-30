@@ -14,12 +14,6 @@ import mchorse.bbs_mod.utils.interps.Lerps;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
-/**
- * Shake modifier
- *
- * Professional camera shake modifier supporting Sine, Cosine, Perlin Noise (handheld organic camera),
- * custom Math Expressions, and Dope Sheet Keyframe Channels automation.
- */
 public class ShakeClip extends ComponentClip
 {
     public static final int MODE_SINE = 0;
@@ -43,7 +37,6 @@ public class ShakeClip extends ComponentClip
     public final ValueFloat rollWeight = new ValueFloat("rollWeight", 0.5F, 0F, 5F);
     public final ValueFloat fovWeight = new ValueFloat("fovWeight", 0.25F, 0F, 5F);
 
-    /* Dope Sheet Keyframe Channels */
     public final KeyframeChannel<Double> intensityChannel = new KeyframeChannel<>("shake_intensity", KeyframeFactories.DOUBLE);
     public final KeyframeChannel<Double> frequencyChannel = new KeyframeChannel<>("shake_frequency", KeyframeFactories.DOUBLE);
     public final KeyframeChannel<Double> fovChannel = new KeyframeChannel<>("shake_fov", KeyframeFactories.DOUBLE);
@@ -67,7 +60,6 @@ public class ShakeClip extends ComponentClip
     public Variable varRoll;
     public Variable varFov;
 
-    /* Legacy fields for backward compatibility */
     public final ValueFloat shake = new ValueFloat("shake", 0F);
     public final ValueFloat shakeAmount = new ValueFloat("shakeAmount", 0F);
     public final ValueBoolean noise = new ValueBoolean("noise", false);
@@ -117,7 +109,6 @@ public class ShakeClip extends ComponentClip
         this.add(this.shakeAmount);
         this.add(this.noise);
 
-        /* Yaw and pitch should be enabled by default */
         this.active.set(0b0011000);
     }
 
@@ -136,7 +127,7 @@ public class ShakeClip extends ComponentClip
             this.microJitter.set(0.2F);
             this.rollWeight.set(0.35F);
             this.fovWeight.set(0.1F);
-            this.active.set(0b1111000); // Yaw, Pitch, Roll, FOV
+            this.active.set(0b1111000);
         }
         else if (presetId == PRESET_PANIC)
         {
@@ -149,7 +140,7 @@ public class ShakeClip extends ComponentClip
             this.microJitter.set(0.95F);
             this.rollWeight.set(0.85F);
             this.fovWeight.set(0.6F);
-            this.active.set(0b1111111); // All active
+            this.active.set(0b1111111);
         }
         else if (presetId == PRESET_IMPACT)
         {
@@ -162,7 +153,7 @@ public class ShakeClip extends ComponentClip
             this.microJitter.set(1.2F);
             this.rollWeight.set(1.2F);
             this.fovWeight.set(0.9F);
-            this.active.set(0b1111111); // All active
+            this.active.set(0b1111111);
         }
     }
 
@@ -189,7 +180,6 @@ public class ShakeClip extends ComponentClip
 
         float relTick = context.relativeTick + context.transition;
 
-        /* Dope Sheet Keyframe Channels Modulation */
         float intensityMod = this.intensityChannel.isEmpty() ? 1F : this.intensityChannel.interpolate(relTick, 1D).floatValue();
         float freqMod = this.frequencyChannel.isEmpty() ? 1F : this.frequencyChannel.interpolate(relTick, 1D).floatValue();
         float fovMod = this.fovChannel.isEmpty() ? 1F : this.fovChannel.interpolate(relTick, 1D).floatValue();
@@ -299,7 +289,6 @@ public class ShakeClip extends ComponentClip
             return;
         }
 
-        // MODE_SINE
         double sin = Math.sin(t);
         double cos = Math.cos(t);
 
@@ -323,21 +312,12 @@ public class ShakeClip extends ComponentClip
         }
     }
 
-    /**
-     * Multi-layer procedural noise for organic camera motion:
-     * - Macro layer: broad, wandering handheld/breathing sway
-     * - Mid layer: natural human body movement & steps
-     * - Micro layer: rapid muscle micro-tremors and impact shudders
-     */
     public float sampleMultiLayer(float time, int channel, float macroFactor, float microFactor)
     {
-        /* 1. Macro Wobble: low-frequency, high-smoothness sway */
         float macro = noise(time * 0.04F, channel * 17 + 101) * macroFactor;
 
-        /* 2. Mid fBm: standard organic handheld motion */
         float mid = perlinNoise(time * 0.15F, channel);
 
-        /* 3. Micro Jitter: high-frequency shudder & tremor */
         float microTime = time * 0.65F;
         float micro = (noise(microTime, channel * 23 + 203) * 0.7F + noise(microTime * 2.3F, channel * 31 + 307) * 0.3F) * microFactor;
 
@@ -364,24 +344,16 @@ public class ShakeClip extends ComponentClip
         return total / maxAmp;
     }
 
-    /**
-     * Value noise: a smooth signal in [-1, 1] that wanders instead of repeating.
-     */
     public static float noise(float x, int channel)
     {
         int cell = (int) Math.floor(x);
         float t = x - cell;
 
-        /* Quintic smoothstep for continuous acceleration (eliminates mechanical jerk) */
         t = t * t * t * (t * (t * 6F - 15F) + 10F);
 
         return Lerps.lerp(hash(cell, channel), hash(cell + 1, channel), t);
     }
 
-    /**
-     * Hash a lattice point into [-1, 1). An integer avalanche, so that neighbouring cells —
-     * and neighbouring channels — land nowhere near each other.
-     */
     private static float hash(int cell, int channel)
     {
         int h = cell * 374761393 + channel * 668265263;

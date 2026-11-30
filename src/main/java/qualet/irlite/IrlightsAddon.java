@@ -13,13 +13,6 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 
 import java.io.File;
 
-/** Registers IRLights as its own settings module: an own icon in the overlay's
- *  module strip and an own config/bbs/settings/irlights.json, instead of two
- *  categories bolted onto the end of BBS's own settings list.
- *
- *  The subscriber method must stay public and take exactly one parameter —
- *  BBS's EventBus reflects over getDeclaredMethods() and invokes without
- *  setAccessible, and it dispatches by exact event class. */
 public class IrlightsAddon implements BBSAddonMod
 {
     private static final String MODULE = "irlights";
@@ -34,16 +27,11 @@ public class IrlightsAddon implements BBSAddonMod
     {
         MapType old = legacyDefaults();
 
-        // What most people ever touch: the two preset axes (drawn by
-        // UIPresetSection, not registered values) and the few knobs that make
-        // sense on their own.
         builder.category("presets", Icons.GEAR);
         IrliteConfig.vlIntensity = builder.getFloat("vl_intensity", old.getFloat("vl_intensity", 1F), 0F, 5F);
         IrliteConfig.maxShaderLights = builder.getInt("max_shader_lights", old.getInt("max_shader_lights", 0), 0, 2048);
         IrliteConfig.showGuides = builder.getBoolean("show_guides", old.getBool("show_guides", false));
 
-        // Wave 2 (2026-09-15): the surface half of the former Iris screen —
-        // diffuse/specular/toon and their numbers now ride the globals UBO.
         builder.category("lighting", Icons.MATERIAL);
         IrliteConfig.diffuse = builder.getBoolean("diffuse", old.getBool("diffuse", true));
         IrliteConfig.intensity = builder.getFloat("intensity", old.getFloat("intensity", 1F), 0F, 4F);
@@ -76,18 +64,10 @@ public class IrlightsAddon implements BBSAddonMod
             IKey.constant("ULTRA")
         );
         IrliteConfig.shadowBlocks = builder.getBoolean("shadow_blocks", old.getBool("shadow_blocks", true));
-        // Wave 3 (2026-07-21): the live half of what used to be five Iris options.
-        // shadowsLive is the everyday on/off; IRLITE_SHADOWS stays on the Iris
-        // screen as a compile-time escape hatch for drivers that choke on
-        // samplerCubeArray. The other three former options are calibration
-        // constants now, baked into the pack.
         IrliteConfig.shadowsLive = builder.getBoolean("shadows_live", old.getBool("shadows_live", true));
         IrliteConfig.shadowSoftness = builder.getFloat("shadow_softness", old.getFloat("shadow_softness", 0.10F), 0F, 0.8F);
         IrliteConfig.shadowPartialTile = builder.getBoolean("shadow_partial_tile", old.getBool("shadow_partial_tile", true));
 
-        // Wave 1 (2026-07-21): these ten used to be Iris-screen #defines, each
-        // costing a shaderpack recompile. They now ride the globals UBO, so they
-        // are live here and gone from the pack's settings screen.
         builder.category("outline", Icons.OUTLINE);
         IrliteConfig.outline = builder.getBoolean("outline", old.getBool("outline", true));
         IrliteConfig.outlineTarget = builder.getInt("outline_target", old.getInt("outline_target", 1), 0, 2).modes(
@@ -104,21 +84,9 @@ public class IrlightsAddon implements BBSAddonMod
         IrliteConfig.outlineGlow = builder.getBoolean("outline_glow", old.getBool("outline_glow", false));
         IrliteConfig.outlineGlowStrength = builder.getFloat("outline_glow_strength", old.getFloat("outline_glow_strength", 0.12F), 0F, 0.75F);
 
-        // Empty category — its body is injected at runtime by
-        // UISettingsOverlayPanelMixin. buildSections still lists it.
         builder.category("patcher", Icons.WRENCH);
     }
 
-    /** The settings used to live as an "irlite" category inside BBS's own
-     *  bbs.json. BBS has no cross-module migration, and once this module writes
-     *  its file that orphaned block is dropped on the next bbs.json save — so
-     *  read it once and use it as the defaults the builder registers.
-     *
-     *  One-shot: the guard is our own file already carrying this layout, not
-     *  merely existing — a leftover irlights.json from an older experiment has
-     *  the name but not the categories, and must not be mistaken for a
-     *  completed migration. Settings.toData writes every registered category,
-     *  so "volumetric" is present in any file this build ever saved. */
     private static MapType legacyDefaults()
     {
         if (alreadyMigrated())
@@ -144,7 +112,6 @@ public class IrlightsAddon implements BBSAddonMod
         }
         catch (Exception e)
         {
-            // Unreadable or malformed bbs.json — fall through to plain defaults.
         }
 
         return new MapType();

@@ -9,11 +9,6 @@ import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 
-/**
- * The model track's keyframe editor. The value is a model's id, but an id is not something anyone
- * knows by heart, so it is picked from the same list the model form's panel offers instead of being
- * typed into a text box (which is what {@link UIStringKeyframeFactory} would give it).
- */
 public class UIModelKeyframeFactory extends UIKeyframeFactory<String>
 {
     private UIButton pick;
@@ -39,10 +34,6 @@ public class UIModelKeyframeFactory extends UIKeyframeFactory<String>
         this.updateModel();
     }
 
-    /**
-     * The keyframe carries nothing but the model's id, so the button shows it: the track's value can
-     * be read off the panel without opening the picker, and the picker is still one click away.
-     */
     private void updateModel()
     {
         String model = this.keyframe.getValue();

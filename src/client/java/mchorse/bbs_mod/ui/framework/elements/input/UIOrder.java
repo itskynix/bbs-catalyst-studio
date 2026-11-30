@@ -15,26 +15,15 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Reorderable chip strip bound to a {@link ValueOrder}: every token renders
- * as a small card, grabbing one drags it sideways through the row while the
- * rest reflow around the empty slot, and releasing commits the new order.
- * Right click resets to the default order.
- */
 public class UIOrder extends UIElement
 {
-    /** Gap between neighbouring chip cards. */
     private static final int GAP = 4;
-    /** The card padding {@link mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D#textCard}
-     *  draws with, so layout and hitboxes line up with the rendered cards. */
     private static final int CARD = 3;
 
     private final ValueOrder value;
-    /** Working copy of the order; diverges from the value only mid-drag. */
     private final List<String> order = new ArrayList<>();
 
     private int dragging = -1;
-    /** Cursor offset within the grabbed chip, so it doesn't jump under the cursor. */
     private int grabOffset;
 
     public UIOrder(ValueOrder value)
@@ -43,9 +32,6 @@ public class UIOrder extends UIElement
 
         this.context((menu) -> menu.action(Icons.REFRESH, UIKeys.ORDER_RESET, this.value::reset));
 
-        /* The chip set is fixed (only the order changes), so the natural strip
-         * width is known up front; sizing to it leaves the rest of the row to
-         * the setting's label instead of clipping it against a guessed width. */
         this.syncFromValue();
         this.w(this.totalWidth(Batcher2D.getDefaultTextRenderer()));
     }
@@ -62,7 +48,6 @@ public class UIOrder extends UIElement
         return color == 0 ? Colors.WHITE : color;
     }
 
-    /** Card box width of a chip (text plus {@link #CARD} padding on both sides). */
     private int width(FontRenderer font, String token)
     {
         return font.getWidth(this.label(token)) + CARD * 2 - 1;
@@ -80,7 +65,6 @@ public class UIOrder extends UIElement
         return total;
     }
 
-    /** Text x of every chip, the strip right-aligned within the element. */
     private int[] chipXs(FontRenderer font)
     {
         int[] xs = new int[this.order.size()];
@@ -95,7 +79,6 @@ public class UIOrder extends UIElement
         return xs;
     }
 
-    /** Text x the lifted chip follows the cursor at, clamped to the strip. */
     private int liftedX(UIContext context, FontRenderer font)
     {
         int total = this.totalWidth(font);
@@ -139,14 +122,6 @@ public class UIOrder extends UIElement
         }
     }
 
-    /**
-     * Re-slot the lifted chip from the raw cursor position: the insertion
-     * index is how many of the other chips' centres (laid out compactly,
-     * without the lifted chip) sit left of the cursor. Working off the
-     * cursor rather than the clamped chip position lets the chip reach both
-     * ends regardless of chip width differences, and the thresholds don't
-     * move with the ghost slot, so the reorder can't oscillate.
-     */
     private void updateDrag(UIContext context, FontRenderer font)
     {
         int insert = 0;
@@ -235,7 +210,6 @@ public class UIOrder extends UIElement
 
         for (int i = 0; i < this.order.size(); i++)
         {
-            /* The lifted chip's slot stays empty; the chip itself rides the cursor on top. */
             if (i == this.dragging)
             {
                 continue;

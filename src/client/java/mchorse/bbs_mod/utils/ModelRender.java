@@ -7,9 +7,6 @@ import net.minecraft.client.util.math.MatrixStack;
 //? if >=1.21
 /*import net.minecraft.util.math.ColorHelper;*/
 
-/**
- * Renders model parts with a color given as floats. Since 1.21 the color is one packed ARGB int.
- */
 public class ModelRender
 {
     public static void part(ModelPart part, MatrixStack matrices, VertexConsumer vertices, int light, int overlay, float r, float g, float b, float a)

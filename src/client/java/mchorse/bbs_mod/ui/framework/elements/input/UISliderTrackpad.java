@@ -14,58 +14,24 @@ import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-/**
- * A numeric field for a value with both ends: instead of a relative drag it
- * lays the value out along a track, so where you are within the range is
- * visible at a glance.
- *
- * Pressing the track puts the value under the cursor at once and keeps it there
- * for the rest of the drag, while pressing the handle itself grabs it where it
- * stands. Since the left button is spent on that, the value is typed by hand
- * through the middle button instead, which brings it up selected. Modifiers
- * refine the travel rather than scale a step: shift slows it down, alt slows it
- * further, and ctrl snaps onto {@link #increment}. Arrow keys and the wheel
- * still move by the step fields.
- *
- * A drag lands on a grid rather than wherever the pixels divided out — see
- * {@link #snap}. The grid is absolute (multiples of the step counted from zero)
- * rather than measured from where the gesture began, so dragging a value also
- * heals one that was typed off the grid. Typing, the arrows and the wheel are
- * left alone: the step belongs to the gesture, not to the field, so an exact
- * number stays reachable through the text box.
- *
- * Given no finite limits there is no track to travel along, so the drag falls
- * back to a trackpad's relative one rather than leaving the element inert.
- */
 public class UISliderTrackpad extends UINumericInput<UISliderTrackpad>
 {
     private static final float VALUE_ALPHA = 0.75F;
     private static final float DRAG_VALUE_ALPHA = 0.92F;
     private static final float MARKER_ALPHA = 0.55F;
 
-    /** How much travel the modifiers shave off a positional drag. */
     private static final double SLOW_DRAG = 0.25D;
     private static final double PRECISE_DRAG = 0.05D;
 
-    /** How much finer the same modifiers cut the step they land on. */
     private static final double SLOW_STEPS = 5D;
     private static final double PRECISE_STEPS = 25D;
 
-    /** How many steps a range is cut into when nobody named a step of its own. */
     private static final double AUTO_STEPS = 100D;
 
-    /** Below this a step is too fine for the float dust to be worth sweeping. */
     private static final double CLEAN_LIMIT = 0.000001D;
 
-    /** Dead zone of an unbounded drag, matching {@link UITrackpad}'s. */
     private static final int DRAG_THRESHOLD = 3;
 
-    /**
-     * The step a drag lands on, or 0 to cut one out of the range — see
-     * {@link #getBaseStep()}. Worth naming only when the value has a unit of
-     * its own that the range can't be guessed from (an interface scale that
-     * moves in quarters, say).
-     */
     public double snap;
 
     protected final Area handleArea = new Area();
@@ -74,10 +40,8 @@ public class UISliderTrackpad extends UINumericInput<UISliderTrackpad>
     protected boolean dragging;
     protected int initialX;
 
-    /** The value the gesture began with, restored when it gets cancelled. */
     protected double startValue;
 
-    /** The value the drag travels from — a press on the track moves it under the cursor. */
     protected double anchorValue;
 
     public UISliderTrackpad()
@@ -90,10 +54,6 @@ public class UISliderTrackpad extends UINumericInput<UISliderTrackpad>
         super(callback);
     }
 
-    /**
-     * Land the drag on multiples of the given number. 0 hands the choice back
-     * to the range.
-     */
     public UISliderTrackpad snap(double snap)
     {
         this.snap = snap;
@@ -107,12 +67,6 @@ public class UISliderTrackpad extends UINumericInput<UISliderTrackpad>
         return this.dragging;
     }
 
-    /* Geometry */
-
-    /**
-     * Whether the value has both ends, i.e. whether it can be laid out along a
-     * track at all.
-     */
     protected boolean hasSliderRange()
     {
         return Double.isFinite(this.min) && Double.isFinite(this.max) && this.max > this.min;
@@ -165,13 +119,6 @@ public class UISliderTrackpad extends UINumericInput<UISliderTrackpad>
         this.handleArea.set(handleCenter - handleWidth / 2, this.area.y, handleWidth, this.area.h);
     }
 
-    /* Steps */
-
-    /**
-     * The nearest number at or above the given one that a person would call
-     * round: 1, 2 and 5 in every decade. Everything a step is cut out of goes
-     * through here, so a step is never something like 0.036.
-     */
     protected static double niceStep(double raw)
     {
         if (!(raw > 0D) || !Double.isFinite(raw))
@@ -182,18 +129,11 @@ public class UISliderTrackpad extends UINumericInput<UISliderTrackpad>
         double decade = Math.pow(10D, Math.floor(Math.log10(raw)));
         double mantissa = raw / decade;
 
-        /* A hair of tolerance, or a mantissa that divides out as 1.0000000002
-         * gets bumped a whole notch up */
         double nice = mantissa <= 1.000001D ? 1D : (mantissa <= 2.000001D ? 2D : (mantissa <= 5.000001D ? 5D : 10D));
 
         return nice * decade;
     }
 
-    /**
-     * Sweep up the dust a step multiplication leaves behind — 0.1 taken three
-     * times is famously 0.30000000000000004 — so a value is as round in the
-     * file as it looks in the field.
-     */
     protected static double clean(double value)
     {
         if (!Double.isFinite(value) || Math.abs(value) >= 1e9D)
@@ -204,10 +144,6 @@ public class UISliderTrackpad extends UINumericInput<UISliderTrackpad>
         return Math.rint(value * 1e6D) / 1e6D;
     }
 
-    /**
-     * The step a drag lands on before the modifiers cut it finer: whatever the
-     * caller named, or a round hundredth of the range.
-     */
     protected double getBaseStep()
     {
         if (this.snap > 0D)
@@ -218,12 +154,6 @@ public class UISliderTrackpad extends UINumericInput<UISliderTrackpad>
         return this.hasSliderRange() ? niceStep((this.max - this.min) / AUTO_STEPS) : 0D;
     }
 
-    /**
-     * The step this very moment lands on. The modifiers that slow the travel
-     * divide the step by about as much, so slowing down actually buys
-     * precision instead of crawling along the same grid — and by a whole
-     * number, so every coarse stop is still a stop of the finer grid.
-     */
     protected double getStep()
     {
         double base = this.getBaseStep();
@@ -242,17 +172,9 @@ public class UISliderTrackpad extends UINumericInput<UISliderTrackpad>
             base /= SLOW_STEPS;
         }
 
-        /* A whole-number field has nothing to gain from a finer grid, and a
-         * step landing on exact integers is what keeps the (int) in
-         * normalize() from shaving the value off the cursor */
         return this.integer ? Math.max(1D, Math.rint(base)) : base;
     }
 
-    /**
-     * Put the value on the grid. Ctrl asks for the coarse notch instead —
-     * {@link #increment} is the deliberate one (15 degrees, a sixteenth of a
-     * block), while the step is merely as fine as the track can be aimed.
-     */
     protected double snapValue(double value)
     {
         double step = Window.isCtrlPressed() && this.increment > 0D ? this.increment : this.getStep();
@@ -267,11 +189,6 @@ public class UISliderTrackpad extends UINumericInput<UISliderTrackpad>
         return step >= CLEAN_LIMIT ? clean(snapped) : snapped;
     }
 
-    /* Dragging */
-
-    /**
-     * The value the given spot on the track stands for.
-     */
     protected double getValueFromMouse(int mouseX)
     {
         int left = this.area.x + this.getHandlePadding();
@@ -280,11 +197,6 @@ public class UISliderTrackpad extends UINumericInput<UISliderTrackpad>
         return this.snapValue(this.min + factor * (this.max - this.min));
     }
 
-    /**
-     * The value the current drag has travelled to. Bounded drags map the
-     * cursor's travel onto the track, unbounded ones multiply it by the step,
-     * the way a trackpad does.
-     */
     protected double getDraggedValue(int mouseX)
     {
         int dx = mouseX - this.initialX;
@@ -313,10 +225,6 @@ public class UISliderTrackpad extends UINumericInput<UISliderTrackpad>
         return 1D;
     }
 
-    /**
-     * Move the value, but only when it actually moves — otherwise a drag held
-     * still would write it every single frame.
-     */
     protected void applyValue(double value)
     {
         if (this.value == this.normalize(value))
@@ -345,8 +253,6 @@ public class UISliderTrackpad extends UINumericInput<UISliderTrackpad>
         this.initialX = context.mouseX;
         this.startValue = this.value;
 
-        /* Grabbing the handle takes the value as it stands, pressing anywhere
-         * else on the track puts it under the cursor first */
         if (this.hasSliderRange() && !this.handleArea.isInside(context))
         {
             this.applyValue(this.getValueFromMouse(context.mouseX));
@@ -369,8 +275,6 @@ public class UISliderTrackpad extends UINumericInput<UISliderTrackpad>
         this.stopDragging();
     }
 
-    /* Input */
-
     @Override
     public void resize()
     {
@@ -388,9 +292,6 @@ public class UISliderTrackpad extends UINumericInput<UISliderTrackpad>
             return true;
         }
 
-        /* The left button belongs to the track, so typing the value by hand
-         * lives on the middle one. The number comes up selected: reaching for
-         * this button means replacing it, not editing a digit of it */
         if (context.mouseButton == 2 && this.area.isInside(context))
         {
             context.focus(this);
@@ -435,8 +336,6 @@ public class UISliderTrackpad extends UINumericInput<UISliderTrackpad>
 
         this.textbox.mouseReleased(context.mouseX, context.mouseY, context.mouseButton);
 
-        /* Not gated on drag time like a trackpad's: a press alone already moves
-         * the value here, so even the shortest click has something to submit */
         if (this.delayedInput && this.dragging)
         {
             this.setValueAndNotify(this.value);
@@ -509,7 +408,6 @@ public class UISliderTrackpad extends UINumericInput<UISliderTrackpad>
 
         if (this.textbox.isFocused())
         {
-            /* The textbox draws the rounded ground with its accent frame itself */
             this.textbox.render(context);
         }
         else
@@ -524,7 +422,6 @@ public class UISliderTrackpad extends UINumericInput<UISliderTrackpad>
 
             if (this.hasSliderRange() && glass)
             {
-                /* a slim rail along the bottom of the field, the value above it */
                 UIGlassSlider.paintTrack(context, this.area.x + 7, this.area.ex() - 7, this.area.ey() - 6, MathUtils.clamp(fillX, this.area.x + 7, this.area.ex() - 7), this.dragging || this.area.isInside(context), 8);
             }
             else if (this.hasSliderRange())
@@ -538,8 +435,6 @@ public class UISliderTrackpad extends UINumericInput<UISliderTrackpad>
             FontRenderer font = context.batcher.getFont();
             String label = this.forcedLabel == null ? format(this.value) : this.forcedLabel.get();
 
-            /* The value text follows the textbox's color (white by default), so a
-             * caller can axis-tint a slider the way transform trackpads are tinted. */
             int base = this.textbox.getColor();
             int textColor = this.dragging ? Colors.opaque(base) : Colors.setA(base, VALUE_ALPHA);
             int lx = this.area.ex() - 6 - font.getWidth(label);

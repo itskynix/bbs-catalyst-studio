@@ -16,22 +16,6 @@ import org.joml.Vector3f;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * A {@link ModelWeld} resolved against a concrete model. The weld seals a bending joint by pulling both
- * bones' welded faces onto a shared seam, so the bend distributes across both cubes (the parent's face
- * shears to meet the child's, the child's shears back) instead of only the child deforming against a rigid
- * parent.
- *
- * <p>A bone is usually two coincident cubes — the base skin and the inflated jacket layer. Each layer is a
- * different size, so they get their OWN seam: the cubes of the two bones are paired by how their welded
- * faces fit in the rest pose (base to base, jacket to jacket — whether the layers differ by inflate or by
- * raw size) and every pair seals independently. A single shared seam would drag the base layer out to the
- * jacket's size and puff the joint.
- *
- * <p>Because the parent draws before the child, the rigid world poses of both faces can't be known in one
- * traversal — the renderer runs a capture pass first (the renderer fills {@link Layer#resetCapture} state),
- * then {@link Layer#computeSeam}, then the draw pass snaps to {@link Layer#seam}.
- */
 public class WeldBinding
 {
     private static final float EPS_SQ = 1.0e-6F;
@@ -47,28 +31,20 @@ public class WeldBinding
         this.layers = layers;
     }
 
-    /** Why a weld declaration fails to resolve against a model — surfaced by the editor instead of a silent no-op. */
     public enum Issue
     {
         SOURCE_BONE,
         TARGET_BONE,
 
-        /** Both faces sit on one bone — rigid, so there is no joint between them to seal; the source face would just collapse onto the target's. */
         SAME_BONE,
 
         SOURCE_FACE,
         TARGET_FACE,
 
-        /** The bone exists, but none of its cubes has a quad on the welded face (mesh-only bone, or a trimmed cube). */
         SOURCE_CUBES,
         TARGET_CUBES
     }
 
-    /**
-     * The first reason this weld can't resolve, or null when it can. THE precondition of {@link #resolve}:
-     * a weld passing this always yields a binding (both sides have a faced cube, so pairing yields at least
-     * one layer), so the two can't drift apart.
-     */
     public static Issue diagnose(Model model, ModelWeld weld)
     {
         if (model.getGroup(weld.sourceBone) == null) return Issue.SOURCE_BONE;
@@ -99,21 +75,11 @@ public class WeldBinding
         List<ModelCube> targetCubes = facedCubes(targetGroup, targetFace);
         List<Layer> layers = new ArrayList<>();
 
-        /* Rest-pose world matrices of both bones, composed the exact way the renderer stacks them: which
-         * cube pairs with which, and the corner correspondence within each pair, are decided HERE, in the
-         * one pose where the modeler actually aligned them — matching by proximity in whatever animated
-         * pose the first frame happens to catch fixes a bent/twisted mapping forever. (The rest twist bias
-         * is read off the same pose.) */
         Matrix4f sourceGroupRest = restWorldMatrix(sourceGroup);
         Matrix4f targetGroupRest = restWorldMatrix(targetGroup);
         Vector3f[][] sourceRestWorld = restFaceCorners(sourceGroupRest, sourceCubes, sourceFace);
         Vector3f[][] targetRestWorld = restFaceCorners(targetGroupRest, targetCubes, targetFace);
 
-        /* The share knob is authored as the PARENT bone's share, but the seam math is anchored to the
-         * target's face — so resolve which side the parent actually is from the model hierarchy and flip
-         * the share when the parent turned out to be the source. Source/target roles are whatever order
-         * the weld was authored in; without this, the same knob value would mean opposite things on two
-         * welds of the same rig. Unrelated bones (no ancestry either way) treat the target as the parent. */
         float targetShare = isAncestor(sourceGroup, targetGroup) ? 1F - weld.parentShare : weld.parentShare;
 
         for (int[] pair : pairByRestFit(sourceRestWorld, targetRestWorld))
@@ -128,12 +94,6 @@ public class WeldBinding
         return layers.isEmpty() ? null : new WeldBinding(sourceGroup, targetGroup, layers);
     }
 
-    /**
-     * Whether any of the group's welds actually moves its geometry this frame — a seam identical to the
-     * rigid pose renders the same as the baked VAO, so the group can stay on it instead of tessellating on
-     * the CPU. A seam differs from rigid whenever the joint bends OR the two welded faces don't already
-     * coincide at rest (mismatched or overlapping cubes), so a rest-pose gap seals here too, not only bends.
-     */
     public static boolean hasActiveSeam(List<WeldBinding> welds, ModelGroup group)
     {
         for (WeldBinding weld : welds)
@@ -155,7 +115,6 @@ public class WeldBinding
         return false;
     }
 
-    /** The group's cubes that carry the welded face, in model order; {@link #pairByRestFit} pairs them up. */
     private static List<ModelCube> facedCubes(ModelGroup group, CubeFace face)
     {
         List<ModelCube> cubes = new ArrayList<>();
@@ -171,7 +130,6 @@ public class WeldBinding
         return cubes;
     }
 
-    /** Each cube's welded-face corners carried to the rest-pose world by its bone and its own modeling transform. */
     private static Vector3f[][] restFaceCorners(Matrix4f groupRest, List<ModelCube> cubes, CubeFace face)
     {
         Vector3f[][] corners = new Vector3f[cubes.size()][];
@@ -184,15 +142,6 @@ public class WeldBinding
         return corners;
     }
 
-    /**
-     * Pair source cubes to target cubes by how well their welded faces fit in the rest pose — the same
-     * corner-to-corner distance {@link #matchCorners} minimizes, so size and position count together: each
-     * skin layer welds to its own counterpart (base to base, inflated jacket to jacket, whether the layers
-     * differ by inflate or by raw size), and two same-sized cubes side by side each take the one actually in
-     * front of them rather than whichever the model lists first. Greedy: the best-fitting free pair is taken
-     * first, so a spare cube on the longer side is left unwelded instead of dragging a mismatched partner
-     * onto its seam.
-     */
     private static List<int[]> pairByRestFit(Vector3f[][] sources, Vector3f[][] targets)
     {
         float[][] fit = new float[sources.length][targets.length];
@@ -234,7 +183,6 @@ public class WeldBinding
         return pairs;
     }
 
-    /** Whether {@code ancestor} sits above {@code group} in the bone hierarchy. */
     private static boolean isAncestor(ModelGroup ancestor, ModelGroup group)
     {
         for (ModelGroup parent = group.parent; parent != null; parent = parent.parent)
@@ -248,11 +196,6 @@ public class WeldBinding
         return false;
     }
 
-    /**
-     * The bone's rest-pose world matrix: every ancestor's initial transform composed exactly like
-     * {@code ICubicRenderer.applyGroupTransformations} does at rest (the translate term is zero there,
-     * since {@code current == initial}), so rest corners land where the renderer would put them.
-     */
     private static Matrix4f restWorldMatrix(ModelGroup group)
     {
         Matrix4f matrix = group.parent != null ? restWorldMatrix(group.parent) : new Matrix4f();
@@ -262,8 +205,6 @@ public class WeldBinding
 
         matrix.translate(pivot.x / 16F, pivot.y / 16F, pivot.z / 16F);
 
-        /* NOT Transform.createRotation(): that reads euler as radians, while cubic group channels are
-         * degrees — the same reason rotateGroup goes through toLocalRotationZYXDegrees. */
         if (group.initial.rotationMode == Transform.RotationMode.QUATERNION)
         {
             matrix.rotate(group.initial.quat);
@@ -279,7 +220,6 @@ public class WeldBinding
         return matrix;
     }
 
-    /** The cube's own modeling transform on top of its bone, mirroring {@code CubicCubeRenderer.rotate} (ZYX). */
     private static Matrix4f restCubeMatrix(Matrix4f groupMatrix, ModelCube cube)
     {
         Matrix4f matrix = new Matrix4f(groupMatrix);
@@ -298,7 +238,6 @@ public class WeldBinding
         return matrix;
     }
 
-    /* All 24 orderings of {0,1,2,3}, for the optimal corner assignment below. */
     private static final int[][] PERMUTATIONS = permutations();
 
     private static int[][] permutations()
@@ -326,12 +265,6 @@ public class WeldBinding
         return result;
     }
 
-    /**
-     * Match each source corner to a distinct target corner, minimizing total rest-pose distance — a true
-     * bijection (4! is 24 candidates, brute force is exact). Independent per-corner nearest matching can
-     * send two source corners to the SAME target corner on a twisted or offset rest fit, which degenerates
-     * the seam quad.
-     */
     private static int[] matchCorners(Vector3f[] sourceRest, Vector3f[] targetRest)
     {
         int[] best = PERMUTATIONS[0];
@@ -351,7 +284,6 @@ public class WeldBinding
         return best.clone();
     }
 
-    /** Total squared rest-pose distance between the corners under a source -> target assignment: how well the faces fit. */
     private static float matchDistance(Vector3f[] sourceRest, Vector3f[] targetRest, int[] sourceToTarget)
     {
         float score = 0F;
@@ -401,7 +333,6 @@ public class WeldBinding
         return corners;
     }
 
-    /** How far the cube spans along {@code normal} in local space — the range of its vertices projected on it. */
     private static float axisExtent(ModelCube cube, Vector3f normal)
     {
         float min = Float.MAX_VALUE;
@@ -434,82 +365,53 @@ public class WeldBinding
         return null;
     }
 
-    /**
-     * One welded layer: a source cube glued to a target cube. Carries its own seam so each skin layer keeps
-     * its own size through the bend. The renderer fills the captured world poses during the capture pass.
-     */
     public static class Layer
     {
-        /* Max world-space slack (squared) between a welded corner and its seam still counted as "already there":
-         * ~1e-3 blocks (0.016 texel), far above matrix-chain float noise yet far below any visible joint gap. */
         private static final float IDENTITY_EPS_SQ = 1.0e-6F;
 
         public final ModelCube sourceCube;
         public final ModelCube targetCube;
 
-        /* Local welded-face corners of each cube. */
         public final Vector3f[] sourceCorners;
         public final Vector3f[] targetCorners;
 
-        /* Local outward normals of each welded face — the axis the bend spreads along (each bone's length). */
         public final Vector3f targetFaceNormal;
         public final Vector3f sourceFaceNormal;
 
-        /* Local coordinate of each welded face along its own normal — the plane the bend is measured from. */
         public final float targetWeldPlane;
         public final float sourceWeldPlane;
 
-        /* Length of each cube along its welded-face normal — the bend band is a fraction of this. */
         public final float targetAxisExtent;
         public final float sourceAxisExtent;
 
-        /* Largest bend (radians) the seam follows; beyond it the shear holds steady. */
         public final float maxBend;
 
-        /* Fraction (0..1) of a cube's axis length the bend spreads from the seam; smaller = tighter band. */
         public final float falloff;
 
-        /* The target bone's EFFECTIVE share (0..1) of the joint's deformation — the authored parent share,
-         * already flipped by resolve() if the parent turned out to be the source. The source takes the rest. */
         public final float targetShare;
 
-        /* Whether the seam also distributes twist (rotation about the bone axis) across the band. */
         public final boolean twist;
 
-        /* Whether the two sides share shading normals along the seam (the patch buffer resolves it after the walk). */
         public final boolean smooth;
 
-        /* Twist already present between the two faces in the rest pose (rotated cubes), subtracted from the
-         * live measurement so only ANIMATED twist deforms the band. */
         private final float restTwist;
 
-        /* Rigid world poses of the two faces, captured each frame before any snapping. */
         public final Vector3f[] capturedSourceWorld = {new Vector3f(), new Vector3f(), new Vector3f(), new Vector3f()};
         public final Vector3f[] capturedTargetWorld = {new Vector3f(), new Vector3f(), new Vector3f(), new Vector3f()};
 
-        /* World shear axis: the target face's outward normal carried to world by the FULL cube matrix (bone x cube
-         * rotate) — the direction the seam slides along. A vector (not a quaternion) so a scaled or MIRRORED matrix
-         * (the UI preview flips Y) carries exactly; quaternion extraction from such a matrix is garbage. */
         public final Vector3f capturedTargetNormalWorld = new Vector3f();
 
-        /* World bend axes of each BONE (group) WITHOUT the cubes' own rotate — the same face normal by the bone basis
-         * only. The bend is the angle between these, so a cube rotated in Blockbench can't masquerade as a fold. */
         public final Vector3f capturedTargetBoneAxis = new Vector3f();
         public final Vector3f capturedSourceBoneAxis = new Vector3f();
 
-        /* Source corner -> target corner: a bijection fixed at resolve time from the rest pose (the one
-         * pose where the modeler aligned the faces), so no animated first frame can bake in a bad match. */
         public final int[] sourceToTarget;
 
-        /* The shared seam, indexed by target corner. */
         public final Vector3f[] seam = {new Vector3f(), new Vector3f(), new Vector3f(), new Vector3f()};
 
         public boolean sourceCaptured;
         public boolean targetCaptured;
         public boolean seamReady;
 
-        /* The seam leaves both welded faces exactly where the rigid pose already puts them (no bend AND no
-         * rest gap between the faces), so snapping to it is a no-op and the group may ride its baked VAO. */
         public boolean identity;
 
         private Layer(ModelCube sourceCube, CubeFace sourceFace, Matrix4f sourceGroupRest, Vector3f[] sourceRestWorld, ModelCube targetCube, CubeFace targetFace, Matrix4f targetGroupRest, Vector3f[] targetRestWorld, ModelWeld weld, float targetShare)
@@ -544,17 +446,6 @@ public class WeldBinding
             this.seamReady = false;
         }
 
-        /**
-         * Build the seam by SHEARING the target face along the parent bone's axis — the BOBJ simple-rig trick
-         * (its joint slides vertices along the bone instead of rotating them). Each corner slides along the
-         * face normal proportionally to its position across the bend; only that along-axis component moves, so
-         * the cross-section keeps its full width (a rotation would shrink the projection by cos — a pinch),
-         * while the slope tilts the seam to the bend's bisector so both bones flex toward it.
-         *
-         * <p>The fold direction is read from the captured corner displacements (no sign-fragile axis math); the
-         * magnitude is tan(bend/2) from the two bone orientations, which grows with the angle instead of
-         * saturating the way a displacement projection does (that left everything past ~45° bending one-sided).
-         */
         public void computeSeam()
         {
             if (!this.sourceCaptured || !this.targetCaptured)
@@ -568,7 +459,6 @@ public class WeldBinding
 
             if (across == null)
             {
-                /* No fold direction (the joint isn't bent), so the seam sits on the target's rigid face. */
                 for (int k = 0; k < this.seam.length; k++)
                 {
                     this.seam[k].set(this.capturedTargetWorld[k]);
@@ -576,8 +466,6 @@ public class WeldBinding
             }
             else
             {
-                /* The target's tilt is its SHARE of the bend (0.5 = the bisector); the source implicitly
-                 * takes the rest by snapping to the same seam. Capped so tan can't blow up at share -> 1. */
                 float tilt = Math.min(this.effectiveBend() * this.targetShare, TILT_CAP);
                 float tanShear = (float) Math.tan(tilt);
 
@@ -592,18 +480,10 @@ public class WeldBinding
 
             this.applyTwist();
 
-            /* Ride the VAO only when the seam moves nothing — no bend AND the faces already meet at rest. A
-             * rest-pose gap makes this false, so the weld seals it now instead of snapping it shut on first bend. */
             this.identity = this.seamMatchesRigid();
             this.seamReady = true;
         }
 
-        /**
-         * Rotate the seam about the target's bone axis by the target's SHARE of the joint's twist. The
-         * snapping machinery distributes the rest: the target band follows the seam, and the source face —
-         * twisted the full angle in its rigid pose — unwinds the remainder as it snaps to the same seam,
-         * so a turning wrist wraps gradually across both bands instead of shearing at one plane.
-         */
         private void applyTwist()
         {
             if (!this.twist)
@@ -613,9 +493,6 @@ public class WeldBinding
 
             float bend = this.bendAngle();
 
-            /* Near a full fold the two bone axes go antiparallel, the swing-removal arc degenerates and the
-             * twist reading with it — fade it out before the math gets there. A fully folded joint has no
-             * visually readable twist anyway. */
             float fade = MathUtils.clamp((TWIST_FADE_END - bend) / (TWIST_FADE_END - TWIST_FADE_START), 0F, 1F);
 
             if (fade <= 0F)
@@ -642,13 +519,6 @@ public class WeldBinding
             }
         }
 
-        /**
-         * Signed twist (radians) of the source face about the joint axis relative to the target face, swing
-         * removed: the shortest-arc rotation taking the source bone axis onto the target's rest relation
-         * (opposite of the target axis) carries a source corner direction into the target's frame — a
-         * shortest arc adds no twist of its own — and the residual in-plane angle to the MATCHED target
-         * corner direction is pure twist. Positive about the target bone axis (right-handed).
-         */
         private float twistBetween(Vector3f[] sourceWorld, Vector3f[] targetWorld, Vector3f sourceAxis, Vector3f targetAxis)
         {
             Vector3f uT = new Vector3f(targetWorld[this.sourceToTarget[0]]).sub(average(targetWorld));
@@ -682,12 +552,6 @@ public class WeldBinding
             return angle;
         }
 
-        /**
-         * Whether the finished seam leaves BOTH welded faces exactly where their rigid pose already puts them:
-         * the target corners unmoved and every source corner already sitting on the seam it maps to. Only then
-         * is snapping a true no-op — a bent joint moves the target, and a rest gap (mismatched or overlapping
-         * cubes) leaves the source off-seam — so anything else must render through the seam, not the VAO.
-         */
         private boolean seamMatchesRigid()
         {
             for (int k = 0; k < this.seam.length; k++)
@@ -709,11 +573,6 @@ public class WeldBinding
             return true;
         }
 
-        /**
-         * The in-plane axis the joint folds across, read from the data: the direction in which the child
-         * corners' displacement along the face normal increases. Returns a unit vector in the face plane, or
-         * null when the face is barely bent (no meaningful fold direction yet).
-         */
         private Vector3f foldAxis(Vector3f normal, Vector3f center)
         {
             Vector3f axis = new Vector3f();
@@ -733,24 +592,13 @@ public class WeldBinding
             return axis.lengthSquared() < EPS_SQ ? null : axis.normalize();
         }
 
-        /* Absolute ceiling for the seam's effective bend: past ~172 degrees tan(bend/2) blows the shear out
-         * to infinity, so no configured maxAngle may push the asymptote beyond this. */
         private static final float HARD_CAP = (float) Math.toRadians(172);
 
-        /* Ceiling for the TARGET's tilt alone (share can push it past bend/2; tan explodes at 90). At the
-         * default share 0.5 this is exactly HARD_CAP/2, so it never clips the classic bisector split. */
         private static final float TILT_CAP = (float) Math.toRadians(86);
 
-        /* The twist reading degenerates as the joint approaches a full fold (bone axes go antiparallel), so
-         * twist fades from full effect at 135 degrees of bend to nothing at 165. */
         private static final float TWIST_FADE_START = (float) Math.toRadians(135);
         private static final float TWIST_FADE_END = (float) Math.toRadians(165);
 
-        /**
-         * The bend the seam actually follows: exact up to {@link #maxBend}, then easing asymptotically toward
-         * a soft cap a bit past it instead of freezing dead — a hard stop reopens the joint the moment the
-         * bones bend further, and the discontinuity in the seam's velocity reads as a snap in motion.
-         */
         private float effectiveBend()
         {
             float bend = this.bendAngle();
@@ -766,12 +614,6 @@ public class WeldBinding
             return range <= 1.0e-3F ? max : max + range * (float) Math.tanh((bend - max) / range);
         }
 
-        /**
-         * The fold angle, from the two bones' world axes alone (no quaternions, so scale/reflection are irrelevant).
-         * At rest a straight limb has the two welded faces pointing apart, so their bone-carried normals are opposite
-         * (angle PI); folding closes that gap, so the bend is PI minus the angle between the axes. Only the swing is
-         * measured — twist around the bone axis (which the seam ignores anyway) never leaks in.
-         */
         private float bendAngle()
         {
             float dot = this.capturedTargetBoneAxis.dot(this.capturedSourceBoneAxis);
@@ -792,13 +634,8 @@ public class WeldBinding
             return -1;
         }
 
-        /* The seam is indexed by target corner, so the target face reads it in place. */
         private static final int[] TARGET_ORDER = {0, 1, 2, 3};
 
-        /**
-         * Seam position for a point on the target cube's welded plane — bilinear over the face rect, so
-         * inset geometry at the joint rides the seam too, not only the four exact corners.
-         */
         public Vector3f seamAtTarget(Vector3f local, Vector3f dest)
         {
             return this.seamAt(this.targetCorners, TARGET_ORDER, local, dest);
@@ -826,7 +663,6 @@ public class WeldBinding
             float l1 = e1x * e1x + e1y * e1y + e1z * e1z;
             float l2 = e2x * e2x + e2y * e2y + e2z * e2z;
 
-            /* A face inset to a line has a degenerate edge — park that param mid-seam. */
             float s = l1 > EPS_SQ ? (dx * e1x + dy * e1y + dz * e1z) / l1 : 0.5F;
             float t = l2 > EPS_SQ ? (dx * e2x + dy * e2y + dz * e2z) / l2 : 0.5F;
 

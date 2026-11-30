@@ -17,30 +17,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * Gives every form its physics: the collision markup, the rigid body modifier, the
- * animation-strength handle, and the runtime slot the simulation answers into.
- *
- * <p>Everything stored here is one more value in the form's own group, so it is saved, loaded,
- * copied, pasted and sent over the network by the machinery that already does all of that —
- * nothing in the addon has to know how a film is stored. The markup and the modifier are marked
- * invisible, which in BBS means "not a timeline track": a shape and a switch are descriptions, not
- * things to animate. The handle is deliberately visible, which is exactly what turns it into a
- * track (and it hides itself while the form has no physics — see {@link PhysicsAuthorityValue}).
- * The modifier's numbers are visible values of the same kind ({@link PhysicsKnobValue}), one per
- * knob, which is what lets an author keyframe a body's friction or gravity: the blob keeps only
- * what cannot be animated.</p>
- *
- * <p>{@code canPersist} is overridden here — a plain method, which the mixin merges in as an
- * override of {@code ValueGroup}'s — so that a knob is written to the file only while it means
- * something: while the modifier is on the form, or while the author has moved it off its default.
- * Every form in every film would otherwise carry six physics numbers it never uses.</p>
- *
- * <p>All of it on the base {@code Form} rather than per type, because none of it is a property of
- * being a model: a block, an item and a group have a shape too, and any of them can be dropped.
- * That is the whole of Р7 in one line — physics is something an existing object <em>gains</em>,
- * not a wrapper it has to be put inside.</p>
- */
 @Mixin(Form.class)
 public class FormMixin implements IPhysicsForm
 {
@@ -95,10 +71,6 @@ public class FormMixin implements IPhysicsForm
         }
     }
 
-    /**
-     * Overrides {@code ValueGroup.canPersist} for this form — see the class note. Everything that
-     * is not a physics knob is written as before.
-     */
     protected boolean canPersist(BaseValue value)
     {
         return !(value instanceof PhysicsKnobValue knob) || knob.isWorthStoring();

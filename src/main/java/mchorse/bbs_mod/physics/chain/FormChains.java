@@ -9,20 +9,13 @@ import mchorse.bbs_mod.physics.forms.IModelPhysicsForm;
 import mchorse.bbs_mod.physics.forms.PhysicsKnobValue;
 import mchorse.bbs_mod.physics.ragdoll.RagdollState;
 
-/**
- * Reading and writing a model form's chain modifier — the same arrangement as {@code FormRagdolls}:
- * the data lives on the form itself, put there by a mixin, and travels with it through save, copy
- * and network for free.
- */
 public final class FormChains
 {
-    /** The key the modifier is stored under, prefixed so it cannot collide with a BBS key. */
     public static final String KEY = "bbs_physics:chain";
 
     private FormChains()
     {}
 
-    /** The modifier of {@code form}, never null; empty for anything that is not a model. */
     public static FormChain get(Form form)
     {
         ValueData value = value(form);
@@ -34,8 +27,6 @@ public final class FormChains
 
         FormChain chain = ChainIO.fromData(value.get());
 
-        /* The numbers live as knob values of the form, where keyframes reach them — see
-         * PhysicsForms.getBody for the rule and the one-time migration of an older blob. */
         if (ChainIO.hasKnobs(value.get()))
         {
             for (ChainKnob knob : ChainKnob.values())
@@ -83,7 +74,6 @@ public final class FormChains
         value.set(map.isEmpty() ? null : map);
     }
 
-    /** Whether the modifier is switched on, without parsing the bones — the per-frame check. */
     public static boolean isEnabled(Form form)
     {
         return PhysicsForms.getType(form) == PhysicsType.CHAIN;

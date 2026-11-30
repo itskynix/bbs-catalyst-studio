@@ -24,49 +24,18 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.TreeMap;
 
-/**
- * The world's own living things inside a film's physics: players and mobs near the actors, each a
- * kinematic box that follows them, so a ragdoll is knocked aside by whoever walks into it and
- * someone walking past a character the animation still holds can shove it off balance.
- *
- * <p><b>Observed, then kept.</b> Where they stood is read off the world once per tick of the film
- * and kept ({@link #observed}): re-simulating a tick, after a scrub or for a video, uses what was
- * observed for it, never the world as it happens to be later, so the recording stays the same
- * however often it is made. Only a film played forwards in real time looks at the world anew:
- * the first time someone is near, the recording from that tick on is taken back
- * ({@link #liveTick}), and while anyone stays near, the scene records no further than the cursor,
- * so every tick is made with the world as it is at that moment. A scrub or a video ends that, and
- * reads what was kept.</p>
- *
- * <p><b>Fixed in number.</b> {@link #SLOTS} bodies, made with the scene and never removed, parked
- * far under the world while unused: the set of bodies never changes, so the scene's checkpoints
- * stay valid. Each slot's size follows its entity in tenths of a block, so a change of shape is
- * rare, and what a tick does to a slot depends on that tick's and the previous tick's observation
- * alone, which is what makes a tick re-simulated after a checkpoint come out the same.</p>
- *
- * <p><b>Pushes.</b> A body the animation fully holds is kinematic, and two kinematic bodies pass
- * through each other: so an entity moving into an actor's ragdoll also gives it a push the size
- * of its own speed, the way an impulse clip does. With active physics on, that push takes the
- * character from the animation and staggers it; without, it only moves what physics already owns.</p>
- */
 final class EntityProxies
 {
-    /** How many entities a scene follows at once: the nearest to the actors, by entity id. */
     static final int SLOTS = 8;
 
-    /** Floats per entity in an observation: x, y and z of its middle, half width, half height. */
     private static final int STRIDE = 5;
 
-    /** How far around the actors entities are looked for, in blocks. */
     private static final double REACH = 6D;
 
-    /** How long, in ticks, the scene stays live after the last time anyone was near. */
     private static final int LIVE_HOLD = 40;
 
-    /** An entity that moved further than this in a tick was not walking: it is put there, not dragged. */
     private static final float TELEPORT = 4F;
 
-    /** Slower than this, in blocks per second, an entity does not push anything. */
     private static final float PUSH_SPEED = 0.5F;
     private static final float MAX_PUSH = 10F;
 
@@ -106,14 +75,8 @@ final class EntityProxies
         return this.live;
     }
 
-    /**
-     * Once a film tick, from the scene's clock: whether the film is being played forwards in real
-     * time with someone near, which makes it live. Returns the tick the recording is to be taken
-     * back from when it just became live, or -1.
-     */
     int liveTick(FilmScene scene, int tick, boolean advanced, boolean jumped)
     {
-        /* A scrub or a video reads what was kept; a paused film asking for the same tick changes nothing */
         if (jumped)
         {
             this.live = false;
@@ -149,11 +112,6 @@ final class EntityProxies
         return -1;
     }
 
-    /**
-     * Before the drives of a tick: every slot stands where its entity was observed on this tick,
-     * moved there kinematically from the last, put there outright when it just appeared or jumped,
-     * parked when its entity is gone.
-     */
     void pose(FilmScene scene, BodyInterface bodies, int tick, float deltaTime)
     {
         float[] now = this.observation(scene, tick);
@@ -206,10 +164,6 @@ final class EntityProxies
         }
     }
 
-    /**
-     * After the drives of a tick: an entity moving into an actor's ragdoll pushes it, along the way
-     * it moves and as fast. Only for ragdolls within its reach, so a crowd far off makes nothing.
-     */
     void push(FilmScene scene, int tick)
     {
         float[] now = this.observed.getOrDefault(tick, NONE);
@@ -253,7 +207,6 @@ final class EntityProxies
         }
     }
 
-    /** The observation of a tick: kept, or made now — from the world while live, empty otherwise — and kept. */
     private float[] observation(FilmScene scene, int tick)
     {
         float[] kept = this.observed.get(tick);
@@ -267,7 +220,6 @@ final class EntityProxies
         return kept;
     }
 
-    /** The living things near the scene's actors now, in the scene's coordinates, by entity id. */
     private float[] observe(FilmScene scene)
     {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -344,7 +296,6 @@ final class EntityProxies
         return (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
 
-    /** Everything observed is let go of: a scene starting from nothing again. */
     void forget()
     {
         this.observed.clear();

@@ -15,12 +15,6 @@ public interface IFactory <T, D>
 
     public T create(Link type);
 
-    /**
-     * A stand-in for a type this factory doesn't know, or null to let the failure through.
-     *
-     * <p>Whoever implements this is promising that the stand-in writes the data back out
-     * unchanged — see {@link IUnknownType} for why that matters.</p>
-     */
     public default T createUnknown(Link type, MapType data)
     {
         return null;

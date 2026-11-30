@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.audio;
 
-/** Sample-accurate peak/mean queries, with a compact tree over 64-frame blocks. */
 final class WaveformEnvelope
 {
     private static final int BLOCK = 64;
@@ -72,7 +71,6 @@ final class WaveformEnvelope
         int end = (int) Math.min(this.frames, Math.ceil(to * this.wave.sampleRate));
         int count = end - start;
 
-        /* Only the two partial edge blocks read PCM; the interior uses the tree. */
         while (start < end && start % BLOCK != 0)
         {
             this.addFrame(start++, out);

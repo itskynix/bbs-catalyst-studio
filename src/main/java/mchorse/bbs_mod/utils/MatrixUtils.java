@@ -5,9 +5,6 @@ import org.joml.*;
 
 import java.lang.Math;
 
-/**
- * @author Christian Fritz (also known as Chryfi)
- */
 public class MatrixUtils
 {
     public static Matrix3f getRotationFromTransformation(Matrix4f transformation)
@@ -36,12 +33,6 @@ public class MatrixUtils
     {
         X, Y, Z;
 
-        /**
-         * Index of the vector component<br>
-         * X = 0 <br>
-         * Y = 1 <br>
-         * Z = 2 <br>
-         */
         public final int index;
 
         Axis()
@@ -49,11 +40,6 @@ public class MatrixUtils
             this.index = this.name().toUpperCase(java.util.Locale.ROOT).charAt(0) - 'X';
         }
 
-        /**
-         * @param vecIndex
-         * @return the corresponding axis that represents the vector component specified by the index
-         *         e.g. index = 0 is axis X, index = 2 is axis Z and index > 2 is null.
-         */
         @Nullable
         public static Axis axisOfVectorIndex(int vecIndex)
         {
@@ -66,21 +52,11 @@ public class MatrixUtils
             };
         }
 
-        /**
-         * @param radians angle in radians around this axis
-         * @return the rotation around this axis
-         */
         public Matrix3d getRotationMatrix(double radians)
         {
             return this.getRotationMatrix(new Matrix3d(), radians);
         }
 
-        /**
-         *
-         * @param mat the matrix to set the result to. The original matrix is overwritten.
-         * @param radians angle in radians around this axis
-         * @return the rotation around this axis
-         */
         public Matrix3d getRotationMatrix(Matrix3d mat, double radians)
         {
             mat.identity();
@@ -98,41 +74,21 @@ public class MatrixUtils
             }
         }
 
-        /**
-         * @return the unit vector representing this axis.
-         */
         public Vector3d getAxisVector()
         {
             return new Vector3d(0, 0, 0).setComponent(this.index, 1);
         }
 
-        /**
-         * Projects the given vector onto a plane where this axis is the normal.
-         * The result is written into the given vector.
-         * @param v the vector to project and write the result to.
-         * @return v
-         */
         public Vector3d projectOntoAxisPlane(Vector3d v)
         {
             return v.setComponent(this.index, 0);
         }
 
-        /**
-         * Calculates the angle around this axis needed to achieve the given rotation
-         * matrix.
-         * @param forwardAxis the forward axis to test for flips and rotation
-         * @param rotation the rotation matrix to calculate the angle from
-         * @return angle in radians around this axis
-         */
         public double getAngleAround(Axis forwardAxis, Matrix3d rotation)
         {
             return this.getAngleAround(forwardAxis, 1, rotation);
         }
 
-        /**
-         * @param forwardAxis the forward axis to test for flips and rotation
-         * @return angle in radians around this axis
-         */
         public double getAngleAround(Axis forwardAxis, int sign, Matrix3d rotation)
         {
             if (forwardAxis == this) return 0;
@@ -142,7 +98,6 @@ public class MatrixUtils
             Vector3d flipTest = this.getAxisVector().cross(forward);
             Vector3d rotatedForward = rotation.transform(new Vector3d(forward));
             rotatedForward = this.projectOntoAxisPlane(rotatedForward);
-            /* projecting might make the vector too small, in that case there is no rotation information */
             if (rotatedForward.lengthSquared() < 1E-07) return 0;
 
             double angleUnsigned = rotatedForward.angle(forward);
@@ -166,13 +121,6 @@ public class MatrixUtils
             this.rotAxis2 = Axis.axisOfVectorIndex(order.charAt(2) - 'X');
         }
 
-        /**
-         * @param x euler angle in radians around local x axis
-         * @param y euler angle in radians around local y axis
-         * @param z euler angle in radians around local z axis
-         * @return rotation matrix produced by this rotation order and reordering the angles provided to fit
-         * the axis.
-         */
         public Matrix3d getRotationMatrixFromXYZ(double x, double y, double z)
         {
             Vector3d angles = new Vector3d(x, y, z);
@@ -182,12 +130,6 @@ public class MatrixUtils
                     .mul(this.rotAxis2.getRotationMatrix(angles.get(this.rotAxis2.index)));
         }
 
-        /**
-         * @param angle0 angle in radians around the first rotation axis
-         * @param angle1 angle in radians around the second rotation axis
-         * @param angle2 angle in radians around the third rotation axis
-         * @return rotation matrix produced by the angles and this rotation order.
-         */
         public Matrix3d getRotationMatrix(double angle0, double angle1, double angle2)
         {
             return this.rotAxis0.getRotationMatrix(angle0)
@@ -195,13 +137,6 @@ public class MatrixUtils
                     .mul(this.rotAxis2.getRotationMatrix(angle2));
         }
 
-        /**
-         * Orders the given angles that correspond to this rotation order back to a XYZ order.
-         *
-         * @param angle0 around first rotation axis
-         * @param angle1 around second rotation axis
-         * @param angle2 around third rotation axis
-         */
         public Vector3d orderAnglesToXYZ(double angle0, double angle1, double angle2)
         {
             Vector3d angles = new Vector3d();
@@ -215,13 +150,11 @@ public class MatrixUtils
 
         public Axis getForwardForRotationAxis(Axis axis)
         {
-            /* +z and +y are nice forwards, is more standard */
             return axis == Axis.Z ? Axis.Y : Axis.Z;
         }
 
         public Vector3d getEulerAngles(Matrix3d transform)
         {
-            /* copy since we will modify this in the process */
             transform = new Matrix3d(transform);
 
             double angle0 = this.extractAngleAroundAxis(this.rotAxis0, transform);

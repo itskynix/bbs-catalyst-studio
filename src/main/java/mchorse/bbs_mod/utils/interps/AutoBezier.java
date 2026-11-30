@@ -2,17 +2,6 @@ package mchorse.bbs_mod.utils.interps;
 
 import mchorse.bbs_mod.utils.MathUtils;
 
-/**
- * Auto bezier interpolation, a port of Blender's automatic F-curve handles
- * (calchandleNurb_intern). Handles aren't stored: each keyframe's tangent is a
- * length-weighted blend of its two neighbouring segment slopes.
- *
- * <p>{@code clamped} selects Blender's two handle types: plain "Auto" carries
- * the tangent through every keyframe (smooth flow, overshoots at extrema), while
- * "Auto Clamped" flattens the tangent at extrema so the curve never overshoots
- * (no flow-through at sharp turns). Lets multi-value tracks interpolate smoothly
- * per number with no curve editor.
- */
 public class AutoBezier
 {
     private static final double NORM = 2.5614D;
@@ -33,7 +22,6 @@ public class AutoBezier
         handles(preATick, preA, aTick, a, bTick, b, preATick != aTick, true, clamped, ah);
         handles(aTick, a, bTick, b, postBTick, postB, true, postBTick != bTick, clamped, bh);
 
-        /* a's right handle (ah[2..3]) and b's left handle (bh[0..1]) drive this segment */
         double x1 = MathUtils.clamp((ah[2] - aTick) / w, 0, 1);
         double y1 = (ah[3] - a) / h;
         double x2 = MathUtils.clamp((bh[0] - aTick) / w, 0, 1);
@@ -42,11 +30,6 @@ public class AutoBezier
         return Lerps.bezier(0, y1, y2, 1, Lerps.bezierX(x1, x2, x)) * h + a;
     }
 
-    /**
-     * Auto handles of a keyframe into out = {leftTick, leftValue, rightTick, rightValue}.
-     * Missing neighbours (curve ends) are reflected, matching Blender. When {@code clamped},
-     * handles are clamped/flattened at extrema so the curve doesn't overshoot.
-     */
     public static void handles(double prevT, double prevV, double curT, double curV, double nextT, double nextV, boolean hasPrev, boolean hasNext, boolean clamped, double[] out)
     {
         if (!hasPrev)
@@ -102,7 +85,6 @@ public class AutoBezier
 
         if ((yd1 <= 0 && yd2 <= 0) || (yd1 >= 0 && yd2 >= 0))
         {
-            /* Local extremum — flatten both handles so the curve doesn't overshoot */
             out[1] = curV;
             out[3] = curV;
 

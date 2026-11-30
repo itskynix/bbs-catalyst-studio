@@ -11,9 +11,6 @@ import java.io.OutputStream;
 
 public abstract class DataStorage implements IDataStorage
 {
-    /**
-     * Try reading a base data type from given input stream.
-     */
     public static BaseType readFromStream(InputStream stream) throws IOException
     {
         DataInputStream dataInput = new DataInputStream(stream);
@@ -41,9 +38,6 @@ public abstract class DataStorage implements IDataStorage
         return type;
     }
 
-    /**
-     * Write given base type to an output stream.
-     */
     public static void writeToStream(OutputStream stream, BaseType type) throws IOException
     {
         DataOutputStream dataOutput = new DataOutputStream(stream);

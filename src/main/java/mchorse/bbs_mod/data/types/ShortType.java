@@ -16,8 +16,6 @@ public class ShortType extends NumericType
         this.value = value;
     }
 
-    /* Numeric type implementation */
-
     @Override
     public short shortValue()
     {
@@ -47,8 +45,6 @@ public class ShortType extends NumericType
     {
         return this.value;
     }
-
-    /* BaseType implementation */
 
     @Override
     public byte getTypeId()

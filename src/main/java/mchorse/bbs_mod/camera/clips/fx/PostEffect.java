@@ -6,14 +6,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * The catalogue of the post-process effect library: what each effect is called, which category it is
- * filed under, the shader mode that draws it, and its (up to four) parameters with their defaults and
- * ranges. A {@link PostProcessClip} layer names an effect by its id; everything else is looked up here.
- *
- * <p>The mode is the effect's place in this list, and it is what the {@code postfx_lib} shader branches
- * on, so effects are only ever appended: inserting one in the middle would renumber the ones after it.</p>
- */
 public final class PostEffect
 {
     public static final String OPTICS = "optics";
@@ -25,10 +17,8 @@ public final class PostEffect
 
     public static final String[] CATEGORIES = {OPTICS, GLITCH, ARTISTIC, GEOMETRIC, ATMOSPHERE, PSYCHOLOGICAL};
 
-    /** No colour parameter */
     public static final int NO_COLOR = -1;
 
-    /** One parameter: its name (a language key suffix), default and range */
     public record Param(String name, float value, float min, float max) {}
 
     private static final List<PostEffect> ALL = new ArrayList<>();
@@ -37,9 +27,7 @@ public final class PostEffect
     public final String id;
     public final String category;
     public final int mode;
-    /** Whether the effect reads the world's depth; without it, it falls back to a screen space look */
     public final boolean depth;
-    /** The default colour, or {@link #NO_COLOR} when the effect has none */
     public final int color;
     public final Param[] params;
 
@@ -98,7 +86,6 @@ public final class PostEffect
 
     static
     {
-        /* Cinematic and optics */
         def(OPTICS, "anamorphic_flares", false, 0x6fa8ff, p("threshold", 0.7F, 0F, 1F), p("length", 0.6F, 0F, 2F));
         def(OPTICS, "bleach_bypass", false, NO_COLOR, p("contrast", 1.2F, 0.5F, 2F));
         def(OPTICS, "hazy_lights", false, NO_COLOR, p("threshold", 0.6F, 0F, 1F), p("radius", 0.02F, 0F, 0.1F));
@@ -109,7 +96,6 @@ public final class PostEffect
         def(OPTICS, "halation", false, NO_COLOR, p("threshold", 0.7F, 0F, 1F), p("radius", 0.012F, 0F, 0.1F));
         def(OPTICS, "day_for_night", false, NO_COLOR, p("darkness", 0.6F, 0F, 1F));
 
-        /* Glitch and signal */
         def(GLITCH, "glitch", false, NO_COLOR, p("amount", 0.5F, 0F, 1F), p("speed", 8F, 0F, 60F));
         def(GLITCH, "world_glitch", true, NO_COLOR, p("band", 4F, 0.1F, 64F), p("shift", 0.03F, 0F, 0.3F), p("speed", 6F, 0F, 60F));
         def(GLITCH, "cyber_scan", false, 0x22e6ff, p("speed", 0.5F, -5F, 5F), p("width", 0.03F, 0.001F, 0.5F), p("grid", 40F, 0F, 200F));
@@ -122,7 +108,6 @@ public final class PostEffect
         def(GLITCH, "colorize", false, 0xff9a3c, p("brightness", 1.2F, 0F, 3F));
         def(GLITCH, "invert", false, NO_COLOR);
 
-        /* Artistic and drawing */
         def(ARTISTIC, "toon_shading", false, NO_COLOR, p("levels", 4F, 2F, 16F), p("edge", 0.3F, 0F, 2F));
         def(ARTISTIC, "sketch", false, NO_COLOR, p("density", 1F, 0.1F, 4F));
         def(ARTISTIC, "comic_halftone", false, NO_COLOR, p("dot", 6F, 2F, 40F));
@@ -135,7 +120,6 @@ public final class PostEffect
         def(ARTISTIC, "dither", false, NO_COLOR, p("levels", 4F, 2F, 16F), p("scale", 1F, 1F, 16F));
         def(ARTISTIC, "posterize", false, NO_COLOR, p("levels", 5F, 2F, 32F));
 
-        /* Mosaic and geometric */
         def(GEOMETRIC, "mosaic", false, NO_COLOR, p("cell", 16F, 2F, 256F));
         def(GEOMETRIC, "circles", false, NO_COLOR, p("cell", 12F, 3F, 128F), p("size", 0.9F, 0.1F, 1.5F));
         def(GEOMETRIC, "squares", false, NO_COLOR, p("cell", 12F, 3F, 128F), p("gap", 0.15F, 0F, 0.9F));
@@ -146,7 +130,6 @@ public final class PostEffect
         def(GEOMETRIC, "wired", false, 0x40ff90, p("sensitivity", 1.5F, 0F, 10F), p("grid", 40F, 0F, 200F));
         def(GEOMETRIC, "mirror", false, NO_COLOR, p("mode", 0F, 0F, 2F));
 
-        /* Atmosphere and nature */
         def(ATMOSPHERE, "frost", false, NO_COLOR, p("amount", 0.6F, 0F, 1F), p("scale", 1F, 0.1F, 5F));
         def(ATMOSPHERE, "snow", false, NO_COLOR, p("density", 1F, 0F, 3F), p("speed", 1F, 0F, 5F));
         def(ATMOSPHERE, "screen_fire", false, NO_COLOR, p("height", 0.35F, 0F, 1F), p("speed", 1F, 0F, 5F));
@@ -157,7 +140,6 @@ public final class PostEffect
         def(ATMOSPHERE, "distance_distortion", true, NO_COLOR, p("start", 16F, 0F, 256F), p("strength", 0.006F, 0F, 0.05F), p("speed", 1F, 0F, 10F));
         def(ATMOSPHERE, "underwater", true, NO_COLOR, p("murk", 0.5F, 0F, 1F), p("wobble", 0.006F, 0F, 0.05F));
 
-        /* Psychological and tension */
         def(PSYCHOLOGICAL, "alarm", false, 0xff1a1a, p("rate", 1.5F, 0F, 10F));
         def(PSYCHOLOGICAL, "alcohol", false, NO_COLOR, p("amount", 0.02F, 0F, 0.1F), p("speed", 1F, 0F, 5F));
         def(PSYCHOLOGICAL, "drug", false, NO_COLOR, p("speed", 1F, 0F, 5F), p("warp", 0.02F, 0F, 0.1F));
@@ -171,7 +153,6 @@ public final class PostEffect
         def(PSYCHOLOGICAL, "night_vision", false, NO_COLOR, p("noise", 0.3F, 0F, 1F), p("gain", 2F, 0F, 8F));
         def(PSYCHOLOGICAL, "thermal_vision", false, NO_COLOR, p("contrast", 1F, 0.1F, 4F));
 
-        /* Diegetic helmet and cosmic effects, appended so the modes above keep their numbers (61 to 65) */
         def(PSYCHOLOGICAL, "visor_fog", false, 0xcfe6ff, p("breath", 0.25F, 0F, 2F), p("density", 0.6F, 0F, 1F), p("frost", 0.3F, 0F, 1F));
         def(PSYCHOLOGICAL, "visor_crack", false, 0xffffff, p("amount", 0.5F, 0F, 1F), p("scale", 1F, 0.2F, 5F), p("chroma", 0.3F, 0F, 1F));
         def(PSYCHOLOGICAL, "hypoxia_vignette", false, 0x2a0000, p("rate", 1.2F, 0.1F, 5F), p("strength", 0.6F, 0F, 1F), p("desaturate", 0.5F, 0F, 1F));

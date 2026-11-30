@@ -5,15 +5,8 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.utils.interps.AutoBezier;
 import mchorse.bbs_mod.utils.interps.IInterp;
 
-/**
- * The animatable global wind properties, layered over the form's physics wind config at playback
- * (the whole wind is replaced wholesale when this track has a keyframe). Mirrors {@link PhysicsControl};
- * lives in the main source set, while the {@code ModelPhysicsConfig.Wind} config record is client-only,
- * so the defaults are duplicated here. Every field interpolates.
- */
 public class WindControl implements IMapSerializable
 {
-    /* Mirror ModelPhysicsConfig.Wind.NONE; duplicated because that config record lives in the client source set. */
     public static final float DEFAULT_STRENGTH = 0F;
     public static final float DEFAULT_X = 1F;
     public static final float DEFAULT_Y = 0F;
@@ -55,7 +48,7 @@ public class WindControl implements IMapSerializable
         this.turbulence = (float) interp.interpolate(IInterp.context.set(preA.turbulence, a.turbulence, b.turbulence, postB.turbulence, frac));
         this.turbulenceSpeed = (float) interp.interpolate(IInterp.context.set(preA.turbulenceSpeed, a.turbulenceSpeed, b.turbulenceSpeed, postB.turbulenceSpeed, frac));
         this.turbulenceScale = (float) interp.interpolate(IInterp.context.set(preA.turbulenceScale, a.turbulenceScale, b.turbulenceScale, postB.turbulenceScale, frac));
-        this.local = a.local; // discrete flag, held from the active keyframe
+        this.local = a.local;
     }
 
     public void autoLerp(WindControl preA, WindControl a, WindControl b, WindControl postB, float pt, float at, float bt, float qt, boolean clamped, float frac)
@@ -67,7 +60,7 @@ public class WindControl implements IMapSerializable
         this.turbulence = (float) AutoBezier.get(preA.turbulence, a.turbulence, b.turbulence, postB.turbulence, pt, at, bt, qt, clamped, frac);
         this.turbulenceSpeed = (float) AutoBezier.get(preA.turbulenceSpeed, a.turbulenceSpeed, b.turbulenceSpeed, postB.turbulenceSpeed, pt, at, bt, qt, clamped, frac);
         this.turbulenceScale = (float) AutoBezier.get(preA.turbulenceScale, a.turbulenceScale, b.turbulenceScale, postB.turbulenceScale, pt, at, bt, qt, clamped, frac);
-        this.local = a.local; // discrete flag, held from the active keyframe
+        this.local = a.local;
     }
 
     public WindControl copy()

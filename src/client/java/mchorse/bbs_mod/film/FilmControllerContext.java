@@ -17,7 +17,6 @@ public class FilmControllerContext
 {
     public final static FilmControllerContext instance = new FilmControllerContext();
 
-    /** The film's entities keyed by their replay's stable id, in replay-list order. */
     public Map<String, IEntity> entities;
     public IEntity entity;
     public Replay replay;
@@ -30,21 +29,14 @@ public class FilmControllerContext
     public int color;
     public float shadowRadius;
 
-    /** What the gizmo is on this frame — bone, anchor or the replay's own placement — and
-     *  the frame it is placed and drawn in. ONE field for the whole cascade: the passes that
-     *  draw the gizmo and the pass that picks it are built from the same answer, so a target
-     *  cannot reach one of them and not the other. {@link FilmTarget#NONE} draws nothing. */
     public FilmTarget gizmoTarget = FilmTarget.NONE;
 
-    /** The film camera's world&rarr;camera rotation, used to reorient the gizmo. */
     public Matrix4f gizmoView;
 
-    /** Final display height in UI pixels, even when the scene uses a larger framebuffer. */
     public float gizmoViewportHeight;
 
     public String bone2;
 
-    /** The preview axes' frame; always LOCAL today — the preview shows the bone's own axes. */
     public TransformSpace space2 = TransformSpace.LOCAL;
 
     public String nameTag = "";
@@ -132,7 +124,6 @@ public class FilmControllerContext
         return this;
     }
 
-    /** What the gizmo edits and the frame it is edited in, as one answer. */
     public FilmControllerContext gizmoTarget(FilmTarget target)
     {
         this.gizmoTarget = target == null ? FilmTarget.NONE : target;
@@ -140,7 +131,6 @@ public class FilmControllerContext
         return this;
     }
 
-    /** The film camera's view rotation, needed to reorient the gizmo. */
     public FilmControllerContext gizmoView(Matrix4f view)
     {
         this.gizmoView = view;

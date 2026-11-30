@@ -25,18 +25,12 @@ public class UICopyPasteController
     private IKey copyLabel = UIKeys.GENERAL_COPY;
     private IKey pasteLabel = UIKeys.GENERAL_PASTE;
 
-    /** The manager may be {@code null} for a clipboard-only controller (one that installs
-     *  through {@link #installClipboard} and never offers presets). */
     public UICopyPasteController(PresetManager manager, String copyPrefix)
     {
         this.manager = manager;
         this.copyPrefix = copyPrefix;
     }
 
-    /**
-     * Name what is being copied ("Copy clips" rather than "Copy"). It is a property of the
-     * thing, not of the moment the menu opens, so it is said once here.
-     */
     public UICopyPasteController labels(IKey copy, IKey paste)
     {
         this.copyLabel = copy;
@@ -137,19 +131,11 @@ public class UICopyPasteController
         return !(this.canPaste != null && !this.canPaste.get());
     }
 
-    /**
-     * Put copy, paste and presets into a context menu's icon bar. For menus where pasting has
-     * no place of its own to land in.
-     */
     public void install(ContextMenuManager menu, UIContext context)
     {
         this.install(menu, context, 0, 0);
     }
 
-    /**
-     * The same, for menus where what is pasted lands where the menu was opened — a clip on a
-     * timeline, a replay at a point in the world.
-     */
     public void install(ContextMenuManager menu, UIContext context, int mouseX, int mouseY)
     {
         this.installClipboard(menu, mouseX, mouseY);
@@ -157,10 +143,6 @@ public class UICopyPasteController
         menu.icon(MenuVerb.PRESETS, () -> this.openPresets(context, mouseX, mouseY)).enabled(this.canPreviewPresets());
     }
 
-    /**
-     * Copy and paste alone, for menus that hold no presets — the texture browser copies files,
-     * and a saved file is a file, not a preset.
-     */
     public void installClipboard(ContextMenuManager menu, int mouseX, int mouseY)
     {
         menu.icon(MenuVerb.COPY, this::copy).label(this.copyLabel).enabled(this.canCopy());

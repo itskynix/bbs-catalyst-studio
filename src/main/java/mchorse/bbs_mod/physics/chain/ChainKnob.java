@@ -1,9 +1,5 @@
 package mchorse.bbs_mod.physics.chain;
 
-/**
- * The numbers of the hair modifier that can be keyframed — each one a {@code PhysicsKnobValue} on
- * the model form. The bones and the self-collision switch stay in the stored blob.
- */
 public enum ChainKnob
 {
     STIFFNESS("bbs_physics:chain_stiffness", FormChain.DEFAULT_STIFFNESS, 0F, 1F),

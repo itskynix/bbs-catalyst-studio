@@ -13,7 +13,6 @@ public abstract class UICanvasEditor extends UICanvas
 
     public UIElement editor;
 
-    /* Width and height of the frame that being currently edited */
     protected int w;
     protected int h;
 

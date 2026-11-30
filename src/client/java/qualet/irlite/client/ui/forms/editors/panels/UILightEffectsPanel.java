@@ -21,23 +21,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 
-/**
- * A light's own volumetric settings (one tab) or its own outline settings plus the
- * outline replay list (the other tab). Shared by the point light and spotlight editors.
- *
-     * <p>With the "own settings" switch off the light follows the global IRLights settings
-     * unless numeric keyframes activate that section. "Copy global settings" seeds it from
- * the current globals and switches the light over, so tweaking from the global look is
- * one click. Every number here is also a track in the replay's Light tab.</p>
- */
 public final class UILightEffectsPanel<T extends LightForm> extends UIFormPanel<T>
 {
     private final List<Runnable> refresh = new ArrayList<>();
     private final LightReplayWidgets outlineReplays;
 
-    /**
-     * @param vl true = the volumetric tab, false = the outline tab
-     */
     public UILightEffectsPanel(UIForm editor, boolean vl)
     {
         super(editor);
@@ -111,7 +99,6 @@ public final class UILightEffectsPanel<T extends LightForm> extends UIFormPanel<
                 UI.label(L10n.lang("irlights.forms.outline.glow_strength", "Glow strength")), this.trackpad((e) -> e.outlineGlowStrength, 0, 0.75)
             };
 
-            /* Inherited values are inactive: don't present local controls as working overrides. */
             for (int i = 3; i < rim.length; i++)
             {
                 this.ownOutlineOnly(rim[i]);
@@ -132,7 +119,6 @@ public final class UILightEffectsPanel<T extends LightForm> extends UIFormPanel<
 
     private void layout(IKey first, UIElement[] a, IKey second, UIElement[] b, IKey third, UIElement[] c)
     {
-        // Collapsible sections need BBS's UISection (newer builds only); see IrliteBbsCompat.
         if (IrliteBbsCompat.SECTIONS)
         {
             this.options.add(IrliteFormSections.section(first, a), IrliteFormSections.spaced(second, b));

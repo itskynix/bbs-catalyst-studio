@@ -8,12 +8,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Stack;
 
-/**
- * Viewport stack
- *
- * This class is responsible for calculating and keeping track of
- * embedded (into each other) scrolling areas
- */
 public class UIViewportStack implements IViewportStack
 {
     private Stack<Area> viewportStack = new Stack<>();
@@ -110,36 +104,24 @@ public class UIViewportStack implements IViewportStack
         return this.shiftY;
     }
 
-    /**
-     * Get global X (relative to root element/screen)
-     */
     @Override
     public int globalX(int x)
     {
         return x - this.shiftX;
     }
 
-    /**
-     * Get global Y (relative to root element/screen)
-     */
     @Override
     public int globalY(int y)
     {
         return y - this.shiftY;
     }
 
-    /**
-     * Get current local X (relative to current viewport)
-     */
     @Override
     public int localX(int x)
     {
         return x + this.shiftX;
     }
 
-    /**
-     * Get current local Y (relative to current viewport)
-     */
     @Override
     public int localY(int y)
     {

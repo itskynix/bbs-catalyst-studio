@@ -25,7 +25,6 @@ public class Clips extends ValueGroup
     private List<Clip> clips = new ArrayList<>();
     private IFactory<Clip, ClipFactoryData> factory;
 
-    /** Cached {@link #calculateDuration()}, -1 when stale. The UI asks several times per frame. */
     private int cachedDuration = -1;
 
     public Clips(String id, IFactory<Clip, ClipFactoryData> factory)
@@ -106,13 +105,6 @@ public class Clips extends ValueGroup
         return layer;
     }
 
-    /**
-     * Calculate total duration of this camera work.
-     *
-     * <p>Cached until anything under this group changes: every mutation of a clip's values
-     * bubbles a notification up the parent chain into {@link #postNotify(BaseValue, int)},
-     * and every structural change passes through {@link #sync()}.</p>
-     */
     public int calculateDuration()
     {
         if (this.cachedDuration < 0)
@@ -195,11 +187,6 @@ public class Clips extends ValueGroup
         return clipList;
     }
 
-    /**
-     * Get index of a given clip.
-     *
-     * @return index of a clip in the thing
-     */
     public int getIndex(Clip clip)
     {
         return this.clips.indexOf(clip);
@@ -243,8 +230,6 @@ public class Clips extends ValueGroup
         this.sync();
         this.postNotify();
     }
-
-    /* New value methods */
 
     public void sync()
     {
@@ -313,8 +298,6 @@ public class Clips extends ValueGroup
         }
     }
 
-    /* Value implementation */
-
     @Override
     public BaseType toData()
     {
@@ -342,9 +325,6 @@ public class Clips extends ValueGroup
 
             MapType map = type.asMap();
 
-            /* The circular clip was replaced by the keyframe one, so its data is converted rather
-             * than read. It is caught here, before the factory is asked for a type that was never
-             * registered and would now answer with a stand-in instead of an exception. */
             if (map.getString("type").equalsIgnoreCase("bbs:circular"))
             {
                 this.clips.add(readCircular(map));
@@ -363,9 +343,6 @@ public class Clips extends ValueGroup
             }
             catch (Exception e)
             {
-                /* An unknown clip type is no longer an exception — it comes back as a stand-in
-                 * holding its data. What is left here is data that is actually broken, and the
-                 * one clip is dropped rather than the whole film, but not quietly. */
                 LOGGER.error("Failed to read a clip out of {}!", map, e);
             }
         }

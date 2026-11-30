@@ -45,18 +45,8 @@ import org.joml.Vector3d;
 import org.joml.Vector3f;
 import java.util.Map;
 
-/**
- * Drawing one replay's actor into the world: its form, the gizmo axes when it is the one
- * being edited, and its name tag. Split out of {@link BaseFilmController} like
- * {@link FilmMatrices}: every host of a film calls it to put an actor on screen.
- */
 public class FilmEntityRenderer
 {
-    /**
-     * The actors the film is drawing right now, by replay name and id (lower case). Filled by
-     * {@link #renderEntity} on every frame, so gaze tracking can find its target in the world
-     * preview (GUI closed) and in exports, where no film panel is around to ask.
-     */
     private static final Map<String, IEntity> ACTORS = new java.util.HashMap<>();
     private static Map<String, IEntity> actorsOwner;
 
@@ -111,8 +101,6 @@ public class FilmEntityRenderer
             return;
         }
 
-        /* Looked out of by a Point of View clip: none of the body in its own eyes, as the game
-         * draws none of the player's in first person; the arms are the hand pass's */
         if (mchorse.bbs_mod.film.eye.ActorEyeState.hidesBody(entity))
         {
             return;
@@ -137,11 +125,6 @@ public class FilmEntityRenderer
         Matrix4f defaultMatrix = FilmMatrices.getMatrixForRenderWithRotation(entity, cx, cy, cz, transition);
         float opacity = 1F;
 
-        /* The anchor is resolved twice below — once against the camera and once against the world origin —
-         * and the pose evaluation inside is identical for both (it is camera-independent). Only pure matrix
-         * math separates the two calls, so one evaluation covers them; see FormFrameCache on why the scope
-         * is this narrow and not the whole frame. Deliberately dropped before the form renders: rendering
-         * applies the form's animation states, which move the pose. */
         FormFrameCache anchorFrame = relative ? null : new FormFrameCache();
 
         if (!relative)
@@ -206,11 +189,6 @@ public class FilmEntityRenderer
 
         MatrixStackUtils.multiply(stack, target);
 
-        /* Vanilla's fall, on a body vanilla is not drawing. An actor's shell tips over across the
-         * 20 ticks of its death, and the film draws the replay in its place, so the roll has to be
-         * put on here or a killed actor stands to attention until it vanishes. Exactly where the
-         * entity renderer puts it - after the body yaw, so the body falls sideways relative to
-         * itself - and zero, hence nothing, for everyone still alive. */
         DeathPose.apply(stack, entity.getDeathTime(), transition);
 
         FormUtilsClient.render(form, formContext);
@@ -220,20 +198,12 @@ public class FilmEntityRenderer
             mchorse.bbs_mod.ui.film.controller.FilmLatticeTool.renderGuide(entity, form, stack, transition);
         }
 
-        /* A second, post-render span: the gizmo, the axes preview and the anchor gizmo are adjacent and all
-         * read the pose the form just rendered with (states applied), so they share one evaluation — the
-         * gizmo and the preview resolve the very same form and entity, which in the editor is every frame,
-         * in both the visible and the stencil-picking pass. It must stay separate from `anchorFrame` above,
-         * which was taken before the states moved the pose. */
         FormFrameCache gizmoFrame = UIBaseMenu.shouldRenderAxes() ? new FormFrameCache() : null;
 
         FilmTarget gizmoTarget = context.gizmoTarget;
 
         if (UIBaseMenu.shouldRenderAxes())
         {
-            /* The bone case is the only one drawn INSIDE the form's frame; the other two are
-             * placed on matrices of their own and so live past the pop below. Both halves read
-             * the one target, so they cannot disagree about which of the three it is. */
             if (gizmoTarget.boneOrNull() != null) renderAxes(gizmoTarget.bone(), gizmoTarget.space(), context.gizmoView, context.map, form, entity, transition, stack, gizmoFrame);
             if (context.bone2 != null && context.map == null) renderPreviewAxes(context.bone2, context.space2, form, entity, transition, stack, gizmoFrame, context.gizmoViewportHeight);
         }
@@ -254,13 +224,6 @@ public class FilmEntityRenderer
 
         if (!relative && context.map == null && opacity > 0F && context.shadowRadius > 0F && form.visible.get())
         {
-            /* No shadow while the form is hidden (form.visible, keyframable) — the form renders
-             * nothing then, so its shadow must vanish too.
-             *
-             * The shadow goes under the replay's PERCEIVED position: shift it by how far the model
-             * (form transform + anchor-bone root motion) has moved from rest, mapped into world
-             * axes. Moving the position itself, not just the quad, keeps the ground projection and
-             * the shading in step. */
             double shadowX = position.x;
             double shadowY = position.y;
             double shadowZ = position.z;
@@ -280,8 +243,6 @@ public class FilmEntityRenderer
                     shadowZ += displacement.z;
                 }
 
-                /* Extra world-space nudge to seat the shadow on the model's real floor (added after the
-                 * form-local displacement is mapped to world, so it stays vertical regardless of facing). */
                 Point offset = context.replay.shadowOffset.get();
 
                 shadowX += offset.x;
@@ -299,8 +260,6 @@ public class FilmEntityRenderer
 
         if (!relative && !context.nameTag.isEmpty() && context.map == null && form.visible.get())
         {
-            /* Hide the name tag along with the form (form.visible, animatable via keyframes): when the
-             * form renders nothing, its name tag must vanish too - same reasoning as the shadow above. */
             stack.push();
             stack.translate(position.x - cx, position.y - cy, position.z - cz);
 
@@ -317,7 +276,6 @@ public class FilmEntityRenderer
         String mapKey = FilmMatrices.boneMapKey(bone);
         Form root = FormUtils.getRoot(form);
         MatrixCache map = FormFrameCache.collect(frame, root, entity, transition);
-        /* Placement flavour straight off the frame (TransformSpace#placesOnOwnFrame). */
         Matrix4f matrix = space.placesOnOwnFrame() ? map.get(mapKey).matrix() : map.get(mapKey).origin();
 
         if (matrix != null)
@@ -325,16 +283,10 @@ public class FilmEntityRenderer
             stack.push();
             MatrixStackUtils.multiply(stack, matrix);
 
-            /* Reorient into the active space (the replay's own world axes for
-             * GLOBAL, screen axes for VIEW; LOCAL untouched) before the frame is
-             * captured — so the visual and the pick stencil, both built from it,
-             * stay in lockstep. */
             Gizmo.INSTANCE.reorientForSpace(stack, space, gizmoView, FilmMatrices.getReplayWorldAxes(entity, transition));
 
             if (stencilMap == null)
             {
-                /* The visual is drawn later, in the panel's UI pass (see
-                 * Gizmo#renderInterface) — here we only snapshot its placement. */
                 Gizmo.INSTANCE.captureVisual(stack);
             }
             else
@@ -347,9 +299,6 @@ public class FilmEntityRenderer
         }
     }
 
-    /** The replay's "axes preview" (a secondary bone): plain non-interactive axes, not the
-     *  editing gizmo. Resolved and distance-scaled exactly like {@link #renderAxes}, since
-     *  the whole point is that it matches the gizmo's axes. */
     private static void renderPreviewAxes(String bone, TransformSpace space, Form form, IEntity entity, float transition, MatrixStack stack, FormFrameCache frame, float viewportHeight)
     {
         String mapKey = FilmMatrices.boneMapKey(bone);
@@ -384,13 +333,6 @@ public class FilmEntityRenderer
         stack.pop();
     }
 
-    /**
-     * The editing gizmo for the form's anchor offset. The anchor is applied as
-     * {@code parent.mul(transform)}, so the gizmo sits at the resolved matrix {@code full}
-     * and edits {@code form.anchor.transform}. Placement mirrors {@link #renderAxes}: the
-     * anchor's own orientation for LOCAL, the attachment's (this path's origin flavour)
-     * otherwise, reoriented into the active frame just the same.
-     */
     private static void renderAnchorGizmo(Map<String, IEntity> entities, IEntity entity, Matrix4f full, Matrix4f defaultMatrix, double cx, double cy, double cz, float transition, TransformSpace space, Matrix4f gizmoView, StencilMap stencilMap, MatrixStack stack, FormFrameCache frame)
     {
         Form form = entity.getForm();
@@ -417,14 +359,10 @@ public class FilmEntityRenderer
         stack.push();
         MatrixStackUtils.multiply(stack, matrix);
 
-        /* Same lockstep as renderAxes: reorient before the frame is captured, so
-         * the visual and the pick stencil built from it agree with the drag. */
         Gizmo.INSTANCE.reorientForSpace(stack, space, gizmoView, FilmMatrices.getReplayWorldAxes(entity, transition));
 
         if (stencilMap == null)
         {
-            /* The visual is drawn later, in the panel's UI pass (see
-             * Gizmo#renderInterface) — here we only snapshot its placement. */
             Gizmo.INSTANCE.captureVisual(stack);
         }
         else
@@ -436,18 +374,6 @@ public class FilmEntityRenderer
         stack.pop();
     }
 
-    /**
-     * Draw the gizmo on the replay's own placement: the frame the whole actor is rendered
-     * under, {@code translate(x, y, z) · rotateY(-bodyYaw)}, and nothing from inside the
-     * form. It is deliberately the very matrix {@link BaseFilmController#renderEntity}
-     * places the actor with, so the gizmo sits exactly where the actor does &mdash; and
-     * deliberately flat: Y stays vertical, so the Y ring turns about the world's up (the
-     * yaw channels) and the move bars run along the actor's own left/right/up.
-     *
-     * <p>The mask keeps scale, roll, the trackball and the view ring out of both passes:
-     * a record has three position channels and two angles, and no third rotational
-     * degree of freedom for the rest to write into.
-     */
     private static void renderReplayGizmo(IEntity entity, double cx, double cy, double cz, float transition, TransformSpace space, Matrix4f gizmoView, StencilMap stencilMap, MatrixStack stack)
     {
         if (FilmGizmoEvents.DRAW.invoker().draw(FilmControllerContext.instance, stencilMap, stack)) return;
@@ -455,8 +381,6 @@ public class FilmEntityRenderer
         stack.push();
         MatrixStackUtils.multiply(stack, FilmMatrices.getMatrixForRenderWithRotation(entity, cx, cy, cz, transition));
 
-        /* Same lockstep as renderAxes: reorient before the frame is captured, so the
-         * visual and the pick stencil built from it agree with the drag. */
         Gizmo.INSTANCE.reorientForSpace(stack, space, gizmoView, FilmMatrices.getReplayWorldAxes(entity, transition));
 
         if (stencilMap == null)
@@ -498,6 +422,4 @@ public class FilmEntityRenderer
 
         matrices.pop();
     }
-
-    /* Film controller */
 }

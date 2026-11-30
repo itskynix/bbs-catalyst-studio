@@ -47,18 +47,11 @@ public final class ModelConstraintsRuntime
         applyToBones(instance.model, bones, globalJitter, target, transition);
     }
 
-    /* One-slot per-frame memo - the walk used to run twice per form per frame (physics asks
-     * once, the constraints stage once). Track overrides land before renders, so within a
-     * frame the map cannot change; the epoch re-reads it next frame. */
     private static ModelInstance lastInstance;
     private static Object lastForm;
     private static long lastEpoch;
     private static Map<String, BoneConstraint> lastBones;
 
-    /**
-     * The form's enabled constraints by bone name, read fresh from the bone properties each
-     * frame (a track's runtime override on the property is picked up for free that way).
-     */
     public static Map<String, BoneConstraint> getBones(ModelInstance instance)
     {
         if (!(instance != null && instance.form instanceof ModelForm form))
@@ -106,21 +99,6 @@ public final class ModelConstraintsRuntime
         return bones == null ? Collections.emptyMap() : bones;
     }
 
-    /**
-     * Clamps a bone's EVALUATED rotation (the constraint-stack result so far — FK, IK, physics),
-     * not its FK channels: the evaluated rotation is decomposed to the euler branch nearest the FK
-     * channels (a per-frame-stable reference, no frame-to-frame stranding), clamped per axis, and
-     * written back to {@code orient}. The channels stay read-only FK truth, and an IK/physics
-     * result survives the limit instead of being discarded for the clamped FK pose (limits used to
-     * null {@code orient}, visually destroying the solve on a constrained chain bone). Works on
-     * quaternion-mode bones too — the clamp reads the evaluated rotation, never a stale euler.
-     */
-    /**
-     * Clamps every constrained bone of the rig. The limits are authored in DEGREES whatever the
-     * skeleton stores its channels in, which is what {@link RigBone#fromDegrees()} is for; the
-     * decomposition goes against the bone's own channels so a clamp lands on angles the animator
-     * would recognise.
-     */
     private static void applyToBones(IModel model, Map<String, BoneConstraint> bones, JitterControl globalJitter, IEntity target, float transition)
     {
         float time = target != null ? (float) target.getAge() + transition : (float) (System.currentTimeMillis() / 50.0);
@@ -167,7 +145,6 @@ public final class ModelConstraintsRuntime
         float freq = frequency * 0.75F;
         float t = time * freq;
 
-        /* Multi-octave natural jitter tremor (primary rapid vibration + secondary irregular twitch) */
         float nX = ShakeClip.perlinNoise(t * 1.0F, seed * 3 + 1) + ShakeClip.noise(t * 2.1F, seed * 3 + 10) * 0.35F;
         float nY = ShakeClip.perlinNoise(t * 1.1F, seed * 3 + 2) + ShakeClip.noise(t * 2.3F, seed * 3 + 20) * 0.35F;
         float nZ = ShakeClip.perlinNoise(t * 0.9F, seed * 3 + 3) + ShakeClip.noise(t * 1.9F, seed * 3 + 30) * 0.35F;
@@ -179,11 +156,6 @@ public final class ModelConstraintsRuntime
         euler.z += nZ * intensityRad;
     }
 
-    /**
-     * Clamps euler angles to the constraint's limits, {@code scale} converting the
-     * degree limits to the angles' unit. An axis whose switch is off is left alone
-     * — free, not pinned to whatever its unused min/max happen to say.
-     */
     private static void clamp(Vector3f euler, BoneConstraint c, float scale)
     {
         if (c.limitX)

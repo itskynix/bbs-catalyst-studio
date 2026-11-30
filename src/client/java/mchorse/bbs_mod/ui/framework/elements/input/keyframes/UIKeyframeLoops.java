@@ -34,7 +34,6 @@ import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Interaction and drawing of finite loop blocks, shared by every keyframe timeline. */
 public class UIKeyframeLoops
 {
     private final UIKeyframes view;
@@ -99,7 +98,6 @@ public class UIKeyframeLoops
             }
         }
 
-        /* A block owns a continuous source interval; don't silently include unselected keys. */
         boolean complete = true;
         for (UIKeyframeSheet sheet : this.view.getGraph().getSheets())
         {
@@ -191,7 +189,6 @@ public class UIKeyframeLoops
                 || (context.mouseY >= hit.y + hit.height - 3 && !this.connectsTo(hit.sheet, hit.loop, hit.y + hit.height)));
         if (!handle && (Window.isCtrlPressed() || Window.isAltPressed() || Window.isShiftPressed())) return false;
 
-        /* Original keys retain ordinary selection and dragging. */
         if (!handle && !bar && this.view.getGraph().findKeyframe(context.mouseX, context.mouseY) != null)
         {
             this.selectedId = null;

@@ -12,9 +12,6 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import org.lwjgl.glfw.GLFW;
 
-/**
- * Base class for numeric keyframe factories (Double, Float, Integer).
- */
 public abstract class UINumericKeyframeFactory <T extends Number> extends UIKeyframeFactory<T>
 {
     protected UITrackpad value;
@@ -36,20 +33,10 @@ public abstract class UINumericKeyframeFactory <T extends Number> extends UIKeyf
         this.scroll.add(this.value, this.handles.createColumn());
     }
 
-    /**
-     * Convert typed value to double for trackpad display.
-     */
     protected abstract double getNumericValue(T value);
 
-    /**
-     * Convert double value back to typed value and update the given keyframe.
-     */
     protected abstract void setKeyframeValue(Keyframe<T> keyframe, double value);
 
-    /**
-     * Override parent's setValue to handle numeric conversion. With auto-keyframing on the edit
-     * lands on the keyframe at the playhead instead of the one this panel was opened for.
-     */
     private void setValue(double value)
     {
         Keyframe<T> target = this.getEditTarget();
@@ -132,7 +119,6 @@ public abstract class UINumericKeyframeFactory <T extends Number> extends UIKeyf
         return super.subKeyPressed(context);
     }
 
-    /** Nothing is refreshed under the user's hands: not while typing, dragging or grabbing. */
     private boolean isBusy()
     {
         return this.editingMode || this.value.isDragging() || this.value.textbox.isFocused();

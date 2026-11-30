@@ -7,17 +7,11 @@ import mchorse.bbs_mod.utils.clips.Clip;
 
 import java.util.List;
 
-/**
- * Cinematic bars: everything outside a window of the frame is covered in a colour. The window is
- * given by an aspect ratio / bar thickness (the fields) or, with keyframes switched on, by the
- * channels, which take over for as long as they hold keyframes.
- */
 public class LetterboxClip extends FxClip
 {
     public final ValueInt color = new ValueInt("color", 0x000000);
     public final ValueBoolean useKeyframes = new ValueBoolean("use_keyframes", false);
 
-    /* Tilt: how the window is turned and shaped */
     public final ValueFloat tiltAngle = new ValueFloat("tilt_angle", 0F);
     public final ValueFloat tiltAspect = new ValueFloat("tilt_aspect", 2.39F);
     public final ValueFloat tiltThickness = new ValueFloat("tilt_thickness", 0F);

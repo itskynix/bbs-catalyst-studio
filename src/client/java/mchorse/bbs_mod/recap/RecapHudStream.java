@@ -27,14 +27,6 @@ import java.util.zip.DeflaterOutputStream;
 import java.util.zip.Inflater;
 import java.util.zip.InflaterInputStream;
 
-/**
- * Recorded first-person interface overlays: chat lines, big titles and subtitles, the action bar
- * above the hotbar, and boss bars.
- *
- * <p>Sampled once a game tick from {@link InGameHud} and deduplicated through {@link RecapPool},
- * so first-person playback and video exports draw what was actually on screen at
- * {@code ticks + transition} rather than whatever happens to be in the live client HUD now.</p>
- */
 public class RecapHudStream
 {
     private static final int MAGIC = 0x52434831;
@@ -43,13 +35,11 @@ public class RecapHudStream
 
     private final RecapPool pool = new RecapPool();
 
-    /* Chat events: sorted by tick */
     private int[] chatTicks = new int[16];
     private int[] chatTextIds = new int[16];
     private int chatSize;
     private ChatHudLine lastChatHead;
 
-    /* Title spans */
     private int[] titleTicks = new int[8];
     private int[] titleIds = new int[8];
     private int[] subtitleIds = new int[8];
@@ -62,7 +52,6 @@ public class RecapHudStream
     private int lastSubtitleId = -1;
     private int lastTitleRemain;
 
-    /* Action bar spans */
     private int[] overlayTicks = new int[8];
     private int[] overlayIds = new int[8];
     private short[] overlayStartRemain = new short[8];
@@ -71,7 +60,6 @@ public class RecapHudStream
     private int lastOverlayId = -1;
     private int lastOverlayRemain;
 
-    /* Boss bar sparse frames */
     private int[] bossTicks = new int[8];
     private BossEntry[][] bossFrames = new BossEntry[8][];
     private int bossSize;
@@ -135,7 +123,6 @@ public class RecapHudStream
         Arrays.fill(this.bossFrames, null);
     }
 
-    /** Captures any new HUD state at {@code tick}. Safe against custom HUD replacements. */
     public void record(MinecraftClient mc, int tick)
     {
         if (mc == null || mc.inGameHud == null)
@@ -155,7 +142,6 @@ public class RecapHudStream
         }
         catch (Throwable ignored)
         {
-            /* Never let a modified HUD class interrupt recording */
         }
     }
 
@@ -177,7 +163,6 @@ public class RecapHudStream
             return;
         }
 
-        /* Collect lines added since lastChatHead in chronological order (oldest first) */
         int stop = Math.min(messages.size(), 16);
         int foundAt = stop;
 
@@ -191,7 +176,6 @@ public class RecapHudStream
             }
         }
 
-        /* On the very first tick of a recording, only capture lines that just arrived */
         if (this.lastChatHead == null)
         {
             int currentHudTicks = hud.getTicks();
@@ -403,7 +387,6 @@ public class RecapHudStream
         this.bossSize += 1;
     }
 
-    /** Evaluates all HUD pieces at exact {@code sourceTime} ({@code ticks + transition}). */
     public boolean sample(float sourceTime, Snapshot out)
     {
         out.clear();
@@ -415,7 +398,6 @@ public class RecapHudStream
 
         int whole = Math.max(0, (int) Math.floor(sourceTime));
 
-        /* Chat lines visible at sourceTime (newest last in Snapshot.chat, up to 10 lines) */
         int chatEnd = upperBound(this.chatTicks, this.chatSize, whole);
         int chatStart = Math.max(0, chatEnd - 10);
 
@@ -429,7 +411,6 @@ public class RecapHudStream
             }
         }
 
-        /* Active title */
         int tIdx = upperBound(this.titleTicks, this.titleSize, whole) - 1;
 
         if (tIdx >= 0)
@@ -448,7 +429,6 @@ public class RecapHudStream
             }
         }
 
-        /* Active action bar */
         int oIdx = upperBound(this.overlayTicks, this.overlaySize, whole) - 1;
 
         if (oIdx >= 0)
@@ -464,7 +444,6 @@ public class RecapHudStream
             }
         }
 
-        /* Active boss bars */
         int bIdx = upperBound(this.bossTicks, this.bossSize, whole) - 1;
 
         if (bIdx >= 0)
@@ -505,7 +484,6 @@ public class RecapHudStream
         return low;
     }
 
-    /** Appends another slice's HUD stream shifted by {@code tickOffset}. */
     public void append(RecapHudStream other, int tickOffset)
     {
         if (other == null || other.isEmpty())
@@ -545,7 +523,6 @@ public class RecapHudStream
         }
     }
 
-    /** Returns the events from {@code from} tick onwards, rebased to {@code 0}. */
     public static RecapHudStream tail(RecapHudStream source, int from)
     {
         RecapHudStream copy = new RecapHudStream();

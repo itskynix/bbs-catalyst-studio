@@ -3,11 +3,6 @@ package mchorse.bbs_mod.ui.framework.elements.windows;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 
-/**
- * A window's body: whatever its children draw is cut to its own rectangle, so a scrolled card, a long
- * label or a list row never spills onto the title bar, the footer or past the frame. Scissors nest, so
- * a scroll view inside still clips to the smaller of the two.
- */
 public class UIClipElement extends UIElement
 {
     @Override

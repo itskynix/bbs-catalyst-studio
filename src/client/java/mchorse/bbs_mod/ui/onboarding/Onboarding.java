@@ -20,27 +20,10 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * What happens the first time — the welcome screen once, then a tour chapter the first time
- * each place is reached. The panels report the moments ("the dashboard came up", "this panel
- * is on screen", "a document was opened in it"); this decides whether anything is owed.
- *
- * <p>A place is either a panel as such (morphing, model blocks, textures — there is something
- * to see the moment it is up) or a panel with a document in it (the film, a model, a particle
- * scheme, a sound — empty, it is a landing screen, and the landing screen has its own step).
- * Which is which is the two maps below.</p>
- *
- * <p>One thing at a time: the welcome screen outranks any tour, and between tours the one
- * with the higher priority wins, since a film opens under the dashboard on the way in and
- * the dashboard has to be explained first. A tour pushed aside isn't ticked off — it comes
- * back the next time its place is reached.</p>
- */
 public class Onboarding
 {
-    /** Chapters owed the moment a panel is on screen. */
     private static final Map<Class<?>, TourChapter> SHOWN = new HashMap<>();
 
-    /** Chapters owed once a panel has a document open. */
     private static final Map<Class<?>, TourChapter> OPENED = new HashMap<>();
 
     private static UITour active;
@@ -57,17 +40,11 @@ public class Onboarding
         OPENED.put(UIAudioEditorPanel.class, Tours.AUDIO);
     }
 
-    /** The dashboard screen came up. */
     public static void dashboardOpened(UIDashboard dashboard)
     {
         start(dashboard.context, Tours.DASHBOARD);
     }
 
-    /**
-     * A panel became the one on screen. A chapter about the panel that just went away is
-     * taken down, not ticked off: its anchors are gone, and walking them blind would count
-     * as walked. The dashboard's own chapter stays — its anchors are on every panel.
-     */
     public static void panelShown(UIDashboardPanel panel)
     {
         TourChapter chapter = panel == null ? null : SHOWN.get(panel.getClass());
@@ -84,7 +61,6 @@ public class Onboarding
         }
     }
 
-    /** A panel has a document open in it. */
     public static void dataOpened(UIDashboardPanel panel)
     {
         TourChapter chapter = OPENED.get(panel.getClass());
@@ -96,7 +72,6 @@ public class Onboarding
         }
     }
 
-    /** Forget every chapter walked, and start over from where the user is. */
     public static void resetTours(UIContext context)
     {
         BBSSettings.onboardingToursDone.set(new HashSet<>());
@@ -117,10 +92,6 @@ public class Onboarding
         BBSSettings.onboardingToursDone.set(done);
     }
 
-    /**
-     * Walk a chapter, unless it was walked already, something modal is up (the moment comes
-     * again), or a chapter that matters more is being walked right now.
-     */
     private static void start(UIContext context, TourChapter chapter)
     {
         if (isDone(chapter) || UIOverlay.has(context))
@@ -143,15 +114,10 @@ public class Onboarding
         active = new UITour(chapter, () -> finished(context, chapter));
         active.full(overlay);
 
-        /* First among the overlay's children: drawn under every overlay, and offered clicks last */
         overlay.prepend(active);
         overlay.resize();
     }
 
-    /**
-     * A chapter ended; the place the user is standing in may be owed one too — the film is
-     * usually open all along, under the dashboard's chapter.
-     */
     private static void finished(UIContext context, TourChapter chapter)
     {
         markDone(chapter);

@@ -21,10 +21,6 @@ import mchorse.bbs_mod.ui.utils.values.UIValues;
 
 import java.util.function.Supplier;
 
-/**
- * The artificial space scene's panel: the sky and the stars, the nebula, the light, the planets (a list,
- * each opened in the planet editor), the asteroid belt and the galaxy.
- */
 public class UIFakeSpaceFormPanel extends UIFormPanel<FakeSpaceForm>
 {
     private final UIPovEntryList<FakeSpaceForm.Planet> planets;
@@ -33,7 +29,6 @@ public class UIFakeSpaceFormPanel extends UIFormPanel<FakeSpaceForm>
     {
         super(editor);
 
-        /* Where the scene is, which way it is turned and how big: the planets, the belt and the galaxy all move with it */
         mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform transform = new mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform().withAnchor().callbacks(() -> this.form.transform).barBackground();
 
         transform.enableHotkeys();
@@ -64,7 +59,6 @@ public class UIFakeSpaceFormPanel extends UIFormPanel<FakeSpaceForm>
             this.color("nebula_color_b", () -> this.form.nebulaColorB)
         );
 
-        /* The planets: the list, and what is done to the picked one */
         this.planets = new UIPovEntryList<>(this::planetLabel, (l) -> {});
         this.planets.background();
         this.planets.h(16 * 5);

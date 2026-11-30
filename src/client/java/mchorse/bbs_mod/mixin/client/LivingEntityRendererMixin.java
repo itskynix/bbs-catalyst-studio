@@ -26,7 +26,6 @@ public abstract class LivingEntityRendererMixin
         }
     }
 
-    /** Sitting in a film's vehicle or a recorded Recap mount: legs go forward in sitting pose */
     @Redirect(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/LivingEntity;hasVehicle()Z"))
     public boolean onHasVehicle(LivingEntity entity)
     {

@@ -27,13 +27,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-/**
- * The post-process effects clip's panel: the clip's own film and lens channels as before, and under
- * them the effect stack (added from the library window, switched on and off, moved up and down) with
- * the picked layer's intensity, parameters and colour. The dope sheet lists the clip's channels and,
- * for every effect in the stack, its channels under a heading of their own; an effect that is not in
- * the stack has no rows.
- */
 public class UICinematicEffectsClip extends UIFxClip<CinematicEffectsClip>
 {
     private static final int[] CATEGORY_COLORS = {0xf5a623, 0xe0457b, 0x9b59b6, 0x3d7fd0, 0x2eb67d, 0xd82253};
@@ -41,8 +34,6 @@ public class UICinematicEffectsClip extends UIFxClip<CinematicEffectsClip>
     public UIPovEntryList<PostEffectStack.Layer> list;
     public UIToggle enabled;
     public UITrackpad intensity;
-    /* Filled in registerUI, not here: the base constructor calls registerUI before this class's
-     * field initialisers have run, so an array made here would still be null in there */
     public UILabel[] paramLabels;
     public UITrackpad[] params;
     public UIColor color;
@@ -238,7 +229,6 @@ public class UICinematicEffectsClip extends UIFxClip<CinematicEffectsClip>
         this.empty.setVisible(this.clip.stack.getAllTyped().isEmpty());
     }
 
-    /** Shows the picked layer's fields: only the parameters its effect has, with their names and ranges */
     private void pick(PostEffectStack.Layer layer)
     {
         PostEffect effect = effectOf(layer);
@@ -273,16 +263,10 @@ public class UICinematicEffectsClip extends UIFxClip<CinematicEffectsClip>
         }
     }
 
-    /**
-     * The dope sheet: the clip's own channels, then the intensity and the parameters of every layer
-     * in the stack under a heading that names the effect and its category. Effects that are not in
-     * the stack have no rows at all.
-     */
     private void rebuildSheets()
     {
         this.keyframes.view.removeAllSheets();
 
-        /* The clip's own film and lens channels, under a heading that folds like the layers' */
         UIKeyframeSheet.Section cinematic = new UIKeyframeSheet.Section("post_fx_cinematic", UIKeys.POST_FX_CINEMATIC, Icons.CAMERA, 0xf5a623);
         int index = 0;
 

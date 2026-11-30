@@ -28,7 +28,6 @@ vec4 texture_blur(sampler2D tex, vec2 uv, float blur)
         }
     }
 
-    // Output to screen
     color /= quality * directions - 15.0;
 
     return color;

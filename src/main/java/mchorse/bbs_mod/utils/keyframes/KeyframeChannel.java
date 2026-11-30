@@ -17,12 +17,6 @@ import java.util.Collections;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Keyframe channel
- *
- * This class is responsible for storing individual keyframes and also
- * interpolating between them.
- */
 public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
 {
     private static final Logger LOGGER = LogUtils.getLogger();
@@ -45,7 +39,6 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
         return null;
     }
 
-    /** Mutations are enclosed in the caller's channel notification transaction. */
     public void putLoop(KeyframeLoop loop)
     {
         if (!loop.isValid()) return;
@@ -59,7 +52,6 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
         this.loops.removeIf(loop -> loop.id().equals(id));
     }
 
-    /** Existing keys always win over a repetition, including an edit made after creation. */
     public float getLoopEnd(KeyframeLoop loop)
     {
         float end = loop.end();
@@ -72,7 +64,6 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
         return end;
     }
 
-    /** Editing a ghost edits its source instead of inserting an invisible key under the loop. */
     public float getSourceTick(float tick)
     {
         for (KeyframeLoop loop : this.loops)
@@ -82,7 +73,6 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
         return tick;
     }
 
-    /** Timeline edits keep originals inside their source pass and other keys outside blocks. */
     public float constrainKeyframeTick(Keyframe<?> key, float tick)
     {
         for (KeyframeLoop loop : this.loops)
@@ -106,8 +96,6 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
         return this.factory;
     }
 
-    /* Read only */
-
     public double getLength()
     {
         double length = this.list.isEmpty() ? 0 : this.list.get(this.list.size() - 1).getTick();
@@ -120,8 +108,6 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
         return this.list.isEmpty();
     }
 
-    /* The backing list is final in ValueList, so one unmodifiable view serves forever —
-     * getKeyframes() sits in every per-frame interpolation path and used to wrap anew each call. */
     private List<Keyframe<T>> keyframesView;
 
     public List<Keyframe<T>> getKeyframes()
@@ -174,11 +160,6 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
         return this.interpolate(ticks, orDefault);
     }
 
-    /**
-     * Numeric channels read as a primitive: no default value is boxed per call and the caller
-     * does not unbox a result, which adds up when every actor reads a dozen channels per tick.
-     * Anything that is not a number reads as 0.
-     */
     public double interpolateDouble(float ticks)
     {
         KeyframeSegment<T> segment = this.findSegment(ticks);
@@ -207,9 +188,6 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
         return segment.createInterpolated();
     }
 
-    /**
-     * Find a keyframe segment at given ticks
-     */
     public KeyframeSegment<T> findSegment(float ticks)
     {
         BBSProfiler.count(BBSProfiler.Section.KEYFRAME_FIND_SEGMENT);
@@ -261,7 +239,6 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
         return result;
     }
 
-    /** The first real key after a loop follows its virtual endpoint, not the source pass. */
     private void fillLoopPredecessor(KeyframeSegment<T> segment)
     {
         for (KeyframeLoop loop : this.loops)
@@ -315,8 +292,6 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
         int right = Math.min(after - 1, Math.max(first, this.upperBound(tick)));
         int left = tick >= this.list.get(after - 1).getTick() ? after - 1 : Math.max(first, right - 1);
         KeyframeSegment<T> segment = new KeyframeSegment<>(this.list.get(left), this.list.get(right), left);
-        /* Neighbours live on the repeated timeline, in the same local time as a/b.
-         * Skip a coincident seam key: Auto needs a neighbour at a distinct tick. */
         if (left == first && passOffset > 0)
         {
             int previous = this.lowerBound(segment.a.getTick() + loop.period()) - 1;
@@ -358,7 +333,6 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
         return segment;
     }
 
-    /** A transient neighbour keeps the source value live without moving or copying stored keys. */
     private Keyframe<T> shiftLoopNeighbour(Keyframe<T> key, float offset)
     {
         if (offset == 0) return key;
@@ -372,13 +346,11 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
     private KeyframeSegment<T> findRawSegment(float ticks)
     {
 
-        /* No keyframes, no values */
         if (this.list.isEmpty())
         {
             return null;
         }
 
-        /* Check whether given ticks are outside keyframe channel's range */
         Keyframe<T> prev = this.list.get(0);
         int size = this.list.size();
 
@@ -394,7 +366,6 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
             return new KeyframeSegment<>(last, last, size - 1);
         }
 
-        /* Use binary search to find the proper segment */
         int low = 0;
         int high = size - 1;
 
@@ -428,8 +399,6 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
         return segment;
     }
 
-    /* Write only */
-
     public void removeAll()
     {
         this.preNotify();
@@ -456,8 +425,6 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
     {
         if (this.loops.stream().anyMatch(loop -> where > loop.start() && where <= loop.end()))
         {
-            /* Inserting time into a block extends it; its source tempo stays unchanged.
-             * Before a block, both its keys and bounds move together. */
             this.preNotify();
             for (Keyframe<T> key : this.list)
             {
@@ -509,11 +476,6 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
         }
     }
 
-    /**
-     * {@link #insert}, and a keyframe born between two others takes the left one's interpolation,
-     * style, duration and handles — the way a hand-placed keyframe does, so a value laid onto a
-     * shaped curve keeps the curve's shape. Returns the keyframe at the tick.
-     */
     public Keyframe<T> insertInheriting(float tick, T value)
     {
         KeyframeSegment<T> segment = this.find(tick);
@@ -528,15 +490,6 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
         return keyframe;
     }
 
-    /**
-     * Insert a keyframe at given tick with given value
-     *
-     * This method is useful as it's not creating keyframes every time you
-     * need to add some value, but rather inserts in correct order or
-     * overwrites existing keyframe.
-     *
-     * Also, it returns index at which it was inserted.
-     */
     public int insert(float tick, T value)
     {
         return this.insertRaw(this.getSourceTick(tick), value);
@@ -594,9 +547,6 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
 
     public void sort()
     {
-        /* Fractional ticks: an (int) cast of the difference reads anything under 1 as "equal",
-         * which can leave the channel unsorted after a Shift-drag — and findSegment binary-searches
-         * over it. */
         this.list.sort((a, b) -> Float.compare(a.getTick(), b.getTick()));
 
         this.sync();
@@ -664,9 +614,6 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
 
         if (type == null)
         {
-            /* A factory outside the registry has no name to write, so the channel goes out with a
-             * null type and cannot be read back — the lookup on load finds nothing. There is no
-             * value to substitute here, but it must not happen quietly. */
             LOGGER.error("Keyframe channel \"" + this.getId() + "\" holds a factory that isn't registered (" + this.factory + "); it is being saved with no value type and won't read back!");
         }
 
@@ -697,11 +644,6 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
 
         if (factory == null)
         {
-            /* An unknown value type used to be assigned regardless, which left the channel holding
-             * a null factory: reading the first keyframe then threw, and wherever that throw was
-             * swallowed the whole channel disappeared without a trace. Keep the factory the channel
-             * was constructed with, say so out loud, and leave the keyframes unread — they are
-             * written in a shape this build has no way to interpret. */
             LOGGER.error("Keyframe channel \"" + this.getId() + "\" has unknown value type \"" + type + "\"; its keyframes are left out.");
 
             return;
@@ -711,10 +653,6 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
 
         if (factory == null)
         {
-            /* A channel saved with a factory this build no longer has (bone_anchor, physics_data,
-             * spline_points... — types that outlived their feature). Reading its keyframes would ask
-             * the missing factory to parse their values, which threw and took the whole film's load
-             * down with it. Left empty instead, for the owner to drop. */
             this.list.clear();
 
             return;
@@ -759,14 +697,6 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
         return object instanceof KeyframeChannel<?> channel && super.equals(object) && this.loops.equals(channel.loops);
     }
 
-    /**
-     * Drop keys that repeat the value of the key before them.
-     *
-     * Only sound where interpolation is stepped, as it is for item stacks: there a key holding
-     * what the previous one already holds changes nothing, so dropping it plays back the same
-     * frame for frame. On a numeric channel the same key is a corner of the curve and carries
-     * real shape, so this must not be pointed at one.
-     */
     public void dropRepeats()
     {
         for (int i = this.list.size() - 1; i > 0; i--)

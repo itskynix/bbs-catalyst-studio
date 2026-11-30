@@ -19,14 +19,8 @@ import mchorse.bbs_mod.utils.colors.Color;
 
 import java.util.function.Supplier;
 
-/**
- * The decay's panel: where it works and in which pattern, then how far it has spread and how it looks.
- * The progress, the softness of its edge, the scale of the pattern and the opacity are tracks of the
- * form, so the dope sheet keys them - the progress above all, from nothing to the whole wall.
- */
 public class UIDecayFormPanel extends UIFormPanel<DecayForm>
 {
-    /** The colours each preset starts with: the main one and the worn rim */
     private static final int[][] PRESET_COLORS = {
         {0xff14110f, 0xff544c40},
         {0xff8a3d12, 0xffc9741f},
@@ -61,7 +55,6 @@ public class UIDecayFormPanel extends UIFormPanel<DecayForm>
 
             this.form.preset.set(value);
 
-            /* Each pattern starts in its own colours; they stay the player's to change afterwards */
             int[] colors = PRESET_COLORS[Math.max(0, Math.min(PRESET_COLORS.length - 1, value))];
 
             this.form.primaryColor.set(Color.rgba(colors[0]));
@@ -145,7 +138,6 @@ public class UIDecayFormPanel extends UIFormPanel<DecayForm>
         return UI.labelRow(key(id), this.trackpad(id, value, min, max));
     }
 
-    /** The picture is only asked for by the Custom Texture preset, the box's size only by the surface mode */
     private void refreshVisibility()
     {
         this.pickRow.setVisible(this.form != null && this.form.preset.get() == DecayForm.PRESET_CUSTOM);

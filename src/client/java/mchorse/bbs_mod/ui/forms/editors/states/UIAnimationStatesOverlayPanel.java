@@ -162,7 +162,6 @@ public class UIAnimationStatesOverlayPanel extends UIOverlayPanel
         }
     }
 
-    /** Only the keybind is filled here: every other field reads its own property. */
     protected void fillData(AnimationState state)
     {
         this.keybind.setKeyCombo(new KeyCombo(IKey.EMPTY, state.keybind.get()));

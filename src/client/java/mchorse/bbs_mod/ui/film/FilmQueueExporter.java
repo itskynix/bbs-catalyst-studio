@@ -10,28 +10,8 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Drives a sequential export of multiple film tabs.
- *
- * <p>The exporter is a state machine ticked once per frame from
- * {@link UIFilmPanel}'s render. For each queued film id it:
- * <ol>
- *   <li>Switches the film panel to that tab and waits for the asynchronous
- *       data load to settle.</li>
- *   <li>Applies the export resolution and waits one rendered frame so the
- *       backing texture is correct.</li>
- *   <li>Starts a recording via {@link UIFilmRecorder}, which honors the
- *       configured export delay independently for each film.</li>
- *   <li>Resumes on the recorder's finished callback, advancing to the next
- *       queued film or finalizing the queue.</li>
- * </ol>
- *
- * <p>Cancellation (ESC during a recording, errors, or {@link #cancel()})
- * stops the queue and restores the originally selected tab.
- */
 public class FilmQueueExporter
 {
-    /** Hard upper bound for how long to wait for a film tab's data to load. */
     private static final long LOAD_TIMEOUT_MS = 20_000L;
 
     private final UIFilmPanel panel;
@@ -49,11 +29,6 @@ public class FilmQueueExporter
         this.returnToFilmId = returnToFilmId;
     }
 
-    /**
-     * Build a queue from the currently-open tabs in the panel. Tabs without
-     * a bound film id (the "new tab" placeholders) are ignored. Returns
-     * {@code null} when no exportable tabs are present.
-     */
     public static FilmQueueExporter fromOpenTabs(UIFilmPanel panel)
     {
         List<String> ids = new ArrayList<>();
@@ -87,10 +62,6 @@ public class FilmQueueExporter
         return this.filmIds.size();
     }
 
-    /**
-     * Begin the queue. Loads and switches to the first queued tab. Subsequent
-     * progress is driven by {@link #tick(UIContext)}.
-     */
     public void start()
     {
         if (this.state != State.IDLE)
@@ -107,10 +78,6 @@ public class FilmQueueExporter
         this.advanceToNextFilm();
     }
 
-    /**
-     * Abort the queue. Cancels any in-flight recording and restores the
-     * originally selected film tab. Safe to call from any state.
-     */
     public void cancel()
     {
         if (this.state == State.FINISHED)
@@ -130,9 +97,6 @@ public class FilmQueueExporter
         this.finish(true);
     }
 
-    /**
-     * Per-frame tick. Called from {@link UIFilmPanel#render(UIContext)}.
-     */
     public void tick(UIContext context)
     {
         if (this.state != State.WAITING_FOR_FILM)
@@ -172,7 +136,6 @@ public class FilmQueueExporter
 
         if (tabIndex < 0)
         {
-            /* Tab was closed mid-queue — skip and advance. */
             this.advanceToNextFilm();
             return;
         }
@@ -180,8 +143,6 @@ public class FilmQueueExporter
         this.state = State.WAITING_FOR_FILM;
         this.waitStartedAtMs = System.currentTimeMillis();
 
-        /* The recorder re-enables main on each stop(); re-disable so the user
-         * cannot interact (tab switching, button presses) between films. */
         this.setMainInteractive(false);
         this.panel.tabs.switchTab(tabIndex);
     }
@@ -193,7 +154,6 @@ public class FilmQueueExporter
 
         if (duration <= 0)
         {
-            /* Empty film — nothing meaningful to record; skip to next. */
             this.advanceToNextFilm();
             return;
         }
@@ -220,9 +180,6 @@ public class FilmQueueExporter
                 BBSRendering.getVideoHeight()
             );
 
-            /* startRecording can decline silently (e.g. concurrent recording).
-             * In that case our finished listener never fires, so we bail out
-             * here instead of stalling the queue. */
             if (!recorder.isExporting())
             {
                 recorder.setFinishedListener(null);

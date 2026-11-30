@@ -2,8 +2,6 @@ package mchorse.bbs_mod.utils.keyframes;
 
 import mchorse.bbs_mod.data.types.MapType;
 
-/** A finite repetition of the channel's keys in [start, sourceEnd].
- * Channels belonging to the same block share an id, not mutable object identity. */
 public record KeyframeLoop(String id, float start, float sourceEnd, float end)
 {
     public boolean isValid()
@@ -34,7 +32,6 @@ public record KeyframeLoop(String id, float start, float sourceEnd, float end)
 
         double offset = ((double) Math.min(tick, end) - start) % period();
 
-        /* An exact boundary belongs to the completed pass, including the block's end. */
         return offset == 0 ? sourceEnd : (float) (start + offset);
     }
 

@@ -10,12 +10,6 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import java.util.List;
 import java.util.function.Consumer;
 
-/**
- * A drop down list: one field that shows the current value and, clicked anywhere, lists what can be
- * picked. Picking puts it in at once. The last entry lets a value be typed in by hand, for what the
- * list does not know (a UUID, a film on another server). The list is asked for on every click, so it
- * is always current, and may arrive later (films come from a repository).
- */
 public class UIComboBox extends UIElement
 {
     private String value;
@@ -23,7 +17,6 @@ public class UIComboBox extends UIElement
     private final Consumer<Consumer<List<FlowFields.Option>>> options;
     private final IKey placeholder;
 
-    /** Something to run instead of the typed entry, e.g. the form picker; null for typing. */
     private Consumer<UIComboBox> custom;
     private IKey customLabel;
 
@@ -49,7 +42,6 @@ public class UIComboBox extends UIElement
         return this.value;
     }
 
-    /** Sets the value and hands it on, as a pick from the list would. */
     public void pick(String value)
     {
         this.value = value == null ? "" : value;
@@ -118,7 +110,6 @@ public class UIComboBox extends UIElement
 
         context.batcher.text(shown, x + 6, this.area.my() - 4, empty ? FlowTheme.dim() : FlowTheme.text());
 
-        /* The chevron: a small triangle pointing down, part of the field */
         int cx = ex - 10;
         int cy = this.area.my() - 1;
         int color = hover ? FlowTheme.accent() : FlowTheme.dim();

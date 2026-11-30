@@ -39,29 +39,10 @@ public class ReplayKeyframes extends ValueGroup
     public static final String GROUP_EXTRA1 = "extra1";
     public static final String GROUP_EXTRA2 = "extra2";
 
-    /**
-     * Vanilla's per-tick gravity step (0.08 damped by 0.98). A grounded entity in
-     * vanilla spends every tick trying to fall by this much and colliding with the
-     * floor, which is what makes {@link net.minecraft.entity.Entity#move} flag it as
-     * on the ground. Keyframe playback teleports instead of walking, so the vertical
-     * delta is zero and vanilla concludes the entity is sliding through the air -
-     * killing step sounds, step game events and landing effects. Applying a frame
-     * with a grounded flag subtracts this from the movement delta as a probe; the
-     * exact frame position is snapped back right after, so it costs nothing
-     * positionally and doesn't inflate the step cadence (move zeroes the vertical
-     * component before accumulating the stride distance, unless the block is
-     * climbable).
-     */
     public static final double GRAVITY_PROBE = 0.0784D;
 
-    /**
-     * Hotbar slots the replay records, one channel each. The item in the entity's main hand
-     * isn't stored anywhere: it's the slot {@link #selectedSlot} points at, which is what
-     * keeps a hotbar cell from having two owners.
-     */
     public static final int HOTBAR_SIZE = 9;
 
-    /** Channel id of the hotbar slot at given index. */
     public static String hotbarChannelId(int slot)
     {
         return "item_slot_" + slot;
@@ -69,11 +50,6 @@ public class ReplayKeyframes extends ValueGroup
 
     public static final List<String> CURATED_CHANNELS = buildCuratedChannels();
 
-    /**
-     * The states sit together in one run rather than scattered through the list, so the timeline
-     * groups them the way {@link EntityState} does - and so adding a state doesn't mean
-     * remembering to name it here as well.
-     */
     private static List<String> buildCuratedChannels()
     {
         List<String> channels = new ArrayList<>(Arrays.asList("x", "y", "z", "pitch", "yaw", "headYaw", "bodyYaw", "look_at_weight", "look_at_x", "look_at_y", "look_at_z"));
@@ -101,17 +77,11 @@ public class ReplayKeyframes extends ValueGroup
     public final KeyframeChannel<Double> headYaw = new KeyframeChannel<>("headYaw", KeyframeFactories.DOUBLE);
     public final KeyframeChannel<Double> bodyYaw = new KeyframeChannel<>("bodyYaw", KeyframeFactories.DOUBLE);
 
-    /* Look At: how much the actor is turned toward its target (0..1, unkeyed reads as 1) and, for a
-     * free target, where it is. See ReplayLookAt. */
     public final KeyframeChannel<Double> lookAtWeight = new KeyframeChannel<>("look_at_weight", KeyframeFactories.DOUBLE);
     public final KeyframeChannel<Double> lookAtX = new KeyframeChannel<>("look_at_x", KeyframeFactories.DOUBLE);
     public final KeyframeChannel<Double> lookAtY = new KeyframeChannel<>("look_at_y", KeyframeFactories.DOUBLE);
     public final KeyframeChannel<Double> lookAtZ = new KeyframeChannel<>("look_at_z", KeyframeFactories.DOUBLE);
 
-    /**
-     * One channel per {@link EntityState}, keyed by the state and named after it. The fields
-     * below are the same channels under the names the rest of the mod already asks for.
-     */
     public final Map<EntityState, KeyframeChannel<Double>> states = new EnumMap<>(EntityState.class);
 
     public final KeyframeChannel<Double> sneaking = this.state(EntityState.SNEAKING);
@@ -120,12 +90,6 @@ public class ReplayKeyframes extends ValueGroup
     public final KeyframeChannel<Double> fall = new KeyframeChannel<>("fall", KeyframeFactories.DOUBLE);
     public final KeyframeChannel<Double> damage = new KeyframeChannel<>("damage", KeyframeFactories.DOUBLE);
 
-    /**
-     * Two states vanilla counts up a tick at a time rather than switching: how far the body has
-     * leant into a swim, and how long a glide or a riptide has been going (which ramps the
-     * elytra's dive). A timeline is random access - scrub into the middle of a swim and there
-     * were no ticks to count - so they are written down like everything else instead of derived.
-     */
     public final KeyframeChannel<Double> leaning = new KeyframeChannel<>("leaning", KeyframeFactories.DOUBLE);
     public final KeyframeChannel<Double> roll = new KeyframeChannel<>("roll", KeyframeFactories.DOUBLE);
 
@@ -136,7 +100,6 @@ public class ReplayKeyframes extends ValueGroup
     public final KeyframeChannel<Double> triggerLeft = new KeyframeChannel<>("trigger_l", KeyframeFactories.DOUBLE);
     public final KeyframeChannel<Double> triggerRight = new KeyframeChannel<>("trigger_r", KeyframeFactories.DOUBLE);
 
-    /* Miscellaneous animatable keyframe channels */
     public final KeyframeChannel<Double> extra1X = new KeyframeChannel<>("extra1_x", KeyframeFactories.DOUBLE);
     public final KeyframeChannel<Double> extra1Y = new KeyframeChannel<>("extra1_y", KeyframeFactories.DOUBLE);
     public final KeyframeChannel<Double> extra2X = new KeyframeChannel<>("extra2_x", KeyframeFactories.DOUBLE);
@@ -208,7 +171,6 @@ public class ReplayKeyframes extends ValueGroup
         this.add(this.selectedSlot);
     }
 
-    /** The channel a state is recorded into, created on first ask. */
     public KeyframeChannel<Double> state(EntityState state)
     {
         return this.states.computeIfAbsent(state, (s) -> new KeyframeChannel<>(s.id, KeyframeFactories.DOUBLE));
@@ -229,7 +191,6 @@ public class ReplayKeyframes extends ValueGroup
         return channels;
     }
 
-    /** Equipment the replay dresses an entity in, beside the hotbar. */
     public static final EquipmentSlot[] DRESS_SLOTS = {EquipmentSlot.OFFHAND, EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 
     public KeyframeChannel<ItemStack> getEquipmentChannel(EquipmentSlot slot)
@@ -246,20 +207,6 @@ public class ReplayKeyframes extends ValueGroup
         return null;
     }
 
-    /**
-     * Dress the entity for given tick: nine hotbar cells, the armour and the off hand.
-     *
-     * A channel with no keys says nothing, so its cell is left alone rather than emptied. That
-     * matters for films migrated from the old format, where only the cells the hand passed
-     * through were ever written down: the rest stay open, and whatever the world puts there
-     * during playback - an item picked up off the ground, say - stays visible, the way those
-     * films used to show it.
-     *
-     * The main hand is only handed over to those who keep it in a slot of its own - an actor,
-     * a mob, a preview stub. Where it's a view of the hotbar it has already been laid out, and
-     * writing it again would put the frame's item into whatever cell is selected at that
-     * instant - which, mid-switch, is still the previous one.
-     */
     public void applyEquipment(float tick, IEntity entity)
     {
         for (int i = 0; i < HOTBAR_SIZE; i++)
@@ -288,16 +235,11 @@ public class ReplayKeyframes extends ValueGroup
         }
     }
 
-    /** Whether the replay has anything to say about given hotbar cell. */
     public boolean drivesHotbarSlot(int slot)
     {
         return !this.hotbar.get(slot).isEmpty();
     }
 
-    /**
-     * The frame's dress packed for the wire: nine hotbar cells, then {@link #DRESS_SLOTS}.
-     * Used to hand a film's outfit to a player who isn't playing the film.
-     */
     public ListType packEquipment(float tick)
     {
         ListType list = new ListType();
@@ -333,30 +275,16 @@ public class ReplayKeyframes extends ValueGroup
         }
     }
 
-    /**
-     * Hotbar slot the entity holds at given tick, clamped into the hotbar - the channel is
-     * free-form once a user edits it.
-     */
     public int getSelectedSlot(float tick)
     {
         return MathUtils.clamp(this.selectedSlot.interpolate(tick), 0, HOTBAR_SIZE - 1);
     }
 
-    /**
-     * What's in the main hand at given tick. Derived, not stored: the hand is whichever hotbar
-     * slot is selected.
-     */
     public ItemStack getMainHandStack(float tick)
     {
         return this.hotbar.get(this.getSelectedSlot(tick)).interpolate(tick, ItemStack.EMPTY);
     }
 
-    /**
-     * Recording writes an item key every tick, but a hotbar barely ever changes - so nearly
-     * all of those keys repeat the one before them, and item interpolation is stepped, which
-     * makes them free to drop. Called once a recording is done, this leaves one key per actual
-     * change and nothing else.
-     */
     public void compressItemChannels()
     {
         for (KeyframeChannel<ItemStack> slot : this.hotbar)
@@ -637,7 +565,6 @@ public class ReplayKeyframes extends ValueGroup
         boolean extra1 = empty || groups.contains(GROUP_EXTRA1);
         boolean extra2 = empty || groups.contains(GROUP_EXTRA2);
 
-        /* Position and rotation */
         if (position)
         {
             this.x.insert(tick, entity.getX());
@@ -726,9 +653,6 @@ public class ReplayKeyframes extends ValueGroup
         this.apply(tick, entity, null);
     }
 
-    /**
-     * Apply a frame at given tick on the given entity.
-     */
     public void apply(int tick, IEntity entity, List<String> groups)
     {
         this.apply((float) tick, entity, groups);
@@ -785,7 +709,6 @@ public class ReplayKeyframes extends ValueGroup
             entity.setPrevBodyYaw((float) bbodyYaw.y);
         }
 
-        /* Motion and fall distance */
         for (EntityState state : EntityState.values())
         {
             state.set(entity, EntityState.isOn(this.state(state).interpolate(tick)));
@@ -830,9 +753,6 @@ public class ReplayKeyframes extends ValueGroup
         this.applyEquipment(tick, entity);
     }
 
-    /**
-     * Force teleportation for the previous keyframe being constant
-     */
     private Vector2d getPrev(KeyframeSegment<Double> frame, double prev, float tick)
     {
         if (frame == null)
@@ -843,7 +763,6 @@ public class ReplayKeyframes extends ValueGroup
         IInterp interp = frame.a.getInterpolation().getInterp();
         Double interpolated = frame.createInterpolated();
 
-        /*  */
         if (interp == Interpolations.CONST || interp == Interpolations.STEP)
         {
             if (interpolated != null)

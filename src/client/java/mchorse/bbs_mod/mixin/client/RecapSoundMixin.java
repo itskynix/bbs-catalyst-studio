@@ -10,11 +10,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * Recap and the game's sounds: every sound of the world goes into a running recording and the
- * instant stretch, and while Recap Studio plays a recap with its own sounds the live world's are
- * held back, so what is heard is the recording.
- */
 @Mixin(SoundManager.class)
 public class RecapSoundMixin
 {
@@ -54,7 +49,6 @@ public class RecapSoundMixin
         }
         catch (RuntimeException e)
         {
-            /* A sound is never lost to the recap's bookkeeping */
         }
     }
 }

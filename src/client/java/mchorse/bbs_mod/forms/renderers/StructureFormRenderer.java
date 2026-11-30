@@ -45,15 +45,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
-/**
- * Renders a {@link StructureForm}: every block of the structure goes through the vanilla
- * block/fluid renderer against a {@link StructureRenderWorld} (smooth AO + biome tint baked
- * at tesselation time, textures from the active resource pack).
- *
- * <p>Normal rendering replays a {@link BakedStructure} (tesselated once per
- * structure/biome/resource generation). The naive per-frame path is kept only for editor
- * picking, where the hijacked picker shader is applied per draw.</p>
- */
 public class StructureFormRenderer extends FormRenderer<StructureForm>
 {
     private static final Color COLOR = new Color();
@@ -70,7 +61,6 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
     private List<BlockEntity> blockEntities;
     private final Set<BlockPos> erroredBlockEntities = new HashSet<>();
 
-    /** Structure-backed world the block entities are bound to (null until built; falls back to mc.world). */
     private World structureWorld;
 
     private final Vector3f offset = new Vector3f();
@@ -89,7 +79,6 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         super(form);
     }
 
-    /** Reload structure/biome when the form properties change, or the manager dropped its cache. */
     private void ensureData()
     {
         if (this.partOffset != null) return;
@@ -98,8 +87,6 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         String structure = this.form.structure.get();
         String biome = this.form.biome.get();
 
-        /* A new generation means a world switch or a re-scan from the picker: every piece of state
-         * below was derived from data (and a client world) that no longer applies */
         if (generation != this.lastGeneration || !Objects.equals(structure, this.lastStructure))
         {
             this.lastGeneration = generation;
@@ -110,7 +97,6 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
 
         if (this.data == null)
         {
-            /* The manager can only answer once a world is present — retry until it does */
             this.data = StructureManager.get(structure);
 
             if (this.data == null)
@@ -126,11 +112,6 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         }
     }
 
-    /**
-     * Translation from the form's pivot to the structure's own (0, 0, 0) corner. By default that
-     * centers the footprint and rests it on the pivot; the form's origin offset moves the pivot
-     * through the structure, which shifts the geometry the other way.
-     */
     private Vector3f getOffset()
     {
         if (this.partOffset != null) return this.partOffset;
@@ -145,24 +126,10 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         );
     }
 
-    /**
-     * Bind the color overlay for the layer that is about to draw. The hook fires right after the
-     * layer applied its own phases — which is where it bound vanilla's hurt-flash texture over
-     * unit 1 — so this has to come after them, not before.
-     *
-     * <p>The overlay pass gets the color at full strength: its fragments take the color from the
-     * texture outright and carry the strength in their vertex alpha instead. Every other layer
-     * gets the overlay as it is and mixes it into what it draws — that is what colors the block
-     * entities standing inside the structure, and the structure itself under a shaderpack. Layers
-     * whose shader has no overlay channel (the terrain ones) ignore the binding.</p>
-     */
     private static void setupOverlay(RenderLayer layer, Color overlay)
     {
         if (layer == BakedStructure.OVERLAY_LAYER)
         {
-            /* A cutout layer with culling off: blend the pass in instead of letting it replace
-             * what is already drawn, and cull, so a plant's double-sided cross is not painted
-             * twice at doubled strength. The layer's own teardown puts both back. */
             RenderSystem.enableBlend();
             RenderSystem.blendFuncSeparate(GlStateManager.SrcFactor.SRC_ALPHA, GlStateManager.DstFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SrcFactor.ONE, GlStateManager.DstFactor.ONE_MINUS_SRC_ALPHA);
             RenderSystem.enableCull();
@@ -175,7 +142,6 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         }
     }
 
-    /** Drop everything derived from the structure file: it is gone, replaced, or stale. */
     private void reset()
     {
         this.data = null;
@@ -194,14 +160,8 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         }
     }
 
-    /**
-     * Depth guard for nested forms: a BBS model block saved inside a structure renders its own
-     * form, which may itself be (or contain) a structure form — without a cap a self-referential
-     * structure would recurse forever.
-     */
     private static int blockEntityDepth;
 
-    /** Render chests/signs/beds/... through their vanilla block entity renderers (per frame). */
     private void renderBlockEntities(MatrixStack matrices, CustomVertexConsumerProvider consumers, int light, int overlay)
     {
         if (blockEntityDepth >= 2)
@@ -248,8 +208,6 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
                 }
             }
 
-            /* Bind them to a structure-backed world so neighbor/light queries resolve within the
-             * structure (double chests pair, etc.); null falls back to mc.world below */
             this.structureWorld = StructureWorld.create(this.data, byPos);
         }
 
@@ -269,13 +227,8 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
                 continue;
             }
 
-            /* Renderers may query the world (light, double chest neighbors, BBS model blocks). The
-             * structure-backed world resolves those against the structure itself; if it could not be
-             * built (no client world to borrow registries from), fall back to the real client world */
             blockEntity.setWorld(this.structureWorld != null ? this.structureWorld : MinecraftClient.getInstance().world);
 
-            /* Isolated stack: if the renderer throws mid-render, its unbalanced pushes must not
-             * corrupt the shared pose stack ("Pose stack not empty" crash) */
             MatrixStack local = new MatrixStack();
 
             local.peek().getPositionMatrix().set(matrices.peek().getPositionMatrix());
@@ -288,7 +241,6 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             }
             catch (Exception ex)
             {
-                /* Renderer incompatible with detached block entities — skip it from now on */
                 this.erroredBlockEntities.add(pos);
                 ex.printStackTrace();
             }
@@ -302,8 +254,6 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
 
         if (this.world == null)
         {
-            /* No structure picked (or not loadable) — render a structure block as the
-             * placeholder, the same way the block form renders its preview */
             this.renderPlaceholderBlock(context, x1, y1, x2, y2);
 
             return;
@@ -428,8 +378,6 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
 
         Color overlay = this.form.overlayColor.get();
         boolean overlayActive = !context.isPicking() && OverlayBlend.isActive(overlay);
-        /* Bound up front for the id it hands back: the per-layer binding below cannot restore the
-         * unit itself, and the terrain layers have no overlay phase whose teardown would */
         int previousOverlayTexture = overlayActive ? FormOverlay.bind(overlay) : 0;
 
         context.stack.push();
@@ -438,8 +386,6 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             context.world.push();
         }
 
-        /* finally guarantees pops/state reset: a renderer failure must degrade to a log line,
-         * not corrupt the frame ("Pose stack not empty" + profiler cascade) */
         try
         {
             context.stack.translate(offset.x, offset.y, offset.z);
@@ -465,11 +411,6 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             }
             else
             {
-                /* Force blend only when the form is actually faded (tint alpha < 1). For an opaque
-                 * structure the terrain layers keep their native state — critical for cutout layers
-                 * (leaves, plants): with blend forced on, their mipmapped edges turn semi-transparent
-                 * and reveal the back faces behind them ("tearing" at grazing angles). Translucent
-                 * blocks (glass/water) still blend through their own entity translucent-cull layer. */
                 boolean faded = COLOR.a < 1F;
 
                 CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
@@ -492,7 +433,6 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
                     this.baked.renderOverlay(context.stack.peek(), consumers, context.light, overlay.a * COLOR.a);
                 }
 
-                /* Block entities still go through the consumer interface — tint them via substitute */
                 consumers.setSubstitute(BBSRendering.getColorConsumer(COLOR));
                 this.renderBlockEntities(context.stack, consumers, context.light, context.overlay);
             }

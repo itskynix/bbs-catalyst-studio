@@ -82,7 +82,6 @@ public class CompoundFxPresets
 
     public static void applyTerminalNight(CompoundFxClip clip)
     {
-        /* Terminal_Night: Cold cyan-blue tint, muted saturation, crisp vignette & grain */
         int duration = clip.duration.get();
 
         clip.children.removeAll();
@@ -131,7 +130,6 @@ public class CompoundFxPresets
 
     public static void applyNisyanLobbySickYellow(CompoundFxClip clip)
     {
-        /* Nisyan_Lobby_SickYellow: Sickly greenish-yellow tint, suppressed blue, chromatic aberration */
         int duration = clip.duration.get();
 
         clip.children.removeAll();
@@ -180,7 +178,6 @@ public class CompoundFxPresets
 
     public static void applyMentalBreakdownRed(CompoundFxClip clip)
     {
-        /* Mental_Breakdown_Red: Violent crimson red, barrel distortion, intense chroma, grain & motion blur */
         int duration = clip.duration.get();
 
         clip.children.removeAll();

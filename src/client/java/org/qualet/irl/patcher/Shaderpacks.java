@@ -11,7 +11,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
 
-/** Thin wrapper over the host's shaderpack directory + listing, with a direct-scan fallback. */
 public final class Shaderpacks
 {
     private static final Logger LOG = LoggerFactory.getLogger("irl-patcher");
@@ -85,7 +84,6 @@ public final class Shaderpacks
         Patcher.host().openFolder(dir());
     }
 
-    /** "Photon_v1.2.zip" matches target "Photon": lowercase, alphanumerics only, substring. */
     public static boolean packMatchesTarget(String pack, String target)
     {
         String p = norm(pack);
@@ -103,9 +101,6 @@ public final class Shaderpacks
         return lower.replaceAll("[^a-z0-9]", "");
     }
 
-    /** The output pack name for a patch run: base name + "_IRLights" (+ "+DOF" for DoF-combo
-     *  patches), with an optional "_2", "_3", ... suffix when {@code createNew} is set and the
-     *  base name is already taken. */
     public static String outputName(IrlPatch patch, String packName, boolean createNew)
     {
         String base = packName;

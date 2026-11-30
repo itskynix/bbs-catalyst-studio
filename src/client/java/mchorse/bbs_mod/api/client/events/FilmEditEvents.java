@@ -9,9 +9,6 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Completed editor transactions, on the client thread. One callback per film per batch,
- * after values have changed, including undo/redo. Values are live and must not be retained
- * for background work. Loading, playback and intermediate drag samples do not post edits. */
 public final class FilmEditEvents
 {
     public enum Cause { EDIT, UNDO, REDO }
@@ -27,7 +24,6 @@ public final class FilmEditEvents
         void changed(Film film, List<BaseValue> values, Cause cause);
     }
 
-    /** Dispatches a completed batch; values outside films are ignored. */
     public static void notifyChanges(List<BaseValue> values, Cause cause)
     {
         Map<Film, List<BaseValue>> films = new IdentityHashMap<>();

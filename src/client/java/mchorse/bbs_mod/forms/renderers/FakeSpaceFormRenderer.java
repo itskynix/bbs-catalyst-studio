@@ -25,33 +25,14 @@ import org.lwjgl.opengl.GL11;
 import org.qualet.irl.light.shadow.ShadowBakeState;
 import qualet.irlite.client.light.IRLightPositionResolver;
 
-/**
- * The artificial space scene. Nothing here is in the world: no blocks, no collision.
- *
- * <p><b>The sky</b> - deep space, the nebula, the stars - is a dome around the camera, at a distance
- * just inside the far plane, drawn without writing depth so it is behind everything. Moving the camera
- * moves nothing on it. The stars streak away from the form's front by the streak factor.</p>
- *
- * <p><b>The scene</b> - planets, rings, the asteroid belt, the galaxy - is real space round the form,
- * in blocks. The opaque parts (globes, rocks) write depth and test it, so they hide one another and
- * the camera can fly round them; the see-through parts (atmospheres, rings, the galaxy) test depth
- * without writing it and come after, so a ring passes behind its planet and in front of it as it
- * should. Faces are not culled: a closed mesh written to depth needs no winding to come out right,
- * which is also what keeps a globe from showing its far side through its near one in stripes.</p>
- *
- * <p>In the form editor and on the podium the whole scene is shown shrunk, so it fits the preview.</p>
- */
 public class FakeSpaceFormRenderer extends FormRenderer<FakeSpaceForm>
 {
     private static final float PI = (float) Math.PI;
 
-    /** The form's front, which the stars streak away from */
     private final Vector3f front = new Vector3f(0F, 0F, 1F);
 
-    /** How much the scene is shrunk in an editor preview */
     private static final float PREVIEW_SCALE = 0.03F;
 
-    /* A low icosahedron, the base of every rock */
     private static final float[][] ICO_VERTICES;
     private static final int[][] ICO_FACES = {
         {0, 11, 5}, {0, 5, 1}, {0, 1, 7}, {0, 7, 10}, {0, 10, 11}, {1, 5, 9}, {5, 11, 4}, {11, 10, 2}, {10, 7, 6}, {7, 1, 8},
@@ -145,7 +126,6 @@ public class FakeSpaceFormRenderer extends FormRenderer<FakeSpaceForm>
                 stack.push();
                 stack.scale(PREVIEW_SCALE, PREVIEW_SCALE, PREVIEW_SCALE);
 
-                /* No camera to measure against in a preview: the sky is a small dome round the form, the scene in front of it */
                 this.sky(stack.peek().getPositionMatrix(), new Vector3f(), 600F);
                 this.scene(stack, null, seconds);
 
@@ -172,9 +152,6 @@ public class FakeSpaceFormRenderer extends FormRenderer<FakeSpaceForm>
                 return;
             }
 
-            /* Not drawn here: an actor or a block whose own place is off screen is not drawn at all, and its sky
-             * went with it - a hole of empty space wherever the camera looked away from the form. The scene is
-             * kept and drawn after the world's entities, wherever the form is (see renderWorld). */
             SCENES.put(this, new Scene(world, System.nanoTime()));
         }
         finally
@@ -186,29 +163,16 @@ public class FakeSpaceFormRenderer extends FormRenderer<FakeSpaceForm>
         }
     }
 
-    /* The scenes in the world, drawn after its entities whether or not their form was drawn this frame */
-
     private record Scene(Matrix4f world, long seen) {}
 
     private static final java.util.Map<FakeSpaceFormRenderer, Scene> SCENES = new java.util.WeakHashMap<>();
 
-    /** How long a scene whose form stopped being drawn (culled, out of view) is still kept, in nanoseconds */
     private static final long KEEP_NANOS = 60_000_000_000L;
 
-    /** The far plane the space scenes are drawn with: a planet fifty thousand blocks off is still well inside it */
     private static final float SPACE_FAR = 200000F;
     private static final float SPACE_NEAR = 0.5F;
     private static final float SKY_RADIUS = 150000F;
 
-    /**
-     * Draws the space scenes of the world, before its terrain. With a projection of their own whose far
-     * plane is two hundred thousand blocks out: first the sky of the newest scene around the camera, a
-     * whole sphere with nothing culled and no depth written, then every scene's planets, belt and galaxy
-     * where its form is, hiding one another by depth. Then the depth is cleared and the game's own
-     * projection put back, so the world is drawn over space as if space were infinitely far: nothing is
-     * cut by the game's far plane, nothing sinks into the dome, and flying round a planet has its true
-     * parallax.
-     */
     public static void renderWorld(net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext context)
     {
         if (SCENES.isEmpty())
@@ -246,7 +210,6 @@ public class FakeSpaceFormRenderer extends FormRenderer<FakeSpaceForm>
         com.mojang.blaze3d.systems.VertexSorter sorting = RenderSystem.getVertexSorting();
         Matrix4f far = new Matrix4f(projection);
 
-        /* Only the depth range of a perspective changes: the field of view and the aspect stay the game's */
         if (Math.abs(far.m23() + 1F) < 1.0E-3F)
         {
             far.m22((SPACE_FAR + SPACE_NEAR) / (SPACE_NEAR - SPACE_FAR));
@@ -261,7 +224,6 @@ public class FakeSpaceFormRenderer extends FormRenderer<FakeSpaceForm>
 
         try
         {
-            /* The sky: round the camera, in the world's axes, never moved or cut by the form */
             if (newest != null)
             {
                 Scene scene = SCENES.get(newest);
@@ -281,7 +243,6 @@ public class FakeSpaceFormRenderer extends FormRenderer<FakeSpaceForm>
                 newest.sky(stack.peek().getPositionMatrix(), new Vector3f(), radius);
             }
 
-            /* The scenes where their forms are */
             for (java.util.Map.Entry<FakeSpaceFormRenderer, Scene> entry : SCENES.entrySet())
             {
                 Matrix4f world = entry.getValue().world();
@@ -301,13 +262,10 @@ public class FakeSpaceFormRenderer extends FormRenderer<FakeSpaceForm>
             RenderSystem.enableCull();
             RenderSystem.disableBlend();
 
-            /* Space is behind everything: the world draws over it from a clean depth, with its own projection */
             RenderSystem.clear(org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT, MinecraftClient.IS_SYSTEM_MAC);
             RenderSystem.setProjectionMatrix(projection, sorting);
         }
     }
-
-    /* The sky: around the camera, behind everything */
 
     private void sky(Matrix4f matrix, Vector3f eye, float radius)
     {
@@ -322,7 +280,6 @@ public class FakeSpaceFormRenderer extends FormRenderer<FakeSpaceForm>
         this.stars(matrix, eye, radius);
     }
 
-    /** The deep space colour with the nebula across it, as a sphere whose vertices carry the colour */
     private void dome(Matrix4f m, Vector3f eye, float radius)
     {
         Color bg = this.form.backgroundColor.get();
@@ -365,7 +322,6 @@ public class FakeSpaceFormRenderer extends FormRenderer<FakeSpaceForm>
         Bufs.draw(builder);
     }
 
-    /** Two triangles for each cell of a rings x sectors grid of points, every index once - no gaps, no seams */
     private static void grid(BufferBuilder builder, Matrix4f m, float[][] points, float[][] colors, int rings, int sectors, float alpha)
     {
         for (int i = 0; i < rings; i++)
@@ -387,7 +343,6 @@ public class FakeSpaceFormRenderer extends FormRenderer<FakeSpaceForm>
         }
     }
 
-    /** The stars: dots, or with a streak factor streaks of light away from the form's front */
     private void stars(Matrix4f m, Vector3f eye, float radius)
     {
         FakeSpaceForm form = this.form;
@@ -474,15 +429,11 @@ public class FakeSpaceFormRenderer extends FormRenderer<FakeSpaceForm>
             r, g, bl, 0F, Math.min(1F, level * (1F + streak * 0.4F)));
     }
 
-    /* The scene: real space round the form */
-
-    /** @param eye the camera in the form's frame, or null in a preview, where there is none */
     private void scene(MatrixStack stack, Vector3f eye, float seconds)
     {
         FakeSpaceForm form = this.form;
         Vector3f light = direction(form.lightYaw.get(), form.lightPitch.get(), new Vector3f());
 
-        /* Opaque first, writing depth: the globes and the rocks */
         RenderSystem.depthMask(true);
 
         for (FakeSpaceForm.Planet planet : form.planets.getAllTyped())
@@ -492,7 +443,6 @@ public class FakeSpaceFormRenderer extends FormRenderer<FakeSpaceForm>
 
         this.asteroids(stack.peek().getPositionMatrix(), light, seconds);
 
-        /* Then what can be seen through, testing depth but not writing it */
         RenderSystem.depthMask(false);
 
         for (FakeSpaceForm.Planet planet : form.planets.getAllTyped())
@@ -506,10 +456,6 @@ public class FakeSpaceFormRenderer extends FormRenderer<FakeSpaceForm>
         }
     }
 
-    /**
-     * A planet's globe, closed and lit: bands and weather in its two colours or its texture with the
-     * UV offset and scale, turning about its leaning axis. Shared with the planet editor's preview.
-     */
     public static void drawGlobe(MatrixStack stack, FakeSpaceForm.Planet planet, float cx, float cy, float cz, float radius, Vector3f light, float seconds, Vector3f eye)
     {
         Matrix4f m = stack.peek().getPositionMatrix();
@@ -561,7 +507,6 @@ public class FakeSpaceFormRenderer extends FormRenderer<FakeSpaceForm>
                 float lz = (float) (Math.cos(lat) * Math.sin(lon));
                 int k = i * (sectors + 1) + j;
 
-                /* The surface is in the planet's own frame; the world sees it turned and leaning */
                 turn.transform(n.set(lx, ly, lz));
 
                 float lit = smooth(-0.12F, 0.6F, n.dot(light));
@@ -622,7 +567,6 @@ public class FakeSpaceFormRenderer extends FormRenderer<FakeSpaceForm>
         Bufs.draw(builder);
     }
 
-    /** A planet's atmosphere, a thin glowing shell, and its ring in the plane of its equator. Shared with the preview */
     public static void drawHaloAndRing(MatrixStack stack, FakeSpaceForm.Planet planet, float cx, float cy, float cz, float radius, Vector3f light)
     {
         Matrix4f m = stack.peek().getPositionMatrix();
@@ -679,7 +623,6 @@ public class FakeSpaceFormRenderer extends FormRenderer<FakeSpaceForm>
         Vector3f u = lean.transform(new Vector3f(1F, 0F, 0F));
         Vector3f v = lean.transform(new Vector3f(0F, 0F, 1F));
         Vector3f up = lean.transform(new Vector3f(0F, 1F, 0F));
-        /* The lit side of the ring is the one facing the sun */
         float lit = 0.45F + 0.55F * Math.abs(up.dot(light));
         BufferBuilder builder;
 
@@ -710,7 +653,6 @@ public class FakeSpaceFormRenderer extends FormRenderer<FakeSpaceForm>
                 float t1 = (band + 1) / (float) bands;
                 float r0 = inner + (outer - inner) * t0;
                 float r1 = inner + (outer - inner) * t1;
-                /* Bands of different density, a gap two thirds of the way out */
                 float alpha0 = texture != null ? 0.95F : ringDensity(t0);
                 float alpha1 = texture != null ? 0.95F : ringDensity(t1);
                 float[][] corners = {
@@ -752,7 +694,6 @@ public class FakeSpaceFormRenderer extends FormRenderer<FakeSpaceForm>
         return clamp(density, 0.05F, 0.9F);
     }
 
-    /** How the planet's own frame sits in the scene: its spin about its axis (when asked) and the lean of that axis */
     private static Matrix3f orientation(FakeSpaceForm.Planet planet, float seconds, boolean spin)
     {
         Matrix3f matrix = new Matrix3f().rotateZ((float) Math.toRadians(planet.tilt.get()));
@@ -765,7 +706,6 @@ public class FakeSpaceFormRenderer extends FormRenderer<FakeSpaceForm>
         return matrix;
     }
 
-    /** The belt: low tumbling rocks in a flat ring round the form, each with its own shape, size and pace */
     private void asteroids(Matrix4f m, Vector3f light, float seconds)
     {
         FakeSpaceForm form = this.form;
@@ -836,7 +776,6 @@ public class FakeSpaceFormRenderer extends FormRenderer<FakeSpaceForm>
 
                 normal.normalize();
 
-                /* Faces are flat shaded: a rock reads as a rock by its facets */
                 float l = 0.18F + 0.82F * Math.max(0F, Math.abs(normal.dot(light)) * (normal.dot(light) >= 0F ? 1F : 0.25F));
                 float r = Math.min(1F, base.r * shade * l);
                 float g = Math.min(1F, base.g * shade * l);
@@ -851,7 +790,6 @@ public class FakeSpaceFormRenderer extends FormRenderer<FakeSpaceForm>
         Bufs.draw(builder);
     }
 
-    /** The spiral galaxy: a disc of glowing points in space, turning slowly, added onto what is behind it */
     private void galaxy(Matrix4f m, Vector3f eye, float seconds)
     {
         FakeSpaceForm form = this.form;
@@ -874,7 +812,6 @@ public class FakeSpaceFormRenderer extends FormRenderer<FakeSpaceForm>
 
         BufferBuilder builder = Bufs.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
 
-        /* The faint dust of the disc and the glow of the core */
         discFan(builder, m, center, du, dv, size, size, arm, 0.08F * brightness);
         discFan(builder, m, center, du, dv, size * 0.25F, size * 0.25F, core, 0.45F * brightness);
 
@@ -897,7 +834,6 @@ public class FakeSpaceFormRenderer extends FormRenderer<FakeSpaceForm>
             float bl = core.b + (arm.b - core.b) * k;
 
             p.set(center).fma(rr * (float) Math.cos(theta), du).fma(rr * (float) Math.sin(theta), dv);
-            /* A little thickness, more at the core */
             p.fma(lift * size * 0.04F * (1.5F - k), disc.transform(view.set(0F, 1F, 0F)));
 
             if (eye != null)
@@ -949,9 +885,6 @@ public class FakeSpaceFormRenderer extends FormRenderer<FakeSpaceForm>
         }
     }
 
-    /* Helpers */
-
-    /** A direction from a yaw about the up axis (0 is the form's front, +Z) and a pitch above the horizon */
     public static Vector3f direction(float yaw, float pitch, Vector3f out)
     {
         float y = (float) Math.toRadians(yaw);
@@ -960,7 +893,6 @@ public class FakeSpaceFormRenderer extends FormRenderer<FakeSpaceForm>
         return out.set((float) (Math.sin(y) * Math.cos(p)), (float) Math.sin(p), (float) (Math.cos(y) * Math.cos(p)));
     }
 
-    /** Two unit vectors across a direction */
     private static void tangents(Vector3f direction, Vector3f right, Vector3f up)
     {
         if (Math.abs(direction.y) > 0.99F)

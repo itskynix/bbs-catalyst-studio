@@ -177,7 +177,6 @@ public class HubAssetDownloader
             List<HubAssetEntry> entries = new ArrayList<>();
             boolean onlineSuccess = false;
 
-            /* Try fetching remote manifest */
             try
             {
                 URL url = new URL(manifestUrl);
@@ -208,7 +207,6 @@ public class HubAssetDownloader
                                     }
                                 }
 
-                                /* Cache successful manifest on disk */
                                 File cacheFile = new File(BBSMod.getAssetsFolder(), MANIFEST_CACHE_FILENAME);
                                 IOUtils.writeText(cacheFile, json);
                                 onlineSuccess = true;
@@ -219,10 +217,8 @@ public class HubAssetDownloader
             }
             catch (Exception e)
             {
-                /* Remote manifest fetch failed, fall through to cache/bundled catalog */
             }
 
-            /* If remote fetch failed, try cached manifest */
             if (!onlineSuccess)
             {
                 File cacheFile = new File(BBSMod.getAssetsFolder(), MANIFEST_CACHE_FILENAME);
@@ -247,12 +243,10 @@ public class HubAssetDownloader
                     }
                     catch (Exception ex)
                     {
-                        /* Cache corrupted */
                     }
                 }
             }
 
-            /* Fallback to bundled fallback resource if still empty */
             if (entries.isEmpty())
             {
                 try (InputStream stream = HubAssetDownloader.class.getResourceAsStream("/assets/bbs/hub/community_assets_catalog.json"))
@@ -326,7 +320,6 @@ public class HubAssetDownloader
                     tmpFile.getParentFile().mkdirs();
                 }
 
-                /* Download into temporary file with progress reporting */
                 try (InputStream in = conn.getInputStream();
                      FileOutputStream fos = new FileOutputStream(tmpFile))
                 {
@@ -350,7 +343,6 @@ public class HubAssetDownloader
                     }
                 }
 
-                /* Extracting archive with ZipSlip path traversal protection */
                 notify(listener, 0.75F, "Extracting package files...", false, true);
 
                 File targetDir = BBSMod.getAssetsFolder();
@@ -368,7 +360,6 @@ public class HubAssetDownloader
 
                         String canonicalDestFile = destFile.getCanonicalPath();
 
-                        /* Strict ZipSlip protection */
                         if (!canonicalDestFile.startsWith(canonicalTargetDir + File.separator) && !canonicalDestFile.equals(canonicalTargetDir))
                         {
                             throw new SecurityException("Blocked ZipSlip exploit entry: " + entryName);
@@ -397,7 +388,6 @@ public class HubAssetDownloader
                     }
                 }
 
-                /* Delete temporary archive */
                 if (tmpFile.exists())
                 {
                     tmpFile.delete();

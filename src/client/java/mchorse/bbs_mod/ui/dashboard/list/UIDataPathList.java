@@ -22,20 +22,10 @@ import java.util.function.Function;
 
 public class UIDataPathList extends UIList<DataPath>
 {
-    /**
-     * A list of paths.
-     */
     private Set<DataPath> hierarchy = new HashSet<>();
 
-    /**
-     * Path in which current list is located. It's expected to be
-     * something like "abc/def/ghi" (i.e. without trailing slash).
-     */
     private DataPath path = new DataPath(true);
 
-    /**
-     * Icon that is used to render "files."
-     */
     private Icon fileIcon = Icons.FILE;
 
     private DataPath previousPath;
@@ -43,7 +33,6 @@ public class UIDataPathList extends UIList<DataPath>
     private Consumer<List<DataPath>> openCallback;
     private ArrayList<DataPath> openArgs = new ArrayList<>(1);
 
-    /** When a path was last changed (ms), for sorting by date; null sorts by name whatever is picked */
     private Function<DataPath, Long> timeProvider;
 
     public static final int SORT_NEWEST = 0;
@@ -84,7 +73,6 @@ public class UIDataPathList extends UIList<DataPath>
         this.timeProvider = timeProvider;
     }
 
-    /** Re-sorts the shown paths by the current pick, keeping the selection on the same rows. */
     public void resort()
     {
         List<DataPath> selected = this.getCurrent();
@@ -188,9 +176,6 @@ public class UIDataPathList extends UIList<DataPath>
         return this.hierarchy.contains(path);
     }
 
-    /**
-     * Add file path to this hierarchy.
-     */
     public void addFile(String path)
     {
         DataPath dataPath = this.getFilename(path);
@@ -205,9 +190,6 @@ public class UIDataPathList extends UIList<DataPath>
         }
     }
 
-    /**
-     * Removes given path from the hierarchy and currently displayed list.
-     */
     public void removeFile(String path)
     {
         DataPath dataPath = this.getFilename(path);
@@ -221,11 +203,6 @@ public class UIDataPathList extends UIList<DataPath>
         }
     }
 
-    /**
-     * Get the filename of the path. It returns filename only if
-     * given path matches the current path in the hierarchy, otherwise
-     * it will return {@code null}.
-     */
     private DataPath getFilename(String path)
     {
         DataPath dataPath = new DataPath(path);
@@ -258,8 +235,6 @@ public class UIDataPathList extends UIList<DataPath>
             this.setCurrentScroll(dataPath);
         }
     }
-
-    /* UIList overrides */
 
     @Override
     public boolean subMouseClicked(UIContext context)
@@ -336,7 +311,6 @@ public class UIDataPathList extends UIList<DataPath>
 
         if (byTime)
         {
-            /* Asked once per path, not once per comparison: it reads the disk */
             for (DataPath path : this.list)
             {
                 Long time = this.timeProvider.apply(path);
@@ -347,7 +321,6 @@ public class UIDataPathList extends UIList<DataPath>
 
         this.list.sort((a, b) ->
         {
-            /* The way up and the folders stay on top whatever the order */
             if (a.toString().endsWith("/..")) return -1;
             if (b.toString().endsWith("/..")) return 1;
 

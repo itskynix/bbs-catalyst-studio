@@ -42,7 +42,6 @@ public class UIModelConstraintsFormPanel extends UIBoneListFormPanel
     public UISliderTrackpad jitterFrequency;
     private UIElement jitterRow;
 
-    /** The angle pairs, shown only for the axes whose switch is on — as in the IK joint. */
     private UIElement limitRowX;
     private UIElement limitRowY;
     private UIElement limitRowZ;
@@ -100,10 +99,6 @@ public class UIModelConstraintsFormPanel extends UIBoneListFormPanel
         this.limitRowY = UI.row(this.minY, this.maxY);
         this.limitRowZ = UI.row(this.minZ, this.maxZ);
 
-        /* Same shape as the IK joint limits — a named header per axis carrying its
-         * switch, the two angles in the row below — minus the parts a bone
-         * constraint has no say in: no lock (nothing is being solved here, so
-         * there is no channel to freeze) and no stiffness. */
         params.fields.add(
             this.axisHeader(UIKeys.FORMS_EDITORS_MODEL_CONSTRAINTS_AXIS.format(UIKeys.GENERAL_X), this.limitX),
             this.limitRowX,
@@ -124,7 +119,6 @@ public class UIModelConstraintsFormPanel extends UIBoneListFormPanel
         );
     }
 
-    /** One axis' switch: its own name as a tooltip, the constraint edited like any other field. */
     private UIToggle axisToggle(IKey axis, BiConsumer<BoneConstraint, Boolean> setter)
     {
         UIToggle toggle = new UIToggle(IKey.EMPTY, (b) ->
@@ -138,7 +132,6 @@ public class UIModelConstraintsFormPanel extends UIBoneListFormPanel
         return toggle;
     }
 
-    /** An axis' header: its name on the left, its switch pinned right — the IK joint's row without the lock. */
     private UIElement axisHeader(IKey label, UIToggle limit)
     {
         UIElement row = new UIElement();
@@ -149,7 +142,6 @@ public class UIModelConstraintsFormPanel extends UIBoneListFormPanel
         return row;
     }
 
-    /** The selected bone's constraint as stored, or the neutral default when never touched. */
     private BoneConstraint currentConstraint()
     {
         if (this.form != null && !this.selectedBone.isEmpty())
@@ -165,7 +157,6 @@ public class UIModelConstraintsFormPanel extends UIBoneListFormPanel
         return BoneConstraint.DEFAULT;
     }
 
-    /** Edits the selected bone's constraint as a value change (one undo entry, one notification). */
     private void editConstraint(Consumer<BoneConstraint> edit)
     {
         if (this.form == null || this.selectedBone.isEmpty())

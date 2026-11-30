@@ -44,26 +44,13 @@ import java.util.function.Supplier;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
-/**
- * UICatalystTimeline - Built by replicating BBS Film Editor's UIClips architecture.
- *
- * Provides:
- * - Strict Ruler scrubbing: clicks in ruler only scrub the playhead; clicks in tracks do not move playhead.
- * - Layer selection, multi-selection (Shift + Click / Marquee), and Deselect (clicking empty track area).
- * - Clip moving (grabMode 0) and edge trimming (grabMode 1: left edge, grabMode 2: right edge) with MAGNETIC SNAPPING.
- * - Zoom (Mouse wheel / Ctrl + Wheel) and Pan (Middle click drag / Horizontal wheel).
- * - Cut selected clip at playhead (Key C or split button).
- * - Delete selected clips (Delete key).
- * - Hierarchical Context Menu (Right-click): Add action, Delete, Duplicate, Cut, with Add sub-menu for layer types.
- */
 public class UICatalystTimeline extends UITimelineCanvas
 {
     private static final int LAYER_ROW_H   = 24;
-    private static final int PROP_ROW_H    = 18; /* Height of each property sub-row when twirl is open */
-    private static final int SNAP_DISTANCE = 8;  /* pixels tolerance for magnetic snapping */
+    private static final int PROP_ROW_H    = 18;
+    private static final int SNAP_DISTANCE = 8;
     private static final Area TEMP_AREA    = new Area();
 
-    /* Property bitmask constants (matches CatalystLayer.expandedProps) */
     public static final int PROP_POSITION  = 1;
     public static final int PROP_SCALE     = 2;
     public static final int PROP_ROTATION  = 4;
@@ -75,10 +62,8 @@ public class UICatalystTimeline extends UITimelineCanvas
     public static final int MOTION_MASK    = PROP_POSITION | PROP_SCALE | PROP_ROTATION | PROP_OPACITY | PROP_ANCHOR;
     public static final int AUDIO_MASK     = PROP_VOLUME | PROP_PAN;
 
-    /* Vertical scrolling for track lanes */
     public Scroll vertical = new Scroll(new Area());
 
-    /* Data bindings */
     public Supplier<CatalystComposition> compSupplier;
     public IntSupplier                   playheadSupplier;
     public IntConsumer                   playheadSetter;
@@ -86,24 +71,20 @@ public class UICatalystTimeline extends UITimelineCanvas
     public Runnable                      onModified;
     public Runnable                      onPreModify;
 
-    /* Snapping toggle */
     public boolean snapping = true;
 
-    /* Gap selection */
     private int selectedGapStart = -1;
     private int selectedGapDuration = -1;
 
-    /* Interaction state replicated from UIClips */
     private boolean scrubbing;
     private boolean grabbing;
     private boolean canGrab;
-    private int grabMode = 0; /* 0 = move, 1 = trim left, 2 = trim right */
+    private int grabMode = 0;
 
     private final Set<CatalystLayer> selectedLayers = new LinkedHashSet<>();
     private List<CatalystLayer> grabbedLayers = Collections.emptyList();
     private final List<Vector3i> grabbedData = new ArrayList<>();
 
-    /* Keyframe dragging & selection state */
     private boolean isDraggingKeyframe = false;
     private CatalystLayer draggedKfLayer = null;
     private final List<KeyframeChannel<?>> draggedKfChannels = new ArrayList<>();
@@ -152,7 +133,6 @@ public class UICatalystTimeline extends UITimelineCanvas
 
             boolean hasSelected = !this.selectedLayers.isEmpty();
 
-            /* Top Horizontal Action Bar (replicated from UIClips) */
             if (!hasSelected)
             {
                 menu.icon(MenuVerb.ADD, () -> this.showAdds(mouseX, mouseY));
@@ -162,7 +142,6 @@ public class UICatalystTimeline extends UITimelineCanvas
                 menu.icon(MenuVerb.REMOVE, this::deleteSelected);
                 menu.icon(MenuVerb.COPY, this::duplicateSelected);
 
-                /* List items for selected layer */
                 menu.action(Icons.CUT, IKey.raw("Cut / Split (C)"), this::cutSelected);
                 menu.action(Icons.TRASH, IKey.raw("Ripple Delete (Shift + Del)"), this::rippleDeleteSelected);
                 menu.action(Icons.COPY, IKey.raw("Duplicate"), this::duplicateSelected);
@@ -213,7 +192,6 @@ public class UICatalystTimeline extends UITimelineCanvas
         return LAYER_ROW_H;
     }
 
-    /** Returns total height occupied by one layer including any expanded property sub-rows. */
     public int getExpandedLayerHeight(CatalystLayer layer)
     {
         if (!layer.expanded) return LAYER_ROW_H;
@@ -221,7 +199,6 @@ public class UICatalystTimeline extends UITimelineCanvas
         return LAYER_ROW_H + subRows * PROP_ROW_H;
     }
 
-    /** Number of expanded (visible) property rows for a layer. */
     public static int propRowCount(CatalystLayer layer)
     {
         return getSubRowCount(layer);
@@ -237,13 +214,13 @@ public class UICatalystTimeline extends UITimelineCanvas
 
         if (supportsMotion && (layer.expandedProps & MOTION_MASK) != 0)
         {
-            rows += 1; /* Motion header row */
+            rows += 1;
             rows += Integer.bitCount(layer.expandedProps & MOTION_MASK);
         }
 
         if (supportsAudio && (layer.expandedProps & AUDIO_MASK) != 0)
         {
-            rows += 1; /* Audio header row */
+            rows += 1;
             rows += Integer.bitCount(layer.expandedProps & AUDIO_MASK);
         }
 
@@ -260,7 +237,6 @@ public class UICatalystTimeline extends UITimelineCanvas
         return mouseY >= this.area.y && mouseY < this.getRulerBottom();
     }
 
-    /** Returns the Y pixel coordinate of the top of the given layer index, accounting for expanded predecessors. */
     public int toLayerY(int layerIndex)
     {
         int rulerBottom = this.getRulerBottom();
@@ -275,7 +251,6 @@ public class UICatalystTimeline extends UITimelineCanvas
         return y;
     }
 
-    /** Returns the layer index under the given mouseY, accounting for expanded predecessors. */
     public int fromLayerY(int mouseY)
     {
         int rulerBottom = this.getRulerBottom();
@@ -290,7 +265,7 @@ public class UICatalystTimeline extends UITimelineCanvas
             if (mouseY < y + h) return i;
             y += h;
         }
-        return layers.size(); // past end
+        return layers.size();
     }
 
     public int getLayerIndex(CatalystLayer layer)
@@ -352,7 +327,6 @@ public class UICatalystTimeline extends UITimelineCanvas
         Area tempArea = new Area();
         List<CatalystLayer> list = comp.layers;
 
-        /* 1. Check edge handles first */
         for (int i = list.size() - 1; i >= 0; i--)
         {
             CatalystLayer l = list.get(i);
@@ -363,7 +337,6 @@ public class UICatalystTimeline extends UITimelineCanvas
             }
         }
 
-        /* 2. Check inside visual box */
         for (int i = list.size() - 1; i >= 0; i--)
         {
             CatalystLayer l = list.get(i);
@@ -376,8 +349,6 @@ public class UICatalystTimeline extends UITimelineCanvas
 
         return null;
     }
-
-    /* ─── Selection Management ──────────────────────── */
 
     public Set<CatalystLayer> getSelectedLayers()
     {
@@ -453,8 +424,6 @@ public class UICatalystTimeline extends UITimelineCanvas
         }
     }
 
-    /* ─── Layout & Sizing ───────────────────────────── */
-
     @Override
     public void resize()
     {
@@ -486,8 +455,6 @@ public class UICatalystTimeline extends UITimelineCanvas
         }
         this.vertical.clamp();
     }
-
-    /* ─── Mouse Input Handling (UIClips Style) ──────── */
 
     @Override
     protected boolean subMouseClicked(UIContext context)
@@ -521,7 +488,6 @@ public class UICatalystTimeline extends UITimelineCanvas
 
     private boolean handleLeftClick(UIContext context, int mouseX, int mouseY, boolean ctrl, boolean shift, boolean alt)
     {
-        /* Magnet button click check */
         int btnX = this.area.x + 4;
         int btnY = this.area.y + 2;
         int btnW = 18;
@@ -532,7 +498,6 @@ public class UICatalystTimeline extends UITimelineCanvas
             return true;
         }
 
-        /* 0. Keyframe Diamond Click (inside expanded property sub-rows) */
         CatalystComposition comp = this.getComposition();
         if (comp != null && !this.isInRuler(mouseY))
         {
@@ -547,7 +512,7 @@ public class UICatalystTimeline extends UITimelineCanvas
 
                 if (supportsMotion && (l.expandedProps & MOTION_MASK) != 0)
                 {
-                    py += PROP_ROW_H; /* Skip "Motion" header row */
+                    py += PROP_ROW_H;
                     int[] motionBits = {PROP_POSITION, PROP_SCALE, PROP_ROTATION, PROP_OPACITY, PROP_ANCHOR};
                     for (int pBit : motionBits)
                     {
@@ -563,7 +528,7 @@ public class UICatalystTimeline extends UITimelineCanvas
 
                 if (supportsAudio && (l.expandedProps & AUDIO_MASK) != 0)
                 {
-                    py += PROP_ROW_H; /* Skip "Audio" header row */
+                    py += PROP_ROW_H;
                     int[] audioBits = {PROP_VOLUME, PROP_PAN};
                     for (int pBit : audioBits)
                     {
@@ -579,13 +544,11 @@ public class UICatalystTimeline extends UITimelineCanvas
             }
         }
 
-        /* Clicking outside keyframe diamonds clears selected keyframes */
         this.lastClickedKeyframes.clear();
         this.lastClickedChannels.clear();
         this.lastClickedKfLayer = null;
         this.dragStartTicks.clear();
 
-        /* 1. Track Area Click (NOT in Ruler) */
         if (!this.isInRuler(mouseY))
         {
             CatalystLayer layer = this.getLayerUnder(context, mouseX, mouseY);
@@ -641,13 +604,11 @@ public class UICatalystTimeline extends UITimelineCanvas
             }
             else
             {
-                /* Deselect: Clicking empty track area clears selection unless Shift is held */
                 if (!shift)
                 {
                     this.clearSelection();
                 }
 
-                /* Check for gap selection */
                 int clickTick = Math.max(0, this.fromGraphTick(mouseX));
                 if (comp != null)
                 {
@@ -696,7 +657,6 @@ public class UICatalystTimeline extends UITimelineCanvas
             }
         }
 
-        /* 2. Ruler Area Click -> Scrubbing */
         this.selectedGapStart = -1;
         this.selectedGapDuration = -1;
         this.scrubbing = true;
@@ -917,7 +877,6 @@ public class UICatalystTimeline extends UITimelineCanvas
                 int kx = this.toGraphX(kfTick);
                 if (Math.abs(mouseX - kx) <= 6)
                 {
-                    /* Hit keyframe diamond! */
                     if (this.onPreModify != null)
                     {
                         this.onPreModify.run();
@@ -937,7 +896,6 @@ public class UICatalystTimeline extends UITimelineCanvas
 
                         if (isAlreadySelected)
                         {
-                            /* Toggle off clicked keyframes */
                             for (KeyframeChannel<?> c : channels)
                             {
                                 if (c == null) continue;
@@ -959,7 +917,6 @@ public class UICatalystTimeline extends UITimelineCanvas
                         }
                         else
                         {
-                            /* Add clicked keyframes to selection */
                             for (KeyframeChannel<?> c : channels)
                             {
                                 if (c == null) continue;
@@ -979,7 +936,6 @@ public class UICatalystTimeline extends UITimelineCanvas
                     }
                     else if (!isAlreadySelected)
                     {
-                        /* Single click on an unselected keyframe selects only this keyframe */
                         this.lastClickedKfLayer = l;
                         this.lastClickedChannels.clear();
                         this.lastClickedKeyframes.clear();
@@ -998,7 +954,6 @@ public class UICatalystTimeline extends UITimelineCanvas
                         }
                     }
 
-                    /* Start dragging all selected keyframes */
                     this.isDraggingKeyframe = true;
                     this.draggedKfLayer = l;
                     this.draggedKfChannels.clear();
@@ -1040,11 +995,6 @@ public class UICatalystTimeline extends UITimelineCanvas
         return new KeyframeChannel<?>[]{};
     }
 
-    /**
-     * AE-standard keyframe navigation:
-     * J: jumps playhead to previous keyframe.
-     * K: jumps playhead to next keyframe.
-     */
     public void jumpToKeyframe(boolean next)
     {
         CatalystComposition comp = this.getComposition();
@@ -1058,7 +1008,6 @@ public class UICatalystTimeline extends UITimelineCanvas
 
         if (!this.lastClickedChannels.isEmpty() && this.lastClickedKfLayer != null)
         {
-            /* 1. If user clicked a specific property channel, prioritize navigating that channel */
             for (KeyframeChannel<?> ch : this.lastClickedChannels)
             {
                 if (ch == null)
@@ -1073,7 +1022,6 @@ public class UICatalystTimeline extends UITimelineCanvas
         }
         else if (!this.selectedLayers.isEmpty())
         {
-            /* 2. Navigate within selected layer(s) */
             int[] propBits = {PROP_POSITION, PROP_SCALE, PROP_ROTATION, PROP_OPACITY, PROP_ANCHOR, PROP_VOLUME, PROP_PAN};
 
             for (CatalystLayer layer : this.selectedLayers)
@@ -1082,7 +1030,6 @@ public class UICatalystTimeline extends UITimelineCanvas
 
                 if (layer.expanded && layer.expandedProps != 0)
                 {
-                    /* Only scan visible expanded property channels */
                     for (int pBit : propBits)
                     {
                         if ((layer.expandedProps & pBit) != 0)
@@ -1100,7 +1047,6 @@ public class UICatalystTimeline extends UITimelineCanvas
                 }
                 else
                 {
-                    /* Scan all channels of the selected layer */
                     KeyframeChannel<?>[] allChannels = {
                         layer.channelPosX, layer.channelPosY,
                         layer.channelScaleX, layer.channelScaleY,
@@ -1128,7 +1074,6 @@ public class UICatalystTimeline extends UITimelineCanvas
         }
         else
         {
-            /* 3. Global fallback: scan all layers in the composition */
             for (CatalystLayer layer : comp.layers)
             {
                 KeyframeChannel<?>[] allChannels = {
@@ -1164,14 +1109,12 @@ public class UICatalystTimeline extends UITimelineCanvas
         }
     }
 
-    /** Adds a marker at the current playhead position. If one already exists there, removes it (toggle). */
     public void addMarkerAtPlayhead()
     {
         CatalystComposition comp = this.getComposition();
         if (comp == null) return;
         int frame = this.playheadSupplier != null ? this.playheadSupplier.getAsInt() : 0;
 
-        /* Toggle: if a marker already exists at this exact frame, remove it */
         for (int i = 0; i < comp.markers.size(); i++)
         {
             if (comp.markers.get(i).frame == frame)
@@ -1182,12 +1125,9 @@ public class UICatalystTimeline extends UITimelineCanvas
             }
         }
 
-        /* Add new marker with amber color */
         comp.markers.add(new CatalystComposition.CatalystMarker(frame, "", 0xFFE8C43A));
         if (this.onModified != null) this.onModified.run();
     }
-
-    /* ─── Clip Operations (Cut, Delete, Drag) ────────── */
 
     public void cutSelected()
     {
@@ -1208,7 +1148,6 @@ public class UICatalystTimeline extends UITimelineCanvas
 
                 layer.duration = firstDuration;
 
-                /* Keep exact original name for second split part */
                 CatalystLayer second = new CatalystLayer(layer.name, layer.layerType, layer.color);
                 second.startFrame = playhead;
                 second.duration = secondDuration;
@@ -1233,10 +1172,8 @@ public class UICatalystTimeline extends UITimelineCanvas
                 second.anchorX = layer.anchorX;
                 second.anchorY = layer.anchorY;
 
-                /* Split and transfer keyframes between the two halves */
                 layer.splitChannelsAt(playhead, second);
 
-                /* After Effects style: Insert immediately ABOVE the split layer! */
                 int originalIndex = comp.layers.indexOf(layer);
                 if (originalIndex >= 0)
                 {
@@ -1297,7 +1234,6 @@ public class UICatalystTimeline extends UITimelineCanvas
             dup.anchorX = layer.anchorX;
             dup.anchorY = layer.anchorY;
 
-            /* Deep copy all keyframe channels and animation flags */
             layer.copyChannelsTo(dup);
 
             int idx = comp.layers.indexOf(layer);
@@ -1530,7 +1466,6 @@ public class UICatalystTimeline extends UITimelineCanvas
             points.add(other.startFrame);
             points.add(other.startFrame + other.duration);
 
-            /* Keyframe points of other layers */
             KeyframeChannel<?>[] allChannels = {
                 other.channelPosX, other.channelPosY,
                 other.channelScaleX, other.channelScaleY,
@@ -1570,7 +1505,6 @@ public class UICatalystTimeline extends UITimelineCanvas
 
         if (this.grabMode == 0)
         {
-            /* Move with magnetic snapping */
             int dx = rawDx;
 
             if (!this.grabbedLayers.isEmpty() && !this.grabbedData.isEmpty())
@@ -1591,7 +1525,6 @@ public class UICatalystTimeline extends UITimelineCanvas
                     }
                 }
 
-                /* Multi-layer relative offset preservation: no layer can go below frame 0 */
                 int minOriginalStart = Integer.MAX_VALUE;
                 for (Vector3i data : this.grabbedData)
                 {
@@ -1613,7 +1546,6 @@ public class UICatalystTimeline extends UITimelineCanvas
                 layer.startFrame = data.x() + dx;
             }
 
-            /* Y-axis (Vertical) Layer Reordering */
             if (this.grabbedLayers.size() == 1)
             {
                 CatalystLayer single = this.grabbedLayers.get(0);
@@ -1635,7 +1567,6 @@ public class UICatalystTimeline extends UITimelineCanvas
         }
         else if (this.grabMode == 1)
         {
-            /* Trim Left / Trim-In with media offset synchronization and magnetic snapping */
             for (int i = 0; i < this.grabbedLayers.size(); i++)
             {
                 CatalystLayer layer = this.grabbedLayers.get(i);
@@ -1648,10 +1579,9 @@ public class UICatalystTimeline extends UITimelineCanvas
                 int desiredStart = initialStart + rawDx;
                 int snappedStart = this.snapTick(desiredStart);
 
-                /* Minimum startFrame bound by available source media before in-point */
                 boolean isMedia = (layer.layerType == CatalystLayer.LayerType.VIDEO || layer.layerType == CatalystLayer.LayerType.AUDIO);
                 int minStart = (isMedia && layer.mediaDuration > 0) ? Math.max(0, initialStart - initialMediaOffset) : 0;
-                int maxStart = initialEnd - 1; /* Minimum duration 1 frame */
+                int maxStart = initialEnd - 1;
 
                 int newStart = Math.max(minStart, Math.min(snappedStart, maxStart));
                 int deltaFrames = newStart - initialStart;
@@ -1663,7 +1593,6 @@ public class UICatalystTimeline extends UITimelineCanvas
         }
         else if (this.grabMode == 2)
         {
-            /* Trim Right with physical media boundary clamping and magnetic snapping */
             for (int i = 0; i < this.grabbedLayers.size(); i++)
             {
                 CatalystLayer layer = this.grabbedLayers.get(i);
@@ -1678,7 +1607,6 @@ public class UICatalystTimeline extends UITimelineCanvas
                 boolean isMedia = (layer.layerType == CatalystLayer.LayerType.VIDEO || layer.layerType == CatalystLayer.LayerType.AUDIO);
                 if (isMedia && layer.mediaDuration > 0)
                 {
-                    /* Physical media boundary: mediaOffset + duration <= mediaDuration */
                     int maxDuration = Math.max(1, layer.mediaDuration - layer.mediaOffset);
                     newDuration = Math.min(newDuration, maxDuration);
                 }
@@ -1696,7 +1624,6 @@ public class UICatalystTimeline extends UITimelineCanvas
             int snappedTick = this.snapTick(rawTick);
             int delta = snappedTick - this.dragInitialTick;
 
-            /* Check boundary: ensure no keyframe goes below frame 0 */
             for (Keyframe<?> kf : this.draggedKeyframes)
             {
                 Integer startTick = this.dragStartTicks.get(kf);
@@ -1767,8 +1694,6 @@ public class UICatalystTimeline extends UITimelineCanvas
         }
     }
 
-    /* ─── Rendering (UIClips Style) ─────────────────── */
-
     @Override
     public void render(UIContext context)
     {
@@ -1787,30 +1712,23 @@ public class UICatalystTimeline extends UITimelineCanvas
 
         CatalystComposition comp = this.getComposition();
 
-        /* Background */
         context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), BBSSettings.deepSurface());
 
-        /* Tracks Area with Scissors */
         int rulerBottom = this.getRulerBottom();
         context.batcher.clipBox(this.vertical.area.x, rulerBottom, this.vertical.area.ex(), this.vertical.area.ey(), context);
         this.renderTracks(context, comp);
         context.batcher.unclip(context);
 
-        /* Ruler */
         this.renderRuler(context, comp);
 
-        /* Playhead Cursor */
         this.renderPlayhead(context, comp);
 
-        /* Marquee Selection */
         this.renderMarquee(context);
 
-        /* Vertical Scrollbar */
         context.batcher.clip(this.vertical.area, context);
         this.vertical.renderScrollbar(context.batcher);
         context.batcher.unclip(context);
 
-        /* Edge hover & trim cursor */
         if (this.grabMode == 1 || this.grabMode == 2)
         {
             context.requestCursor(GLFW.GLFW_HRESIZE_CURSOR);
@@ -1833,7 +1751,6 @@ public class UICatalystTimeline extends UITimelineCanvas
 
     private void renderTracks(UIContext context, CatalystComposition comp)
     {
-        /* Selected gap highlight */
         if (this.selectedGapStart >= 0 && this.selectedGapDuration > 0)
         {
             int gx1 = this.toGraphX(this.selectedGapStart);
@@ -1847,7 +1764,6 @@ public class UICatalystTimeline extends UITimelineCanvas
         int layerCount = comp != null ? comp.layers.size() : 0;
         int leftEdge = this.toGraphX(0);
 
-        /* Zebra row backgrounds (now accounting for expanded layers) */
         for (int i = 0; i < layerCount; i++)
         {
             CatalystLayer layer = comp.layers.get(i);
@@ -1859,17 +1775,14 @@ public class UICatalystTimeline extends UITimelineCanvas
             }
             context.batcher.box(this.area.x, ly + LAYER_ROW_H - 1, this.area.ex(), ly + LAYER_ROW_H, 0xFF222228);
 
-            /* Property sub-row backgrounds & Keyframe Diamonds */
             if (layer.expanded && layer.expandedProps != 0)
             {
                 int py = ly + LAYER_ROW_H;
                 boolean supportsMotion = (layer.layerType != CatalystLayer.LayerType.AUDIO);
                 boolean supportsAudio = (layer.layerType == CatalystLayer.LayerType.AUDIO || layer.layerType == CatalystLayer.LayerType.VIDEO);
 
-                /* ── MOTION GROUP ── */
                 if (supportsMotion && (layer.expandedProps & MOTION_MASK) != 0)
                 {
-                    /* Header row: Motion */
                     context.batcher.box(leftEdge, py, this.area.ex(), py + PROP_ROW_H - 1, 0xFF121216);
                     context.batcher.box(this.area.x, py + PROP_ROW_H - 1, this.area.ex(), py + PROP_ROW_H, 0xFF222228);
                     context.batcher.text("Motion", leftEdge + 4, py + (PROP_ROW_H - context.batcher.getFont().getHeight()) / 2, 0xFF7799AA, false);
@@ -1885,10 +1798,8 @@ public class UICatalystTimeline extends UITimelineCanvas
                     }
                 }
 
-                /* ── AUDIO GROUP ── */
                 if (supportsAudio && (layer.expandedProps & AUDIO_MASK) != 0)
                 {
-                    /* Header row: Audio */
                     context.batcher.box(leftEdge, py, this.area.ex(), py + PROP_ROW_H - 1, 0xFF121216);
                     context.batcher.box(this.area.x, py + PROP_ROW_H - 1, this.area.ex(), py + PROP_ROW_H, 0xFF222228);
                     context.batcher.text("Audio", leftEdge + 4, py + (PROP_ROW_H - context.batcher.getFont().getHeight()) / 2, 0xFF55BBAA, false);
@@ -1906,14 +1817,12 @@ public class UICatalystTimeline extends UITimelineCanvas
             }
         }
 
-        /* Clips */
         if (comp != null)
         {
             for (CatalystLayer layer : comp.layers)
             {
                 int h = LAYER_ROW_H;
                 Area clipArea = this.getLayerArea(layer, TEMP_AREA, h);
-                /* Horizontal and Vertical Culling */
                 if (clipArea.ex() < this.area.x || clipArea.x > this.area.ex() ||
                     clipArea.ey() < this.area.y + 20 || clipArea.y > this.area.ey())
                 {
@@ -1922,12 +1831,10 @@ public class UICatalystTimeline extends UITimelineCanvas
 
                 boolean selected = this.isSelected(layer);
                 int clipColor = layer.visible ? (layer.color | 0xCC000000) : 0x66666688;
-                /* Dim muted clips */
                 if (layer.muted) clipColor = (clipColor & 0xFFFFFF) | 0x55000000;
 
                 context.batcher.box(clipArea.x, clipArea.y + 2, clipArea.ex(), clipArea.ey() - 2, clipColor);
 
-                /* Waveform rendering for AUDIO layers (Cached & Lazy-loaded) */
                 if (layer.layerType == CatalystLayer.LayerType.AUDIO)
                 {
                     if (layer.cachedWaveform instanceof Waveform wf && wf.isCreated())
@@ -1963,7 +1870,6 @@ public class UICatalystTimeline extends UITimelineCanvas
                     context.batcher.outline(clipArea.x, clipArea.y + 2, clipArea.ex(), clipArea.ey() - 2, 0x88FFFFFF, 1);
                 }
 
-                /* Edge handles */
                 int handle = this.getLayerHandle(layer, context, h);
                 int handleColor = this.grabMode != 0 ? Colors.WHITE : 0x88FFFFFF;
 
@@ -1976,7 +1882,6 @@ public class UICatalystTimeline extends UITimelineCanvas
                     context.batcher.icon(Icons.CLIP_HANLDE_RIGHT, handleColor, clipArea.ex(), clipArea.y + 10, 1F, 0.5F);
                 }
 
-                /* Clip Label */
                 FontRenderer font = context.batcher.getFont();
                 int textX = clipArea.x + 4;
                 int textY = clipArea.y + (h - font.getHeight()) / 2;
@@ -2008,7 +1913,6 @@ public class UICatalystTimeline extends UITimelineCanvas
             }
         );
 
-        /* Draw timeline markers above the ruler baseline */
         if (comp != null && !comp.markers.isEmpty())
         {
             int rulerBottom = this.getRulerBottom();
@@ -2020,15 +1924,12 @@ public class UICatalystTimeline extends UITimelineCanvas
 
                 int mc = marker.color | Colors.A100;
 
-                /* Thin vertical stripe from ruler top to bottom */
                 context.batcher.box(mx, this.area.y, mx + 1, rulerBottom, mc);
 
-                /* Small filled triangle / flag head at the top */
                 context.batcher.box(mx, this.area.y, mx + 6, this.area.y + 4, mc);
                 context.batcher.box(mx, this.area.y + 4, mx + 4, this.area.y + 6, mc);
                 context.batcher.box(mx, this.area.y + 6, mx + 2, this.area.y + 8, mc);
 
-                /* Label to the right of the flag (only if non-empty) */
                 if (marker.label != null && !marker.label.isEmpty())
                 {
                     context.batcher.text(marker.label, mx + 3, this.area.y + 1, mc, false);
@@ -2036,7 +1937,6 @@ public class UICatalystTimeline extends UITimelineCanvas
             }
         }
 
-        /* Snapping Magnet Toolbar Button */
         int btnX = this.area.x + 4;
         int btnY = this.area.y + 2;
         int btnW = 18;
@@ -2083,13 +1983,10 @@ public class UICatalystTimeline extends UITimelineCanvas
             int primary = BBSSettings.primaryColor.get() | Colors.A100;
             int rulerBottom = this.getRulerBottom();
 
-            /* Vertical line across tracks */
             context.batcher.box(phX, this.area.y, phX + 1, this.area.ey(), primary);
 
-            /* Triangle cap at ruler */
             context.batcher.box(phX - 3, rulerBottom - 5, phX + 4, rulerBottom, primary);
 
-            /* SMPTE time label */
             int fps = (comp != null && comp.fps > 0) ? comp.fps : 60;
             int duration = comp != null ? comp.duration : 300;
             int secs = playhead / fps;
@@ -2104,10 +2001,8 @@ public class UICatalystTimeline extends UITimelineCanvas
     {
         context.batcher.box(leftEdge, py, this.area.ex(), py + PROP_ROW_H - 1, 0xFF16161A);
         context.batcher.box(this.area.x, py + PROP_ROW_H - 1, this.area.ex(), py + PROP_ROW_H, 0xFF222228);
-        /* Property name label (clipped by left edge of graph) */
         context.batcher.text(propName, leftEdge + 4, py + (PROP_ROW_H - context.batcher.getFont().getHeight()) / 2, 0xFF8899AA, false);
 
-        /* Keyframe Diamonds (◆) for this property */
         KeyframeChannel<?>[] channels = getChannelsForProp(layer, propBit);
 
         java.util.Set<Integer> renderedTicks = new java.util.HashSet<>();
@@ -2126,7 +2021,6 @@ public class UICatalystTimeline extends UITimelineCanvas
                     boolean isDragged = this.isDraggingKeyframe && this.draggedKeyframes.stream().anyMatch(k -> Math.round(k.getTick()) == kfTick);
                     boolean isSelected = this.lastClickedKfLayer == layer && this.lastClickedKeyframes.stream().anyMatch(k -> Math.round(k.getTick()) == kfTick);
                     int diamondCol = isDragged ? 0xFFFFCC00 : (isSelected ? 0xFFFFEE55 : 0xFF55AAFF);
-                    /* Draw diamond ◆ */
                     context.batcher.box(kx, midY - 4, kx + 1, midY + 5, diamondCol);
                     context.batcher.box(kx - 1, midY - 3, kx + 2, midY + 4, diamondCol);
                     context.batcher.box(kx - 2, midY - 2, kx + 3, midY + 3, diamondCol);
@@ -2137,11 +2031,6 @@ public class UICatalystTimeline extends UITimelineCanvas
         }
     }
 
-    /**
-     * Hands the layer the waveform of its file. The waveform is kept per file path, so a clip cut
-     * in two, or the same sound used twice, shares one instead of making it again and each draws
-     * only its own slice of it.
-     */
     public static void ensureWaveformLoaded(CatalystLayer layer)
     {
         if (layer.layerType != CatalystLayer.LayerType.AUDIO) return;

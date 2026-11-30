@@ -80,12 +80,8 @@ import java.util.Map;
 import java.util.Random;
 import java.util.function.Consumer;
 
-/**
- * This GUI is responsible for drawing replays available in the director thing
- */
 public class UIReplayList extends UIList<ReplayListEntry>
 {
-    /** What the time-offset dialog remembers between openings. */
     private static String LAST_OFFSET = "0";
 
     public UIFilmPanel panel;
@@ -93,25 +89,18 @@ public class UIReplayList extends UIList<ReplayListEntry>
 
     private final UICopyPasteController presetController;
 
-    /** How far one folder of nesting shifts a row. */
     private static final int INDENT = 10;
 
-    /** The box a row's form is drawn in, centred on the row however tall the row is. */
     private static final int PREVIEW = 40;
 
-    /** The eye at the right of a replay row, left of the form preview: shown in the preview and the render, or not. */
     private static final int EYE_SLOT = 16;
 
-    /** Set while building the context menu when the cursor is on a folder row. */
     private String contextFolderPath;
 
-    /** The folder a press went down on, waiting to see whether the press turns into a drag. */
     private String pressedFolder;
 
     public UIReplayList(Consumer<List<Replay>> callback, Consumer<Form> formConsumer, UIFilmPanel panel)
     {
-        /* Rows are rebuilt wrappers over stable data, so "the same row" is the same replay (or
-         * the same category name) — that is what lets a pick survive every list rebuild. */
         super((entries) -> callback.accept(replaysFromEntries(entries)), (a, b) ->
             a.kind == b.kind && (a.isReplay() ? a.replay == b.replay : a.folderPath.equals(b.folderPath)));
 
@@ -139,8 +128,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
             menu.action(Icons.ALL_DIRECTIONS, UIKeys.SCENE_REPLAYS_SELECT_ALL, this::selectAllReplays);
             menu.action(Icons.REFRESH, UIKeys.SCENE_REPLAYS_RESET_ACTORS, this::resetReplayActors);
 
-            /* Asked for on a folder row, a new category is made inside that folder: nesting
-             * without anyone having to know that a path is spelled with a slash. */
             String folder = this.contextFolderPath == null ? "" : this.contextFolderPath;
 
             if (film != null)
@@ -265,17 +252,12 @@ public class UIReplayList extends UIList<ReplayListEntry>
             .category(UIKeys.FILM_REPLAY_TITLE);
     }
 
-    /**
-     * A press on nothing drops the pick here, the way it does in the grids: the list fills the
-     * panel, so the space under the last replay is the one place to click to mean "none of them".
-     */
     @Override
     protected boolean clearsOnEmpty()
     {
         return true;
     }
 
-    /** Ctrl+A from the base list lands here too: only replay rows are selectable, never folders. */
     @Override
     public void selectAll()
     {
@@ -319,11 +301,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
         }
     }
 
-    /**
-     * Remove a folder. Everything that was in it — replays and folders alike — moves up into the
-     * folder that held it, because a folder is a place to keep replays and removing the place must
-     * not take the replays with it.
-     */
     private void removeReplayCategory(String path)
     {
         Film film = this.panel.getData();
@@ -367,9 +344,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
         return out;
     }
 
-    /**
-     * Ensure the replay row is visible and selected (expands its category if needed).
-     */
     public void scrollToReplay(Replay replay)
     {
         if (replay == null)
@@ -394,7 +368,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
         }
     }
 
-    /** The picked replays, in the order they were picked. */
     public List<Replay> getSelectedReplays()
     {
         return replaysFromEntries(this.selection.getItems());
@@ -412,9 +385,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
         return this.getSelectedReplayFirst() != null;
     }
 
-    /**
-     * Selected replays in current visible list order.
-     */
     private List<Replay> getSelectedReplaysInViewOrder()
     {
         List<Replay> out = new ArrayList<>();
@@ -446,10 +416,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
 
         this.addFolderRows(entries, film, all, CategoryTree.byParent(this.collectCategoryPaths(film)), "", 0, 0, 0);
 
-        /* Carry the pick over the rebuild: fresh rows that mean the same replay or folder
-         * (the constructor's sameness) replace their stale twins; rows that vanished - a
-         * deleted replay, a closed folder's replays - drop out. This is the ONE place
-         * selection survival lives, for every rebuild caller alike. */
         List<ReplayListEntry> keep = new ArrayList<>();
 
         for (ReplayListEntry picked : this.selection.getItems())
@@ -466,11 +432,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
         this.selection.setAll(keep);
     }
 
-    /**
-     * The rows of what lies in one folder: the folders it holds first, opened ones bringing their
-     * own contents with them, then its replays in the order the film keeps them. The root is a
-     * folder like any other here, which is why replays of no category end up last.
-     */
     private void addFolderRows(List<ReplayListEntry> entries, Film film, List<Replay> all, Map<String, List<String>> children, String parent, int depth, int lines, int color)
     {
         List<String> folders = children.getOrDefault(parent, Collections.emptyList());
@@ -481,8 +442,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
             String path = folders.get(i);
             boolean last = i == folders.size() - 1 && replays.isEmpty();
             Category category = film.replayCategories.getByPath(path);
-            /* A folder with no colour of its own wears the one it sits in, so a painted folder
-             * marks everything under it rather than only its own replays. */
             int stripe = category == null || category.color.get() == 0 ? color : category.color.get();
 
             entries.add(ReplayListEntry.folder(path, depth, lines, last, this.countReplays(path), stripe));
@@ -499,7 +458,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
         }
     }
 
-    /** The replays that sit directly in a folder, the root included. */
     private List<Replay> replaysIn(List<Replay> all, String path)
     {
         List<Replay> replays = new ArrayList<>();
@@ -561,7 +519,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
         UIOverlay.addOverlay(this.getContext(), numberPanel);
     }
 
-    /** Every folder of the film: the recorded ones in their order, then those only a replay is in. */
     public List<String> collectCategoryPaths(Film film)
     {
         List<String> used = new ArrayList<>();
@@ -574,7 +531,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
         return CategoryTree.paths(film.replayCategories, used);
     }
 
-    /** Open a folder and every folder on the way to it, so that a row inside it is there to be seen. */
     public void expandTo(String path)
     {
         Film film = this.panel.getData();
@@ -590,7 +546,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
         }
     }
 
-    /** Open a folder and everything inside it. */
     private void expandSubtree(String path)
     {
         Film film = this.panel.getData();
@@ -611,11 +566,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
         }
     }
 
-    /**
-     * A press on a folder row picks everything in it, however deep. The folder is opened first: a
-     * pick lives on the rows, so replays hidden in a closed folder could not be part of one, and a
-     * selection nobody can see is worse than a folder that opens itself.
-     */
     private void selectCategory(String path)
     {
         this.expandSubtree(path);
@@ -634,7 +584,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
         this.selection.setAll(picked);
     }
 
-    /** How many replays a folder holds, the ones in the folders inside it included. */
     private int countReplays(String path)
     {
         Film film = this.panel.getData();
@@ -657,7 +606,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
         return count;
     }
 
-    /** A folder reads as on while any replay in it is. */
     private boolean isCategoryEnabled(String path)
     {
         Film film = this.panel.getData();
@@ -678,11 +626,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
         return false;
     }
 
-    /**
-     * Turn a whole folder on or off. The switch is the replays' own {@link Replay#enabled} and not
-     * a flag on the folder: everything that draws or plays a replay already asks the replay, and
-     * none of it has to learn to ask the folder too.
-     */
     private void setCategoryEnabled(String path, boolean enabled)
     {
         Film film = this.panel.getData();
@@ -703,10 +646,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
         this.updateFilmEditor();
     }
 
-    /**
-     * Update {@link Replay#category}, record the folder and open the way to it; does not refresh
-     * the list (for use before index-based ops).
-     */
     private void assignReplayCategoryValue(Replay replay, String rawCategory)
     {
         String path = Replay.normalizeCategory(rawCategory);
@@ -721,7 +660,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
         }
     }
 
-    /** Ask for a name and make the folder - inside {@code parent}, when the ask came from a folder. */
     private void openAddCategoryOverlay(String parent)
     {
         this.openCategoryNameOverlay(UIKeys.SCENE_REPLAYS_ADD_CATEGORY_TITLE, UIKeys.SCENE_REPLAYS_ADD_CATEGORY_DESCRIPTION, "", (name) ->
@@ -741,7 +679,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
         });
     }
 
-    /** What a folder has to say for itself — its name and its colour — as a popup at the cursor. */
     private void openCategoryEditMenu(String path)
     {
         Film film = this.panel.getData();
@@ -757,12 +694,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
         context.replaceContextMenu(new UIReplayCategoryContextMenu(this, path, category == null ? 0 : category.color.get()));
     }
 
-    /**
-     * Rename the folder and paint it, and answer with where the folder ended up — the popup edits
-     * it further, and after a rename it lives somewhere else. A name already taken in the same
-     * place would pour two folders into one, so it is left alone; the colour is still applied,
-     * which is the half that can be.
-     */
     String applyCategoryEdit(String path, String name, int color)
     {
         Film film = this.panel.getData();
@@ -802,7 +733,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
         return renamed;
     }
 
-    /** The one overlay that both making and renaming a folder ask a name with. */
     private void openCategoryNameOverlay(IKey title, IKey description, String initial, Consumer<String> consumer)
     {
         UITextbox box = new UITextbox(1000, (text) -> {});
@@ -825,9 +755,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
         UIOverlay.addOverlay(this.getContext(), panel);
     }
 
-    /**
-     * Second context menu: pick target category (replaces main replay context menu).
-     */
     private void openMoveToCategoryContextMenu()
     {
         Film film = this.panel.getData();
@@ -879,8 +806,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
         this.updateFilmEditor();
     }
 
-    /** Tell the host what is picked now (the rebuild itself keeps the pick, but the host's
-     *  panels follow the callback). */
     private void fireSelectionCallback()
     {
         if (this.callback != null && !this.selection.isEmpty())
@@ -913,7 +838,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
         return INDENT;
     }
 
-    /** Folders are the branches of this tree; a replay is a leaf and wears no arrow. */
     @Override
     protected Boolean branch(ReplayListEntry element)
     {
@@ -941,12 +865,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
         this.refreshReplayList();
     }
 
-    /**
-     * A press on a folder row, which the base list hands here through {@link #pressItem}. The arrow
-     * folds the branch at once; Ctrl picks everything the folder holds; a plain press only arms the
-     * drag, and the fold waits for the release — otherwise carrying a folder off would fold it on
-     * the way.
-     */
     private boolean pressFolder(ReplayListEntry entry, int index, UIContext context)
     {
         this.pressedFolder = null;
@@ -974,10 +892,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
         return true;
     }
 
-    /**
-     * The fold a plain press on a folder promised, now that the press turned out not to be a drag
-     * — the same bargain the form palette's category headers make with theirs.
-     */
     @Override
     public boolean subMouseReleased(UIContext context)
     {
@@ -1022,7 +936,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
         return entry.isFolder() ? this.pressFolder(entry, index, context) : super.pressItem(index, context);
     }
 
-    /** Arm the drag this row would carry, if it carries anything. */
     private void startDragging(ReplayListEntry entry, UIContext context)
     {
         List<ReplayListEntry> payload = this.dragPayload(entry);
@@ -1033,10 +946,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
         }
     }
 
-    /**
-     * Replays travel as a whole pick; a folder travels alone, because a handful of folders dropped
-     * at once says nothing about what should happen to the rows between them.
-     */
     @Override
     protected List<ReplayListEntry> dragPayload(ReplayListEntry item)
     {
@@ -1050,7 +959,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
         return super.dragPayload(item);
     }
 
-    /** A folder row takes replays dropped into it; between the rows, the caret decides. */
     @Override
     protected boolean acceptsDrop(ReplayListEntry element)
     {
@@ -1061,21 +969,17 @@ public class UIReplayList extends UIList<ReplayListEntry>
 
         List<ReplayListEntry> dragged = this.drag.getItems();
 
-        /* A folder cannot swallow itself or anything it already holds, so it must not light up
-         * as though it could. */
         return dragged.isEmpty()
             || !dragged.get(0).isFolder()
             || !CategoryPath.isInside(element.folderPath, dragged.get(0).folderPath);
     }
 
-    /** The caret runs from where a replay row's name starts, so a drop into a folder reads as one. */
     @Override
     protected int dropInset(ReplayListEntry element)
     {
         return ROW_PADDING + this.indent(element);
     }
 
-    /** Dropped onto a folder row: the replays are filed under it, or the folder moves inside it. */
     @Override
     protected void onDrop(Object target, List<ReplayListEntry> items)
     {
@@ -1096,10 +1000,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
         }
     }
 
-    /**
-     * Dropped between rows: the replays take the folder of that slot and land in it one after
-     * another, or the dragged folder takes that place among its new siblings.
-     */
     @Override
     protected void reorder(List<ReplayListEntry> items, int insertion)
     {
@@ -1132,13 +1032,11 @@ public class UIReplayList extends UIList<ReplayListEntry>
         this.selectReplays(moving);
     }
 
-    /** The dragged rows' replays, in the order they were shown — the order they have to land in. */
     private List<Replay> draggedReplays(List<ReplayListEntry> items)
     {
         return replaysFromEntries(this.inViewOrder(items));
     }
 
-    /** Row of a replay in the list as it stands now, or -1. */
     private int rowOfReplay(Replay replay)
     {
         for (int i = 0; i < this.list.size(); i++)
@@ -1154,15 +1052,12 @@ public class UIReplayList extends UIList<ReplayListEntry>
         return -1;
     }
 
-    /** Leave the given replays picked, which is what a group that has just been moved should be. */
     private void selectReplays(List<Replay> replays)
     {
         List<ReplayListEntry> picked = new ArrayList<>();
 
         for (ReplayListEntry entry : this.list)
         {
-            /* By identity: two replays with the same fields are equal by content, and a duplicate
-             * would drag its twin into the pick. */
             if (entry.isReplay() && CollectionUtils.getIndex(replays, entry.replay) != -1)
             {
                 picked.add(entry);
@@ -1173,11 +1068,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
         this.fireSelectionCallback();
     }
 
-    /**
-     * Where a folder dropped between rows lands: in the folder that holds the row under the caret,
-     * before that row's folder. Replays are shown after the folders of the folder they are in, so
-     * a caret among them means "last folder in there", and past the last row means the root's end.
-     */
     private void moveCategoryToSlot(String path, int insertion)
     {
         String parent = "";
@@ -1206,11 +1096,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
         this.moveCategory(path, parent, before);
     }
 
-    /**
-     * Move a folder into another one, and before one of its folders when the caret named it. Two
-     * moves do nothing: a folder into itself (there would be no tree left), and one into a place
-     * where its name is taken, which would silently pour two folders into one.
-     */
     private void moveCategory(String path, String parent, String before)
     {
         Film film = this.panel.getData();
@@ -1248,11 +1133,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
         this.updateFilmEditor();
     }
 
-    /**
-     * Which category a slot between rows belongs to: the group the rows around it are in, and
-     * the root below the last row - the replays of no category are listed last, so the bottom
-     * of the list is the one place that always means "out of every category".
-     */
     private String slotCategory(int insertion)
     {
         if (insertion >= this.list.size())
@@ -1267,7 +1147,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
             return Replay.normalizeCategory(at.replay.category.get());
         }
 
-        /* The slot sits right above a header, so it belongs to whatever ends above it */
         ReplayListEntry above = insertion > 0 ? this.list.get(insertion - 1) : null;
 
         if (above == null)
@@ -1280,12 +1159,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
             : above.folderPath;
     }
 
-    /**
-     * Move a replay to a slot of the list. The film keeps one flat list of replays and the
-     * categories are only a way of showing it, so the place in that flat list has to be the one
-     * that looks like the slot: right after the last replay of the same category above the
-     * caret, or right before the first one below it.
-     */
     private void moveReplayToSlot(Replay moved, int insertion)
     {
         Film data = this.panel.getData();
@@ -1318,8 +1191,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
             target = all.indexOf(below);
         }
 
-        /* Anchors and camera selectors hold the replay's stable id, so moving it about is
-         * nothing but moving it about. */
         replays.add(MathUtils.clamp(target, 0, all.size()), moved);
 
         data.postNotify(IValueListener.FLAG_UNMERGEABLE);
@@ -1340,7 +1211,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
         }
     }
 
-    /** Walking from {@code from} in {@code step}s, the first replay row of {@code category}. */
     private Replay neighbourInCategory(int from, int step, String category, Replay skip)
     {
         for (int i = from; i >= 0 && i < this.list.size(); i += step)
@@ -1393,8 +1263,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
                         channel = replay.properties.getOrCreate(replay.form.get(), id);
                     }
 
-                    /* A track this replay's form has no room for — pasting player keyframes onto a
-                     * replay whose form lost that body part, say. */
                     if (channel == null)
                     {
                         continue;
@@ -1552,9 +1420,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
                 Film film = this.panel.getData();
                 List<Replay> selected = this.getSelectedReplaysInViewOrder();
 
-                /* i/o are ordered by the film's own replay list, not by visible rows — a selected
-                 * replay in a collapsed folder has no row and used to silently drop out. The
-                 * index is taken by identity - see the same note in collectVisibleReplays. */
                 List<Replay> all = film.replays.getList();
 
                 for (Replay replay : selected)
@@ -1606,10 +1471,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
         Window.setClipboard(this.replaysToData(), "_CopyReplay");
     }
 
-    /**
-     * Serialize the selected replays into the shared {@code {"replays": [...]}} format
-     * used by both clipboard copy/paste and presets.
-     */
     private MapType replaysToData()
     {
         MapType replays = new MapType();
@@ -1625,9 +1486,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
         return replays;
     }
 
-    /**
-     * Open the presets overlay for replays (save the current selection, or load a preset into the film).
-     */
     public void openReplayPresets()
     {
         UIContext context = this.getContext();
@@ -1648,8 +1506,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
         {
             Replay replay = film.replays.addReplay();
 
-            /* The folder travels with the replay: a path means the same thing in any film, and the
-             * folder is simply made here when this one has never heard of it. */
             BaseValue.edit(replay, (r) -> r.fromData(replayType));
             this.assignReplayCategoryValue(replay, replay.category.get());
 
@@ -1721,8 +1577,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
 
     private void fromModelBlock()
     {
-        /* The same list the model block panel shows, so a block is picked here by the
-         * face it wears there instead of by a line of coordinates. */
         UIModelBlockEntityList list = new UIModelBlockEntityList(null);
         UISearchList<ModelBlockEntity> search = new UISearchList<>(list);
         UIConfirmOverlayPanel panel = new UIConfirmOverlayPanel(UIKeys.SCENE_REPLAYS_CONTEXT_FROM_MODEL_BLOCK_TITLE, UIKeys.SCENE_REPLAYS_CONTEXT_FROM_MODEL_BLOCK_DESCRIPTION, (b) ->
@@ -1752,12 +1606,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
         this.showNewReplay(ReplayFactory.fromModelBlock(this.panel.getData(), modelBlock));
     }
 
-    /**
-     * The wand's region as a replay: saved as a structure, cleared out of the world, and added as a
-     * form standing exactly where the blocks did. Destructive and without an undo, so it asks first
-     * — and the message names the structure the blocks live on as, since that file is all that is
-     * left of them.
-     */
     private void cutSelectionIntoReplay()
     {
         Film film = this.panel.getData();
@@ -1789,7 +1637,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
         }), 300, 140);
     }
 
-    /** The cut region's form, dropped in at the very spot it was cut from. */
     private void addStructureReplay(String id, BlockPos min, Vec3i size)
     {
         Film film = this.panel.getData();
@@ -1817,7 +1664,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
         this.openFormEditor(replay.form, false, null);
     }
 
-    /** The tail every way of adding a replay shares: rebuild the rows, focus the newcomer. */
     private void showNewReplay(Replay replay)
     {
         this.refreshReplayList();
@@ -1833,10 +1679,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
         this.panel.replayEditor.updateChannelsList();
     }
 
-    /**
-     * Crowd glance on for every picked replay, or off when all of them have it already: a quick
-     * switch for a whole crowd. The target and the rest are set in the properties panel.
-     */
     private void toggleCrowdGlance()
     {
         List<Replay> picked = this.getSelectedReplays();
@@ -1924,10 +1766,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
         return context.batcher.getFont().limitToWidth(element.replay.getName(), w);
     }
 
-    /**
-     * The folder's colour. The list lays it down under the pick and the hover — belonging is a
-     * quieter thing than which row the cursor or the pick is on — and tints the hover with it.
-     */
     @Override
     protected int rowColor(ReplayListEntry element)
     {
@@ -1950,7 +1788,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
             context.batcher.icon(Icons.FOLDER, RowStyle.iconColor(hover || selected), iconX, y + (rowHeight - 16) / 2);
             context.batcher.textShadow(this.elementToString(context, i, element), textX, textY, RowStyle.textColor(hover || selected));
 
-            /* How much is in there, which a closed folder cannot say any other way. */
             String count = String.valueOf(element.count);
 
             context.batcher.textShadow(count, this.area.ex() - ROW_PADDING - context.batcher.getFont().getWidth(count), textY, Colors.GRAY);
@@ -1998,17 +1835,11 @@ public class UIReplayList extends UIList<ReplayListEntry>
         this.renderRecordingBadge(context, replay, y, rowHeight);
     }
 
-    /** Left edge of a replay row's eye. */
     private int eyeX()
     {
         return this.area.x + this.area.w - 30 - EYE_SLOT - 2;
     }
 
-    /**
-     * The eye of a replay row. It is the replay's own {@link Replay#enabled}: a hidden replay is not
-     * made into an actor at all, so it is gone from the preview and from the exported video alike,
-     * and the switch is saved with the film.
-     */
     private void renderEye(UIContext context, Replay replay, int y, int rowHeight, boolean hover)
     {
         boolean visible = replay.enabled.get();
@@ -2020,7 +1851,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
         context.batcher.icon(visible ? Icons.VISIBLE : Icons.INVISIBLE, color, x, iconY);
     }
 
-    /** Whether a press at this x lands on a replay row's eye. */
     private boolean isOverEye(int mouseX)
     {
         int x = this.eyeX();
@@ -2028,10 +1858,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
         return mouseX >= x && mouseX < x + EYE_SLOT;
     }
 
-    /**
-     * Another player recording this replay live: a red "REC" and that player's face, left of the
-     * form preview. The replay is read only here meanwhile (see UIFilmPanel).
-     */
     private void renderRecordingBadge(UIContext context, Replay replay, int y, int rowHeight)
     {
         Film film = this.panel == null ? null : this.panel.getData();
@@ -2059,7 +1885,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
         context.batcher.box(textX - 3, my - 7, right + 2, my + 7, 0xCC000000);
         context.batcher.textShadow(rec, textX, my - context.batcher.getFont().getHeight() / 2, 0xFFFF3B3B);
 
-        /* The face comes straight off the player's skin, drawn by the game */
         PlayerListEntry entry = MinecraftClient.getInstance().getNetworkHandler() == null ? null : MinecraftClient.getInstance().getNetworkHandler().getPlayerListEntry(recording.player);
         SkinTextures skin = entry != null ? entry.getSkinTextures() : DefaultSkinHelper.getSkinTextures(recording.player);
 

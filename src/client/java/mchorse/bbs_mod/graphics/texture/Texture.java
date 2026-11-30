@@ -9,11 +9,6 @@ import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;
 
-/**
- * Texture class
- * 
- * This class is responsible for managing a state of a texture
- */
 public class Texture
 {
     public int id;
@@ -95,11 +90,6 @@ public class Texture
         return this.mipmap;
     }
 
-    /**
-     * Whether this texture has semi-transparent pixels (alpha strictly between the model
-     * shader's 0.1 cutout threshold and fully opaque). Such textures need the two-pass
-     * translucency treatment; plain opaque/cutout textures render in a single pass.
-     */
     public boolean hasTranslucency()
     {
         return this.translucent;
@@ -226,11 +216,6 @@ public class Texture
 
     public void uploadTexture(int target, int level, Pixels pixels)
     {
-        /* Some textures might not be pixel aligned. For example FunkyFight's 398x444 avatar
-         * wasn't aligned, and it caused some interesting visual issues when loading
-         * the texture. This fixes it.
-         *
-         * https://www.khronos.org/opengl/wiki/Pixel_Transfer#Pixel_layout */
         GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 1);
 
         if (level == 0)
@@ -268,10 +253,6 @@ public class Texture
         GL30.glGenerateMipmap(this.target);
     }
 
-    /**
-     * The 26..254 alpha range mirrors the model shader: below 0.1 the fragment is discarded
-     * outright (cutout), at 255 it's opaque — only the range between makes blending matter.
-     */
     private static boolean scanTranslucency(Pixels pixels)
     {
         if (pixels.bits != 4)

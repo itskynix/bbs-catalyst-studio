@@ -15,15 +15,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
-/**
- * The client's mirror of the server's editing holds (see the server's {@code EditSessions}):
- * which films are open for editing by whom, which replay each player has picked, which replays
- * are being recorded live. Filled by the server only where more than one player can be, so in a
- * single player world it stays empty and nothing here limits anything.
- *
- * <p>Every question is about <em>other</em> players: the player's own holds never count against
- * them.</p>
- */
 public class StudioLocks
 {
     public static final byte KIND_FILM = 0;
@@ -31,14 +22,11 @@ public class StudioLocks
     public static final byte KIND_RECORDING = 2;
 
     private static List<Entry> entries = Collections.emptyList();
-    /** Whether the server lets this player write films (it says so with every update) */
     private static boolean canWrite = true;
 
-    /* What was last told to the server, so it is told again only when it changes */
     private static String sentFilm = "";
     private static int sentReplay = -1;
 
-    /* The last busy notice shown, and when */
     private static String lastNotice;
     private static long lastNoticeTime;
     private static final long NOTICE_INTERVAL = 4000L;
@@ -61,7 +49,6 @@ public class StudioLocks
         }
     }
 
-    /** Whether other players can be here: a server, or this world opened to LAN. */
     public static boolean isShared()
     {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -90,7 +77,6 @@ public class StudioLocks
         entries = list;
     }
 
-    /** A new connection: nothing is known about it yet. */
     public static void reset()
     {
         entries = Collections.emptyList();
@@ -124,25 +110,21 @@ public class StudioLocks
         return null;
     }
 
-    /** Whether this player may write films here; true where the server never said otherwise. */
     public static boolean canWrite()
     {
         return canWrite;
     }
 
-    /** Another player who has this film open for editing, or null. */
     public static Entry filmHolder(String film)
     {
         return find(KIND_FILM, film, -1);
     }
 
-    /** Another player recording this replay live, or null. */
     public static Entry recordingOf(String film, int replay)
     {
         return find(KIND_RECORDING, film, replay);
     }
 
-    /** Another player who has this replay: recording it, or working on it. Null when it is free to record. */
     public static Entry busy(String film, int replay)
     {
         Entry entry = recordingOf(film, replay);
@@ -150,7 +132,6 @@ public class StudioLocks
         return entry == null ? find(KIND_EDITING, film, replay) : entry;
     }
 
-    /** Tell the server what this player works on, when it changed (shared worlds only). */
     public static void sendEditing(String film, int replay)
     {
         film = film == null ? "" : film;
@@ -165,14 +146,8 @@ public class StudioLocks
         ClientNetwork.sendReplayEditing(film, replay);
     }
 
-    /**
-     * Tell the player a replay is somebody else's to record right now: in the chat, and as a
-     * message over the interface when it is open.
-     */
     public static void notifyBusy(Entry entry)
     {
-        /* Once per try: whatever retries the take (a key held, a session that tries again every
-         * tick) must not fill the chat and stack the windows with the same notice */
         long now = System.currentTimeMillis();
         String said = entry.film + "/" + entry.replay + "/" + entry.player;
 

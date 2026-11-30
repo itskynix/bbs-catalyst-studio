@@ -32,7 +32,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/** Checks data round trips and real editor/evaluation paths; no native window or simulation. */
 public final class AddonApiCheck implements net.fabricmc.loader.api.entrypoint.PreLaunchEntrypoint
 {
     private static int checks;

@@ -59,8 +59,6 @@ public class UIChalkboard extends UIElement
         return !this.isChalkEnabled;
     }
 
-    /* Input handling */
-
     @Override
     protected boolean subMouseClicked(UIContext context)
     {

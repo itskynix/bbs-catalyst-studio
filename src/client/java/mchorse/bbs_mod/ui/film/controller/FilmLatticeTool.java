@@ -24,17 +24,6 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
-/**
- * The lattice in the film editor's viewport. While one of a model's lattice tracks (its centre,
- * its points or its bulge sphere) is the dope sheet's selected one, the cage of that model is drawn
- * around it - the yellow wires, a cube on every control point, the light blue centre - and its
- * handles can be dragged right there: a handle follows the cursor across the screen at its own
- * depth, and every move keys the track at the cursor's tick, so the lattice is animated by placing
- * it where it should be, frame after frame.
- *
- * <p>The cage is drawn by {@link mchorse.bbs_mod.film.FilmEntityRenderer} inside the actor's frame,
- * through {@link #renderGuide}, which also hands back the view a click is projected through.</p>
- */
 public class FilmLatticeTool extends FilmEditorTool
 {
     private static final int NONE = -1;
@@ -42,22 +31,18 @@ public class FilmLatticeTool extends FilmEditorTool
     private static final int BULGE = -3;
     private static final float PICK_RADIUS = 9F;
 
-    /** The tool whose cage is on screen this frame; the renderer asks it */
     private static FilmLatticeTool shown;
 
     private final UIFilmController controller;
 
-    /* What is being edited this frame: the model as it is drawn, its actor, and the track */
     private ILatticeForm form;
     private IEntity entity;
     private String path = "";
     private UIKeyframeSheet sheet;
 
-    /* Form space to clip space, as the cage was last drawn */
     private final Matrix4f view = new Matrix4f();
     private boolean viewReady;
 
-    /* The handle picked, and the drag on it */
     private int selected = NONE;
     private boolean dragging;
     private float depth;
@@ -81,7 +66,6 @@ public class FilmLatticeTool extends FilmEditorTool
         return factory == KeyframeFactories.LATTICE || factory == KeyframeFactories.BULGE || factory == KeyframeFactories.CENTER;
     }
 
-    /** Drawn by the film's entity renderer after the actor's form, in the actor's frame */
     public static void renderGuide(IEntity entity, Form root, MatrixStack stack, float transition)
     {
         FilmLatticeTool tool = shown;
@@ -118,8 +102,6 @@ public class FilmLatticeTool extends FilmEditorTool
         stack.pop();
     }
 
-    /* Which lattice is up */
-
     @Override
     public void updateTool(UIContext context)
     {
@@ -144,7 +126,6 @@ public class FilmLatticeTool extends FilmEditorTool
         }
     }
 
-    /** The lattice track the dope sheet has selected, and the model it belongs to as the actor draws it */
     private boolean find()
     {
         UIReplaysEditor replays = this.controller.panel.replayEditor;
@@ -157,7 +138,6 @@ public class FilmLatticeTool extends FilmEditorTool
         IUIKeyframeGraph graph = replays.keyframeEditor.view.getGraph();
         UIKeyframeSheet pick = null;
 
-        /* A track with keyframes picked wins; otherwise the one last worked on */
         for (UIKeyframeSheet sheet : graph.getSheets())
         {
             if (isLattice(sheet) && sheet.selection.hasAny())
@@ -212,14 +192,11 @@ public class FilmLatticeTool extends FilmEditorTool
         return true;
     }
 
-    /* Picking and dragging */
-
     private Area viewport()
     {
         return this.controller.panel.preview.getViewport();
     }
 
-    /** Where a point of the lattice's frame lands on screen; null behind the camera */
     private Vector4f project(Vector3f point)
     {
         Vector4f clip = this.view.transform(new Vector4f(point.x, point.y, point.z, 1F));
@@ -236,7 +213,6 @@ public class FilmLatticeTool extends FilmEditorTool
         return new Vector4f(area.x + (clip.x * 0.5F + 0.5F) * area.w, area.y + (1F - (clip.y * 0.5F + 0.5F)) * area.h, clip.z, 1F);
     }
 
-    /** The handle at a place of the lattice's frame: the centre, the bulge sphere's middle or a point */
     private Vector3f handle(int handle)
     {
         if (handle == CENTER)
@@ -273,7 +249,6 @@ public class FilmLatticeTool extends FilmEditorTool
         boolean bulge = this.sheet.channel.getFactory() == KeyframeFactories.BULGE;
         int count = this.form.getLattice().enabled.get() && !center && !bulge ? this.form.getLattice().count() : 0;
 
-        /* The track's own handle first, so the centre beats the middle point it sits on */
         int[] order = new int[count + 2];
 
         order[0] = bulge ? BULGE : CENTER;
@@ -316,7 +291,6 @@ public class FilmLatticeTool extends FilmEditorTool
             return false;
         }
 
-        /* The handle the drag keys is the one of the track: the centre track moves the centre, and so on */
         if (best == CENTER && !center && !bulge && count > 0)
         {
             return false;
@@ -350,7 +324,6 @@ public class FilmLatticeTool extends FilmEditorTool
         this.dragging = false;
     }
 
-    /** What the track holds this frame, as the form shows it */
     private float[] value()
     {
         Object factory = this.sheet.channel.getFactory();
@@ -368,7 +341,6 @@ public class FilmLatticeTool extends FilmEditorTool
         return this.form.getLattice().points.get();
     }
 
-    /** The handle follows the cursor at the depth it was picked at; the track is keyed at the cursor's tick */
     @SuppressWarnings("unchecked")
     private void drag(int mouseX, int mouseY)
     {

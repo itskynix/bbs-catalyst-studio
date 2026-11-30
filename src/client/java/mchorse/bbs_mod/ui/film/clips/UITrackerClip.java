@@ -85,7 +85,6 @@ public class UITrackerClip extends UIClip<TrackerClientClip>
     {
         super.registerPanels();
 
-        /* Recap Studio picks among the recorded players instead of a film's actors */
         if (this.editor.pickActors() || this.editor instanceof IUIClipTargets)
         {
             this.panels.add(this.section(UIKeys.CAMERA_PANELS_TARGET, this.selector, this.group));
@@ -99,16 +98,6 @@ public class UITrackerClip extends UIClip<TrackerClientClip>
         this.panels.add(this.active);
     }
 
-    /**
-     * Turn a camera the user placed (by flying, or by orbiting the viewport) into
-     * the offset and angle that reproduce it, so the tracker is authored the same
-     * way overwriting clips are, instead of through its trackpads only.
-     *
-     * <p>The bone's frame is resolved fresh against the pose on screen, so
-     * scrubbing while flying stays honest. Relative mode is the exception: the
-     * camera's travel is measured against the clips underneath, which aren't
-     * evaluated while flying, so the last evaluated one is used.</p>
-     */
     @Override
     public void editClip(Position position)
     {
@@ -131,8 +120,6 @@ public class UITrackerClip extends UIClip<TrackerClientClip>
 
         boolean lookAt = this.clip.lookAt.get();
 
-        /* Look-at doesn't place the camera — its offset moves the point being
-         * looked at — so only the framing offset is authorable there */
         if (!lookAt && this.isActive(0, 1, 2))
         {
             Vector3d current = frame.position(offset);
@@ -158,8 +145,6 @@ public class UITrackerClip extends UIClip<TrackerClientClip>
             this.clip.angle.set(lookAt ? frame.solveLookAtAngles(offset, yaw, pitch, roll) : frame.solveAngles(yaw, pitch, roll));
         }
 
-        /* Only when it actually moved: an unchanged value still notifies, and a
-         * value that joins and leaves the frame's edit breaks undo merging */
         if (this.clip.isActive(6) && position.angle.fov != this.clip.fov.get())
         {
             this.clip.fov.set(position.angle.fov);
@@ -203,13 +188,6 @@ public class UITrackerClip extends UIClip<TrackerClientClip>
         return frame;
     }
 
-    /**
-     * A channel the tracker doesn't drive ({@link TrackerClientClip#isActive})
-     * shows whatever the clips underneath put there, so solving against it would
-     * fold a foreign value into the offset. Those channels keep what the tracker
-     * currently produces instead, which the inverse maps back to itself.
-     */
-    /** Whether the tracker drives any of the given channels at all. */
     private boolean isActive(int... bits)
     {
         for (int bit : bits)

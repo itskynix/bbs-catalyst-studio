@@ -28,7 +28,6 @@ public class UIClipRenderer <T extends Clip> implements IUIClipRenderer<T>
 {
     private static final Color ENVELOPE_COLOR = new Color(0, 0, 0, 0.25F);
 
-    /* Temporary objects */
     private static Vector2f vector = new Vector2f();
     private static Vector2f previous = new Vector2f();
 
@@ -101,9 +100,6 @@ public class UIClipRenderer <T extends Clip> implements IUIClipRenderer<T>
         context.batcher.box(area.x, area.y, area.ex(), area.ey(), color);
     }
 
-    /**
-     * Render envelope's preview (either through keyframes or simple)
-     */
     private void renderEnvelope(UIContext context, Envelope envelope, int duration, int x1, int y1, int x2, int y2)
     {
         BufferBuilder builder;
@@ -126,9 +122,6 @@ public class UIClipRenderer <T extends Clip> implements IUIClipRenderer<T>
         Bufs.draw(builder);
     }
 
-    /**
-     * Render keyframe based envelope.
-     */
     private void renderEnvelopesKeyframes(BufferBuilder builder, Matrix4f matrix, KeyframeChannel<Double> channel, int duration, int x1, int y1, int x2, int y2)
     {
         Keyframe<Double> prevKeyframe = null;
@@ -153,7 +146,6 @@ public class UIClipRenderer <T extends Clip> implements IUIClipRenderer<T>
             prevKeyframe = keyframe;
         }
 
-        /* Finish the end */
         if (prevKeyframe != null && prevKeyframe.getTick() < duration)
         {
             Vector2f point = this.calculateEnvelopePoint(vector, (int) prevKeyframe.getTick(), prevKeyframe.getValue().floatValue(), duration, x1, y1, x2, y2);
@@ -168,10 +160,6 @@ public class UIClipRenderer <T extends Clip> implements IUIClipRenderer<T>
         }
     }
 
-    /**
-     * Render simple envelope by sampling its actual shape, so the fade in/out edges
-     * follow the chosen {@code pre}/{@code post} interpolation instead of straight lines.
-     */
     protected void renderSimpleEnvelope(BufferBuilder builder, Matrix4f matrix, Envelope envelope, int duration, int x1, int y1, int x2, int y2)
     {
         int width = x2 - x1;
@@ -212,7 +200,6 @@ public class UIClipRenderer <T extends Clip> implements IUIClipRenderer<T>
         int width = x2 - x1;
         int height = y2 - y1;
 
-        /* 1 - value due to higher numbers are lower on the screen */
         vector.x = MathUtils.clamp((tick / (float) duration) * width + x1, x1, x2);
         vector.y = (1 - MathUtils.clamp(value, 0, 1)) * height + y1;
 

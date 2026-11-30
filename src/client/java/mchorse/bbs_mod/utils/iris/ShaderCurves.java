@@ -30,7 +30,6 @@ public class ShaderCurves
 
     static
     {
-        /* photon & Hysteria */
         prohibitedVariables.add("WATER_WAVE_ITERATIONS");
         prohibitedConstIdentifiers.add("get_luminance_from_exposure");
         prohibitedConstIdentifiers.add("get_exposure_from_luminance");
@@ -74,9 +73,6 @@ public class ShaderCurves
 
     private static void removeIrrelevantVariables(String source, Map<String, ShaderVariable> variables)
     {
-        /* Float options need not be declared as sliders. Integer options remain restricted
-         * to the pack's sliders, since they may otherwise be array sizes or sample counts.
-         * Keep options used by value-dependent preprocessor directives constant below. */
         List<String> sliders = BBSRendering.getShadersSliderOptions();
 
         variables.values().removeIf((v) -> v.integer && !sliders.contains(v.name));
@@ -95,7 +91,6 @@ public class ShaderCurves
 
             if (directive.equals("define"))
             {
-                /* Skip the macro's own name; references in its replacement must stay constant. */
                 int end = 0;
 
                 while (end < expression.length() && isIdentifierPart(expression.charAt(end)))

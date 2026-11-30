@@ -156,7 +156,6 @@ public class BOBJModelSimpleVAO extends BOBJModelVAO
                 posData[i * 3 + 1] = temporary.y;
                 posData[i * 3 + 2] = temporary.z;
 
-                /* Copying the normal from the third/second side */
                 int base = i - i % 3;
                 int a = i - base;
                 int b = prevIndex - base;
@@ -164,8 +163,6 @@ public class BOBJModelSimpleVAO extends BOBJModelVAO
 
                 if (b >= 0)
                 {
-                    /* If previous normal is from the same triangle, there is a need
-                     * to figure out what is the third vertex is */
                     if ((a == 0 && b == 2) || (b == 0 && a == 2))
                     {
                         c = 1;
@@ -177,8 +174,6 @@ public class BOBJModelSimpleVAO extends BOBJModelVAO
                 }
                 else
                 {
-                    /* If there is only one transformed sharpened joint, then we
-                     * can take just any as long as it's not the same as current index */
                     c = a == 1 ? 0 : 1;
                 }
 

@@ -5,14 +5,6 @@ import mchorse.bbs_mod.ui.utils.icons.Icon;
 
 import java.util.function.Consumer;
 
-/**
- * A horizontal row of selectable icons — an icon-based alternative to {@link UICirculate}. Each item
- * is an icon with its own tooltip; clicking an icon selects it (the active one is highlighted, the
- * rest are dimmed), and the icon currently under the cursor shows its tooltip.
- *
- * <p>Layout, hit-testing and painting live in {@link UIIconStrip}; all this adds is that exactly
- * one item is active at a time.
- */
 public class UIIcons extends UIIconStrip<UIIcons>
 {
     protected int value;

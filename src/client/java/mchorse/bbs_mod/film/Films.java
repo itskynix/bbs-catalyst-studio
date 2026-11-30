@@ -44,11 +44,6 @@ import java.util.Set;
 
 public class Films
 {
-    /**
-     * The shortest countdown a take that teleports the player onto the replay's mark
-     * may have, in ticks. The teleport is a round trip through the server, and the
-     * recorder must not sample the player before it lands.
-     */
     private static final int TELEPORT_GRACE = 6;
 
     private List<BaseFilmController> controllers = new ArrayList<BaseFilmController>();
@@ -56,25 +51,8 @@ public class Films
 
     public Map<String, Map<String, Integer>> actors = new HashMap<>();
 
-    /**
-     * Actor entities a film drew a body for this frame, and the same for the frame before it.
-     *
-     * <p>An actor's body belongs to whoever draws it: a replay flagged as an actor is drawn by the
-     * film, from its keyframes, and {@code ActorEntityRenderer} has to stay out of the way or the
-     * body would be drawn twice. But a player watching without the film running locally has no one
-     * to draw it for them, so the entity must still draw itself &mdash; hence «drawn by someone
-     * else», not «never draw».
-     *
-     * <p>Two frames because the world draws its entities before the film gets its hands on the
-     * frame ({@code WorldRenderEvents.AFTER_ENTITIES}), so the only honest answer available to the
-     * entity renderer is what happened last frame. Ownership is kept here rather than in a field on
-     * the renderer for the reason {@code 60139132d} found the hard way: a renderer is one object
-     * serving every actor at once.
-     */
     private Set<Integer> drawnActors = new HashSet<>();
     private Set<Integer> drawingActors = new HashSet<>();
-
-    /* Static helpers */
 
     public static void playFilm(String filmId, boolean withCamera)
     {
@@ -164,8 +142,6 @@ public class Films
         }
     }
 
-    /* Instance API */
-
     public boolean isPlaying(String filmId)
     {
         for (BaseFilmController controller : this.controllers)
@@ -200,13 +176,6 @@ public class Films
         return null;
     }
 
-    /**
-     * Every film playing right now, in the order they were started.
-     *
-     * <p>The list itself stays BBS's: a controller is added and removed by the machinery
-     * that owns it. Reading it used to need an accessor mixin, and an access widener could
-     * not help — Loom applies one to Minecraft only, never to another mod.</p>
-     */
     public List<BaseFilmController> getControllers()
     {
         return Collections.unmodifiableList(this.controllers);
@@ -222,16 +191,8 @@ public class Films
         this.startRecording(film, replayId, tick, false);
     }
 
-    /**
-     * @param onMark whether the player should be put where the replay stands at
-     *               {@code tick} first, if {@link BBSSettings#recordingTeleport} allows
-     *               it. Only the film editor's "outside" button asks for this: recording
-     *               straight from the world (the record key) is meant to start where the
-     *               player is standing, the way it always has
-     */
     public void startRecording(Film film, int replayId, int tick, boolean onMark)
     {
-        /* Another player is recording this replay or working on it: no take is started at all */
         mchorse.bbs_mod.network.StudioLocks.Entry busy = mchorse.bbs_mod.network.StudioLocks.busy(film.getId(), replayId);
 
         if (busy != null)
@@ -246,20 +207,12 @@ public class Films
 
         this.recorder = new Recorder(film, morph == null ? null : morph.getForm(), replayId, tick);
 
-        /* Stand on the mark. Recording started from the editor used to begin wherever
-         * the player happened to be, so every take over an existing replay began with a
-         * manual teleport (the film editor's teleport key) to the spot the replay itself
-         * holds at that tick - now the take just begins there. Sent first, because the
-         * teleport goes through the server and takes a couple of ticks to land */
         Vector3d mark = onMark && replay != null && BBSSettings.recordingTeleport.get()
             ? PlayerUtils.teleportToReplay(replay, tick)
             : null;
 
         if (mark != null)
         {
-            /* Both clocks get the same countdown, so the server's action recorder
-             * keeps starting alongside this one - the grace window is only there to
-             * give the teleport its round trip even when the countdown is set to 0 */
             this.recorder.countdown = Math.max(this.recorder.countdown, TELEPORT_GRACE);
             this.recorder.awaitMark(mark);
         }
@@ -269,7 +222,6 @@ public class Films
             ClientNetwork.sendActionRecording(film.getId(), replayId, this.recorder.getTick(), this.recorder.countdown, true);
         }
 
-        /* Taking the vehicle one is driving: the player stays themselves, sitting in it */
         if (replay != null && !VehicleRide.isRidden(film, replay))
         {
             ClientNetwork.sendPlayerForm(replay.form.get());
@@ -297,11 +249,6 @@ public class Films
         return multiRecorder;
     }
 
-    /**
-     * The server would not have this take (someone else has the replay): the recording stops and
-     * is thrown away - nothing of it reaches the film, and the server is not told to stop what it
-     * never started.
-     */
     public void cancelRecording(String filmId)
     {
         Recorder recorder = this.recorder;
@@ -356,29 +303,17 @@ public class Films
         this.controllers.add(controller);
     }
 
-    /**
-     * Leave the film standing in the world at {@code tick}, as the film editor was showing it &mdash;
-     * see {@link FrozenFilmController}, including what {@code animated} means there. Any frame frozen
-     * earlier for the same film is replaced.
-     */
     public void freeze(Film film, int tick, boolean animated)
     {
         this.freeze(film, tick, 0.0F, animated);
     }
 
-    /**
-     * Leave the film standing in the world at {@code tick} and {@code partialTick} fraction.
-     */
     public void freeze(Film film, int tick, float partialTick, boolean animated)
     {
         this.unfreeze(film.getId());
         this.controllers.add(new FrozenFilmController(film, tick, partialTick, animated));
     }
 
-    /**
-     * Take down the film's frozen frame, leaving a film that is actually playing alone &mdash; both
-     * live under the same id here, and only the frozen one is the editor's leftover.
-     */
     public void unfreeze(String filmId)
     {
         this.controllers.removeIf((controller) ->
@@ -411,8 +346,6 @@ public class Films
     {
         Iterator<BaseFilmController> it = this.controllers.iterator();
 
-        /* The film is going away, so its cast is too: entity ids left behind here outlive the
-         * entities and get handed to whatever the server spawns next under the same number. */
         this.actors.remove(id);
 
         while (it.hasNext())
@@ -448,13 +381,11 @@ public class Films
         return this.actors.get(filmId);
     }
 
-    /** A film says here that this actor's body is its business to draw for the current frame. */
     public void markActorDrawn(int entityId)
     {
         this.drawingActors.add(entityId);
     }
 
-    /** Whether a film drew this actor's body last frame - see {@link #drawnActors}. */
     public boolean isActorDrawn(int entityId)
     {
         return this.drawnActors.contains(entityId);
@@ -550,7 +481,6 @@ public class Films
             batcher2D.icon(Icons.SPHERE, Colors.RED | Colors.A100, x, y);
             batcher2D.textShadow(label, x + 18, y + 4);
 
-            /* Render audio waveform (uses preview visibility setting) */
             if (BBSSettings.audioWaveformVisibleInPreview.get())
             {
                 List<AudioClip> audioClips = new ArrayList<>();
@@ -586,7 +516,6 @@ public class Films
 
     public void reset()
     {
-        /* Detach first: shutdown listeners may query or remove controllers. */
         Set<BaseFilmController> closing = Collections.newSetFromMap(new IdentityHashMap<>());
         closing.addAll(this.controllers);
         if (this.recorder != null) closing.add(this.recorder);

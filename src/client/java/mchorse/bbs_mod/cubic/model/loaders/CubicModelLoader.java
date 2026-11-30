@@ -66,7 +66,6 @@ public class CubicModelLoader implements IModelLoader
             System.err.println("Failed to load BBS file: " + modelBBS);
         }
 
-        /* Construct the model from compiled data */
         if (!compile.isEmpty())
         {
             HashSet<String> declined = new HashSet<>();
@@ -119,9 +118,6 @@ public class CubicModelLoader implements IModelLoader
 
         newModel.model = theModel;
 
-        /* The model editor writes back only what it fully owns: a cubic model that is a real file in
-         * the user's assets (a pack's model resolves to a path that isn't there), with nothing compiled
-         * in from OBJ meshes — serialising those would bake them into the .bbs.json. */
         if (compile.isEmpty())
         {
             File file = models.provider.getFile(modelBBS);
@@ -142,13 +138,6 @@ public class CubicModelLoader implements IModelLoader
         return newModel;
     }
 
-    /**
-     * Load each material's default texture into the model instance. Textures live in a folder
-     * named after the material, either {@code <model>/<material>/} or {@code <model>/textures/<material>/}
-     * (first PNG wins); a material with no such file gets a 1x1 swatch of its flat diffuse (Kd)
-     * color. OBJ UVs stay normalized (0..1) into each material's own texture, so the model's
-     * texture sheet is kept at 1x1.
-     */
     private void loadMaterialTextures(AssetProvider provider, Collection<Link> links, Link model, ModelInstance newModel, Model theModel, Map<String, MeshesOBJ> compile)
     {
         List<OBJMaterial> materials = new ArrayList<>();
@@ -180,7 +169,6 @@ public class CubicModelLoader implements IModelLoader
 
             if (texture == null)
             {
-                /* No texture yet: surface an empty folder for it and render the flat Kd color meanwhile. */
                 IModelLoader.ensureMaterialFolder(provider, model, material.name);
                 texture = LinkUtils.color(material.r, material.g, material.b);
             }
@@ -189,14 +177,10 @@ public class CubicModelLoader implements IModelLoader
         }
     }
 
-    /**
-     * Load OBJ meshes from multiple files
-     */
     private Map<String, MeshesOBJ> tryLoadingOBJMeshes(ModelManager models, Link model, List<Link> modelsOBJ)
     {
         Map<String, MeshesOBJ> compile = new HashMap<>();
 
-        /* Load the base OBJ file */
         for (Link link : modelsOBJ)
         {
             String path = link.path.substring(model.path.length() + 1);
@@ -237,7 +221,6 @@ public class CubicModelLoader implements IModelLoader
             }
         }
 
-        /* Load shapes from shapes folder */
         for (Link link : modelsOBJ)
         {
             if (!link.path.contains("/shapes/"))
@@ -312,9 +295,6 @@ public class CubicModelLoader implements IModelLoader
         }
     }
 
-    /**
-     * Loading external animations mentioned in the config
-     */
     private Animations tryLoadingExternalAnimations(ModelManager models, MapType config)
     {
         Animations animations = new Animations(models.parser);

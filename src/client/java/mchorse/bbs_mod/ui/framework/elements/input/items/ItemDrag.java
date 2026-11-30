@@ -11,13 +11,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.BiPredicate;
 
-/**
- * One drag of items in progress: what's carried and where it would land. It knows nothing
- * of rows or cells — whoever paints the items reports the target (an object of their
- * choosing and a slot in it) while painting, and resolves the drop on release.
- *
- * @param <T> what's carried
- */
 public class ItemDrag<T> extends DragGesture
 {
     private final List<T> items = new ArrayList<>();
@@ -31,13 +24,11 @@ public class ItemDrag<T> extends DragGesture
         this(null);
     }
 
-    /** @param same what makes two items the same one; {@link Object#equals} when null */
     public ItemDrag(BiPredicate<T, T> same)
     {
         this.same = same;
     }
 
-    /** Arm a drag of the given items from where the button went down. */
     public void start(List<T> items, int x, int y)
     {
         this.reset();
@@ -78,13 +69,10 @@ public class ItemDrag<T> extends DragGesture
         return false;
     }
 
-    /** Whether the drop should leave the originals where they are — Ctrl is held. */
     public boolean isCopy()
     {
         return Window.isCtrlPressed();
     }
-
-    /* Drop target, reported by the host while painting */
 
     public void setTarget(Object target)
     {
@@ -103,7 +91,6 @@ public class ItemDrag<T> extends DragGesture
         this.insertion = -1;
     }
 
-    /** Where the drop would go; null when the cursor is over nothing that takes it. */
     public Object getTarget()
     {
         return this.target;
@@ -114,7 +101,6 @@ public class ItemDrag<T> extends DragGesture
         return this.isActive() && target != null && target.equals(this.target);
     }
 
-    /** The slot within the target the drop lands in, or -1 when there is none. */
     public int getInsertion()
     {
         return this.insertion;
@@ -125,7 +111,6 @@ public class ItemDrag<T> extends DragGesture
         return this.target != null || this.insertion != -1;
     }
 
-    /** The carried items beside the cursor, as a small stack of cards; the host paints the front one. */
     public void renderGhost(UIContext context, int w, int h, boolean landing, DragGhost.Painter painter)
     {
         if (this.isActive() && !this.items.isEmpty())

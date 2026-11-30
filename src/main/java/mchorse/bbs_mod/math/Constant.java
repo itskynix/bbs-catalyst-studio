@@ -1,10 +1,5 @@
 package mchorse.bbs_mod.math;
 
-/**
- * Constant class
- * 
- * This class simply returns supplied in the constructor value
- */
 public class Constant implements IExpression
 {
     private double doubleValue;

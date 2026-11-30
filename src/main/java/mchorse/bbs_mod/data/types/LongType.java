@@ -16,8 +16,6 @@ public class LongType extends NumericType
         this.value = value;
     }
 
-    /* Numeric type implementation */
-
     @Override
     public int intValue()
     {
@@ -41,8 +39,6 @@ public class LongType extends NumericType
     {
         return (double) this.value;
     }
-
-    /* BaseType implementation */
 
     @Override
     public byte getTypeId()

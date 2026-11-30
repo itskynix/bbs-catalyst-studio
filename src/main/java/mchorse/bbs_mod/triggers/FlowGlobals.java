@@ -9,11 +9,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-/**
- * The values of global and per entity flow variables, saved with the world (in the overworld's
- * data folder, {@code bbs_flow_variables.dat}). Global ones are keyed by the variable's name, so two
- * boxes that both have a global "score" share it; entity ones by the entity's UUID and the name.
- */
 public class FlowGlobals extends PersistentState
 {
     private static final String ID = "bbs_flow_variables";

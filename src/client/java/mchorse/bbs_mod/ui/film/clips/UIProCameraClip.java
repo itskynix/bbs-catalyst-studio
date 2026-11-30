@@ -33,39 +33,28 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Vector3f;
 
-/**
- * UI editor panel for ProCameraClip, extending UIKeyframeClip to inherit the
- * robust keyframe graph, ruler renderer, and timeline synchronization loop.
- */
 public class UIProCameraClip extends UIKeyframeClip
 {
-    /* Lens & Focal Length */
     public UITrackpad focalLength;
     public UITrackpad fov;
 
-    /* Roll / Dutch Angle */
     public UITrackpad roll;
 
-    /* Dolly Zoom / Vertigo */
     public UIToggle lockSubjectSize;
     public UIButton pickSubject;
     public UITrackpad baseSubjectDistance;
 
-    /* Focus Distance */
     public UITrackpad focusDistance;
 
-    /* Depth of field and bokeh */
     public UIButton lockFocus;
     public UITrackpad aperture;
     public UITrackpad bokehIntensity;
     public UITrackpad generalBlur;
 
-    /* Where the focus comes from, and the actor it follows */
     public UICirculate focusMode;
     public UIButton focusActor;
     public UIIcon pickFocusActor;
 
-    /* The focus plane guide in the viewport */
     public UIIcon focusPlaneIcon;
 
     public ProCameraClip getProClip()
@@ -83,28 +72,23 @@ public class UIProCameraClip extends UIKeyframeClip
     {
         super.registerUI();
 
-        /* Lens & Focal Length trackpads */
         this.focalLength = new UITrackpad((v) -> this.applyFocalLength(v.doubleValue()));
         this.focalLength.limit(1, 1000).tooltip(IKey.raw("35mm Equivalent Focal Length (mm)"));
 
         this.fov = new UITrackpad((v) -> this.applyFov(v.doubleValue()));
         this.fov.limit(1, 170).tooltip(UIKeys.CAMERA_PANELS_FOV);
 
-        /* Roll trackpad */
         this.roll = new UITrackpad((v) -> this.applyRoll(v.doubleValue()));
         this.roll.limit(-180, 180).tooltip(UIKeys.CAMERA_PANELS_ROLL);
 
-        /* Dolly Zoom / Vertigo */
         this.lockSubjectSize = this.toggle(IKey.raw("Lock Subject Size (Vertigo)"), this.getProClip().lockSubjectSize);
         this.pickSubject = new UIButton(IKey.raw("Pick Subject from Crosshair"), (b) -> this.pickSubjectTarget());
         this.baseSubjectDistance = this.trackpad(this.getProClip().baseSubjectDistance);
         this.baseSubjectDistance.limit(0.1, 100).tooltip(IKey.raw("Subject Distance (Blocks)"));
 
-        /* Focus Distance */
         this.focusDistance = new UITrackpad((v) -> this.applyFocusDistance(v.doubleValue()));
         this.focusDistance.limit(0.1, 500).tooltip(IKey.raw("Focus Distance (Blocks)"));
 
-        /* Depth of field and bokeh */
         this.lockFocus = new UIButton(UIKeys.CAMERA_PANELS_DOF_LOCK_FOCUS, (b) -> this.lockFocusToCrosshair());
         this.lockFocus.tooltip(UIKeys.CAMERA_PANELS_DOF_LOCK_FOCUS_TOOLTIP);
 
@@ -117,7 +101,6 @@ public class UIProCameraClip extends UIKeyframeClip
         this.generalBlur = new UITrackpad((v) -> this.applyUnit(this.getProClip().generalBlur, this.generalBlur, v.doubleValue()));
         this.generalBlur.limit(0, 1).tooltip(UIKeys.CAMERA_PANELS_DOF_GENERAL_BLUR_TOOLTIP);
 
-        /* Focus source: manual, crosshair, or an actor followed live */
         this.focusMode = new UICirculate((b) -> this.editor.editMultiple(this.getProClip().focusMode, (v) -> v.set(b.getValue())));
         this.focusMode.addLabel(UIKeys.CAMERA_PANELS_DOF_FOCUS_MODE_MANUAL);
         this.focusMode.addLabel(UIKeys.CAMERA_PANELS_DOF_FOCUS_MODE_CROSSHAIR);
@@ -155,7 +138,6 @@ public class UIProCameraClip extends UIKeyframeClip
 
             if (panel != null)
             {
-                /* The viewport's own pick: the next click on an actor in the preview chooses it */
                 panel.getController().picker.toggleTargetPick(this.pickFocusActor, null, (actor, pair) -> this.setFocusActor(actor));
             }
         });
@@ -168,7 +150,6 @@ public class UIProCameraClip extends UIKeyframeClip
         }, Direction.BOTTOM);
         this.pickFocusActor.tooltip(UIKeys.CAMERA_PANELS_DOF_FOCUS_PICK_TOOLTIP);
 
-        /* The focus plane: one icon, in the plane's own purple, that turns it on and off and is highlighted while on */
         ProCameraClip pro = this.getProClip();
 
 
@@ -179,10 +160,6 @@ public class UIProCameraClip extends UIKeyframeClip
         this.focusPlaneIcon.tooltip(UIKeys.CAMERA_PANELS_DOF_SHOW_FOCUS_PLANE_TOOLTIP);
     }
 
-    /**
-     * Follows an actor with the focus, or, given none, goes back to the focus distance channel.
-     * Both in one undoable edit.
-     */
     private void setFocusActor(String id)
     {
         ProCameraClip clip = this.getProClip();
@@ -194,7 +171,6 @@ public class UIProCameraClip extends UIKeyframeClip
         this.fillFocusSource();
     }
 
-    /** Recap Studio's target pick: the player first, then the bone of theirs to keep in focus. */
     private void pickRecordedBone(IUIClipTargets targets)
     {
         targets.showTargets(this.getContext(), this.getProClip().focusTargetActor.get(), (actor) ->
@@ -212,7 +188,6 @@ public class UIProCameraClip extends UIKeyframeClip
         });
     }
 
-    /** The focus source widgets from the clip: the mode and the name of the actor followed. */
     private void fillFocusSource()
     {
         ProCameraClip clip = this.getProClip();
@@ -254,13 +229,11 @@ public class UIProCameraClip extends UIKeyframeClip
     {
         super.registerPanels();
 
-        /* Lens Presets */
         UIButton btn24 = new UIButton(IKey.raw("24mm"), (b) -> this.applyFocalLength(24));
         UIButton btn35 = new UIButton(IKey.raw("35mm"), (b) -> this.applyFocalLength(35));
         UIButton btn50 = new UIButton(IKey.raw("50mm"), (b) -> this.applyFocalLength(50));
         UIButton btn85 = new UIButton(IKey.raw("85mm"), (b) -> this.applyFocalLength(85));
 
-        /* Dutch Angle Presets */
         UIButton rollM45 = new UIButton(IKey.raw("-45°"), (b) -> this.applyRoll(-45));
         UIButton rollM15 = new UIButton(IKey.raw("-15°"), (b) -> this.applyRoll(-15));
         UIButton roll0   = new UIButton(IKey.raw("0°"), (b) -> this.applyRoll(0));
@@ -281,7 +254,6 @@ public class UIProCameraClip extends UIKeyframeClip
         ));
         this.panels.add(this.section(IKey.raw("Focus Distance"), this.focusDistance));
 
-        /* Aperture presets */
         UIButton f07 = new UIButton(IKey.constant("f/0.7"), (b) -> this.applyAperture(0.7));
         UIButton f095 = new UIButton(IKey.constant("f/0.95"), (b) -> this.applyAperture(0.95));
         UIButton f14 = new UIButton(IKey.constant("f/1.4"), (b) -> this.applyAperture(1.4));
@@ -310,7 +282,6 @@ public class UIProCameraClip extends UIKeyframeClip
         this.editor.fillData();
     }
 
-    /** A channel that runs from 0 to 1, keyed at the cursor. */
     private void applyUnit(KeyframeChannel<Double> channel, UITrackpad field, double value)
     {
         double clamped = Math.max(0D, Math.min(1D, value));
@@ -320,10 +291,6 @@ public class UIProCameraClip extends UIKeyframeClip
         this.editor.fillData();
     }
 
-    /**
-     * Focuses on what lies under the crosshair: the distance from the camera to the block or the actor
-     * it points at, keyed as the focus distance at the cursor. Looking at nothing leaves the focus as it is.
-     */
     private void lockFocusToCrosshair()
     {
         Camera camera = this.editor.getCamera();
@@ -353,7 +320,6 @@ public class UIProCameraClip extends UIKeyframeClip
             return;
         }
 
-        /* Along the camera's own axis, not straight to the point: that is what the lens focuses on */
         Vector3f look = camera.getLookDirection();
         double distance = (point.x - camera.position.x) * look.x + (point.y - camera.position.y) * look.y + (point.z - camera.position.z) * look.z;
 

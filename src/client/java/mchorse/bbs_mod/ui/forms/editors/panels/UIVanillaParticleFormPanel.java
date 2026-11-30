@@ -11,7 +11,6 @@ import mchorse.bbs_mod.ui.utils.values.UIValues;
 
 public class UIVanillaParticleFormPanel extends UIFormPanel<VanillaParticleForm>
 {
-    /** Not a bound value: the settings editor is filled from the form's particle settings. */
     public UIParticleSettings settings;
 
     public UIVanillaParticleFormPanel(UIForm editor)

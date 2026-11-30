@@ -41,11 +41,6 @@ public class CubicVAORenderer extends CubicCubeRenderer
     private Function<String, Link> textureResolver;
     private Texture baseTexture;
 
-    /**
-     * Non-null puts the renderer in hybrid mode (a welded model): these groups — and any group with no baked VAO —
-     * fall through to the CPU immediate path so their welded cubes can deform against a live neighbour, while every
-     * other group still rides its VAO on the GPU. Null keeps the plain all-VAO behaviour for unwelded models.
-     */
     private Set<ModelGroup> weldedGroups;
 
     public CubicVAORenderer(ShaderProgram program, ModelInstance model, int light, int overlay, StencilMap stencilMap, ShapeKeys shapeKeys, Function<String, Link> textureResolver)
@@ -64,10 +59,6 @@ public class CubicVAORenderer extends CubicCubeRenderer
         this.weldedGroups = weldedGroups;
     }
 
-    /* Hybrid mode's two halves can run as separate walks: the VAO groups every pass (they ride the GPU),
-     * the CPU groups only when the welded-geometry cache misses. The CPU set is decided once per rebuild
-     * and handed in, so both walks agree on which bones are which even when the seams' live state has
-     * since moved on to another pose (the cache serving an older pose than the last capture). */
     private Set<ModelGroup> cpuGroups;
     private boolean drawVaoGroups = true;
     private boolean emitCpuGroups = true;
@@ -83,7 +74,6 @@ public class CubicVAORenderer extends CubicCubeRenderer
         this.emitCpuGroups = emitCpuGroups;
     }
 
-    /** Whether the group tessellates on the CPU in hybrid mode: a welded bone whose seam bends, or a bone with no VAO. */
     public boolean isCpuGroup(ModelGroup group)
     {
         if (this.cpuGroups != null)
@@ -93,8 +83,6 @@ public class CubicVAORenderer extends CubicCubeRenderer
 
         Map<String, ModelVAO> groupVaos = this.model.getGroupVaos(group);
 
-        /* A welded bone tessellates on the CPU only while its seam actually bends — at rest it rides
-         * its VAO like everything else. Groups with no VAO (shape-keyed meshes) always render immediate. */
         boolean welded = this.weldedGroups.contains(group) && WeldBinding.hasActiveSeam(this.welds, group);
 
         return welded || groupVaos == null || groupVaos.isEmpty();
@@ -141,16 +129,10 @@ public class CubicVAORenderer extends CubicCubeRenderer
             groupLight = u | v << 16;
         }
 
-        /* The material level of the material tab: color/glow/overlay/culling per material of this
-         * bone's draws, layered between the form level (already in this.r/g/b/a and this.light) and
-         * the bone level (group.color/lighting/overlay above). Picking keeps everything neutral
-         * (light carries stencil ids there), and a hurt flash in the overlay UV wins over the color
-         * overlay by design. */
         ModelForm modelForm = this.model.form instanceof ModelForm form ? form : null;
         boolean plain = this.stencilMap == null;
         boolean hurtFlash = this.overlay != OverlayTexture.DEFAULT_UV;
 
-        /* One draw per material; bind that material's resolved texture before each. */
         for (Map.Entry<String, ModelVAO> entry : groupVaos.entrySet())
         {
             String material = entry.getKey();
@@ -175,7 +157,6 @@ public class CubicVAORenderer extends CubicCubeRenderer
 
             if (texture == null)
             {
-                /* No per-material override — the draw uses the form's base texture bound earlier. */
                 texture = this.baseTexture != null ? this.baseTexture : BBSModClient.getTextures().getLastBound();
             }
 
@@ -224,7 +205,6 @@ public class CubicVAORenderer extends CubicCubeRenderer
                 }
             }
 
-            /* Set Material Value: a glow or a colour blend changes this draw's colour and light, a fill goes to the shader */
             int fill = 0;
             float fillValue = 0F;
             FormMaterialValue.Result materialValue = plain ? FormMaterialValue.resolve(modelForm, group.id, r, g, b) : null;
@@ -270,8 +250,6 @@ public class CubicVAORenderer extends CubicCubeRenderer
             }
             else if (FormTranslucentQueue.needsWholeDefer(this.program, this.stencilMap, a))
             {
-                /* A uniform colour fade defers the whole draw into the sorted end-of-frame pass
-                 * with depth kept on, so the faded model still self-occludes. */
                 Matrix4f modelView = ModelVAORenderer.captureModelView(stack);
                 Matrix3f normalMat = new Matrix3f(stack.peek().getNormalMatrix());
                 ShaderProgram program = this.program;
@@ -281,7 +259,6 @@ public class CubicVAORenderer extends CubicCubeRenderer
             }
             else
             {
-                /* Only this immediate draw carries the fill; a deferred one draws later, with it off */
                 if (fill != 0)
                 {
                     FormMaterialValue.setMask(this.program, fill, fillValue, entry.getValue().getBounds());

@@ -12,19 +12,10 @@ import mchorse.bbs_mod.ui.utils.context.ContextAction;
 import mchorse.bbs_mod.ui.utils.context.MenuIcon;
 import mchorse.bbs_mod.ui.utils.context.MenuVerb;
 
-/**
- * A context menu: an optional {@link UIContextMenuBar bar of verbs} along the top, an optional
- * filter under it, and the list of labelled actions below.
- *
- * <p>The bar belongs to every menu and shows up only once something is put into it, so a menu
- * that wants a plus does not have to be a special kind of menu to get one.</p>
- */
 public class UISimpleContextMenu extends UIContextMenu
 {
-    /** No menu is narrower than this, however short its labels are. */
     public static final int MIN_WIDTH = 100;
 
-    /** From this many rows on, the list gets a filter: reading it through stops being the quick way. */
     public static final int FILTER_THRESHOLD = 12;
     public static final int FILTER_HEIGHT = 20;
 
@@ -34,7 +25,6 @@ public class UISimpleContextMenu extends UIContextMenu
 
     private ContextAction action;
 
-    /** Whether the filter may take the keyboard — see {@link #canFocusFilter}. */
     private boolean focusFilter = true;
     private boolean shown;
 
@@ -62,13 +52,6 @@ public class UISimpleContextMenu extends UIContextMenu
         this.add(this.bar, this.filter, this.actions);
     }
 
-    /**
-     * Whether the filter, when there is one, may be focused the moment the menu opens.
-     *
-     * <p>It may not when the rows carry shortcuts of their own — the auto-assigned numbers, or
-     * the letters the interpolations are bound to. A focused field swallows every key, and
-     * taking away a shortcut that already works is a worse trade than one more click.</p>
-     */
     public void canFocusFilter(boolean focusFilter)
     {
         this.focusFilter = focusFilter;
@@ -95,8 +78,6 @@ public class UISimpleContextMenu extends UIContextMenu
 
         int top = this.bar.isVisible() ? this.bar.getTotalHeight() : 0;
 
-        /* A menu that is nothing but its bar is exactly as wide as the bar — the buttons fill
-         * it edge to edge instead of huddling in a corner of a box sized for labels. */
         int w = hasActions ? MIN_WIDTH : this.bar.getContentWidth();
 
         for (ContextAction action : this.actions.getList())
@@ -122,7 +103,6 @@ public class UISimpleContextMenu extends UIContextMenu
     @Override
     public void render(UIContext context)
     {
-        /* Focusing belongs to the first frame: until then the menu is not in the tree yet */
         if (!this.shown)
         {
             this.shown = true;
@@ -142,9 +122,6 @@ public class UISimpleContextMenu extends UIContextMenu
     {
         if (this.action != null)
         {
-            /* Let go of it before running: the action may open the next menu and leave this one
-             * parked, and a step back would then hand it the release of a press it never saw —
-             * which is this same click, and it would run all over again. */
             ContextAction action = this.action;
 
             this.action = null;

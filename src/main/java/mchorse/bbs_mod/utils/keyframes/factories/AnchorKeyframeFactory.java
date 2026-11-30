@@ -52,7 +52,6 @@ public class AnchorKeyframeFactory implements IKeyframeFactory<Anchor>
         if (a.getValue().hasSameTarget(b.getValue())
             && (interpolation.has(Interpolations.AUTO) || interpolation.has(Interpolations.AUTO_CLAMPED)))
         {
-            /* Offsets belonging to another target are in a different coordinate system. */
             if (!preA.getValue().hasSameTarget(a.getValue())) preA = a;
             if (!postB.getValue().hasSameTarget(b.getValue())) postB = b;
 

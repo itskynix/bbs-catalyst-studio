@@ -6,12 +6,6 @@ import mchorse.bbs_mod.camera.values.ValuePoint;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.ClipContext;
 
-/**
- * Translate camera modifier
- * 
- * This camera modifier is basically translates the position of 
- * calculated camera fixture by stored X, Y and Z.
- */
 public class TranslateClip extends ComponentClip
 {
     public final ValuePoint translate = new ValuePoint("translate", new Point(0, 0, 0));

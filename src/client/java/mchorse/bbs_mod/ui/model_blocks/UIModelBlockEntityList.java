@@ -25,22 +25,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
-/**
- * The model blocks of the world, as rows. A row is the form's icon, the form's name, the block's
- * coordinates, how far away it is and a preview of the form - the name in white, the rest dimmed,
- * the way the landing screen's list of recent documents reads.
- *
- * <p>The nearest block comes first: the question this list answers is nearly always "which of
- * these is the one in front of me". The distances are frozen when the list is filled rather than
- * counted every frame - order and numbers are read together, and a number that ticked while the
- * order stood still would read as a list sorted wrong.</p>
- *
- * <p>The same list serves the model block panel and the film's "From model block..." - one place
- * to look for the block one means, not two lists that show it differently.</p>
- */
 public class UIModelBlockEntityList extends UIList<ModelBlockEntity>
 {
-    /** Tall enough for the form preview, like every other list that carries one. */
     public static final int ROW = 20;
 
     private static final int ICON_X = 2;
@@ -49,7 +35,6 @@ public class UIModelBlockEntityList extends UIList<ModelBlockEntity>
     private static final int RIGHT_PADDING = 6;
     private static final int PREVIEW = 40;
 
-    /** How far each block was when the list was last filled. See the class comment. */
     private final Map<ModelBlockEntity, Double> distances = new HashMap<>();
 
     public UIModelBlockEntityList(Consumer<List<ModelBlockEntity>> callback)
@@ -59,9 +44,6 @@ public class UIModelBlockEntityList extends UIList<ModelBlockEntity>
         this.scroll.scrollItemSize = ROW;
     }
 
-    /**
-     * Fill the list from the blocks of the world, nearest first, taking the distances afresh.
-     */
     public void setBlocks(Collection<ModelBlockEntity> blocks)
     {
         this.clear();
@@ -69,7 +51,6 @@ public class UIModelBlockEntityList extends UIList<ModelBlockEntity>
         this.sort();
     }
 
-    /** Where "near" is measured from: the eye the user is looking through. */
     private static Vec3d eye()
     {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -110,8 +91,6 @@ public class UIModelBlockEntityList extends UIList<ModelBlockEntity>
     @Override
     protected String elementToString(UIContext context, int i, ModelBlockEntity element)
     {
-        /* Also what the search box matches against, so both the form's name and the
-         * coordinates of the row are typeable. */
         return element.getName();
     }
 
@@ -123,8 +102,6 @@ public class UIModelBlockEntityList extends UIList<ModelBlockEntity>
         BlockPos pos = element.getPos();
         String coords = pos.getX() + ", " + pos.getY() + ", " + pos.getZ();
 
-        /* Without a form there is nothing to name the block by, so the coordinates take
-         * the white column instead of leaving it empty. */
         String name = form == null ? coords : form.getDisplayName();
         String second = form == null ? "" : coords;
         Double distance = this.distances.get(element);
@@ -141,7 +118,6 @@ public class UIModelBlockEntityList extends UIList<ModelBlockEntity>
         int farW = font.getWidth(far);
         int textX = x + TEXT_X;
 
-        /* A block that is off is greyed the way a disabled replay is in the film's list. */
         int nameColor = element.getProperties().isEnabled()
             ? RowStyle.textColor(hover || selected)
             : RowStyle.textColor(hover || selected, Colors.GRAY);

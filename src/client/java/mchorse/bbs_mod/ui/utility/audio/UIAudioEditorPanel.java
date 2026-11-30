@@ -23,7 +23,6 @@ import java.io.File;
 
 public class UIAudioEditorPanel extends UIEditorDashboardPanel
 {
-    /** Under which key the sounds opened here are kept in the settings. */
     private static final String RECENT = "audio";
 
     public UIIcon pickAudio;
@@ -64,13 +63,10 @@ public class UIAudioEditorPanel extends UIEditorDashboardPanel
         this.keys().register(Keys.SAVE, this::saveColors);
         this.keys().register(Keys.OPEN_DATA_MANAGER, this.pickAudio::clickItself);
 
-        /* What the tour of this panel points at */
         TourAnchors.register("audio.waveform", () -> this.audioEditor);
         TourAnchors.register("audio.play", () -> this.plause);
         TourAnchors.register("audio.save", () -> this.saveColors);
     }
-
-    /* Tabs — a tab holds the link of an open sound */
 
     @Override
     protected void showTab(String id)
@@ -92,7 +88,6 @@ public class UIAudioEditorPanel extends UIEditorDashboardPanel
         return id == null ? Icons.SEARCH : Icons.SOUND;
     }
 
-    /** Picked from the sound overlay: goes into the current tab, like picking data does elsewhere. */
     private void openAudio(Link link)
     {
         this.pickData(link == null ? null : link.toString());
@@ -125,8 +120,6 @@ public class UIAudioEditorPanel extends UIEditorDashboardPanel
         sounds.saveColorCodes(new Link(audio.source, audio.path + ".json"), this.audioEditor.getColorCodes());
         sounds.deleteSound(audio);
     }
-
-    /* ILandingHost — the empty tab shows the sounds opened last */
 
     @Override
     public IKey getTitle()
@@ -167,10 +160,6 @@ public class UIAudioEditorPanel extends UIEditorDashboardPanel
         return BBSMod.getAudioFolder();
     }
 
-    /**
-     * Sounds live in files rather than in a repository, so the answer is here right away: whatever
-     * the picker offers is what the landing screen keeps in its list.
-     */
     @Override
     public void requestNames()
     {

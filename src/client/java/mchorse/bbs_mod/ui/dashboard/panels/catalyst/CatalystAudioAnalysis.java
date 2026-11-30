@@ -14,14 +14,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * What the smart tools know about a sound: its loudness every ten milliseconds, worked out here from
- * the samples, with no outside help. A sound is read once and the reduced shape is kept, so the tools
- * can ask again for nothing.
- */
 public final class CatalystAudioAnalysis
 {
-    /** The width of one step of the envelope */
     public static final double WINDOW_SECONDS = 0.01D;
 
     private static final Map<String, Envelope> CACHE = new ConcurrentHashMap<>();
@@ -29,7 +23,6 @@ public final class CatalystAudioAnalysis
     private CatalystAudioAnalysis()
     {}
 
-    /** The loudest sample, 0 to 1, of each ten milliseconds of a sound */
     public static final class Envelope
     {
         public final float[] peak;
@@ -49,7 +42,6 @@ public final class CatalystAudioAnalysis
             return Math.max(0, Math.min(this.peak.length, (int) Math.floor(seconds / WINDOW_SECONDS)));
         }
 
-        /** The loudest of a stretch of the sound, 0 to 1 */
         public float peakIn(double from, double to)
         {
             float max = 0F;
@@ -68,13 +60,11 @@ public final class CatalystAudioAnalysis
         return amplitude <= 1.0E-6D ? -120D : 20D * Math.log10(amplitude);
     }
 
-    /** The envelope of the sound at a path. Reads the file, so this belongs off the render thread; null if it has no sound. */
     public static Envelope envelope(String path)
     {
         return envelope(path, null);
     }
 
-    /** The same, telling {@code progress} (0 to 1) how far through the samples it is */
     public static Envelope envelope(String path, java.util.function.DoubleConsumer progress)
     {
         if (path == null || path.trim().isEmpty())
@@ -97,7 +87,6 @@ public final class CatalystAudioAnalysis
 
         try
         {
-            /* The file is read in one go, which says nothing about how far it is: the first 40 percent creeps up with the clock until it is done */
             boolean[] reading = {true};
 
             if (progress != null)
@@ -196,16 +185,11 @@ public final class CatalystAudioAnalysis
         }
     }
 
-    /** Forgets what is known, after a file was replaced */
     public static void clear()
     {
         CACHE.clear();
     }
 
-    /**
-     * The stretches of {@code from} to {@code to} seconds that stay under a level for at least a
-     * length of time: {start, end} in seconds each, in order.
-     */
     public static List<double[]> silences(Envelope envelope, double from, double to, double thresholdDb, double minSeconds)
     {
         List<double[]> out = new ArrayList<>();
@@ -238,10 +222,6 @@ public final class CatalystAudioAnalysis
         return out;
     }
 
-    /**
-     * The stretches where something is being said: above a level, with pauses shorter than
-     * {@code mergeSeconds} bridged, and bursts shorter than a tenth of a second dropped.
-     */
     public static List<double[]> activity(Envelope envelope, double from, double to, double thresholdDb, double mergeSeconds)
     {
         List<double[]> out = new ArrayList<>();
@@ -285,11 +265,6 @@ public final class CatalystAudioAnalysis
         }
     }
 
-    /**
-     * The beats of a stretch, in seconds: where the loudness jumps up the most against the half
-     * second around it. {@code sensitivity} is how many times the local average a rise has to be, and
-     * two beats are never closer than a quarter of a second.
-     */
     public static List<Double> beats(Envelope envelope, double from, double to, double sensitivity)
     {
         List<Double> out = new ArrayList<>();
@@ -299,7 +274,6 @@ public final class CatalystAudioAnalysis
         int gap = (int) Math.round(0.25D / WINDOW_SECONDS);
         int lastBeat = -gap;
 
-        /* A rise is the loudness over the one before it, smoothed across three steps so a single click is not a beat */
         float[] rise = new float[envelope.peak.length];
 
         for (int i = 1; i < rise.length; i++)

@@ -13,11 +13,6 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-/**
- * The model editor's bone tree: a click picks a bone (its settings show under the tree), a hidden
- * bone (one in the config's {@code disabledBones}) reads gray, and the row's context menu hides or
- * shows the bone with its whole branch, or shows everything again.
- */
 public class UIModelBoneList extends UIBoneTreeList
 {
     private final Supplier<ValueStringKeys> hidden;
@@ -55,7 +50,6 @@ public class UIModelBoneList extends UIBoneTreeList
         });
     }
 
-    /** Show a model's bones (null empties the list). */
     public void fill(IModel model)
     {
         this.model = model;
@@ -80,7 +74,6 @@ public class UIModelBoneList extends UIBoneTreeList
         this.set(bones, shown);
     }
 
-    /** The set is mutated in place, so the edit is bracketed in a notify for undo to catch. */
     private void set(Collection<String> bones, boolean shown)
     {
         ValueStringKeys value = this.hidden.get();

@@ -11,14 +11,6 @@ import mchorse.bbs_mod.ui.utils.IWorldTransformProvider;
 import mchorse.bbs_mod.utils.Pair;
 import org.joml.Matrix4f;
 
-/**
- * World-transform source for the film's pose editor: the edited bone's absolute world matrix,
- * so the world paste can drive the pose toward a captured matrix by finite differences.
- *
- * <p>🔴 Sampled with the camera at the ORIGIN, so the matrix is absolute and stable across ticks
- * — the whole point of a world-space paste. The (possibly perturbed) keyframe pose is
- * force-applied first, like the gizmo sampler does, or a nudge would not show up in the sample.
- */
 public class FilmBoneWorldProvider implements IWorldTransformProvider
 {
     private final UIFilmPanel panel;
@@ -37,7 +29,6 @@ public class FilmBoneWorldProvider implements IWorldTransformProvider
         return bone != null && this.getWorldMatrix(bone.a, out);
     }
 
-    /** The sample itself, by bone path — split out so the lookup above reads clean. */
     private boolean getWorldMatrix(String bone, Matrix4f out)
     {
         UIReplaysEditor replayEditor = this.panel.replayEditor;
@@ -55,7 +46,6 @@ public class FilmBoneWorldProvider implements IWorldTransformProvider
         float tick = this.panel.getCursor() + transition;
         Form form = entity.getForm();
 
-        /* Push the (possibly perturbed) pose into the model so the matrix cache reflects it. */
         if (form != null)
         {
             replay.properties.applyProperties(form, tick);

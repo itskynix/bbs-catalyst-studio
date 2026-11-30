@@ -79,7 +79,7 @@ public class KeyCodes
                 case 66: return "B";
                 case 67: return "C";
                 case 68: return "D";
-                case 69: return "E"; /* Nice! */
+                case 69: return "E";
                 case 70: return "F";
                 case 71: return "G";
                 case 72: return "H";
@@ -126,13 +126,9 @@ public class KeyCodes
             case 282: return "Numlock";
             case 283: return "Printscreen";
             case 284: return "Pause";
-            /* Shift */
             case 340: return "Shift";
-            /* Control */
             case 341: return "Ctrl";
-            /* Alt/Option */
             case 342: return "Alt";
-            /* Command/Windows */
             case 343: return OS.CURRENT == OS.MACOS ? "Cmd" : "Win";
             case 344: return "R.Shift";
             case 345: return "R.Ctrl";

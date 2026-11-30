@@ -13,12 +13,6 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-/**
- * Color GUI element
- *
- * This class is responsible for providing a way to edit colors, this element
- * itself is not editing the color, the picker element is the one that does color editing
- */
 public class UIColor extends UIElement
 {
     public UIColorPicker picker;
@@ -34,7 +28,6 @@ public class UIColor extends UIElement
     {
         super();
 
-        /* The picker sizes itself around its own contents the first time it lays out */
         this.picker = new UIColorPicker(callback);
 
         this.direction(Direction.BOTTOM).h(UIConstants.CONTROL_HEIGHT);
@@ -74,10 +67,6 @@ public class UIColor extends UIElement
         this.picker.setColor(color);
     }
 
-    /**
-     * The swatch is being worked in while its picker stands open: the picker holds the colour
-     * being dragged, and a bound swatch re-reading the property would keep pulling it back.
-     */
     @Override
     public boolean isUserEditing()
     {
@@ -106,7 +95,6 @@ public class UIColor extends UIElement
             return true;
         }
 
-        /* The presets are the quick way past the picker, so they hang off the other button */
         if (this.area.isInside(context) && context.mouseButton == 1)
         {
             this.openPresets(context);
@@ -116,8 +104,6 @@ public class UIColor extends UIElement
 
         return super.subMouseClicked(context);
     }
-
-    /* Where a popup of this swatch goes: beside it, on the side {@link #direction} points at */
 
     private UIElement popupTarget(UIContext context)
     {
@@ -134,16 +120,6 @@ public class UIColor extends UIElement
         return context.globalY(this.area.y(this.direction.anchorY) + 2 * this.direction.factorY);
     }
 
-    /**
-     * What this swatch offers past the presets: the value behind it standing at
-     * something other than its declared color, and the way back to it. The
-     * supplier is asked at every right click and may answer null — the property
-     * is already at its default, and the popup stays the plain grid.
-     *
-     * <p>A right click here never reaches the ordinary context menu (the presets
-     * take it), so the reset verb every other property carries has to be handed
-     * to the popup instead.</p>
-     */
     public UIColor withDefault(Supplier<Integer> defaultColor, Runnable onReset)
     {
         this.defaultColor = defaultColor;
@@ -152,7 +128,6 @@ public class UIColor extends UIElement
         return this;
     }
 
-    /** The declared color, as a {@link Color}, or null when there is nothing to go back to. */
     private Color readDefaultColor()
     {
         if (this.defaultColor == null || this.onReset == null)
@@ -162,8 +137,6 @@ public class UIColor extends UIElement
 
         Integer color = this.defaultColor.get();
 
-        /* Read the same way this swatch reads any color it is given: a value
-         * without an alpha channel would otherwise come back fully transparent. */
         return color == null ? null : new Color().set(color, this.picker.editAlpha);
     }
 
@@ -174,7 +147,6 @@ public class UIColor extends UIElement
 
         presets.withDefault(this.readDefaultColor(), this.onReset);
 
-        /* One popup of this swatch at a time */
         this.picker.removeFromParent();
 
         presets.anchor(1 - this.direction.anchorX, 1 - this.direction.anchorY);

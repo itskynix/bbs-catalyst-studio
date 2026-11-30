@@ -7,20 +7,13 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 
-/**
- * What the build put into the jar: {@code assets/bbs/build_info.json}, written by the
- * {@code generateBuildInfo} Gradle task. Run from an IDE, where no such file exists, every field
- * reads as a development build instead of being empty.
- */
 public final class BuildInfo
 {
     private static BuildInfo instance;
 
     public final String modVersion;
     public final String mcVersion;
-    /** The channel the jar was built for, upper case: TESTER, PUBLIC, DEVELOPMENT... or DEV without a build file. */
     public final String stage;
-    /** Date and commit count, e.g. {@code 20261113.41} */
     public final String buildNumber;
     public final String commit;
 
@@ -74,13 +67,11 @@ public final class BuildInfo
         return json.has(key) && !json.get(key).isJsonNull() && !json.get(key).getAsString().isBlank() ? json.get(key).getAsString() : fallback;
     }
 
-    /** {@code 1.0 (Minecraft 1.20.4)} */
     public String versionLine(String minecraftWord)
     {
         return this.modVersion + " (" + minecraftWord + " " + this.mcVersion + ")";
     }
 
-    /** {@code 20261113.41 (e0997d8)} */
     public String buildLine()
     {
         return this.buildNumber + " (" + this.commit + ")";

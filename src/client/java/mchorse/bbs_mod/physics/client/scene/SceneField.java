@@ -7,30 +7,6 @@ import com.github.stephengold.joltjni.enumerate.EMotionType;
 import mchorse.bbs_mod.forms.forms.PhysicsFieldForm;
 import org.joml.Vector3f;
 
-/**
- * A gravity and cosmic anomaly field (see {@link PhysicsFieldForm}) for one simulated tick, offered
- * to everything in the scene the way an impulse is: it is one push per tick, of
- * {@code acceleration x tick}, and the rigs that already take an impulse (bodies, ragdoll parts, cloth,
- * strands, soft bodies, debris) take it with no change of their own.
- *
- * <p>What the push holds, inside the region:</p>
- * <ul>
- * <li><b>The gravity scale.</b> The scene's gravity is a fixed number in Jolt, so a different gravity
- * is the difference added as a velocity change: {@code (scale - 1) x g}, downwards. Scale 0 cancels
- * gravity exactly; 1 changes nothing; below 0 lifts.</li>
- * <li><b>The drag</b>, which only bodies can have (it needs the speed they already carry): a share of
- * the linear and the angular velocity lost per second, which is what stops a weightless limb spinning
- * for ever.</li>
- * <li><b>The pull</b>, in the Big Rip mode: towards the centre, as strong as the field says at the
- * centre and fading with distance by the falloff, with a soft core so that a body passing through the
- * centre is not flung at an infinite speed.</li>
- * <li><b>The turbulence</b>, in the same mode: a slowly changing buffeting that depends only on where
- * and when - not on any random state - so a re-recording gives the same film.</li>
- * </ul>
- *
- * <p>A body is tested at its centre; the field's edge fades over its last tenth so nothing is yanked
- * the tick it crosses the line.</p>
- */
 public final class SceneField extends SceneImpulse
 {
     private static final float SOFT_CORE = 0.75F;
@@ -47,7 +23,6 @@ public final class SceneField extends SceneImpulse
     private final float gravityDelta;
     private final float gravityScale;
     private final boolean releases;
-    /** The bodies whose gravity factor this tick's fields changed, so the next tick can put it back */
     private final java.util.Set<Integer> touched;
     private final float damping;
     private final float pull;
@@ -84,14 +59,6 @@ public final class SceneField extends SceneImpulse
         this.time = tick * 0.05F;
     }
 
-    /**
-     * Builds the field for a tick from a form read at that tick, or returns null when it could not
-     * change anything anyway.
-     *
-     * @param cx the centre, already in scene coordinates
-     * @param gravity the scene's gravity, in blocks per second squared (positive, downwards)
-     * @param dt the length of the tick in seconds, speed included
-     */
     public static SceneField of(PhysicsFieldForm form, float cx, float cy, float cz, float gravity, float dt, int tick, java.util.Set<Integer> touched)
     {
         if (!Float.isFinite(cx) || !Float.isFinite(cy) || !Float.isFinite(cz) || !(dt > 0F))
@@ -107,7 +74,6 @@ public final class SceneField extends SceneImpulse
         return gravityChanges || field.damping > 0F || pulls ? field : null;
     }
 
-    /** 1 well inside, fading to 0 over the last tenth of the region, 0 outside; the box is measured in its own half sizes */
     private float weight(float px, float py, float pz)
     {
         float dx = px - this.cx;
@@ -140,7 +106,6 @@ public final class SceneField extends SceneImpulse
         return t * t * (3F - 2F * t);
     }
 
-    /** Whether the point is inside and the field takes what is there away from the animation */
     public boolean releases(double px, double py, double pz)
     {
         return this.releases && this.weight((float) px, (float) py, (float) pz) > 0F;
@@ -152,11 +117,6 @@ public final class SceneField extends SceneImpulse
         return this.push(px, py, pz, out, true);
     }
 
-    /**
-     * The velocity change at a point for this tick. With {@code gravity} the changed gravity is in it
-     * as a velocity change - for cloth and strands, whose points have no gravity of their own to
-     * change; a rigid body has its gravity factor set instead, which Jolt applies on every sub-step.
-     */
     private boolean push(float px, float py, float pz, Vector3f out, boolean gravity)
     {
         float w = this.weight(px, py, pz);
@@ -201,7 +161,6 @@ public final class SceneField extends SceneImpulse
         return Float.isFinite(out.x) && Float.isFinite(out.y) && Float.isFinite(out.z);
     }
 
-    /** A smooth buffeting in -1 to 1 for each axis, a function of the place and the time and nothing else */
     private void noise(float x, float y, float z, Vector3f out)
     {
         float t = this.time;
@@ -231,7 +190,6 @@ public final class SceneField extends SceneImpulse
             return;
         }
 
-        /* The gravity, on every sub-step of the tick: 1 outside, the field's scale well inside, faded across the edge */
         if (this.gravityScale != 1F)
         {
             bodies.setGravityFactor(id, 1F + (this.gravityScale - 1F) * w);
@@ -264,7 +222,6 @@ public final class SceneField extends SceneImpulse
 
         if (this.turbulence > 0F)
         {
-            /* The tumble of being buffeted: the same field read a little way off, so it turns things as well as shoving them */
             this.noise(pz + 7.3F, px - 3.1F, py + 5.9F, this.scratch);
             ax += this.scratch.x * this.turbulence * this.dt * 0.25F * w;
             ay += this.scratch.y * this.turbulence * this.dt * 0.25F * w;

@@ -17,11 +17,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 
-/**
- * The interface clip's screen picker: every screen as a cell of the grid, with a picture of the
- * screen, the block (or item) it opens from, its name and the group it is filed under, and a search
- * over the names and ids.
- */
 public class UIPovGuiPicker extends UIPovGridPicker<String>
 {
     private final Consumer<String> callback;
@@ -60,7 +55,6 @@ public class UIPovGuiPicker extends UIPovGridPicker<String>
         };
     }
 
-    /** The block or item a screen opens from */
     private static Item icon(String type)
     {
         return switch (type)
@@ -92,7 +86,6 @@ public class UIPovGuiPicker extends UIPovGridPicker<String>
         };
     }
 
-    /** The screen's texture; null for the menus, which are drawn */
     private static Identifier texture(String type)
     {
         String path = switch (type)
@@ -112,7 +105,6 @@ public class UIPovGuiPicker extends UIPovGridPicker<String>
         return path == null ? null : Ids.of("minecraft", "textures/gui/" + path + ".png");
     }
 
-    /** The part of its texture a screen is: {width, height} */
     private static int[] region(String type)
     {
         return switch (type)
@@ -164,7 +156,6 @@ public class UIPovGuiPicker extends UIPovGridPicker<String>
 
         this.renderPreview(context, type, x + 4, y + 4, w - 8, h - 30);
 
-        /* The block, the name and the group under the picture */
         int textY = y + h - 23;
 
         FormUtilsClient.getProvider().setUI(true);
@@ -175,7 +166,6 @@ public class UIPovGuiPicker extends UIPovGridPicker<String>
         context.batcher.textShadow(font.limitToWidth(groupName(type).get(), w - 28), x + 23, textY + 10, Colors.A100 | groupColor(type));
     }
 
-    /** The screen's own texture fitted into the cell, or for a menu a little picture of one */
     private void renderPreview(UIContext context, String type, int x, int y, int w, int h)
     {
         Identifier texture = texture(type);

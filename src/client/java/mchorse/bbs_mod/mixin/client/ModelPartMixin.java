@@ -56,18 +56,6 @@ public abstract class ModelPartMixin implements IBBSModelPart
         return this.children;
     }
 
-    /**
-     * The bone id a mob form's part draws with while the pick buffer is being filled.
-     *
-     * <p>The picker shader reads the light channel as an offset from the form's own id, so
-     * overriding the argument here is what turns one flat mob silhouette into a per-limb id map.
-     * It has to be the argument rather than the cuboid draw: vanilla passes the same {@code light}
-     * down to the children, so every part inherits its parent's id until its own hook replaces it
-     * - which is exactly right for a sub-part the rig does not know about.</p>
-     *
-     * <p>This runs for every model part in the game, so the guard is one static field read and
-     * nothing else.</p>
-     */
     //? if >=1.21
     /*@ModifyVariable(method = "render(Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumer;III)V", at = @At("HEAD"), ordinal = 0, argsOnly = true)*/
     //? if <1.21
@@ -79,12 +67,6 @@ public abstract class ModelPartMixin implements IBBSModelPart
         return context == null || !context.isPicking() ? light : context.partLight((ModelPart) (Object) this);
     }
 
-    /**
-     * Names and links the whole tree, one part at a time. The tree is assembled bottom-up, so by
-     * the time any part is constructed its children already exist and their names are right here
-     * in the constructor's own argument — no traversal, no reflection, and it costs one pass over
-     * a handful of entries per part, once per resource reload.
-     */
     @Inject(method = "<init>", at = @At("RETURN"))
     private void bbs$nameChildren(List<ModelPart.Cuboid> cuboids, Map<String, ModelPart> children, CallbackInfo info)
     {

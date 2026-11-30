@@ -9,11 +9,6 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import org.lwjgl.glfw.GLFW;
 
-/**
- * What is on screen while a video of a recap is made, as in the film studio: the studio out of the
- * way, the picture being rendered across the screen, the render monitor along the bottom and Escape
- * to abort. One is made for each video.
- */
 public class UIRecapRenderOverlay extends UIElement
 {
     private final UIRecapEditor editor;
@@ -52,7 +47,6 @@ public class UIRecapRenderOverlay extends UIElement
         context.menu.overlay.resize();
     }
 
-    /** Gives the studio back; the elements leave after the frame, which may be drawing them now. */
     public void detach()
     {
         UIContext context = this.attached;
@@ -98,7 +92,6 @@ public class UIRecapRenderOverlay extends UIElement
         super.render(context);
     }
 
-    /** Ahead of everything else for the keyboard: Escape aborts, and F1 does nothing meanwhile. */
     private class Keys extends UIElement
     {
         @Override

@@ -26,19 +26,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 
-/**
- * The library on the left of the edit page, under four tabs: the media pool (with a narrow column of
- * folders - everything, BBS films, images, sounds), the effect library with the adjustment clip, the
- * transitions and the titles. Media is dragged or double clicked onto the timeline; an effect goes
- * onto the picked clip, a transition onto its start, a title onto a free video track at the playhead.
- */
 public class UINleLibrary extends UIElement
 {
     public static final int TABS_H = 20;
     private static final int FOLDERS_W = 94;
     private static final int ROW_H = 18;
 
-    /** What the library asks of the edit page */
     public interface Host
     {
         void addFilm(String filmId);
@@ -47,10 +40,8 @@ public class UINleLibrary extends UIElement
         void setTransition(String transition);
         void addTitle(boolean lowerThird);
 
-        /** The timelines of the project, for the Timelines folder */
         List<CatalystComposition> timelines();
 
-        /** Picks a timeline up to be dropped on a video track as a nested clip */
         void dragTimeline(CatalystComposition timeline);
     }
 
@@ -88,7 +79,6 @@ public class UINleLibrary extends UIElement
         this.update();
     }
 
-    /** Opens a tab: 0 media, 1 effects, 2 transitions, 3 titles */
     public void setTab(int tab)
     {
         this.tab = Math.max(0, Math.min(this.tabs.length - 1, tab));
@@ -109,7 +99,6 @@ public class UINleLibrary extends UIElement
         this.search.setVisible(!pool);
         this.importButton.setVisible(false);
 
-        /* The films list sits next to the folder column, like the pool */
         if (films)
         {
             this.search.relative(this).x(FOLDERS_W + 4).y(TABS_H + 3).w(1F, -FOLDERS_W - 8).h(18);
@@ -137,7 +126,6 @@ public class UINleLibrary extends UIElement
 
         if (this.tab == 0 && this.folder == 4)
         {
-            /* The project's timelines: each is dragged onto a video track and plays there as one clip */
             int shown = 0;
 
             for (CatalystComposition timeline : this.host.timelines())
@@ -226,7 +214,6 @@ public class UINleLibrary extends UIElement
         this.list.resize();
     }
 
-    /** The list is made again, for a timeline that was added, renamed or taken out */
     public void refresh()
     {
         if (this.tab == 0 && this.folder == 4)
@@ -235,7 +222,6 @@ public class UINleLibrary extends UIElement
         }
     }
 
-    /** A timeline's row: pressed, it is picked up and follows the mouse until it is dropped */
     private UIButton timelineEntry(CatalystComposition timeline)
     {
         UIButton button = new UIButton(IKey.raw(timeline.name), (b) -> {})

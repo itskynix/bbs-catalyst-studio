@@ -37,30 +37,16 @@ import org.joml.Vector3d;
 import org.joml.Vector3f;
 import org.lwjgl.opengl.GL11;
 
-/**
- * Model renderer GUI element
- *
- * This base class can be used for full screen model viewer.
- *
- * <p>It is flown the way the film's orbit is flown, and for the same reason the two exist at
- * all: the left button swings the view around what is being looked at, the middle one (or Shift
- * with the left) slides it along the plane of the screen, the wheel closes in by a share of the
- * distance rather than by a fixed step, and what is drawn chases where the input has put it
- * instead of snapping there. Everything one learns in the film viewport is worth the same in a
- * preview.</p>
- */
 public abstract class UIModelRenderer extends UIElement
 {
     private static Vector3d vec = new Vector3d();
     private static Matrix3d mat = new Matrix3d();
 
-    /** As far as the view may be tipped: straight up and down is where the maths gives out. */
     private static final float PITCH_LIMIT = MathUtils.PI * 0.5F - 0.01F;
 
     private static final float MIN_DISTANCE = 0.5F;
     private static final float MAX_DISTANCE = 256F;
 
-    /** How much of the distance one notch of the wheel eats; Ctrl takes a bigger bite. */
     private static final float ZOOM_STEP = 0.1F;
     private static final float ZOOM_STEP_FAST = 0.22F;
 
@@ -74,7 +60,6 @@ public abstract class UIModelRenderer extends UIElement
     public Vector3f pos = new Vector3f();
     public boolean grid = true;
 
-    /* What the input drives, and - in pos, camera.rotation and distance - what is drawn chasing it */
     private final Vector2f targetRotation = new Vector2f();
     private final Vector3f targetPos = new Vector3f();
     private float distance;
@@ -102,38 +87,11 @@ public abstract class UIModelRenderer extends UIElement
         this.transform = transform;
     }
 
-    /**
-     * The orthonormal axes of the frame the preview is actually drawn in &mdash;
-     * what {@link TransformSpace#GLOBAL}
-     * means for anything rendered here. {@link #transform} is multiplied onto the
-     * stack before the model AND before the grid ({@link #renderModel}), so it is
-     * that frame, not the camera's, that reads as "the world" to the user: the
-     * floor grid turns with it. Identity in a plain preview, so GLOBAL stays the
-     * flat scene axes there; the model block's immersive editing sets it to the
-     * BLOCK's own transform, and then GLOBAL follows the block the way the film's
-     * follows the replay. Scale is divided out &mdash; these are directions, and
-     * a scaled block must not stretch the gizmo's frame.
-     */
     public Matrix3f getSceneAxes()
     {
         return MatrixStackUtils.stripScale(this.transform).get3x3(new Matrix3f());
     }
 
-    /**
-     * Lift a matrix out of the previewed form's own frame into the frame the
-     * preview is drawn in &mdash; i.e. apply {@link #transform}, exactly as
-     * {@link #renderModel} does before the model reaches the stack.
-     *
-     * <p>The gizmo needs this because its two halves are recovered from
-     * different places: the drawn origin and axes come back out of the RENDER
-     * matrix (so they already carry the transform), while the drag's Jacobian
-     * and rotation axes are SAMPLED from the editor's own bone matrices (which
-     * do not). With a plain preview the transform is the identity and the two
-     * agree by accident; inside a rotated model block they would disagree by
-     * the block's rotation, and every drag would run off the handles. Scale is
-     * deliberately kept &mdash; a Jacobian must map local units to the scene's
-     * real distances.
-     */
     public Matrix4f toSceneMatrix(Matrix4f matrix)
     {
         return new Matrix4f(this.transform).mul(matrix);
@@ -152,7 +110,6 @@ public abstract class UIModelRenderer extends UIElement
         this.targetPos.set(x, y, z);
     }
 
-    /** Slide the view onto a point, letting the smoothing carry it there. */
     public void focus(float x, float y, float z)
     {
         this.targetPos.set(x, y, z);
@@ -206,7 +163,6 @@ public abstract class UIModelRenderer extends UIElement
         return false;
     }
 
-    /** The wheel closes in by a share of the distance, so it is as fine up close as it is far out. */
     @Override
     public boolean subMouseScrolled(UIContext context)
     {
@@ -243,10 +199,6 @@ public abstract class UIModelRenderer extends UIElement
         super.render(context);
     }
 
-    /**
-     * What is drawn walks towards what the input has set, by the share of the way a frame is
-     * worth. With the smoothing turned off it simply is what the input set.
-     */
     private void applySmoothing()
     {
         float smoothness = BBSSettings.editorCameraSmoothness.get();
@@ -291,18 +243,12 @@ public abstract class UIModelRenderer extends UIElement
         this.tick = tick;
     }
 
-    /**
-     * Update logic
-     */
     protected void update()
     {
         this.timer += 1;
         this.entity.setAge(this.timer);
     }
 
-    /**
-     * Draw currently edited model
-     */
     private void renderModel(UIContext context)
     {
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
@@ -312,13 +258,11 @@ public abstract class UIModelRenderer extends UIElement
 
         MatrixStack stack = context.render.batcher.getContext().getMatrices();
 
-        /* Cache the global stuff */
         MatrixStackUtils.cacheMatrices();
 
         RenderSystem.setProjectionMatrix(this.camera.projection, VertexSorter.BY_Z);
         InverseViewRotation.setOverride(new Matrix3f(this.camera.view).invert());
 
-        /* Rendering begins... */
         stack.push();
         MatrixStackUtils.multiply(stack, this.camera.view);
         stack.translate(-this.camera.position.x, -this.camera.position.y, -this.camera.position.z);
@@ -342,7 +286,6 @@ public abstract class UIModelRenderer extends UIElement
 
         stack.pop();
 
-        /* Return back to orthographic projection */
         MinecraftClient mc = MinecraftClient.getInstance();
 
         RenderSystem.viewport(0, 0, mc.getWindow().getFramebufferWidth(), mc.getWindow().getFramebufferHeight());
@@ -427,18 +370,11 @@ public abstract class UIModelRenderer extends UIElement
         this.camera.updateView();
     }
 
-    /**
-     * Draw your model here
-     */
     protected abstract void renderUserModel(UIContext context);
 
     protected void renderUserModelOverlay(UIContext context)
     {}
 
-    /**
-     * Render block of grass under the model (which signify where
-     * located the ground below the model)
-     */
     protected void renderGrid(UIContext context)
     {
         Matrix4f matrix4f = context.batcher.getContext().getMatrices().peek().getPositionMatrix();

@@ -89,7 +89,6 @@ public class VideoRecorder
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc != null && mc.player != null)
         {
-            /* A red message is a render that went wrong */
             if (message.startsWith("§c") && BBSSettings.videoPlaySoundAfterExport.get())
             {
                 UIUtils.playCriticalError();
@@ -119,17 +118,11 @@ public class VideoRecorder
         return this.currentProfile;
     }
 
-    /**
-     * Start recording the video using ffmpeg
-     */
     public void startRecording(String movieName, File audioFile, int textureId, int width, int height)
     {
         this.startRecording(movieName, audioFile, textureId, width, height, null);
     }
 
-    /**
-     * Start recording the video using ffmpeg with a specific export profile
-     */
     public void startRecording(String movieName, File audioFile, int textureId, int width, int height, mchorse.bbs_mod.camera.export.VideoExportProfile profile)
     {
         if (this.recording)
@@ -231,11 +224,6 @@ public class VideoRecorder
 
             System.out.println("[VideoRecorder] Launching FFmpeg with command: " + String.join(" ", args));
 
-            /**
-             * macOS reads the frame synchronously straight into {@link #buffer} (see
-             * {@link #recordFrameDirect()}); the asynchronous PBO pipeline below misbehaves
-             * there and produces pitch-black footage, so we only set it up off macOS.
-             */
             if (OS.CURRENT == OS.MACOS)
             {
                 this.pbos = null;
@@ -256,7 +244,6 @@ public class VideoRecorder
                 GL30.glBindBuffer(GL30.GL_PIXEL_PACK_BUFFER, 0);
             }
 
-            // Clean quotes from every argument to prevent Windows CreateProcess error 123
             List<String> cleanArgs = new ArrayList<>();
             for (String a : args)
             {
@@ -270,7 +257,6 @@ public class VideoRecorder
                 }
             }
 
-            // Determine safe absolute working directory to avoid 'in directory ""' failure
             File workDir = movies != null ? movies.getAbsoluteFile() : null;
             if (workDir == null || !workDir.exists() || !workDir.isDirectory())
             {
@@ -307,7 +293,6 @@ public class VideoRecorder
 
             this.process = builder.start();
 
-            // Give FFmpeg a brief moment to validate parameters and codec initialization
             try
             {
                 Thread.sleep(120);
@@ -356,13 +341,6 @@ public class VideoRecorder
                 return;
             }
 
-            /**
-             * Java wraps the process output stream into a BufferedOutputStream,
-             *
-             * but its little buffer is just slowing everything down with the
-             * huge amount of data we're dealing here, so unwrap it with this little
-             * hack.
-             */
             OutputStream os = this.process.getOutputStream();
             Unsafe unsafe = UnsafeUtils.getUnsafe();
 
@@ -396,19 +374,11 @@ public class VideoRecorder
         this.serverTicks = this.lastServerTicks = 0;
     }
 
-    /**
-     * Stop recording
-     */
     public void stopRecording()
     {
         this.stopRecording(true);
     }
 
-    /**
-     * Stop recording. With {@code finishEffects} false the completion sound and the
-     * folder opening are skipped - the caller runs {@link #playFinishEffects()} itself
-     * once the file is actually final (audio post pass).
-     */
     public void stopRecording(boolean finishEffects)
     {
         if (!this.recording)
@@ -473,9 +443,6 @@ public class VideoRecorder
         this.serverTicks = this.lastServerTicks = 0;
     }
 
-    /**
-     * The end-of-export feedback (completion sound, opening the movies folder).
-     */
     public void playFinishEffects()
     {
         if (BBSSettings.videoPlaySoundAfterExport.get())
@@ -493,9 +460,6 @@ public class VideoRecorder
         }
     }
 
-    /**
-     * Record a frame
-     */
     public void recordFrame()
     {
         if (!this.recording)
@@ -515,11 +479,6 @@ public class VideoRecorder
         this.counter += 1;
     }
 
-    /**
-     * Asynchronous read-back path (Windows/Linux): {@code glReadPixels} directly from
-     * target export FBO into a ping-pong pair of pixel pack buffers, mapping the
-     * previously filled buffer to overlap GPU read-back with CPU-side write to ffmpeg.
-     */
     private void recordFramePBO()
     {
         try
@@ -583,10 +542,6 @@ public class VideoRecorder
         }
     }
 
-    /**
-     * Synchronous read-back path (macOS): {@code glReadPixels} directly from target export FBO
-     * straight into {@link #buffer} and write it to ffmpeg.
-     */
     private void recordFrameDirect()
     {
         this.buffer.clear();
@@ -638,9 +593,6 @@ public class VideoRecorder
         }
     }
 
-    /**
-     * Toggle recording of the video
-     */
     public void toggleRecording(int textureId, int textureWidth, int textureHeight)
     {
         if (this.recording)

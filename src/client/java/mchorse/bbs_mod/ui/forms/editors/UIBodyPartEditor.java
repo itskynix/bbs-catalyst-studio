@@ -38,7 +38,6 @@ public class UIBodyPartEditor extends UIScrollView
 
     private BodyPart part;
 
-    /** The form the body part is attached to — whose bones the picker offers. */
     private Form owner;
 
     public UIBodyPartEditor(UIFormEditor editor)
@@ -105,8 +104,6 @@ public class UIBodyPartEditor extends UIScrollView
 
             if (model != null && model.model != null)
             {
-                /* Same visibility rule as FormUtilsClient.getBones: disabled bones
-                 * hide unless the pose setting shows them. */
                 picker.bones(model.model, BBSSettings.poseShowDisabledBones.get() ? null : model.getDisabledBones());
             }
             else
@@ -115,7 +112,6 @@ public class UIBodyPartEditor extends UIScrollView
 
                 if (hierarchy == null)
                 {
-                    /* Bones without any tree behind them list flat. */
                     List<String> bones = new ArrayList<>(FormUtilsClient.getBones(this.owner));
 
                     bones.sort(String::compareToIgnoreCase);
@@ -134,8 +130,6 @@ public class UIBodyPartEditor extends UIScrollView
             @Override
             public void startPicking(Consumer<String> callback)
             {
-                /* The eyedropper catches bones of the OWNER form (the parent the
-                 * part hangs off), not the part's own form being edited. */
                 UIBodyPartEditor.this.editor.startBonePicking((pair) ->
                 {
                     BodyPart part = UIBodyPartEditor.this.part;
@@ -151,9 +145,6 @@ public class UIBodyPartEditor extends UIScrollView
             }
         });
 
-        /* Which components of the bone's frame the part rides, as one strip: the same three icons
-         * the gizmo uses for the same three ideas. Bound to the part's own values, so it neither
-         * needs filling in when the part changes nor writing back when a cell is clicked. */
         this.inherit = new UIIconToggles(null)
             .add(Icons.ALL_DIRECTIONS, UIKeys.INHERIT_POSITION, () -> this.part.inheritPosition)
             .add(Icons.ORBIT, UIKeys.INHERIT_ROTATION, () -> this.part.inheritRotation)
@@ -180,8 +171,6 @@ public class UIBodyPartEditor extends UIScrollView
 
         this.bone.setLabel(this.boneLabel(part.bone.get()));
 
-        /* The inheritance toggles filter the attachment bone's matrix, so they are offered only
-         * where there is a bone to attach to at all — the same condition the picker has. */
         if (!FormUtilsClient.getBones(form).isEmpty())
         {
             this.add(this.pick, this.bone, this.inherit.labelRow(UIKeys.INHERIT_TITLE), this.useTarget, this.transform);
@@ -200,10 +189,8 @@ public class UIBodyPartEditor extends UIScrollView
         return bone == null || bone.isEmpty() ? UIKeys.MODEL_EDITOR_PICK_BONE : IKey.constant(bone);
     }
 
-    /** Attach the active body part to the clicked parent bone; returns whether it did. */
     public boolean pickBone(Pair<Form, String> pair)
     {
-        /* Ctrl + clicking to pick the parent bone to attach to */
         if (this.part != null && !pair.b.isEmpty() && this.part.getManager().getOwner() == pair.a)
         {
             this.part.bone.set(pair.b);

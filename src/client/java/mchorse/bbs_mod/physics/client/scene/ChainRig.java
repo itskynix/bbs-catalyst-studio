@@ -47,64 +47,17 @@ import java.util.List;
 import java.util.Map;
 import com.github.stephengold.joltjni.readonly.ConstShape;
 
-/**
- * Ties one chain form to its strand of rigid bodies in the simulation: capsule segments held
- * together by cone joints, a spring in every joint pulling the strand back to its authored line,
- * and two ends — the top riding the form's frame, the bottom free, pinned to whatever the anchor
- * track names, or tied to a physics body it then honestly drags.
- *
- * <p><b>Rigid segments rather than a soft rope</b>, deliberately: a segment has an orientation, so
- * the strand can twist and a link form drawn on it turns with it — a soft body's vertices are
- * points and know no such thing. It also buys everything the rigid bodies already have: LinearCast
- * against the floor, impulse clips, the proven velocity-blend drive.</p>
- *
- * <p><b>The shape of the strand is the joints' business, not the drive's.</b> Between neighbours
- * sits a wide cone ({@code SwingTwistConstraint}) whose motor, when the stiffness knob is up, is a
- * position spring toward the straight rest pose — Jolt's own way of saying "return to the shape you
- * were built in", which is what makes the difference between a rope and a garden hose. The motor is
- * a spring with a frequency, not our hand-rolled velocity mix, so the stiffness costs nothing new
- * and cannot poison anything.</p>
- *
- * <p><b>The ends.</b> The top hangs from a small kinematic body driven along the form's frame each
- * tick — proven by the TearSmoke stand: a kinematic parent honestly drags a dynamic strand. The
- * bottom is a {@link PointConstraint} whose far side is either another kinematic pin (driven to
- * wherever the anchor track resolves — a bone of any actor) or a simulated body itself, in which
- * case the rope <em>pulls</em>: a crate on a rope swings the crate. The anchor is keyframable, so
- * re-tying mid-film is a keyframe, and a fade between keys walks the pin from where the strand's
- * tip is to where it is going instead of snapping it — the old chain solver's own trick, redone
- * in Jolt terms.</p>
- *
- * <p>The one animation handle (§4) means what it means everywhere: at 1 the segments are kinematic
- * and stand on the authored straight line; below 1 they are dynamic and pulled toward it by the
- * velocity blend every rigid body here uses; at 0 the strand is entirely the world's.</p>
- */
 public class ChainRig implements SceneRig
 {
 
-    /** How far a joint lets neighbours lean — wide on purpose: a chain's shape is the spring's job. */
     private static final float CONE_DEGREES = 85F;
     private static final float TWIST_DEGREES = 60F;
 
 
-    /**
-     * How the stiffness knob maps to the joint spring, in Hz — 1.0 is a hose that barely bends.
-     *
-     * <p>The joints deliberately carry <b>no friction</b>, unlike the ragdoll's: friction stalls
-     * the spring short of its target — measured on the ChainSmoke stand, 0.05 N·m of it parked
-     * every joint about a degree and a half off straight, which across eight joints bent a fully
-     * stiff strand twelve degrees sideways for good. Settling is the damping knob's job here (the
-     * bodies' own damping, and the motor spring's), not friction's.</p>
-     */
-    /** What the bottom end is doing this tick — resolved by the scene, acted on here. */
     public static final int ATTACH_NONE = 0;
     public static final int ATTACH_PIN = 1;
     public static final int ATTACH_BODY = 2;
 
-    /**
-     * The bottom end's marching orders for one tick: free, pinned to a resolved point (scene
-     * coordinates), or tied to a simulated body. The weight is the anchor track's fade — the pin
-     * walks from the strand's own tip to the resolved point by that much.
-     */
     public record Attach(int mode, float weight, float x, float y, float z, int bodyId)
     {
         public static final Attach NONE = new Attach(ATTACH_NONE, 0F, 0F, 0F, 0F, -1);
@@ -118,28 +71,21 @@ public class ChainRig implements SceneRig
 
     private final int[] bodies;
 
-    /** The same segments as {@link #bodies}, held as Bodies: damping lives on the motion
-     * properties, which an id alone cannot reach. */
     private final Body[] parts;
 
     private final int[] channels;
     private final SwingTwistConstraint[] joints;
 
-    /** The last segment's Body reference — constraint settings take a Body, not an id. */
     private final Body lastBody;
 
-    /** The kinematic body the top of the strand hangs from, or -1 when the strand is loose. */
     private final int rootId;
     private final SwingTwistConstraint rootJoint;
 
-    /** The kinematic body the bottom end is pinned to when the anchor names a bone or a point. */
     private final int pinId;
     private final PointConstraint pinJoint;
 
-    /** The bottom end's tie to a simulated body, one per candidate, made in the second build pass. */
     private final Map<Integer, PointConstraint> targetJoints = new HashMap<>(0);
 
-    /** Who inside this strand is excused from colliding with whom. Held: Jolt keeps it by pointer. */
     private final GroupFilterTable filter;
 
     private final Matrix4f formWorld = new Matrix4f();
@@ -155,16 +101,12 @@ public class ChainRig implements SceneRig
     private final Quat currentRotation = new Quat();
     private final Vec3 linear = new Vec3();
 
-    /** The velocity blend that pulls a segment towards its pose — held, because it carries scratch. */
     private final BodyDrive drive = new BodyDrive();
 
-    /** The steer-or-place move of everything kinematic here — held, because it carries scratch. */
     private final KinematicDrive move = new KinematicDrive();
 
-    /** The sub-step count the bodies' damping was converted for — part of the rate's arithmetic. */
     private int dampedSteps;
 
-    /** Where the strand last was in scene coordinates — what the readout judges against the window. */
     private final Vector3f recordedCenter = new Vector3f();
     private boolean centered;
 
@@ -172,12 +114,9 @@ public class ChainRig implements SceneRig
     private boolean lost;
     private boolean misfed;
 
-    /** What the bottom end was doing last tick — the state machine that re-ties on a keyframe. */
     private int attachMode = ATTACH_NONE;
     private int attachBody = -1;
 
-    /* What the live bodies were last told, checked per tick — an author edits these with the film
-     * open, and a slider that does nothing until the scene is rebuilt reads as broken. */
     private float lastFriction;
     private float lastGravity;
     private float lastStiffness = Float.NaN;
@@ -205,12 +144,6 @@ public class ChainRig implements SceneRig
         this.lastGravity = form.gravity.get();
     }
 
-    /**
-     * Builds the strand for a chain form found at {@code path} in an actor's tree. Null when the
-     * pose has no frame for that path — the scene will be rebuilt when the cast changes.
-     *
-     * @param group a collision group id no other strand or actor in the scene uses
-     */
     public static ChainRig build(PhysicsWorld physics, ChainForm form, String path, MatrixCache matrices, Matrix4f actorWorld, FilmScene scene, int group)
     {
         MatrixCacheEntry entry = matrices == null ? null : matrices.get(path);
@@ -231,15 +164,12 @@ public class ChainRig implements SceneRig
 
         BodyInterface bodies = physics.getBodies();
 
-        /* Segments and their two service pins, excused pair by pair below. */
         GroupFilterTable filter = new GroupFilterTable(segments);
 
         int[] ids = new int[segments];
         int[] channels = new int[segments];
         Body[] built = new Body[segments];
 
-        /* The capsule stands along its local Y; at rest the strand hangs straight down the form's
-         * own -Y, so every segment starts with the form's rotation. */
         CollisionShapes.SubShape capsule = new CollisionShapes.SubShape(
             CollisionKind.CAPSULE,
             new Vector3f(radius, Math.max(segmentLength / 2F - radius, 0.005F), radius),
@@ -267,21 +197,11 @@ public class ChainRig implements SceneRig
             settings.setFriction(form.friction.get());
             settings.setRestitution(0.05F);
             settings.setGravityFactor(form.gravity.get());
-            /* Both axes off the one knob, through the scale conversion — a strand's swing is its
-             * segments turning about their joints as much as it is them travelling, and damping
-             * only the travel leaves the swing to ring on. The rate the knob means is spelled out in
-             * {@link PhysicsMath#bodyDamping}; read raw, as it was, it bit some thirty times too
-             * softly — 0.7% of a segment's speed per tick where the knob said 20% — and nothing the
-             * strand did ever settled. */
             settings.setAngularDamping(PhysicsMath.bodyDamping(form.damping.get(), physics.getCollisionSteps()));
             settings.setLinearDamping(PhysicsMath.bodyDamping(form.damping.get(), physics.getCollisionSteps()));
 
-            /* A film tick is fifty milliseconds; a swung rope end covers many times its own
-             * thickness in one, and tested only at the ends it passes through what it whipped. */
             settings.setMotionQuality(EMotionQuality.LinearCast);
 
-            /* The author gives the strand's mass; Jolt would weigh the capsule by volume and make
-             * a thin rope weightless. Inertia still comes from the shape, scaled to the mass. */
             MassProperties mass = new MassProperties().setMass(segmentMass);
             CollisionGroup collision = new CollisionGroup(filter, group, i);
 
@@ -306,7 +226,6 @@ public class ChainRig implements SceneRig
             scene.addDebugBody(debug);
         }
 
-        /* The strand's down direction in the world — every joint's twist axis at rest. */
         Vector3f down = formWorld.transformDirection(new Vector3f(0F, -1F, 0F));
 
         if (down.lengthSquared() < 1e-12F)
@@ -330,13 +249,9 @@ public class ChainRig implements SceneRig
 
             joints[i - 1] = cone(physics, built[i - 1], built[i], at, down, plane, scene, stiffness, damping, i, segments);
 
-            /* Neighbours share a joint and their capsules meet at it by design; letting them also
-             * collide would have every joint permanently fighting its own limits. */
             filter.disableCollision(i - 1, i);
         }
 
-        /* The top of the strand: a kinematic speck the first segment is jointed to, driven along
-         * the form's frame every tick. GHOST — it holds through the joint and must meet nothing. */
         int rootId = -1;
         SwingTwistConstraint rootJoint = null;
 
@@ -364,9 +279,6 @@ public class ChainRig implements SceneRig
             rootJoint = cone(physics, root, built[0], at, down, plane, scene, stiffness, damping, 0, segments);
         }
 
-        /* The bottom end's pin: another kinematic speck, and one point constraint to the last
-         * segment, disabled until the anchor track names something. Created now rather than when
-         * needed, so the recording's world never changes shape. */
         Vector3f tipRest = new Vector3f(0F, -segments * segmentLength, 0F);
 
         formWorld.transformPosition(tipRest);
@@ -385,9 +297,6 @@ public class ChainRig implements SceneRig
 
         bodies.addBody(pin.getId(), EActivation.Activate);
 
-        /* Anchored in each body's own space, once, for good: "the last segment's tip end sits on
-         * the pin's centre". The live constraint offers no way to re-anchor its points, and none
-         * is needed — where the tip is held is wherever the pin is driven, and the pin is ours. */
         PointConstraintSettings pinJointSettings = new PointConstraintSettings();
 
         pinJointSettings.setSpace(EConstraintSpace.LocalToBodyCom);
@@ -405,12 +314,6 @@ public class ChainRig implements SceneRig
         return new ChainRig(form, path, ids, built, channels, joints, built[segments - 1], rootId, rootJoint, pin.getId(), pinJoint, filter, kinematic);
     }
 
-    /**
-     * One cone joint between neighbours, with the stiffness spring on its motors.
-     *
-     * @param index where this joint sits along the strand, the top one being 0 — the spring softens
-     *              towards the tip, see {@link PhysicsJoints#tune}
-     */
     private static SwingTwistConstraint cone(PhysicsWorld physics, Body parent, Body child, Vector3f at, Vector3f down, Vector3f plane, FilmScene scene, float stiffness, float damping, int index, int count)
     {
         SwingTwistConstraintSettings settings = new SwingTwistConstraintSettings();
@@ -436,26 +339,15 @@ public class ChainRig implements SceneRig
         physics.getSystem().addConstraint(constraint);
         JoltRelease.release(settings);
 
-        /* The spring toward the built shape. Both bodies were created in the same orientation, so
-         * the rest relative rotation is the identity — the default target — and the motor in
-         * Position mode is precisely "return to straight". */
         PhysicsJoints.tune(constraint, stiffness, damping, index, count);
 
         return constraint;
     }
 
-    /**
-     * The second build pass, run once every actor's bodies exist: a disabled tie from the strand's
-     * last segment to every simulated body the anchor track could name. Made up front — never
-     * mid-recording — so the world's set of constraints stays the same shape whatever the keys say.
-     */
     public void linkTargets(PhysicsWorld physics, Map<Integer, Body> candidates)
     {
         for (Map.Entry<Integer, Body> candidate : candidates.entrySet())
         {
-            /* Anchored in local space once, like the pin: the strand's tip end onto the target's
-             * centre of mass. The live constraint cannot be re-anchored, so "the rope grabs the
-             * crate by its middle" is the deal — named in the UI hint rather than discovered. */
             PointConstraintSettings settings = new PointConstraintSettings();
 
             settings.setSpace(EConstraintSpace.LocalToBodyCom);
@@ -484,14 +376,6 @@ public class ChainRig implements SceneRig
         return PoseEvaluation.Kind.FORM;
     }
 
-    /**
-     * Runs before the world steps: drives the strand toward its authored line by however much of
-     * it the animation owns, stands the top pin on the form's frame, and ties or unties the bottom
-     * end as the anchor track says.
-     *
-     * @param reset whether the scene itself is starting over at this tick, in which case the whole
-     *              strand is stood on its straight line and stopped — the film's opening pose
-     */
     @Override
     public void update(RigUpdate update)
     {
@@ -511,8 +395,6 @@ public class ChainRig implements SceneRig
         float authority = PhysicsForms.getAuthority(this.form);
         boolean wanted = authority >= 1F;
 
-        /* The top pin rides the form's frame — teleported on a reset, steered otherwise, so the
-         * velocity of the hand that holds the rope is real and shoves the strand along. */
         if (this.rootId != -1)
         {
             this.point.set(0F, 0F, 0F);
@@ -532,16 +414,11 @@ public class ChainRig implements SceneRig
                 }
                 else
                 {
-                    /* Steered when the form moved, placed when its keyframes cut — see
-                     * KinematicDrive: a hand keyed across the set in one frame must not whip the
-                     * whole rope through everything on the way. */
                     this.move.move(bodies, this.rootId, this.scratchPosition, this.scratchRotation);
                 }
             }
         }
 
-        /* Motion type first, exactly like the ragdoll: switching to dynamic keeps the kinematic
-         * velocity, so a strand released mid-swing inherits the swing. */
         boolean put = reset;
 
         if (wanted != this.kinematic)
@@ -553,9 +430,6 @@ public class ChainRig implements SceneRig
                 bodies.setMotionType(id, wanted ? EMotionType.Kinematic : EMotionType.Dynamic, EActivation.Activate);
             }
 
-            /* Taken back by the animation after hanging free: the segments are nowhere near the
-             * straight line, and steering them there over one tick would whip the whole strand
-             * through the set — the exact rake every other rig already answers this way. */
             put |= wanted;
         }
 
@@ -592,8 +466,6 @@ public class ChainRig implements SceneRig
         this.applyAttach(physics, scene, reset ? Attach.NONE : attach);
     }
 
-    /** Whether a drive target is a place at all — a broken pose must not become the solver's problem. */
-    /** Whether the animation holds the rope, and what its far end is tied to. */
     @Override
     public void remember(RigMemory memory)
     {
@@ -624,7 +496,6 @@ public class ChainRig implements SceneRig
         this.attachMode = memory.readInt();
         this.attachBody = memory.readInt();
 
-        /* Which tie is on is in Jolt's snapshot too; set here as well, so nothing rests on that. */
         this.pinJoint.setEnabled(this.attachMode == ATTACH_PIN);
 
         for (Map.Entry<Integer, PointConstraint> entry : this.targetJoints.entrySet())
@@ -632,7 +503,6 @@ public class ChainRig implements SceneRig
             entry.getValue().setEnabled(this.attachMode == ATTACH_BODY && entry.getKey() == this.attachBody);
         }
 
-        /* Applied again on the next tick, whatever the later run left them at. */
         this.lastFriction = Float.NaN;
         this.lastGravity = Float.NaN;
         this.lastStiffness = Float.NaN;
@@ -659,7 +529,6 @@ public class ChainRig implements SceneRig
         return false;
     }
 
-    /** The velocity blend every driven body here uses — the reasoning lives in {@link BodyDrive}. */
     private void drive(BodyInterface bodies, int i, float authority)
     {
         int id = this.bodies[i];
@@ -679,7 +548,6 @@ public class ChainRig implements SceneRig
         }
     }
 
-    /** The rope's frame under its physical parents. */
     @Override
     public void captureFrame(RigUpdate update)
     {
@@ -698,7 +566,6 @@ public class ChainRig implements SceneRig
 
         int mode = attach.mode();
 
-        /* A fade that has died out is a free end, whatever the key says. */
         if (mode != ATTACH_NONE && attach.weight() <= 0F)
         {
             mode = ATTACH_NONE;
@@ -708,13 +575,9 @@ public class ChainRig implements SceneRig
 
         if (mode == ATTACH_BODY && !this.targetJoints.containsKey(body))
         {
-            /* The anchor names an actor with no simulated body — resolved as a pin by the scene,
-             * so reaching here means the target body was not built. A free end is the honest
-             * answer. */
             mode = ATTACH_NONE;
         }
 
-        /* Leaving a state: switch the old tie off. */
         if (this.attachMode == ATTACH_PIN && mode != ATTACH_PIN)
         {
             this.pinJoint.setEnabled(false);
@@ -738,7 +601,6 @@ public class ChainRig implements SceneRig
             return;
         }
 
-        /* Where the strand's tip end actually is — the fade's near end, and the tie-on point. */
         this.tipEnd(bodies, this.tip);
 
         if (mode == ATTACH_PIN)
@@ -758,9 +620,6 @@ public class ChainRig implements SceneRig
 
             if (this.attachMode != ATTACH_PIN)
             {
-                /* Switching on: stand the pin where the tie begins — at a fading key that is the
-                 * strand's own tip, so the first tick pulls by nothing at all — and switch the
-                 * constraint on. Its anchors are local and fixed: tip end onto pin centre. */
                 bodies.setPositionAndRotation(this.pinId, this.scratchPosition, Quat.sIdentity(), EActivation.Activate);
                 bodies.setLinearAndAngularVelocity(this.pinId, PhysicsMath.ZERO, PhysicsMath.ZERO);
 
@@ -768,8 +627,6 @@ public class ChainRig implements SceneRig
             }
             else
             {
-                /* Steered while the anchor moves, placed when it cuts — a re-keyed anchor with no
-                 * fade is a jump, and a swept pin would drag the tied end through the set. */
                 this.move.move(bodies, this.pinId, this.scratchPosition, Quat.sIdentity());
             }
 
@@ -781,9 +638,6 @@ public class ChainRig implements SceneRig
             return;
         }
 
-        /* A simulated body: the tie grabs it by its middle — the constraint's anchors were fixed
-         * at build — and from then on the constraint does all the work: the rope pulls the crate,
-         * the crate swings the rope. */
         if (this.attachMode != ATTACH_BODY || body != this.attachBody)
         {
             this.targetJoints.get(body).setEnabled(true);
@@ -796,7 +650,6 @@ public class ChainRig implements SceneRig
         this.attachBody = body;
     }
 
-    /** The strand's very tip — the free end of the last segment — in scene coordinates. */
     private void tipEnd(BodyInterface bodies, Vector3f out)
     {
         bodies.getPositionAndRotation(this.bodies[this.segments - 1], this.currentPosition, this.currentRotation);
@@ -813,10 +666,6 @@ public class ChainRig implements SceneRig
         out.add((float) this.currentPosition.xx(), (float) this.currentPosition.yy(), (float) this.currentPosition.zz());
     }
 
-    /**
-     * An impulse clip's push (Э5), segment by segment. Held strands take nothing — the segments
-     * are kinematic then, and physics has no business kicking keyframes.
-     */
     @Override
     public void impulse(PhysicsWorld physics, SceneImpulse push)
     {
@@ -856,7 +705,6 @@ public class ChainRig implements SceneRig
         }
     }
 
-    /** Pushes the settings that can change on a live body — the author edits them with the film open. */
     private void applySettings(PhysicsWorld physics)
     {
         BodyInterface bodies = physics.getBodies();
@@ -902,11 +750,6 @@ public class ChainRig implements SceneRig
             }
         }
 
-        /* The knob's larger half: what the segments themselves shed. Pushed here as well as at
-         * build time, or an author would drag the slider through a whole take and see only the
-         * springs answer. The sub-step count is part of the rate's arithmetic (the same loss has
-         * to be split across however many bites Jolt takes), so a changed quality setting
-         * re-pushes the same knob too. */
         if (damping != this.lastDamping || steps != this.dampedSteps)
         {
             float rate = PhysicsMath.bodyDamping(damping, steps);
@@ -924,11 +767,6 @@ public class ChainRig implements SceneRig
         this.lastDamping = damping;
     }
 
-    /**
-     * Runs right after the world stepped: reads every segment, expresses it in the form's own
-     * frame, and writes the strand into the recording under {@code tick} — the same bargain as
-     * everywhere (§6): playback evaluates no poses.
-     */
     @Override
     public void record(PhysicsWorld physics, FilmScene scene, PhysicsCache cache, int tick)
     {
@@ -969,7 +807,6 @@ public class ChainRig implements SceneRig
             sumY += y;
             sumZ += z;
 
-            /* Scene coordinates → world → the form's own frame. */
             this.point.set(
                 (float) (x + scene.getOriginX()),
                 (float) (y + scene.getOriginY()),
@@ -989,8 +826,6 @@ public class ChainRig implements SceneRig
         }
         else
         {
-            /* A strand the solver lost is recorded as silence, whole: the frame draws the straight
-             * strand rather than nothing, and the loss is a count the readout can say out loud. */
             this.point.zero();
             this.currentQuat.identity();
 
@@ -1003,14 +838,12 @@ public class ChainRig implements SceneRig
         this.lost = !sound;
     }
 
-    /** Whether the simulation lost this strand on the tick it last recorded. */
     @Override
     public boolean isLost()
     {
         return this.lost;
     }
 
-    /** The strand's centre on the last recorded tick, in scene coordinates; false until one exists. */
     @Override
     public boolean getScenePosition(Vector3f out)
     {
@@ -1022,10 +855,6 @@ public class ChainRig implements SceneRig
         return this.centered;
     }
 
-    /**
-     * Hands the form the recorded strand for the frame being drawn, or the news that there is none
-     * — in which case the renderer draws the straight strand (Р8.1).
-     */
     @Override
     public void readCache(PhysicsCache cache, int tick, boolean teleport)
     {
@@ -1053,23 +882,16 @@ public class ChainRig implements SceneRig
         state.push(teleport);
     }
 
-    /**
-     * Lets go of the form, so it draws its straight strand again. Called when the scene is closed:
-     * the bodies behind this rig are about to stop existing.
-     */
     @Override
     public void release()
     {
         this.form.state = null;
 
-        /* The system holds the joints, and the bodies their filter, for as long as the world lasts;
-         * these were the rig's own holds. */
         JoltRelease.release((Object[]) this.joints);
         JoltRelease.release(this.rootJoint, this.pinJoint, this.filter);
         JoltRelease.release(this.targetJoints.values().toArray());
     }
 
-    /** The rotation of a frame that may carry scale — the ragdoll's proven extraction. */
     private static Quaternionf rotationOf(Matrix4f matrix)
     {
         Quaternionf rotation = matrix.getUnnormalizedRotation(new Quaternionf());

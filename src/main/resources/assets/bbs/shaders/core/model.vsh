@@ -21,7 +21,6 @@ uniform int FogShape;
 uniform vec3 Light0_Direction;
 uniform vec3 Light1_Direction;
 
-/* Takes a vertex position to the form's own frame, where the dissolve is measured. */
 uniform mat4 DissolveMat;
 
 out float vertexDistance;
@@ -31,12 +30,9 @@ out vec4 overlayColor;
 out vec2 texCoord0;
 out vec4 normal;
 out vec3 dissolvePos;
-/* The vertex in eye space, where the slice plane is given */
 out vec3 slicePos;
-/* The vertex in the bone's own frame, where a Set Material Value fill is measured */
 out vec3 localPos;
 
-/* Same distance the vanilla include used to give up to 1.20.4; 1.21 dropped the model-view form. */
 float bbs_fog_distance(mat4 modelViewMat, vec3 pos, int shape)
 {
     if (shape == 0)

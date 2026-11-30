@@ -24,15 +24,10 @@ public class FormCategory implements IMapSerializable
     public IKey title;
     public final ValueBoolean visible;
 
-    /** The icon the category wears in a form list, before its name. */
     public Icon icon = Icons.FOLDER;
 
     private final List<Form> forms = new ArrayList<>();
 
-    /**
-     * Bumped on every change to {@link #forms}, so a view over them (searched) can tell when
-     * it's stale without comparing lists.
-     */
     private int modCount;
 
     public FormCategory(IKey title, ValueBoolean visible)
@@ -53,7 +48,6 @@ public class FormCategory implements IMapSerializable
         return StringUtils.processColoredText(this.title.get());
     }
 
-    /** Whether the user may add, remove and rearrange forms here. */
     public boolean canModify(Form form)
     {
         return false;
@@ -97,10 +91,6 @@ public class FormCategory implements IMapSerializable
         }
     }
 
-    /**
-     * Move a form to a new index, {@code to} being a position in the list as it is now
-     * (the way an insertion caret between forms reads).
-     */
     public void moveForm(Form form, int to)
     {
         int from = this.forms.indexOf(form);

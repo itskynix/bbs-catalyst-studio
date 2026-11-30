@@ -7,9 +7,6 @@ import mchorse.bbs_mod.forms.forms.Form;
 import org.joml.Vector3d;
 import org.joml.Vector4f;
 
-/**
- * Represents a single actor/replay track in a live multi-track recording session.
- */
 public class RecordedTrack
 {
     private final int index;
@@ -137,9 +134,6 @@ public class RecordedTrack
         this.isRecorded = recorded;
     }
 
-    /**
-     * Ghost logic has been removed: inactive tracks are played natively by BaseFilmController.
-     */
     public void tickGhost(int currentTick)
     {
     }

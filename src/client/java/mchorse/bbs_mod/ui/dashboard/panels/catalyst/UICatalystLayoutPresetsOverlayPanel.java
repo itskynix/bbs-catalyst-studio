@@ -26,10 +26,6 @@ import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-/**
- * The edit page's layout templates: the four it ships with as cards, each drawn as a small schematic,
- * and under them the ones the user saved, with a way to save the current layout under a name.
- */
 public class UICatalystLayoutPresetsOverlayPanel extends UIOverlayPanel
 {
     public static final String KEY = "catalyst_layout";
@@ -77,7 +73,6 @@ public class UICatalystLayoutPresetsOverlayPanel extends UIOverlayPanel
         return layout == null ? null : EditorLayoutNode.fromData(layout);
     }
 
-    /** Ask for a name, then keep the current layout under it */
     public static void promptSave(UIContext context, Supplier<MapType> current, Runnable after)
     {
         UIPromptOverlayPanel pane = new UIPromptOverlayPanel(UIKeys.PRESETS_SAVE_TITLE, UIKeys.PRESETS_SAVE_DESCRIPTION, (name) ->
@@ -209,12 +204,10 @@ public class UICatalystLayoutPresetsOverlayPanel extends UIOverlayPanel
 
             y += ((CatalystLayouts.COUNT + columns - 1) / columns) * (cardH + gap) + 2;
 
-            /* What the card under the cursor is */
             int used = c.batcher.wallText(hoverDescription == null ? "" : hoverDescription, x, y, 0xFF9A9FAE, w, 11);
 
             y += Math.max(used, 11) + 10;
 
-            /* The user's own */
             String saveLabel = L10n.lang("bbs.ui.film.layout_save_preset").get();
             int saveW = font.getWidth(saveLabel) + 16;
             int saveX = x + w - saveW;
@@ -262,7 +255,6 @@ public class UICatalystLayoutPresetsOverlayPanel extends UIOverlayPanel
 
             c.batcher.unclip(c);
 
-            /* Hits outside the visible part of the list do not count */
             this.hits.removeIf((hit) ->
             {
                 int[] r = (int[]) hit[0];

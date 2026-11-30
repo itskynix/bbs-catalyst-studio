@@ -81,22 +81,12 @@ public class ModelInstance implements IModelInstance
     public IModel model;
     public Animations animations;
 
-    /** Live procedural OptiFine CEM animation, when this model was loaded from a .jem; null otherwise. */
     public CemAnimation cemAnimation;
 
-    /**
-     * Set by the form renderer around a single draw to break the model apart bone by bone; null the
-     * rest of the time. Like the channels token it lives here because the instance is shared, and is
-     * only ever read inside the draw that set it. Welded and BOBJ models draw their own way and ignore it.
-     */
     public FormFxValues shatterFx;
 
     private float[] heightRange;
 
-    /**
-     * Where the model stands in its own frame, as the lowest point and the height, in blocks - what a
-     * dissolve running bottom to top is measured against. Worked out from the rest geometry once.
-     */
     public float[] getHeightRange()
     {
         if (this.heightRange == null)
@@ -133,10 +123,6 @@ public class ModelInstance implements IModelInstance
         return this.heightRange;
     }
 
-    /* The channels token: which (form, entity, transition, frame, pose version) the asset's
-     * pose currently holds. The instance is one globally cached asset per model id, so the
-     * token must live HERE — two forms sharing a model overwrite each other's pose, and each
-     * write re-stamps it. See ModelFormRenderer#evaluateChannels. */
     private Object channelsForm;
     private Object channelsEntity;
     private float channelsTransition;
@@ -171,64 +157,35 @@ public class ModelInstance implements IModelInstance
         this.channelsEntity = null;
     }
 
-    /** The model's intrinsic texture from its loader; {@link ModelConfig#texture} overrides it when set. */
     public Link baseTexture;
 
-    /**
-     * What the loader had to work around to build this model - a part model it could not find, an
-     * attribute it does not support, a second model file in the folder it had to leave out - worded
-     * by the loader, one line each. A model that came out wrong looks exactly like one drawn that way,
-     * and the console, where the same lines go, is where nobody looks; the model editor shows these.
-     */
     public final List<String> warnings = new ArrayList<>();
 
-    /**
-     * The {@code .bbs.json} this model was read from, when the model editor may write it back: a
-     * cubic model that is a real file in the user's own assets, with nothing compiled in from other
-     * files. Null for every other model — one from the jar or a pack, an OBJ, a VOX — and those the
-     * editor only configures.
-     */
     private Link modelFile;
 
-    /**
-     * Per-material default textures, loaded from the model's {@code textures/<material>/}
-     * folders (or synthesized as a 1x1 swatch for flat-color materials). Keyed by material
-     * name; the empty key is the model's default texture. Used as the static fallback for a
-     * material when no animation track overrides it - see {@link #getMaterialTexture}.
-     */
     public Map<String, Link> materialTextures = new HashMap<>();
 
-    /** Ordered, distinct list of material names present on the model (for the editor and resolution). */
     public List<String> materials = new ArrayList<>();
 
-    /** The model's {@code config.json} as an editable value tree; the instance reads every setting from here. */
     public final ModelConfig config;
 
-    /** Welds resolved against the model (groups/cubes/corners). Built lazily on first render, kept across frames. */
     private List<WeldBinding> weldBindings;
 
-    /** Every group that takes part in a weld, derived from the bindings once. */
     private Set<ModelGroup> weldedGroups;
 
-    /** The baked CPU half of a welded model, keyed by pose — see {@link WeldGeometryCache}. */
     private final WeldGeometryCache weldCache = new WeldGeometryCache();
 
-    /** The frame the seams and the CPU bake are computed in: the model's root, camera-independent. */
     private static final MatrixStack ROOT = new MatrixStack();
 
-    /** Whether the VAO bake skipped some groups (shape-keyed meshes) — those render immediate via the hybrid path. */
     private boolean partialVaos;
 
-    /** Per group, the geometry split into one VAO per material name (empty key = default texture). */
     private Map<ModelGroup, Map<String, ModelVAO>> vaos = new HashMap<>();
 
     public transient Matrix4f lastBaseTransform;
     public transient Form form;
 
-    /** The lattice the form being drawn bends the model with; set around each draw, never kept (instances are shared between forms) */
     public transient LatticeDeform lattice;
 
-    /** The bent bones' baked VAOs, set around a draw the same way as {@link #lattice}; the rest of the bones ride their own */
     public transient Map<ModelGroup, Map<String, ModelVAO>> bakedVaos;
 
     public ModelInstance(String id, IModel model, Animations animations, Link texture)
@@ -246,7 +203,6 @@ public class ModelInstance implements IModelInstance
         return this.model;
     }
 
-    /** The file the model editor writes this model to, or null for a model it may only configure. */
     public Link getModelFile()
     {
         return this.modelFile;
@@ -257,7 +213,6 @@ public class ModelInstance implements IModelInstance
         this.modelFile = modelFile;
     }
 
-    /** Whether the model editor may edit the model itself — see {@link #getModelFile()}. */
     public boolean isEditable()
     {
         return this.modelFile != null;
@@ -291,10 +246,6 @@ public class ModelInstance implements IModelInstance
         return this.vaos;
     }
 
-    /**
-     * The VAOs of one bone as the draw in hand has them: the lattice's baked, bent copy while a form
-     * draws through one (see {@link LatticeBake}), otherwise the model's own.
-     */
     public Map<String, ModelVAO> getGroupVaos(ModelGroup group)
     {
         Map<String, ModelVAO> baked = this.bakedVaos == null ? null : this.bakedVaos.get(group);
@@ -302,13 +253,11 @@ public class ModelInstance implements IModelInstance
         return baked != null ? baked : this.vaos.get(group);
     }
 
-    /** Whether a bent copy of this model's VAOs can stand in for them: it is drawn on the GPU all the way, no welds and no morphing bones */
     public boolean canBake()
     {
         return this.model instanceof Model && !this.vaos.isEmpty() && !this.partialVaos && this.getWeldBindings().isEmpty();
     }
 
-    /** Welds resolved against this model, built once. Empty when the model declares none or isn't cubic. */
     public List<WeldBinding> getWeldBindings()
     {
         if (this.weldBindings == null)
@@ -335,10 +284,6 @@ public class ModelInstance implements IModelInstance
         return this.weldBindings;
     }
 
-    /**
-     * Re-resolve welds after the config's weld list was edited: drop the cached bindings (rebuilt on the
-     * next render) and refresh the config's derived caches so the new welds take effect.
-     */
     public void invalidateWelds()
     {
         this.weldBindings = null;
@@ -347,12 +292,6 @@ public class ModelInstance implements IModelInstance
         this.config.rebuild();
     }
 
-    /**
-     * Resolve a material's static default texture: the per-material texture loaded
-     * from {@code textures/<material>/} if present, otherwise the supplied fallback
-     * (the form/model default texture). Animation tracks layer on top of this at
-     * render time (handled by the caller), so this only covers the non-animated default.
-     */
     public Link getMaterialTexture(String material, Link fallback)
     {
         Link link = this.materialTextures.get(material);
@@ -382,8 +321,6 @@ public class ModelInstance implements IModelInstance
 
         this.config.fromData(data);
     }
-
-    /* Config accessors — the instance reads all of these from {@link #config}. */
 
     public Link getTexture()
     {
@@ -466,8 +403,6 @@ public class ModelInstance implements IModelInstance
             ModelSetupQueue.add(bobjModel::setup);
         }
 
-        /* A welded or shape-keyed model still builds VAOs: only its welded bones and shape-keyed groups render
-         * on the immediate (CPU) path, the rest ride their VAOs on the GPU (see {@link #renderHybrid}). */
         if (this.model instanceof Model cubicModel)
         {
             boolean bake = !this.config.onCpu.get();
@@ -481,17 +416,6 @@ public class ModelInstance implements IModelInstance
         }
     }
 
-    /**
-     * Re-bake the VAOs of these groups alone, leaving the rest of the model's on the GPU as they
-     * are — the model editor changing a cube's numbers, where a whole {@link #delete()} plus
-     * {@link #setup()} would re-upload every bone of the model on every step of a drag. A group's
-     * VAO is built from its own cubes with nothing on the matrix stack (see
-     * {@link CubicVAOBuilderRenderer}), so a group bakes on its own. The old VAOs go in the same
-     * queued step that builds the new ones, so a rebake a frame behind another can't strand them.
-     *
-     * <p>Nothing to do for a model with no VAOs: it draws the cubes' quads straight through the
-     * CPU path, and a model still waiting on its first bake will bake the changed numbers anyway.</p>
-     */
     public void rebakeGroups(Collection<ModelGroup> groups)
     {
         if (this.vaos.isEmpty() || !(this.model instanceof Model cubicModel))
@@ -523,7 +447,6 @@ public class ModelInstance implements IModelInstance
         });
     }
 
-    /** Whether some group carries shape-keyed meshes — the VAO builder skips those, so the render is hybrid. */
     private boolean hasShapeKeyedGroups(Model model)
     {
         for (ModelGroup group : model.getAllGroups())
@@ -542,8 +465,6 @@ public class ModelInstance implements IModelInstance
 
     public boolean isVAORendered()
     {
-        /* A welded or shape-keyed model builds VAOs too, but renders through the hybrid path — external
-         * callers (shader choice, etc.) must still treat it as non-VAO, so report false for those. */
         if (!this.getWeldBindings().isEmpty() || this.partialVaos)
         {
             return false;
@@ -566,8 +487,6 @@ public class ModelInstance implements IModelInstance
         this.weldCache.delete();
     }
 
-    /* Rendering */
-
     public void fillStencilMap(StencilMap stencilMap, ModelForm form)
     {
         for (RigBone bone : this.model.getRigBones())
@@ -576,11 +495,6 @@ public class ModelInstance implements IModelInstance
         }
     }
 
-    /**
-     * Resolve a bone's name for stencil picking, redirecting it to another bone when the model's
-     * config declares an override (e.g. clicking "torso" selecting "low_body" instead). The bone's
-     * own geometry still owns the stencil index — only the bone the click resolves to changes.
-     */
     private String getPickingBone(String bone)
     {
         return this.config.getPickingOverrides().getOrDefault(bone, bone);
@@ -635,15 +549,6 @@ public class ModelInstance implements IModelInstance
         }
     }
 
-    /**
-     * The bone's EVALUATED channel rotation (ZYX euler radians) for the gizmo's
-     * additive overlay-editing base, or {@code null} when the render doesn't
-     * follow the channels additively: quaternion mode composes multiplicatively,
-     * and a composed {@code orient} counts only while it still EQUALS the
-     * channel rotation — the first composed layer seeds it FROM the channels
-     * (identical by construction), but stacked layers multiply and diverge,
-     * and then the additive base model doesn't apply.
-     */
     private static Vector3f evaluatedChannelRotation(Transform current, Quaternionf orient, boolean degrees)
     {
         if (current.rotationMode == Transform.RotationMode.QUATERNION)
@@ -663,8 +568,6 @@ public class ModelInstance implements IModelInstance
         {
             Quaternionf channels = Matrices.toQuaternionZYXRadians(radians.x, radians.y, radians.z);
 
-            /* |dot| = cos(θ/2) between the two rotations (double cover); anything
-             * under ~1.6° apart means a genuinely multiplicative stack. */
             if (Math.abs(channels.dot(orient)) < 0.9999F)
             {
                 return null;
@@ -674,11 +577,6 @@ public class ModelInstance implements IModelInstance
         return radians;
     }
 
-    /**
-     * First weld pass: capture the rigid world corners of every welded face with no drawing, then build the seams.
-     * Runs a dedicated capture-only renderer that only touches welded cubes (and only their welded face's corners),
-     * so it's a light matrix walk over the tree rather than a full per-vertex pass.
-     */
     private void captureWelds(List<WeldBinding> bindings, MatrixStack stack, Model model, int light, int overlay, StencilMap stencilMap, ShapeKeys keys)
     {
         for (WeldBinding binding : bindings)
@@ -704,26 +602,14 @@ public class ModelInstance implements IModelInstance
         }
     }
 
-    /**
-     * Hybrid render: bones with baked VAOs ride the GPU; only actively-bending welded bones and groups
-     * with no VAO (shape-keyed meshes, or none baked yet) go through the immediate CPU path, where their
-     * cubes deform against the seam or morph. A light capture pass fills the seams first — for picking
-     * too, so the stencil matches the deformed geometry.
-     */
     private void renderHybrid(MatrixStack stack, ShaderProgram shader, Color color, int light, int overlay, StencilMap stencilMap, ShapeKeys keys, Function<String, Link> textureResolver, Model model, List<WeldBinding> bindings)
     {
         Set<ModelGroup> weldedGroups = this.weldedGroups;
 
-        /* The welded cubes draw from a CPU bake, so — outside picking and the Iris pipeline, which run their own
-         * shader state — they go through the BBS model shader; the VAO bones use the same shader so both halves of
-         * the model match. */
         boolean explicitWeld = stencilMap == null && !(BBSRendering.isIrisShadersEnabled() && BBSRendering.isRenderingWorld());
         ShaderProgram drawShader = explicitWeld ? BBSShaders.getModel() : shader;
         Color cpuOverlay = this.getCpuOverlay(stencilMap, overlay);
 
-        /* The bake is a function of the pose and the draw's own inputs, computed in the ROOT frame: the same
-         * buffer serves every pass of the frame and every frame nothing moved in. A miss redoes what used to
-         * happen every pass — capture the seams, decide which bones bend, tessellate them. */
         boolean cacheable = RenderFrame.isEnabled();
         long key = cacheable ? this.weldKey(model, keys, light, overlay, color, cpuOverlay != null, stencilMap) : 0L;
         WeldGeometryCache.Entry entry = cacheable ? this.weldCache.find(key) : null;
@@ -734,8 +620,6 @@ public class ModelInstance implements IModelInstance
         {
             BBSProfiler.begin(BBSProfiler.Timer.WELDS);
 
-            /* Capture the seams for the visible draw AND for picking: the stencil must match the deformed
-             * geometry, or hovering a bent welded bone highlights its un-sealed rest silhouette at the joint. */
             if (!bindings.isEmpty())
             {
                 this.captureWelds(bindings, ROOT, model, light, overlay, stencilMap, keys);
@@ -787,8 +671,6 @@ public class ModelInstance implements IModelInstance
             cpuGroups = entry.cpuGroups;
         }
 
-        /* The VAO bones ride the GPU every pass, in the caller's frame; the CPU set is the bake's, so the two
-         * halves always agree on which bones are which. */
         CubicVAORenderer renderProcessor = new CubicVAORenderer(drawShader, this, light, overlay, stencilMap, keys, textureResolver);
 
         renderProcessor.setCpuOverlayActive(cpuOverlay != null);
@@ -800,9 +682,6 @@ public class ModelInstance implements IModelInstance
 
         RenderSystem.setShader(() -> drawShader);
 
-        /* The CPU path doesn't switch textures per material — it draws with whatever's bound. The VAO bones rebind
-         * per material as they draw, so remember the caller's default texture and restore it for the CPU draw
-         * (matches the old all-CPU path, which drew the welded cubes with that same default). */
         int defaultTexture = RenderSystem.getShaderTexture(0);
         Texture defaultTextureObject = BBSModClient.getTextures().getLastBound();
 
@@ -817,8 +696,6 @@ public class ModelInstance implements IModelInstance
 
         RenderSystem.setShaderTexture(0, defaultTexture);
 
-        /* Root-frame geometry drawn in the caller's frame: the caller's stack goes into the model-view, and its
-         * normal matrix takes the baked normals into the same space the VAO path's NormalMat*Normal lands in. */
         Matrix4f modelView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(stack.peek().getPositionMatrix());
         Matrix3f normalMat = new Matrix3f(stack.peek().getNormalMatrix());
         GlUniform normalUniform = drawShader.getUniform("NormalMat");
@@ -838,11 +715,6 @@ public class ModelInstance implements IModelInstance
         }
     }
 
-    /**
-     * What the CPU bake depends on: every bone's evaluated transform, colour and lighting (the pose the seams
-     * and the deformation come from), the draw's light/overlay/colour, the shape keys, and the picking mode
-     * (which bakes stencil ids into the light attribute).
-     */
     private long weldKey(Model model, ShapeKeys keys, int light, int overlay, Color color, boolean cpuOverlayActive, StencilMap stencilMap)
     {
         long hash = 1125899906842597L;
@@ -876,19 +748,6 @@ public class ModelInstance implements IModelInstance
         return hash;
     }
 
-    /**
-     * Draw immediate-path geometry (its vertices carry the full camera-space transform baked in)
-     * with two-pass translucency when needed: the opaque texels draw now and write depth, the
-     * semi-transparent ones replay from a retained vertex buffer when the frame's translucent
-     * queue flushes. Single-pass draws keep the old direct path.
-     */
-    /**
-     * Draw the CPU bake — the cached entry's buffer, or a throwaway one built from {@code builder} when the
-     * cache is off or full. Two-pass translucency when needed: the opaque texels draw now and write depth,
-     * the semi-transparent ones replay from the buffer when the frame's translucent queue flushes; a cached
-     * buffer is only lent to the queue (it must not be rebuilt until the flush — see the cache), a throwaway
-     * one is handed over and freed by it.
-     */
     private void drawImmediate(BufferBuilder builder, WeldGeometryCache.Entry cached, ShaderProgram shader, Matrix4f modelView, Matrix3f normalMat, StencilMap stencilMap, Texture texture, float alpha)
     {
         boolean split = FormTranslucentQueue.needsSplit(shader, stencilMap, texture, alpha);
@@ -923,8 +782,6 @@ public class ModelInstance implements IModelInstance
 
         if (split)
         {
-            /* Immediate opaque pass: the solid texels draw now and write depth. (The whole-defer
-             * case skips this — it replays the entire mesh with depth at flush instead.) */
             FormTranslucentQueue.setPassMode(shader, FormTranslucentQueue.PASS_OPAQUE);
             buffer.draw(modelView, RenderSystem.getProjectionMatrix(), shader);
             FormTranslucentQueue.setPassMode(shader, FormTranslucentQueue.PASS_SINGLE);
@@ -941,23 +798,14 @@ public class ModelInstance implements IModelInstance
 
         if (split)
         {
-            /* Depth stays on: this is solid geometry, so its semi-transparent texels must occlude
-             * the ones behind them inside the same model — see the split constructors' note. */
             FormTranslucentQueue.add(new FormTranslucentQueue.VertexBufferCommand(buffer, owned, () -> shader, FormTranslucentQueue.PASS_TRANSLUCENT, true, texture, modelView, normalMat, origin, null, this.isCulling(), null, null));
         }
         else
         {
-            /* Uniform colour fade: defer the whole mesh with depth on so it self-occludes. */
             FormTranslucentQueue.add(new FormTranslucentQueue.VertexBufferCommand(buffer, owned, () -> shader, FormTranslucentQueue.PASS_SINGLE, true, texture, modelView, normalMat, origin, null, this.isCulling(), null, null));
         }
     }
 
-    /**
-     * The form-level color overlay for the immediate (CPU) draw, or null when neutral, picking,
-     * or during a hurt flash (the flash wins). The CPU buffer batches all bones and materials in
-     * one draw, so only the FORM level applies there — per-material and per-bone overlays are a
-     * VAO-path feature.
-     */
     private Color getCpuOverlay(StencilMap stencilMap, int overlay)
     {
         if (stencilMap != null || overlay != OverlayTexture.DEFAULT_UV)
@@ -970,7 +818,6 @@ public class ModelInstance implements IModelInstance
         return combined == null ? null : combined.copy();
     }
 
-    /** The groups the immediate path tessellates: a visible bending welded bone, or a visible bone with geometry but no VAO. */
     private Set<ModelGroup> collectCpuGroups(Model model, List<WeldBinding> bindings, Set<ModelGroup> weldedGroups)
     {
         Set<ModelGroup> groups = null;
@@ -1006,8 +853,6 @@ public class ModelInstance implements IModelInstance
         {
             List<WeldBinding> bindings = this.getWeldBindings();
 
-            /* Welds and partially-baked (shape-keyed) models mix VAO and immediate rendering; a partial
-             * model whose VAOs aren't baked yet falls through to the plain CPU path below. */
             if (this.lattice == null && (!bindings.isEmpty() || (this.partialVaos && !this.vaos.isEmpty())))
             {
                 this.renderHybrid(stack, shader, color, light, overlay, stencilMap, keys, textureResolver, model, bindings);
@@ -1039,7 +884,6 @@ public class ModelInstance implements IModelInstance
 
                 int previousOverlay = cpuOverlay != null ? FormOverlay.bind(cpuOverlay) : 0;
 
-                /* Plain CPU path bakes in the caller's frame, so the global model-view applies as is. */
                 this.drawImmediate(builder, null, shader, new Matrix4f(RenderSystem.getModelViewMatrix()), null, stencilMap, BBSModClient.getTextures().getLastBound(), color.a);
 
                 if (cpuOverlay != null)
@@ -1059,10 +903,8 @@ public class ModelInstance implements IModelInstance
 
                 model.getArmature().setupMatrices();
 
-                /* One key for the whole armature; each mesh compares it against what its VBO holds. */
                 long armatureKey = RenderFrame.isEnabled() ? BOBJModelVAO.armatureKey(model.getArmature()) : Long.MIN_VALUE;
 
-                /* One draw per mesh; bind that mesh's resolved texture (mesh name = material). */
                 ModelForm modelForm = this.form instanceof ModelForm form ? form : null;
                 boolean hurtFlash = overlay != OverlayTexture.DEFAULT_UV;
 
@@ -1089,14 +931,11 @@ public class ModelInstance implements IModelInstance
 
                     if (texture == null)
                     {
-                        /* No per-mesh override — the draw uses the form's base texture bound earlier. */
                         texture = BBSModClient.getTextures().getLastBound();
                     }
 
                     vao.updateMesh(stencilMap, armatureKey);
 
-                    /* Form + material overlay per mesh; no bone level here — BOBJ vertices are
-                     * skinned across bones, so a per-bone overlay has no per-draw home. */
                     Color overlayColor = stencilMap == null && !hurtFlash
                         ? FormOverlay.combine(modelForm, vao.data.mesh.name, null)
                         : null;
@@ -1117,8 +956,6 @@ public class ModelInstance implements IModelInstance
                     }
                     else if (FormTranslucentQueue.needsWholeDefer(shader, stencilMap, color.a))
                     {
-                        /* A uniform colour fade defers the whole draw into the sorted end-of-frame
-                         * pass with depth kept on, so the faded model still self-occludes. */
                         Matrix4f modelView = ModelVAORenderer.captureModelView(stack);
                         Matrix3f normalMat = new Matrix3f(stack.peek().getNormalMatrix());
 

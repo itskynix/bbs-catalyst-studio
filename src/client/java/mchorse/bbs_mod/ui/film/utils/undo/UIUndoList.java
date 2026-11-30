@@ -68,7 +68,6 @@ public class UIUndoList <T> extends UIList<IUndo<T>>
             String label = this.elementToString(context, index, safe);
             FontRenderer font = context.batcher.getFont();
 
-            /* The card is the text plus its 3px padding on each side */
             Area card = TooltipPlacement.nearMouse(context, font.getWidth(label) + 6, font.getHeight() + 6, 2, true, 0, Area.SHARED);
 
             context.batcher.textCard(label, card.x + 3, card.y + 3);

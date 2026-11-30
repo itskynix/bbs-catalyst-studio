@@ -13,35 +13,12 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.world.World;
 
-/**
- * Where the trigger box, an entity and a block are, how they are turned and how big they are, in
- * the world or relative to the box. The Get Location, Rotation, Scale and Transform nodes of a flow
- * read it, and the Java the code view writes calls the very same methods.
- *
- * <p>The box's own frame: its anchor is the middle of its floor (the block's centre across, the
- * block's bottom, moved by the box's offset), it is not turned (a trigger box is always lined up with
- * the world's axes), and its size is its width, height and depth. So, relative to the box:</p>
- * <ul>
- *     <li>a location is how far from the anchor, in blocks (a block's own location counts from the
- *     middle of its bottom, so the block under the anchor reads 0 0 0, the one east of it 1 0 0);</li>
- *     <li>a rotation is the rotation less the box's, which is none, so it reads as in the world;</li>
- *     <li>a scale is the size over the box's size (an entity half as tall as the box reads 0.5 in y).</li>
- * </ul>
- * <p>The box itself, relative to its own start: its location is its offset from its block, and its
- * scale its size over the size a new box has (3 2 3), so an untouched box reads 1 1 1.</p>
- *
- * <p>A rotation is pitch, yaw and roll in degrees, as x y z. An entity's is where it looks; a block's
- * comes from its facing, its rotation (signs, banners, heads) or its axis (logs, pillars).</p>
- */
 public final class FlowTransforms
 {
-    /** The size a trigger box has when placed, which its relative scale counts from. */
     public static final Vec3d DEFAULT_SIZE = new Vec3d(3, 2, 3);
 
     private FlowTransforms()
     {}
-
-    /* The trigger box */
 
     public static Vec3d triggerLocation(TriggerBoxBlockEntity box, boolean relative)
     {
@@ -64,8 +41,6 @@ public final class FlowTransforms
 
         return relative ? divide(size, DEFAULT_SIZE) : size;
     }
-
-    /* An entity: itself, or anything FlowEntities resolves (@entity, a name, a UUID, a selector) */
 
     public static Vec3d entityLocation(TriggerBoxBlockEntity box, Entity source, Object value, boolean relative)
     {
@@ -102,13 +77,10 @@ public final class FlowTransforms
             return Vec3d.ZERO;
         }
 
-        /* The size the entity stands in: a baby, a small slime or a crouching player each read smaller */
         Vec3d size = new Vec3d(entity.getWidth(), entity.getHeight(), entity.getWidth());
 
         return relative ? divide(size, size(box)) : size;
     }
-
-    /* A block: the one at a position ("x y z", ~ counting from the source, or a Vec3d) */
 
     public static Vec3d blockLocation(TriggerBoxBlockEntity box, Entity source, Object position, boolean relative)
     {
@@ -151,7 +123,6 @@ public final class FlowTransforms
 
         if (!shape.isEmpty())
         {
-            /* The block's outline: a full block 1 1 1, a slab 1 0.5 1, air nothing */
             Box bounds = shape.getBoundingBox();
 
             size = new Vec3d(bounds.getLengthX(), bounds.getLengthY(), bounds.getLengthZ());
@@ -160,7 +131,6 @@ public final class FlowTransforms
         return relative ? divide(size, size(box)) : size;
     }
 
-    /** A block's rotation from its state: pitch, yaw and roll in degrees. */
     public static Vec3d rotationOf(BlockState state)
     {
         Direction facing = null;
@@ -211,9 +181,6 @@ public final class FlowTransforms
         return Vec3d.ZERO;
     }
 
-    /* The box's frame */
-
-    /** The middle of the box's floor, where its relative locations count from. */
     public static Vec3d anchor(TriggerBoxBlockEntity box)
     {
         if (box == null)
@@ -233,7 +200,6 @@ public final class FlowTransforms
 
     private static Entity entity(TriggerBoxBlockEntity box, Entity source, Object value)
     {
-        /* Nothing found is nothing: not the source, as an empty text value would read */
         if (value == null)
         {
             return null;
@@ -254,7 +220,6 @@ public final class FlowTransforms
         return source == null ? null : source.getWorld();
     }
 
-    /** A position as the box reads one: a Vec3d, or "x y z" where ~ counts from the source, else the box. */
     private static Vec3d position(TriggerBoxBlockEntity box, Entity source, Object value)
     {
         if (value instanceof Vec3d vec)

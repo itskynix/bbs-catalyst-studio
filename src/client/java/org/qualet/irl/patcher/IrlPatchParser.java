@@ -3,50 +3,6 @@ package org.qualet.irl.patcher;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Parser for the .irlights patch DSL.
- *
- * <pre>
- * # comment (only outside a &lt;&lt;&lt; ... &gt;&gt;&gt; body)
- * @name        Human readable name
- * @target      ShaderpackName        # informational, matched against pack names in the UI
- * @packversion v2.1                  # informational: pack version the patch was authored against
- * @irlite      1                     # GLSL contract version this patch needs (optional)
- * @marker      IRLITE
- *
- * +file path/relative/to/pack/new.glsl
- * &lt;&lt;&lt;
- * ...whole file content...
- * &gt;&gt;&gt;
- *
- * @file path/relative/to/pack/existing.glsl
- * after "literal anchor"
- * &lt;&lt;&lt;
- * ...inserted text...
- * &gt;&gt;&gt;
- * before "literal anchor"
- * &lt;&lt;&lt;
- * ...inserted text...
- * &gt;&gt;&gt;
- * replace "literal to replace"
- * &lt;&lt;&lt;
- * ...replacement...
- * &gt;&gt;&gt;
- * </pre>
- *
- * Anchors are literal substrings (with \\n, \\t, \\", \\\\ escapes). A body is
- * the raw text between a line that is exactly {@code <<<} and a line that is
- * exactly {@code >>>}.
- *
- * Two robustness extensions on the edit directives:
- * <ul>
- * <li>{@code after? "a"} (also {@code before?}/{@code replace?}) — an OPTIONAL
- *     op: skipped instead of failing when no anchor matches.</li>
- * <li>{@code after "a" | "b" | "c"} — anchor ALTERNATIVES, tried left to
- *     right; the first one that matches exactly once is used. Both forms
- *     combine: {@code replace? "a" | "b"}.</li>
- * </ul>
- */
 public final class IrlPatchParser
 {
     public static final class ParseException extends Exception
@@ -170,10 +126,8 @@ public final class IrlPatchParser
         return patch;
     }
 
-    /** Reads a {@code <<<} ... {@code >>>} block; returns the inner text. */
     private String readBody() throws ParseException
     {
-        // Skip blank / comment lines until the opening fence.
         while (this.i < this.lines.length)
         {
             String t = this.lines[this.i].trim();
@@ -215,7 +169,6 @@ public final class IrlPatchParser
         throw new ParseException("unterminated body (missing '>>>')");
     }
 
-    /** Parses {@code "a"} or {@code "a" | "b" | ...} into the anchor alternatives list. */
     private List<String> parseAnchors(String s) throws ParseException
     {
         List<String> anchors = new ArrayList<>();

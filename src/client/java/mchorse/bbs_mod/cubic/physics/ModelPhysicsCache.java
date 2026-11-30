@@ -116,13 +116,6 @@ final class ModelPhysicsCache
     {
     }
 
-    /**
-     * Compiles the form's physics chain topology against a model. Only the structure and the
-     * simulation's configuration are compiled — the animatable scalars are read live from the
-     * bone's {@code physics} property at solve time, so a film track or an edit shows up without
-     * any cache to invalidate.
-     */
-    /* One-slot per-frame memo - see ModelIKCache: the walk used to repeat per render pass. */
     private static IModel lastModel;
     private static ModelForm lastForm;
     private static long lastEpoch;
@@ -197,7 +190,6 @@ final class ModelPhysicsCache
             return null;
         }
 
-        /* Chains ordered by their root bone — the order the old config map iterated in. */
         out.sort((a, b) -> a.id().compareTo(b.id()));
 
         return new Compiled(out);

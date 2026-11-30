@@ -4,11 +4,6 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.physics.forms.IModelPhysicsForm;
 import mchorse.bbs_mod.physics.forms.PhysicsKnobValue;
 
-/**
- * Reading a model form's active physics. The numbers are knob values of the form (see
- * {@link ActiveKnob}), read here straight into an array the controller owns, so the per-tick read
- * makes no objects.
- */
 public final class ActiveRagdolls
 {
     public static final int COUNT = ActiveKnob.values().length;
@@ -18,7 +13,6 @@ public final class ActiveRagdolls
     private ActiveRagdolls()
     {}
 
-    /** Fills {@code out} (at least {@link #COUNT} long), by {@link ActiveKnob#ordinal()}, with the values this tick: keyframed where a track drives them. */
     public static void read(Form form, float[] out)
     {
         if (!(form instanceof IModelPhysicsForm model))
@@ -57,7 +51,6 @@ public final class ActiveRagdolls
         }
     }
 
-    /** Whether the active physics' own numbers show as tracks: a ragdoll whose active strength is above 0. */
     public static boolean isShown(Form form)
     {
         return FormRagdolls.isEnabled(form) && form instanceof IModelPhysicsForm model

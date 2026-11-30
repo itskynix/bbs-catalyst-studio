@@ -6,11 +6,6 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 
-/**
- * One panel of the recap editor: a header with its icon and title, and its content below. The
- * header is also its handle: dragged, the panel is moved, and dropped it takes its new place (see
- * {@link UIRecapEditor#dropDock}).
- */
 public class UIRecapDock extends UIElement
 {
     public static final int HEADER = 18;
@@ -37,7 +32,6 @@ public class UIRecapDock extends UIElement
         this.add(this.content);
     }
 
-    /** A short note beside the title, asked again every frame. */
     public UIRecapDock note(java.util.function.Supplier<String> note)
     {
         this.note = note;
@@ -86,7 +80,6 @@ public class UIRecapDock extends UIElement
     @Override
     public void render(UIContext context)
     {
-        /* Moving a few pixels with the header held starts the drag, so a click alone does nothing */
         if (this.pressed && this.editor.getDragged() != this && Math.abs(context.mouseX - this.pressX) + Math.abs(context.mouseY - this.pressY) > 6)
         {
             this.editor.startDrag(this);
@@ -122,7 +115,6 @@ public class UIRecapDock extends UIElement
             context.batcher.icon(Icons.ALL_DIRECTIONS, RecapStyle.light() ? 0xccffffff : 0x90ffffff, this.area.ex() - 5, this.area.y + HEADER / 2F, 1F, 0.5F);
         }
 
-        /* The content never draws past its panel, however small the layout makes it */
         if (this.content.area.w <= 0 || this.content.area.h <= 0)
         {
             return;

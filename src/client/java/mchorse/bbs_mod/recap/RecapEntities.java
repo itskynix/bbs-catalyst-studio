@@ -40,20 +40,11 @@ import java.util.zip.DeflaterOutputStream;
 import java.util.zip.Inflater;
 import java.util.zip.InflaterInputStream;
 
-/**
- * Every other entity around the recorded player, tick by tick.
- *
- * <p>Version 2 deduplicates entity look NBT across all tracks through {@link RecapPool}, removes
- * the 64-look cap per entity, bounds concurrent active nearby entities ({@link #ACTIVE_MAX})
- * instead of lifetime total tracks, and uses a lightweight equipment/state signature so
- * {@code entity.writeNbt} only runs when visual state changed.</p>
- */
 public class RecapEntities
 {
     private static final int MAGIC = 0x52434e31;
     private static final int VERSION = 2;
 
-    /** Range around the recorded player and maximum concurrent nearby entities tracked per tick. */
     public static final double RANGE = 96D;
     public static final int MAX = 512;
     public static final int ACTIVE_MAX = 512;
@@ -71,15 +62,12 @@ public class RecapEntities
     private final List<Look> sharedLooks = new ArrayList<>();
     private final List<Track> tracks = new ArrayList<>();
 
-    /* Recording: the tracks of the entities seen last tick, by their id + dimension */
     private final Map<String, Track> live = new HashMap<>();
     private int sweep;
 
-    /** One look of an entity from a tick on: its data as the game saves it, the changing part left out. */
     public record Look(int tick, String data)
     {}
 
-    /** One entity from its first tick to its last. */
     public static final class Track
     {
         public final String uuid;
@@ -112,7 +100,6 @@ public class RecapEntities
         byte[] death = new byte[8];
         int size;
 
-        /* Recording only */
         int lastPoolId = -1;
         long lastSignature;
         int lastLookTick = Integer.MIN_VALUE;
@@ -192,7 +179,6 @@ public class RecapEntities
             this.death[i] = (byte) death;
         }
 
-        /** Copies frame {@code i} of another track, at {@code tick}. */
         void copy(Track from, int i, int tick)
         {
             this.push(tick, from.x[i], from.y[i], from.z[i], from.yaw[i], from.pitch[i], from.head[i], from.body[i], from.limbPos[i], from.limbSpeed[i],
@@ -206,7 +192,6 @@ public class RecapEntities
                 && this.hurt[i] == hurt && this.death[i] == death;
         }
 
-        /** The last frame at or before {@code tick}, or -1. */
         int frameAt(int tick)
         {
             int low = 0;
@@ -231,7 +216,6 @@ public class RecapEntities
             return found;
         }
 
-        /** Binary-searched look at {@code tick}: the last at or before it, else the first. */
         public Look lookAt(int tick)
         {
             if (this.looks.isEmpty())
@@ -290,7 +274,6 @@ public class RecapEntities
             return found;
         }
 
-        /** Whether the entity was there at {@code time}. */
         public boolean isAt(float time)
         {
             int tick = (int) Math.floor(time);
@@ -335,7 +318,6 @@ public class RecapEntities
         }
     }
 
-    /** One moment of a track. */
     public static class Frame
     {
         public double x;
@@ -386,7 +368,6 @@ public class RecapEntities
         this.live.clear();
     }
 
-    /** Interns a look string in the pool, returning a canonical {@link Look} instance for that tick and pool entry. */
     private int internLook(String data)
     {
         int poolId = this.pool.putString(data == null || data.isEmpty() ? "{}" : data);
@@ -408,14 +389,11 @@ public class RecapEntities
             poolId = this.internLook("{}");
         }
 
-        /* When tick == 0 we can share the canonical Look object directly; otherwise wrap with the same pooled String */
         Look canonical = poolId < this.sharedLooks.size() ? this.sharedLooks.get(poolId) : new Look(0, this.pool.getString(poolId));
         Look look = tick == 0 ? canonical : new Look(tick, canonical.data);
 
         track.pushLook(tick, poolId, look);
     }
-
-    /* Recording */
 
     private static String liveKey(String uuid, String dimension)
     {
@@ -435,7 +413,6 @@ public class RecapEntities
                 continue;
             }
 
-            /* Attached Elytra-boost firework rockets ride the player; trail particles & sound are already kept */
             if (entity instanceof FireworkRocketEntity firework && ((mchorse.bbs_mod.mixin.client.RecapFireworkInvoker) firework).bbs$wasShotByEntity())
             {
                 continue;
@@ -466,7 +443,6 @@ public class RecapEntities
             this.frameOf(track, entity, tick);
         }
 
-        /* Entities that left range or died close their live track without blocking future entities */
         Iterator<Track> it = this.live.values().iterator();
 
         while (it.hasNext())
@@ -478,7 +454,6 @@ public class RecapEntities
         }
     }
 
-    /** Fast zero-allocation visual state signature to skip redundant full entity NBT writes. */
     private static long signatureOf(Entity entity)
     {
         long sig = 1469598103934665603L;
@@ -580,7 +555,6 @@ public class RecapEntities
             return;
         }
 
-        /* Throttle rapid equipment flicker after spawn sync settles */
         if (!first && !postSpawnSync && changed && tick - track.lastLookTick < 4)
         {
             return;
@@ -645,7 +619,6 @@ public class RecapEntities
         }
         else if (entity instanceof BoatEntity boat)
         {
-            /* Reuse limb/swing columns for smooth left & right oar animation phases */
             limbPos = boat.interpolatePaddlePhase(0, 1F);
             limbSpeed = boat.interpolatePaddlePhase(1, 1F);
             swing = (boat.isPaddleMoving(0) ? 1F : 0F) + (boat.isPaddleMoving(1) ? 2F : 0F);
@@ -680,7 +653,6 @@ public class RecapEntities
         track.push(tick, x, y, z, yaw, pitch, head, body, limbPos, limbSpeed, swing, pose, flags, hurt, death);
     }
 
-    /** Merges another slice's tracks into this stream, continuing contiguous entity tracks seamlessly. */
     public void append(RecapEntities other, int tickOffset)
     {
         if (other == null || other.isEmpty())
@@ -767,7 +739,6 @@ public class RecapEntities
         }
     }
 
-    /** The tracks from {@code from} on, their ticks counted from there; each starts as it was there. */
     public static RecapEntities tail(RecapEntities source, int from)
     {
         RecapEntities entities = new RecapEntities();
@@ -820,7 +791,6 @@ public class RecapEntities
         return entities;
     }
 
-    /** Forgets what is before {@code oldest}, every few seconds, in one go. */
     public void dropBefore(int oldest)
     {
         if (this.sweep % 100 != 0 || oldest <= 0)
@@ -889,8 +859,6 @@ public class RecapEntities
         this.live.clear();
         this.live.putAll(byKey);
     }
-
-    /* Files */
 
     public boolean write(File file)
     {

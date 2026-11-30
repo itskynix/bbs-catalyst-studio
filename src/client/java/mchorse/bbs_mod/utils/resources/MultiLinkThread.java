@@ -15,9 +15,6 @@ public class MultiLinkThread implements Runnable
 
     public Stack<MultiLink> links = new Stack<>();
 
-    /**
-     * Get stream for multi resource location
-     */
     public static Pixels getStreamForMultiLink(MultiLink multi) throws IOException
     {
         if (multi.children.isEmpty())

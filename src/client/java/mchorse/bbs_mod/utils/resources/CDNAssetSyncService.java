@@ -35,10 +35,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
-/**
- * API for working with custom CDN service. Once I'll upload the script,
- * I'll add the URL to the script over here.
- */
 public class CDNAssetSyncService
 {
     private final HttpClient client;

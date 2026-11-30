@@ -17,19 +17,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * The physics action clips of a film — the Э5 pushes and tears — fired into the simulation.
- *
- * <p>They go off <em>inside the recording</em>, once per simulated tick, and that is what keeps them
- * deterministic: a re-recording replays the same clip on the same tick and the film comes out the
- * same. They are also applied <em>after</em> the tick's drives, deliberately — a drive writes a
- * body's velocity outright, so a push applied before it would be erased in the same tick it was
- * given. Landing on top, the push survives, and the next tick's drive mixes it away by the handle's
- * proportion, which is the muscles resisting the blast and exactly what partial authority means.</p>
- */
 public final class SceneClips
 {
-    /** Release before the drives; impacts follow them, so no drive can overwrite the kick. */
     public void prepareDeaths(SceneCast cast, int tick)
     {
         for (SceneCast.Member member : cast)
@@ -59,26 +48,22 @@ public final class SceneClips
 
     public void clearDeathImpacts() { this.deathImpacts.clear(); }
 
-    /** Forgets the hits recorded after {@code tick}: that part of the recording is being made again. */
     public void dropDeathImpactsAfter(int tick)
     {
         for (var hits : this.deathImpacts.values()) hits.tailMap(tick, false).clear();
     }
 
-    /** The hits recorded so far, for the scene that takes this one's recording over. */
     java.util.Map<mchorse.bbs_mod.physics.actions.DeathActionClip, java.util.NavigableMap<Integer, RagdollRig.Impact>> deathImpacts()
     {
         return this.deathImpacts;
     }
 
-    /** Takes over the hits of the recording this scene took over — see {@link SceneHandover}. */
     void adoptDeathImpacts(java.util.Map<mchorse.bbs_mod.physics.actions.DeathActionClip, java.util.NavigableMap<Integer, RagdollRig.Impact>> hits)
     {
         this.deathImpacts.clear();
         this.deathImpacts.putAll(hits);
     }
 
-    /** Only show an actual hit near its occurrence, including when the film loops. */
     public RagdollRig.Impact deathImpact(mchorse.bbs_mod.physics.actions.DeathActionClip clip, int tick)
     {
         var hits = this.deathImpacts.get(clip);
@@ -87,10 +72,6 @@ public final class SceneClips
         return hit != null && tick - hit.getKey() <= 20 ? hit.getValue() : null;
     }
 
-    /**
-     * Bone names a tear clip asked for that no ragdoll of the actor has, so the fact is reported
-     * once per name rather than on every tick of every re-recording.
-     */
     private final Set<String> warnedTears = new HashSet<>(0);
 
     public SceneClips(FilmScene scene)
@@ -98,7 +79,6 @@ public final class SceneClips
         this.scene = scene;
     }
 
-    /** Fires whatever sits on {@code tick}. The cast is already standing on it. */
     public void apply(SceneCast cast, int tick)
     {
         for (SceneCast.Member member : cast)
@@ -135,26 +115,15 @@ public final class SceneClips
     }
 
 
-    /** The fields of the tick last collected, and which tick that was */
     private final List<SceneField> fields = new ArrayList<>();
     private int fieldsTick = Integer.MIN_VALUE;
 
-    /** The bodies whose gravity factor a field changed, put back to 1 before the next tick's fields */
     private final Set<Integer> gravityTouched = new HashSet<>();
 
-    /**
-     * Works out the gravity and cosmic anomaly fields of the film (see {@link PhysicsFieldForm}) for
-     * a tick. Called before the drives, because a field that takes its bodies away from the animation
-     * has to be known when the rigs decide who is in charge - otherwise a ragdoll held by its
-     * animation, or a body at a full handle, never feels it at all. The forms are read where the cast
-     * stands, on this tick with the replay's keyframes in, so a gravity scale keyed to fall from 1 to
-     * 0 does it on the tick it is keyed on, every recording.
-     */
     public void collectFields(SceneCast cast, int tick)
     {
         BodyInterface bodies = this.scene.getWorld().getBodies();
 
-        /* Last tick's gravity goes back first: a body that drifted out of a field falls again */
         for (int id : this.gravityTouched)
         {
             bodies.setGravityFactor(id, 1F);
@@ -190,7 +159,6 @@ public final class SceneClips
             });
         }
 
-        /* And the fields placed in the world as model blocks round the scene */
         for (mchorse.bbs_mod.blocks.entities.ModelBlockEntity block : modelBlocks())
         {
             mchorse.bbs_mod.utils.pose.Transform transform = block.getProperties().getTransform();
@@ -233,10 +201,8 @@ public final class SceneClips
         }
     }
 
-    /** How far from the scene a model block's field still counts, in blocks */
     private static final double BLOCK_REACH = 256D;
 
-    /** The model blocks seen lately: they are gathered over each tick as they update, so one asked about early in a tick may not be in yet */
     private static final java.util.Map<mchorse.bbs_mod.blocks.entities.ModelBlockEntity, Long> SEEN = new java.util.WeakHashMap<>();
 
     private static List<mchorse.bbs_mod.blocks.entities.ModelBlockEntity> modelBlocks()
@@ -253,13 +219,11 @@ public final class SceneClips
         SEEN.entrySet().removeIf((entry) -> now - entry.getValue() > 2000L || entry.getKey().isRemoved());
         blocks.addAll(SEEN.keySet());
 
-        /* A fixed order, so that two fields on one body add up the same way every recording */
         blocks.sort(java.util.Comparator.comparingLong((b) -> b.getPos().asLong()));
 
         return blocks;
     }
 
-    /** Whether a point is inside a field that takes what is there away from the animation */
     public boolean releases(double x, double y, double z)
     {
         for (SceneField field : this.fields)
@@ -273,7 +237,6 @@ public final class SceneClips
         return false;
     }
 
-    /** Offers this tick's fields to everything simulated, after the drives, like a clip's push */
     private void fields(SceneCast cast, int tick)
     {
         if (this.fieldsTick != tick)
@@ -295,7 +258,6 @@ public final class SceneClips
 
     private SceneField field(SceneCast.Member member, PhysicsFieldForm field, float gravity, float dt, int tick)
     {
-        /* Where it sits: the actor, and the form's own translation and its parents' (turning is not applied) */
         double x = member.entity.getX() - this.scene.getOriginX();
         double y = member.entity.getY() - this.scene.getOriginY();
         double z = member.entity.getZ() - this.scene.getOriginZ();
@@ -312,11 +274,6 @@ public final class SceneClips
         return SceneField.of(field, (float) x, (float) y, (float) z, gravity, dt, tick, this.gravityTouched);
     }
 
-    /**
-     * Whether an action clip goes off on this tick — the same rule {@code ActionClip} applies for
-     * the server and client passes, repeated here because physics reads the clip directly: at its
-     * first tick once, or every {@code frequency} ticks of its length when one is set.
-     */
     private static boolean fires(Clip clip, int tick)
     {
         if (!(clip instanceof ActionClip action) || !clip.enabled.get())
@@ -328,10 +285,6 @@ public final class SceneClips
 
         if (relative < 0)
         {
-            /* The clip has not started. BBS's own passes cannot reach this — they only ever ask a
-             * clip that covers the tick — but the list this reads also hands back "global" clips
-             * whatever the tick, and a repeating clip's modulo says yes to a negative multiple just
-             * as readily as to a positive one. A push before its own frame is not a thing. */
             return false;
         }
 
@@ -340,10 +293,6 @@ public final class SceneClips
         return frequency == 0 ? relative == 0 : relative % frequency == 0;
     }
 
-    /**
-     * One firing of an impulse clip: the push is worked out once and offered to everything simulated
-     * in the scene, or only to the clip's own actor when restricted to its recording.
-     */
     private void impulse(SceneCast.Member member, ImpulseActionClip clip)
     {
         Point point = clip.point.get();
@@ -409,11 +358,6 @@ public final class SceneClips
         }
     }
 
-    /**
-     * One firing of a tear clip: the named bone of this clip's own actor comes off, with the kick
-     * the author gave it. The actor's ragdolls are asked in order; the first that owns the bone
-     * answers.
-     */
     private void tear(SceneCast.Member member, TearActionClip clip)
     {
         String bone = clip.bone.get().trim();
@@ -451,11 +395,6 @@ public final class SceneClips
             }
         }
 
-        /* Nobody owns that bone. Said out loud once per name, because the alternative is the clip
-         * doing nothing at all with no explanation — and the name is typed by hand, so the usual
-         * cause is a bone that is spelled differently, unmarked in the collision tab, or ticked out
-         * of the ragdoll. Exactly the kind of silence the impulse clip's point already cost a live
-         * run over. */
         if (this.warnedTears.add(bone))
         {
             BBSPhysics.LOGGER.warn("A tear clip names the bone '{}', which is not a ragdoll part of that actor; nothing comes off. Check the spelling, that the bone is marked up in the Collision tab, and that it is ticked on in the ragdoll modifier.", bone);

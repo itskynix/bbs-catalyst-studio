@@ -4,11 +4,6 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-/**
- * The flow editor's colours and shapes, read from BBS's active theme every frame: the surfaces of the
- * Glass Aero, Frutiger Aero, Flat Aero or Classic ladder, the accent colour, and how round the
- * corners are (Classic barely, the Aero glass themes the most, with a gloss on the headers).
- */
 public class FlowTheme
 {
     private static int opaque(int rgb)
@@ -32,7 +27,6 @@ public class FlowTheme
         };
     }
 
-    /** Whether headers get a glassy highlight: the two glass themes do. */
     public static boolean gloss()
     {
         int theme = BBSSettings.uiTheme();
@@ -52,7 +46,6 @@ public class FlowTheme
 
     public static int panel()
     {
-        /* Solid: the side panels never show the world through them */
         return opaque(BBSSettings.baseSurface());
     }
 
@@ -101,7 +94,6 @@ public class FlowTheme
         return light() ? 0xff3c4652 : 0xffd8dde4;
     }
 
-    /** A swatch of a type: its colour, or for colours a small rainbow, the type that is every colour. */
     public static void swatch(Batcher2D batcher, float x1, float y1, float x2, float y2, String type)
     {
         if (type.equals("color"))
@@ -114,9 +106,6 @@ public class FlowTheme
         rounded(batcher, x1, y1, x2, y2, (int) ((x2 - x1) / 2F), typeColor(type), true, true);
     }
 
-    /* Shapes */
-
-    /** How far row {@code i} of a corner of radius {@code r} is pulled in. */
     private static float inset(int r, int i)
     {
         float d = r - i - 0.5F;
@@ -124,7 +113,6 @@ public class FlowTheme
         return r - (float) Math.sqrt(Math.max(0F, r * r - d * d));
     }
 
-    /** A rectangle with round corners, top and bottom ones each optional. */
     public static void rounded(Batcher2D batcher, float x1, float y1, float x2, float y2, int r, int color, boolean top, boolean bottom)
     {
         r = (int) Math.min(r, Math.min((x2 - x1) / 2F, (y2 - y1) / 2F));
@@ -140,7 +128,6 @@ public class FlowTheme
         batcher.box(x1, y1 + (top ? r : 0), x2, y2 - (bottom ? r : 0), color);
     }
 
-    /** A header strip with round top corners, its colour running from left to right. */
     public static void roundedHeader(Batcher2D batcher, float x1, float y1, float x2, float y2, int r, int left, int right)
     {
         r = (int) Math.min(r, Math.min((x2 - x1) / 2F, y2 - y1));
@@ -155,7 +142,6 @@ public class FlowTheme
         batcher.gradientHBox(x1, y1 + r, x2, y2, left, right);
     }
 
-    /** The colour of a value type, on variables, data pins and data wires. */
     public static int typeColor(String type)
     {
         return switch (type)

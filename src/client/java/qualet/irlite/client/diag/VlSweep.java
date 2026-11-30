@@ -8,24 +8,6 @@ import java.util.Locale;
 import org.qualet.irl.light.VlGlobalsBuffer;
 import qualet.irlite.IrliteConfig;
 
-/**
- * Level-2 differential sweep of the VL march (deferred2) cost, unlocked by the
- * zero-recompile VlGlobals UBO: the flags are per-frame runtime data, so the
- * sweep can cycle configs frame-by-frame with no shader reload and attribute
- * the march cost to shadows / noise / morph / Hi-Z / cluster-cull.
- *
- * <p>Timeline (frames, driven by {@link VlProfiler#frameTick}): wait until the
- * deferred2 pass produces its first timer sample (shaders on, VL compiled in),
- * warm up, then run each config for {@link #SPAN} frames — the first
- * {@link #SKIP} frames of each config are discarded (query latency + caches).
- * Samples are attributed to configs by the frame the query was ISSUED on, so
- * the 2-3 frame readback lag cannot smear a config into its neighbour.</p>
- *
- * <p>The override rides the existing per-frame push: LightCollector re-pushes
- * the user config every frame and the sweep re-issues the push with this
- * config's transform right after it (last write wins before the UBO upload),
- * so simply stopping restores the user values on the very next frame.</p>
- */
 final class VlSweep
 {
     private static final int WARMUP_FRAMES = 240;
@@ -33,19 +15,10 @@ final class VlSweep
     private static final int SKIP = 20;
     private static final int MIN_SAMPLES = 10;
 
-    /** Extra frames after the last config window so its in-flight timer queries
-     *  (2-3 frame readback lag) drain before the report; no override is applied
-     *  during the grace, so the user config is already restored. */
     private static final int DRAIN_GRACE = 10;
 
-    /** Frames without a single deferred2 sample during RUN after which the pass
-     *  is presumed gone (shaders off / F3+R to a non-VL pack) — the partial run
-     *  is discarded and the sweep re-arms instead of burning its one shot. */
     private static final int STALL_FRAMES = 120;
 
-    /** UBO flag bits (VlGlobalsBuffer contract): 0 shadows, 1 noise, 2 blue-noise,
-     *  3 temporal dither, 4 cluster cull, 5 Hi-Z skip, 6 bilateral upsample
-     *  (composite1-side, not part of the deferred2 march this sweep measures). */
     private static final int BIT_SHADOWS = 1;
     private static final int BIT_NOISE = 2;
     private static final int BIT_CULL = 16;
@@ -100,8 +73,6 @@ final class VlSweep
         final String label;
         final int flagMask;
         final boolean zeroMorph;
-        /** true = disabling this config's bit turns a pure-perf optimization off,
-         *  so the report phrases its delta as "saves" instead of "costs". */
         final boolean optimization;
 
         Config(String label, int flagMask, boolean zeroMorph, boolean optimization)
@@ -112,8 +83,6 @@ final class VlSweep
             this.optimization = optimization;
         }
     }
-
-    /* ---- state machine (called once per frame from VlProfiler.frameTick) --- */
 
     static void tick(long frameNo)
     {
@@ -171,7 +140,6 @@ final class VlSweep
         }
     }
 
-    /** Attribution by issue-frame; -1 = not measuring (warmup/skip/grace window). */
     private static int configIndexFor(long frame)
     {
         if (runStart == 0 || frame < runStart)
@@ -187,7 +155,6 @@ final class VlSweep
         return offset % SPAN >= SKIP ? idx : -1;
     }
 
-    /** VlProfiler.record: a deferred2 timer sample landed (ns), issued on {@code frame}. */
     static void addSample(long frame, long ns)
     {
         vlSeen = true;
@@ -203,8 +170,6 @@ final class VlSweep
         }
     }
 
-    /** Re-issues the VlGlobals push with the active config's override applied.
-     *  Arg list mirrors LightCollector.collect's push — keep the two in sync. */
     static void overrideVlGlobals()
     {
         if (phase != Phase.RUN)
@@ -238,7 +203,6 @@ final class VlSweep
         );
     }
 
-    /** One-line live status for the HUD; null when nothing interesting is happening. */
     static String statusLine()
     {
         return switch (phase)
@@ -260,8 +224,6 @@ final class VlSweep
             case DONE -> null;
         };
     }
-
-    /* ---- report ------------------------------------------------------------ */
 
     private static double medianMs(int idx)
     {
@@ -295,8 +257,6 @@ final class VlSweep
             String delta = "";
             if (i > 0 && !Double.isNaN(base))
             {
-                // OFF-configs: base - off = what the feature costs.
-                // Hi-Z / cluster cull: off - base = what the optimization saves.
                 boolean isSkipOpt = CONFIGS[i].optimization;
                 double d = isSkipOpt ? ms - base : base - ms;
                 String verb = isSkipOpt ? "saves" : "costs";

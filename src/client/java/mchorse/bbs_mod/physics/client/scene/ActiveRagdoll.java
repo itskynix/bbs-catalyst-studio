@@ -17,75 +17,20 @@ import mchorse.bbs_mod.physics.ragdoll.ActiveRagdolls;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-/**
- * The live controller of one ragdoll's active physics: it keeps the trunk over its pose, reacts to
- * what hits it, braces before the ground and decides, tick by tick, how much the animation and the
- * muscles still hold. Nothing here plays a canned reaction; every answer is worked out from the
- * bodies as they are on that tick.
- *
- * <p><b>What it reads and what it changes.</b> It reads the trunk (the part no joint hangs from):
- * its velocity, its rotation against the animated one, and the ground under it. It changes four
- * things, all through what the ragdoll already has: the share of the animation's hold
- * ({@link #authorityScale}), the muscle tone and damping ({@link #tone}, {@link #toneDamping}),
- * how far the muscle targets lean to the build pose when bracing ({@link #brace}), and, directly,
- * the trunk's spin (balance) and every part's speed on landing.</p>
- *
- * <ul>
- *     <li><b>Balance.</b> The lean is the angle between the trunk's up and the animated trunk's up.
- *     Under the fall angle the trunk's sideways spin is steered towards upright and damped, and the
- *     muscles tighten with the lean. Past it the body gives up: it goes down, the animation lets go
- *     and the muscles drop to a quarter.</li>
- *     <li><b>Impacts.</b> A push from an impulse clip, and any velocity change of the trunk that its
- *     drives and gravity do not explain (a hit, a hard contact), adds to the stagger. The stagger
- *     takes away that share of the animation's hold and of the muscles, and wears off at the
- *     recovery rate. A push on a character the animation fully holds releases it on the spot, so an
- *     animated character takes a hit instead of ignoring it.</li>
- *     <li><b>Falling.</b> Falling faster than {@link #FALL_SPEED}, the ground is looked for under the
- *     trunk; when it is under half a second away the muscles brace and the limbs lean to the pose
- *     the ragdoll was built in. On the landing every part loses some of its speed and gets a share
- *     of it back as a bounce.</li>
- *     <li><b>Getting up.</b> A fallen body lying still for a second gets its hold back at the
- *     recovery rate, and the drives stand it back on its pose.</li>
- * </ul>
- *
- * <p><b>Cost.</b> Off, held by the animation or dead, it reads its knobs and returns. Resting
- * (every part of it slower than the sleep speed for half a second) it reads one velocity a tick
- * and nothing more until something moves it. Otherwise it is a handful of reads and at most one
- * ray every second tick while falling, with every vector and quaternion allocated once. Past the
- * scene's budget it runs its balance and ground checks every second or fourth tick and scales them
- * up to match ({@link ActiveSceneState}).</p>
- *
- * <p><b>Deterministic.</b> Time is counted in film ticks, never in frames or wall time; physics steps
- * the same fixed amount per tick whatever the frame rate; every correction is clamped, so a low frame
- * rate has nothing to blow up. Its state is written into the scene's checkpoints
- * ({@link #remember}), so a scrub or an export back to any tick carries on exactly as the first run
- * did.</p>
- */
 public final class ActiveRagdoll
 {
-    /** A film tick, in seconds: the clock everything here counts in. */
     private static final float DT = PhysicsWorld.TICK;
 
-    /** A velocity change of the trunk below this, in blocks per second, is the drives and gravity at work, not a hit. */
     private static final float IMPACT_FLOOR = 2.5F;
-    /** The velocity change, over the floor, that staggers fully at an impact knob of 1. */
     private static final float IMPACT_SCALE = 8F;
-    /** A push this fast, in blocks per second, releases a character the animation holds. */
     private static final float RELEASE_SPEED = 1.5F;
-    /** Falling faster than this, in blocks per second, the ground is looked for. */
     private static final float FALL_SPEED = 3F;
-    /** How far ahead, in seconds, the brace starts before the ground. */
     private static final float BRACE_TIME = 0.5F;
-    /** How long a brace holds after it was last confirmed, in ticks. */
     private static final int BRACE_TICKS = 6;
-    /** How quickly the balance turns the trunk back, per second, for each radian of lean. */
     private static final float BALANCE_RATE = 6F;
-    /** The most spin the balance may add in one tick, in radians per second. */
     private static final float MAX_CORRECTION = 8F;
-    /** Ticks of rest before the controller sleeps, and before a fallen body starts getting up. */
     private static final int SLEEP_AFTER = 10;
     private static final int GET_UP_AFTER = 20;
-    /** Muscle values are handed to the joints in these steps, so a slow drift does not call into Jolt every tick. */
     private static final float TONE_STEP = 1F / 50F;
 
     private static SpecifiedBroadPhaseLayerFilter staticBroadPhase;
@@ -93,7 +38,6 @@ public final class ActiveRagdoll
 
     private final float[] knobs = new float[ActiveRagdolls.COUNT];
 
-    /* State: written into checkpoints */
     private float stun;
     private float down;
     private boolean fallen;
@@ -106,7 +50,6 @@ public final class ActiveRagdoll
     private final Vector3f last = new Vector3f();
     private float landing;
 
-    /* This tick's answers */
     private boolean on;
     private float strength;
     private int interval = 1;
@@ -117,7 +60,6 @@ public final class ActiveRagdoll
     public float brace;
     private float lean;
 
-    /* Scratch, allocated once */
     private final Vec3 velocity = new Vec3();
     private final Vec3 write = new Vec3();
     private final Quat rotation = new Quat();
@@ -140,19 +82,16 @@ public final class ActiveRagdoll
         return this.sleeping;
     }
 
-    /** Whether the body has gone down past its fall angle and not yet got its hold back. */
     public boolean isFallen()
     {
         return this.fallen;
     }
 
-    /** How staggered it is, 0 to 1. */
     public float getStun()
     {
         return this.stun;
     }
 
-    /** The trunk's lean off the animated pose at the last balance check, in radians. */
     public float getLean()
     {
         return this.lean;
@@ -163,16 +102,6 @@ public final class ActiveRagdoll
         return this.knobs[knob.ordinal()];
     }
 
-    /**
-     * The start of a tick, before the drives: reads the knobs and any flow change, measures what the
-     * last step did to the trunk, and decides the hold and the muscle tone for this tick.
-     *
-     * @param trunk     the trunk's body id, or -1 when the ragdoll has no part
-     * @param free      whether the trunk is a dynamic body this tick (the animation does not fully hold it)
-     * @param available whether the controller may run at all: not dead, not floated by a field
-     * @param muscles   the ragdoll's own muscle strength and damping, which the tone is blended from
-     * @return whether the controller is on this tick
-     */
     public boolean begin(Form form, ActiveSceneState scene, BodyInterface bodies, int trunk, boolean free, boolean available, float muscles, float muscleDamping)
     {
         ActiveRagdolls.read(form, this.knobs);
@@ -180,13 +109,11 @@ public final class ActiveRagdoll
         return this.decide(scene, bodies, trunk, free, available, muscles, muscleDamping);
     }
 
-    /** The knobs this controller reads, by {@link ActiveKnob#ordinal()}; filled from the form by {@link #begin}. */
     public float[] knobs()
     {
         return this.knobs;
     }
 
-    /** {@link #begin} on the knobs as they already are. */
     public boolean decide(ActiveSceneState scene, BodyInterface bodies, int trunk, boolean free, boolean available, float muscles, float muscleDamping)
     {
         float override = scene == null ? Float.NaN : scene.strength();
@@ -205,7 +132,6 @@ public final class ActiveRagdoll
             return false;
         }
 
-        /* A flow's one-off, on the tick it was pinned to */
         ActiveSceneState.Event event = scene == null ? null : scene.now();
 
         if (event != null)
@@ -242,7 +168,6 @@ public final class ActiveRagdoll
             this.heavy = (tick + slot) % this.interval == 0;
         }
 
-        /* Wearing off, on the film's clock */
         float recovery = this.knob(ActiveKnob.RECOVERY);
 
         this.stun = Math.max(0F, this.stun - recovery * DT);
@@ -261,7 +186,6 @@ public final class ActiveRagdoll
 
         this.authorityScale = 1F - this.strength * knock;
 
-        /* The tone: the controller's own, slackened by a stagger, dropped when down, tightened with the lean and the brace */
         float stiffness = this.knob(ActiveKnob.STIFFNESS);
         float fallAngle = (float) Math.toRadians(this.knob(ActiveKnob.FALL_ANGLE));
         float active = this.fallen ? stiffness * 0.25F : stiffness * (1F - 0.7F * this.stun);
@@ -280,12 +204,6 @@ public final class ActiveRagdoll
         return true;
     }
 
-    /**
-     * After the drives: the balance on the trunk, the ground check while falling, and the landing.
-     *
-     * @param target the animated rotation of the trunk this tick, or null when the pose had none
-     * @param parts  every part's body id, for the landing
-     */
     public void after(PhysicsWorld physics, BodyInterface bodies, int trunk, Quaternionf target, int[] parts, boolean free)
     {
         if (!this.on || !free || this.sleeping)
@@ -318,7 +236,6 @@ public final class ActiveRagdoll
         this.remember(bodies, trunk, true);
     }
 
-    /** A push was given this tick at {@code speed} blocks per second: staggered by it, and awake. */
     public void hit(float speed)
     {
         if (!this.on || !(speed > 0F))
@@ -330,13 +247,11 @@ public final class ActiveRagdoll
         this.wake();
     }
 
-    /** Whether a push this fast should take the character from the animation. */
     public boolean releases(float speed)
     {
         return this.on && this.knob(ActiveKnob.IMPACT) > 0F && speed >= RELEASE_SPEED;
     }
 
-    /** The trunk's velocity after something outside the step changed it, so it is not read as a hit next tick. */
     public void remember(BodyInterface bodies, int trunk, boolean free)
     {
         if (!free || trunk < 0)
@@ -351,9 +266,6 @@ public final class ActiveRagdoll
         this.hasLast = this.last.isFinite();
     }
 
-    /* The steps */
-
-    /** What the last step did to the trunk: a hit, a landing, rest. */
     private void measure(BodyInterface bodies, int trunk)
     {
         bodies.getLinearVelocity(trunk, this.velocity);
@@ -381,7 +293,6 @@ public final class ActiveRagdoll
                 this.wake();
             }
 
-            /* Coming down fast and stopped from below: the landing */
             if (this.last.y < -FALL_SPEED && dy > IMPACT_FLOOR)
             {
                 this.landing = dy;
@@ -403,7 +314,6 @@ public final class ActiveRagdoll
         this.restTicks = speed < Math.max(sleep, 0.5F) ? Math.min(GET_UP_AFTER, this.restTicks + 1) : 0;
     }
 
-    /** Steers the trunk's sideways spin towards the animated trunk's up, and gives up past the fall angle. */
     private void balance(BodyInterface bodies, int trunk, Quaternionf target)
     {
         float balance = this.knob(ActiveKnob.BALANCE);
@@ -416,7 +326,6 @@ public final class ActiveRagdoll
             return;
         }
 
-        /* The turn from where the animation has the trunk to where it is, and what it does to "up" */
         this.error.set(target).conjugate().premul(this.actual).normalize();
         this.up.set(0F, 1F, 0F);
         this.error.transform(this.up);
@@ -441,7 +350,6 @@ public final class ActiveRagdoll
             return;
         }
 
-        /* The axis that turns the leaning up back to straight up: up × Y, horizontal by construction */
         this.axis.set(this.up).cross(0F, 1F, 0F);
 
         float sine = this.axis.length();
@@ -463,7 +371,6 @@ public final class ActiveRagdoll
             tz = this.axis.z / sine * speed;
         }
 
-        /* The sideways spin moves towards the upright one and is damped; the yaw is the animation's business */
         float nx = (wx + (tx - wx) * share) * damping;
         float nz = (wz + (tz - wz) * share) * damping;
         float cx = clamp(nx - wx, MAX_CORRECTION);
@@ -474,7 +381,6 @@ public final class ActiveRagdoll
         bodies.activateBody(trunk);
     }
 
-    /** Falling fast: how far the ground is under the trunk, and a brace when it is close. */
     private void lookForGround(PhysicsWorld physics, BodyInterface bodies, int trunk)
     {
         float reflex = this.knob(ActiveKnob.REFLEX);
@@ -514,7 +420,6 @@ public final class ActiveRagdoll
         }
     }
 
-    /** The landing: every part loses part of its speed to the reflex, and gets part of the stop back as a bounce. */
     private void land(BodyInterface bodies, int[] parts)
     {
         float keep = 1F - this.knob(ActiveKnob.REFLEX) * 0.5F * this.strength;
@@ -552,7 +457,6 @@ public final class ActiveRagdoll
         this.sleepTicks = 0;
     }
 
-    /** Off: nothing carried over to the next time it is on. */
     private void calm()
     {
         this.stun = 0F;
@@ -566,8 +470,6 @@ public final class ActiveRagdoll
         this.hasLast = false;
         this.wake();
     }
-
-    /* Checkpoints */
 
     public void remember(RigMemory memory)
     {
@@ -590,8 +492,6 @@ public final class ActiveRagdoll
         this.landing = memory.readFloat();
         this.lean = memory.readFloat();
     }
-
-    /* Numbers */
 
     private static float mix(float a, float b, float t)
     {

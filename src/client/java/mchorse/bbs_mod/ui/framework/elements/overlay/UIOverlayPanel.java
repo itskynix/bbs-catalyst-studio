@@ -27,10 +27,8 @@ import java.util.function.Consumer;
 
 public class UIOverlayPanel extends UIElement
 {
-    /** Side of the square grip in the bottom right corner. */
     private static final int GRIP = 10;
 
-    /** The title bar, and the width of the rim that sizes the panel. */
     public static final int TITLE_HEIGHT = 24;
     private static final int EDGE = 5;
 
@@ -39,7 +37,6 @@ public class UIOverlayPanel extends UIElement
     private static final int UP = 4;
     private static final int DOWN = 8;
 
-    /** Nothing useful fits into a panel smaller than this. */
     private static final int MIN_WIDTH = 160;
     private static final int MIN_HEIGHT = 60;
 
@@ -48,7 +45,6 @@ public class UIOverlayPanel extends UIElement
     public UIIcon close;
     public UIElement content;
 
-    /** What the title bar wears on its left: the kind of window this is. */
     private Icon icon = Icons.LAYOUT;
 
     private boolean moving;
@@ -58,16 +54,10 @@ public class UIOverlayPanel extends UIElement
     private int initialOffsetX;
     private int initialOffsetY;
 
-    /**
-     * Whether the overlay opened this panel without a size. Only then is the panel's own opinion
-     * about its height in charge; a call site that passed one meant it.
-     */
     private boolean sizeless;
 
-    /** The corner grip, on the panels that offer sizing; null on the ones that don't. */
     private UIDraggable grip;
 
-    /** Whether the user sized this panel, i.e. whether the size is worth remembering. */
     private boolean resized;
 
     public UIOverlayPanel(IKey title)
@@ -80,7 +70,6 @@ public class UIOverlayPanel extends UIElement
             @Override
             protected void renderSkin(UIContext context)
             {
-                /* On the red crystal of the Frutiger Aero close button the cross stays white */
                 boolean aero = FrutigerAero.on();
 
                 if (aero) Batcher2D.keepWhite += 1;
@@ -93,7 +82,6 @@ public class UIOverlayPanel extends UIElement
         this.content = new UIClipElement();
         this.icons = new UIElement();
 
-        /* The title sits in the middle of the bar, clear of the icon on the left and the close button */
         this.title.labelAnchor(0.5F, 0.5F).relative(this).x(34).y(0).w(1F, -68).h(TITLE_HEIGHT);
         this.icons.relative(this).x(1F, -20).y(TITLE_HEIGHT).w(20).h(1F, -TITLE_HEIGHT).column(0).stretch();
         this.content.relative(this).xy(0, TITLE_HEIGHT).w(1F, -20).h(1F, -TITLE_HEIGHT);
@@ -104,30 +92,21 @@ public class UIOverlayPanel extends UIElement
         this.mouseEventPropagataion(EventPropagation.BLOCK_INSIDE);
     }
 
-    /** The attention flash: three soft red blinks of the frame, this long each. */
     private static final long FLASH_BLINK = 260_000_000L;
     private static final int FLASH_COUNT = 3;
 
-    /** When the attention flash began; 0 when none is running. */
     private long flashStart;
 
-    /**
-     * Whether this window holds the rest of the screen until it is done (a confirmation, a name to
-     * type, Film Oluştur). A click beside it doesn't reach what is behind: the window flashes instead.
-     * A tool window that returns false lets such a click through to the studio.
-     */
     public boolean isModal()
     {
         return true;
     }
 
-    /** Starts the Windows style attention flash; a flash already running starts over. */
     public void flash()
     {
         this.flashStart = System.nanoTime();
     }
 
-    /** How red the frame is now, 0 to 1: each blink fades in and out smoothly. */
     private float flashIntensity()
     {
         if (this.flashStart == 0L)
@@ -149,10 +128,8 @@ public class UIOverlayPanel extends UIElement
         return (float) (0.5D - 0.5D * Math.cos(phase * Math.PI * 2D));
     }
 
-    /** Height of the darker action strip along the bottom edge; 0 for a panel without one. */
     private int footerHeight;
 
-    /** Reserves a footer strip of this height: the glass paints it darker and the action buttons sit in it. */
     public UIOverlayPanel footer(int height)
     {
         this.footerHeight = height;
@@ -166,7 +143,6 @@ public class UIOverlayPanel extends UIElement
         return this.footerHeight;
     }
 
-    /** The icon on the left of the title bar. */
     public UIOverlayPanel icon(Icon icon)
     {
         this.icon = icon;
@@ -174,17 +150,11 @@ public class UIOverlayPanel extends UIElement
         return this;
     }
 
-    /** Marks the panel as opened without a size; called by {@link UIOverlay}. */
     public void sizeless()
     {
         this.sizeless = true;
     }
 
-    /**
-     * Whether the user may size this panel. A panel that measures itself has nothing to gain from
-     * being stretched &mdash; its height gets recomputed from its content anyway &mdash; so only
-     * the ones that take the size they were given offer a grip.
-     */
     public boolean isResizable()
     {
         return true;
@@ -195,7 +165,6 @@ public class UIOverlayPanel extends UIElement
         return this.resized;
     }
 
-    /** The smallest the corner grip may size this panel to; a panel with more to fit asks for more. */
     public int getMinWidth()
     {
         return MIN_WIDTH;
@@ -206,10 +175,6 @@ public class UIOverlayPanel extends UIElement
         return MIN_HEIGHT;
     }
 
-    /**
-     * Adds the corner grip. Called by {@link UIOverlay} rather than from the constructor: whether a
-     * panel is resizable can depend on fields its subclass sets after {@code super(...)} has run.
-     */
     public void setupResize()
     {
         if (this.grip != null || !this.isResizable())
@@ -217,7 +182,6 @@ public class UIOverlayPanel extends UIElement
             return;
         }
 
-        /* The bottom right corner keeps its dots; every other edge and corner is an invisible handle */
         this.grip = this.handle(RIGHT | DOWN, GLFW.GLFW_RESIZE_NWSE_CURSOR);
         this.grip.rendering(this::renderGrip);
         this.grip.relative(this).x(1F, -GRIP).y(1F, -GRIP).wh(GRIP, GRIP);
@@ -233,15 +197,12 @@ public class UIOverlayPanel extends UIElement
         left.relative(this).x(0).y(GRIP).w(EDGE).h(1F, -GRIP * 2);
         right.relative(this).x(1F, -EDGE).y(GRIP).w(EDGE).h(1F, -GRIP * 2);
 
-        /* The top edge stops short of the close button, so its upper rim is still the button's */
         top.relative(this).x(GRIP).y(0).w(1F, -GRIP - 34).h(EDGE);
         bottom.relative(this).x(GRIP).y(1F, -EDGE).w(1F, -GRIP * 2).h(EDGE);
         topLeft.relative(this).x(0).y(0).wh(GRIP, GRIP);
         topRight.relative(this).x(1F, -EDGE).y(0).wh(EDGE, EDGE);
         bottomLeft.relative(this).x(0).y(1F, -GRIP).wh(GRIP, GRIP);
 
-        /* Last children: they are offered the click in reverse, so the rim gets it before the
-         * content underneath does */
         this.add(left, right, top, bottom, topLeft, topRight, bottomLeft, this.grip);
     }
 
@@ -257,20 +218,12 @@ public class UIOverlayPanel extends UIElement
         return handle;
     }
 
-    /**
-     * Sizes the panel so the dragged edges follow the hand. The panel is placed by its anchor, so a
-     * centered one grows to both sides and an edge travels at half the speed of the size; solving
-     * for the edge rather than adding the mouse delta keeps the handle under the hand.
-     */
     private void dragEdges(UIContext context, int mask)
     {
         UIElement parent = this.getParent();
         float anchorX = this.flex.x.anchor;
         float anchorY = this.flex.y.anchor;
 
-        /* Past the overlay's own size the bounds resizer starts sliding the panel to keep it on
-         * screen, which moves the anchor the corner is solved against, and the handle runs away from
-         * the hand */
         int maxWidth = Math.max(parent.area.w, Math.min(this.getMinWidth(), parent.area.w));
         int maxHeight = Math.max(parent.area.h, Math.min(this.getMinHeight(), parent.area.h));
         int minWidth = Math.min(this.getMinWidth(), maxWidth);
@@ -319,7 +272,6 @@ public class UIOverlayPanel extends UIElement
         int x = this.grip.area.x + 1;
         int y = this.grip.area.y + 1;
 
-        /* The lower right triangle of a 3x3 dot grid, i.e. three diagonal ticks */
         for (int row = 0; row < 3; row ++)
         {
             for (int column = 2 - row; column < 3; column ++)
@@ -353,21 +305,11 @@ public class UIOverlayPanel extends UIElement
     public void confirm()
     {}
 
-    /**
-     * The width this panel asks for when it is opened without one; a negative value leaves the
-     * overlay's own default in charge.
-     */
     public int getPreferredWidth()
     {
         return -1;
     }
 
-    /**
-     * The height this panel wants once its children are laid out, or -1 to keep whatever height it
-     * was opened with. A panel that knows what is inside it &mdash; a message with one block under
-     * it &mdash; returns the sum, so a two line question doesn't get a half screen box with the
-     * button parked at the bottom of it.
-     */
     public int getContentHeight()
     {
         return -1;
@@ -376,8 +318,6 @@ public class UIOverlayPanel extends UIElement
     @Override
     public void resize()
     {
-        /* The strip on the right is there only for panels that put icons into it; the close button
-         * lives in the title bar now, so an empty strip would be a blank band */
         this.content.w(1F, this.icons.getChildren().isEmpty() ? 0 : -20);
 
         super.resize();
@@ -385,13 +325,8 @@ public class UIOverlayPanel extends UIElement
 
         int height = this.getContentHeight();
 
-        /* The pass above laid the children out, so their heights are known now: take the sum and
-         * lay them out again against it. One extra pass settles it &mdash; the width doesn't change
-         * with the height, and neither does the text wrap the sum is made of. */
         if (this.sizeless && height > 0 && height != this.area.h)
         {
-            /* The sum counted everything that has to fit, so the screen share's cap no longer
-             * applies: capping it here would cut the block off the bottom of a long message */
             this.flex.h.max = 0;
             this.flex.h.set(0F, height);
 
@@ -399,11 +334,6 @@ public class UIOverlayPanel extends UIElement
         }
     }
 
-    /**
-     * A panel larger than the screen it opens on - a fixed size meant for a bigger window, a size
-     * remembered from one, or a larger GUI scale - is shrunk to fit, so its corner, and the grip in
-     * it, is never pushed off screen.
-     */
     private void fitInsideParent()
     {
         UIElement parent = this.getParent();
@@ -476,9 +406,6 @@ public class UIOverlayPanel extends UIElement
             return true;
         }
 
-        /* Enter is not gated on focus, unlike the closing escape: children are offered the key
-         * first, so whoever spends it on itself (a text area, a list) has already taken it, and
-         * what reaches the panel is the Enter of someone done filling the dialog in */
         if (context.isPressed(Keys.CONFIRM) || context.isPressed(GLFW.GLFW_KEY_ENTER) || context.isPressed(GLFW.GLFW_KEY_KP_ENTER))
         {
             this.confirm();
@@ -528,7 +455,6 @@ public class UIOverlayPanel extends UIElement
             context.batcher.box(this.icons.area.x, this.icons.area.y, this.icons.area.ex() - 1, this.icons.area.ey() - 1, FrutigerAero.on() ? 0x1a0f2742 : 0x14ffffff);
         }
 
-        /* flush with the panel's corner, so only that corner is round; a red crystal under Frutiger Aero */
         UITheme.close(context.batcher, this.close.area, this.close.area.isInside(context));
 
         if (this.icon != null)

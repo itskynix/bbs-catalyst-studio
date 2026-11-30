@@ -81,20 +81,11 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
         return this.general;
     }
 
-    /**
-     * The pose editor this form edits bones through, or null when the form has no skeleton.
-     *
-     * <p>Everything that places the gizmo on a BONE rather than on the form goes through this one
-     * answer — which is why a mob form, whose bones are vanilla model parts, gets the same gizmo,
-     * the same world-space paste and the same Ctrl+click bone toggling as a model form without a
-     * second copy of any of it.</p>
-     */
     public UIPoseEditor getPoseEditor()
     {
         return null;
     }
 
-    /** The path the gizmo sits on: the selected bone, or the form itself when there is none. */
     protected String bonePath()
     {
         UIPoseEditor poseEditor = this.getPoseEditor();
@@ -118,11 +109,6 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
         return this.anchored(this.getOrigin(transition, this.bonePath(), this.getGizmoSpace()), this.bonePath());
     }
 
-    /**
-     * The gizmo of the form's own transform sits on its pivot: the frame moved by the anchor, which
-     * leaves the frame's rotation and scale alone. Bones of a pose have no anchor, so only the path
-     * of the form itself is moved.
-     */
     private Matrix4f anchored(Matrix4f matrix, String path)
     {
         if (matrix == null || matrix == Matrices.EMPTY_4F || !path.equals(FormUtils.getPath(this.form)))
@@ -135,7 +121,6 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
         return anchor.x == 0F && anchor.y == 0F && anchor.z == 0F ? matrix : new Matrix4f(matrix).translate(anchor);
     }
 
-    /** The space the gizmo should be drawn in (the active panel's transform space). */
     public TransformSpace getGizmoSpace()
     {
         UIPoseEditor poseEditor = this.getPoseEditor();
@@ -148,35 +133,21 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
         return this.generalPanel != null ? this.generalPanel.transform.getSpace() : TransformSpace.LOCAL;
     }
 
-    /** Always the bone's FULL local matrix (its own rotation included), whatever the
-     *  picker says. 🔴 The sampling helpers need it: the rotation-stripped origin variant
-     *  doesn't move when {@code transform.rotate} is perturbed, so axis extraction would
-     *  silently collapse to identity. */
     public Matrix4f getOriginMatrix(float transition)
     {
         return this.anchored(this.getOrigin(transition, this.bonePath(), TransformSpace.LOCAL), this.bonePath());
     }
 
-    /** The twin of {@link #getOriginMatrix}: always the ORIGIN flavour, the frame before
-     *  the edited thing's own rotation. The pair is what a drag snapshot carries as its
-     *  two bone frames ({@code GizmoDrag#setFrameAxes}). */
     public Matrix4f getParentOriginMatrix(float transition)
     {
         return this.anchored(this.getOrigin(transition, this.bonePath(), TransformSpace.PARENT), this.bonePath());
     }
 
-    /** Origin for the body part gizmo mode: the edited form's OWN root frame, ignoring any
-     *  type-specific override like the model's selected pose bone. The drag math still holds
-     *  — the attach bone is constant w.r.t. the edited transform and the form's own cancels
-     *  in the derivatives. */
     public Matrix4f getBodyPartGizmoOrigin(float transition, TransformSpace space)
     {
         return this.getOrigin(transition, FormUtils.getPath(this.form), space);
     }
 
-    /** The frame's placement matrix: its own for LOCAL, the origin flavour (the frame
-     *  before its own rotation) for every other — {@link TransformSpace#placesOnOwnFrame}
-     *  is the one place that call is made, so no caller can answer it differently. */
     protected Matrix4f getOrigin(float transition, String path, TransformSpace space)
     {
         Form root = FormUtils.getRoot(this.form);
@@ -186,11 +157,6 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
         return matrix == null ? Matrices.EMPTY_4F : matrix;
     }
 
-    /**
-     * The bone's EVALUATED channel rotation (radians) from the same capture
-     * {@link #getOrigin(float, String, boolean)} reads, or {@code null} — feeds
-     * the gizmo's additive overlay-editing base.
-     */
     protected Vector3f getEvaluatedRotation(float transition, String path)
     {
         Form root = FormUtils.getRoot(this.form);
@@ -217,10 +183,6 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
         this.general.hotkeyDrag(() -> this.editor == null ? null : this.editor.buildHotkeyDrag(this.general));
     }
 
-    /**
-     * The Mask tab. Only the forms that are drawn as geometry in the replay take it - models, blocks,
-     * items, structures and text; the others never call this, so their strip has no such tab.
-     */
     protected void registerMaskPanel()
     {
         this.registerPanel(new UIMaskFormPanel(this), UIKeys.FORMS_EDITORS_MASK, Icons.SQUARE);
@@ -236,11 +198,6 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
         this.startEdit(form, null);
     }
 
-    /**
-     * Switching the form rebuilds the editor from scratch, so {@code preferredPanel} carries the tab
-     * that was open before the rebuild. When a panel of that class still exists here it stays active;
-     * otherwise the editor opens on its default panel.
-     */
     public void startEdit(T form, Class<?> preferredPanel)
     {
         this.form = form;
@@ -285,12 +242,6 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
         }
     }
 
-    /**
-     * Toggle a bone in the pose editor's multi-selection without rebuilding the panel,
-     * so a viewport Ctrl+click accumulates a selection instead of resetting it. Returns
-     * whether this form actually owns the bone and handled the toggle (only model forms
-     * with a pose editor do). See {@link UIModelForm}.
-     */
     public boolean toggleBoneSelection(String bone)
     {
         UIPoseEditor poseEditor = this.getPoseEditor();
@@ -305,12 +256,6 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
         return true;
     }
 
-    /**
-     * The additive euler base under the pose editor's channels for the picked bone: the bone's
-     * EVALUATED channels (rest + actions + pose stack) minus the pose track's own contribution, so
-     * gizmo deltas compose at the effective angles. Null for anything that isn't the pose panel of
-     * a posed form — only that edits a pose-stacked track.
-     */
     public Vector3f poseRotationBase(UIPropTransform transform, float transition)
     {
         UIPoseEditor poseEditor = this.getPoseEditor();
@@ -335,12 +280,6 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
         return this.view == null ? null : this.view.getClass();
     }
 
-    /**
-     * Pick a bone that was selected in the 3D viewport. {@code preferredPanel} carries the tab that was
-     * open before the form was switched: when it's a bone-list panel (IK/physics/constraints) that
-     * actually contains the bone, keep the user on it and select the bone there; otherwise fall back to
-     * the pose editor and select the bone in its transform.
-     */
     public void pickBoneFromViewport(String bone, Class<?> preferredPanel)
     {
         if (preferredPanel != null)

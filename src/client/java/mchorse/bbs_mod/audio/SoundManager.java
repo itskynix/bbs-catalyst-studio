@@ -32,10 +32,6 @@ import java.util.Set;
 
 public class SoundManager implements IWatchDogListener
 {
-    /**
-     * An owned source whose owner stopped asking for it this long is orphaned: the clip
-     * was deleted, or the film it belongs to was rebuilt. Nothing announces either.
-     */
     private static final long OWNED_IDLE_MS = 5_000;
 
     private AssetProvider provider;
@@ -119,9 +115,6 @@ public class SoundManager implements IWatchDogListener
         loader.start();
     }
 
-    /**
-     * Load a sound buffer (optionally include a waveform).
-     */
     public SoundBuffer load(Link link, boolean includeWaveform)
     {
         try
@@ -219,7 +212,6 @@ public class SoundManager implements IWatchDogListener
         }
     }
 
-    /** Whether the link's sound is still being read in the background */
     public boolean isLoading(Link link)
     {
         return link != null && this.loadingBuffers.contains(link);
@@ -227,7 +219,6 @@ public class SoundManager implements IWatchDogListener
 
     public SoundBuffer get(Link link, boolean includeWaveform)
     {
-        /* 1. Pick up any wave loaded asynchronously in background */
         synchronized (this.pendingWaves)
         {
             if (this.pendingWaves.containsKey(link))
@@ -265,7 +256,6 @@ public class SoundManager implements IWatchDogListener
             }
         }
 
-        /* 2. Check cached buffers */
         if (this.buffers.containsKey(link))
         {
             SoundBuffer player = this.buffers.get(link);
@@ -281,13 +271,11 @@ public class SoundManager implements IWatchDogListener
             return player;
         }
 
-        /* 3. Check if currently loading in background */
         if (this.loadingBuffers.contains(link))
         {
             return null;
         }
 
-        /* 4. For video files during UI playback, extract audio in background thread to avoid freezing UI */
         boolean recording = BBSModClient.getVideoRecorder().isRecording() || VideoPlayer.forcedRecording;
         String pathLower = link != null && link.path != null ? link.path.toLowerCase(Locale.ROOT) : "";
         if (!recording && !includeWaveform && AudioReader.isVideo(pathLower))
@@ -342,13 +330,6 @@ public class SoundManager implements IWatchDogListener
         return null;
     }
 
-    /**
-     * The owner's own source for this file, made on the first ask.
-     *
-     * <p>Keyed by the OWNER, not by the file: two clips playing the same audio sit at
-     * different positions, and one shared source can only be at one of them - the
-     * later clip used to simply overwrite the earlier one's playback.</p>
-     */
     public SoundPlayer playUnique(Object owner, Link link)
     {
         Iterator<SoundPlayer> it = this.sounds.iterator();
@@ -376,7 +357,6 @@ public class SoundManager implements IWatchDogListener
                 return player;
             }
 
-            /* The owner points at another file now - its old source has nothing left to play */
             player.stop();
             player.delete();
             it.remove();
@@ -400,9 +380,6 @@ public class SoundManager implements IWatchDogListener
         return null;
     }
 
-    /**
-     * Dispose of an owner's source (a clip whose context is shutting down).
-     */
     public void stopOwned(Object owner)
     {
         Iterator<SoundPlayer> it = this.sounds.iterator();
@@ -437,8 +414,6 @@ public class SoundManager implements IWatchDogListener
             }
         }
     }
-
-    /* Updating methods (general update, update position, velocity and orientation) */
 
     public void update()
     {
@@ -517,8 +492,6 @@ public class SoundManager implements IWatchDogListener
             buffer.delete();
         }
     }
-
-    /* Watch dog listener implementation */
 
     @Override
     public void accept(Path path, WatchDogEvent event)

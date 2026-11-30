@@ -22,19 +22,10 @@ import mchorse.bbs_mod.physics.forms.ITexturedForm;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-/**
- * The rows every physics form panel has in common, built once.
- *
- * <p>Two of them, and both were copied by hand into each panel that needed them: the six controls
- * that describe a texture, and the animation-strength handle. The handle especially — it is one
- * handle with one meaning everywhere (§4), so it has no business being four widgets that happen to
- * agree about their limits.</p>
- */
 public final class PhysicsFields
 {
     private static final Map<String, Boolean> FOLDS = new HashMap<>();
 
-    /** Native sections, remembering folds across editor rebuilds for this session. */
     public static UISection section(IKey title, String id, UIElement... fields)
     {
         UISection section = new UISection(title).remember(FOLDS, id, true);
@@ -45,7 +36,6 @@ public final class PhysicsFields
         return section;
     }
 
-    /** Bone lists use spare panel height only while their section is open. */
     public static UISection boneSection(String id, UIElement... fields)
     {
         UISection section = section(PhysicsKeys.SECTION_BONES, id, fields);
@@ -60,10 +50,6 @@ public final class PhysicsFields
     private PhysicsFields()
     {}
 
-    /**
-     * The animation-strength handle: 1 is the animation's, 0 is the simulation's, and the fade
-     * between them is the whole design (§4).
-     */
     public static UITrackpad authority(Consumer<Float> edit)
     {
         UITrackpad trackpad = new UITrackpad((value) -> edit.accept(value.floatValue()));
@@ -74,10 +60,6 @@ public final class PhysicsFields
         return trackpad;
     }
 
-    /**
-     * What a soft form's skin looks like — the picture form's own six controls, so a texture atlas
-     * and the habits that go with it carry straight over.
-     */
     public static final class Texture
     {
         public final UIButton pick;
@@ -87,11 +69,6 @@ public final class PhysicsFields
         public final UIToggle shading;
         public final UIButton openCrop;
 
-        /**
-         * @param form    the form being edited right now — a supplier, because a panel outlives the
-         *                form it was opened on
-         * @param context where an overlay opened from here belongs
-         */
         public Texture(Supplier<ITexturedForm> form, Supplier<UIContext> context)
         {
             this.pick = new UIButton(UIKeys.FORMS_EDITORS_BILLBOARD_PICK_TEXTURE, (b) ->
@@ -113,7 +90,6 @@ public final class PhysicsFields
             options.add(this.pick, this.color, this.linear, this.mipmap, this.shading, this.openCrop);
         }
 
-        /** Loads the form's own values into the controls, when the editor is opened on one. */
         public void sync(ITexturedForm form)
         {
             this.color.setColor(form.getColor().get().getARGBColor());

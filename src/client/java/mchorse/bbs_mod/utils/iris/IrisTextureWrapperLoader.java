@@ -45,8 +45,6 @@ public class IrisTextureWrapperLoader implements PBRTextureLoader
 
     private Link createPrefixedCopy(Link link, String suffix)
     {
-        /* If given texture is a multi-link, then let's copy it and replace any of the normal
-         * textures with appropriate suffixes */
         if (link instanceof MultiLink multiLink)
         {
             MultiLink newMultiLink = (MultiLink) multiLink.copy();

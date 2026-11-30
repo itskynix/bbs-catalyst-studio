@@ -14,11 +14,6 @@ import mchorse.bbs_mod.utils.keyframes.Keyframe;
 
 import java.util.function.Consumer;
 
-/**
- * Editor for the {@code wind} keyframe track: keyframe the global wind (strength, direction, and the
- * turbulence trio), layered over the form's physics wind config at playback. Mirrors
- * {@link UIPhysicsKeyframeFactory} but the wind is a single global control, so there is no chain list.
- */
 public class UIWindKeyframeFactory extends UIKeyframeFactory<WindControl>
 {
     public UISliderTrackpad strength;

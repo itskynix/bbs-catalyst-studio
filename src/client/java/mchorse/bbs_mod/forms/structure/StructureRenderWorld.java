@@ -19,14 +19,6 @@ import net.minecraft.world.chunk.light.LightSourceView;
 import net.minecraft.world.chunk.light.LightingProvider;
 import org.jetbrains.annotations.Nullable;
 
-/**
- * Virtual world that feeds vanilla block/fluid renderers from a {@link StructureRenderData}:
- * neighbor lookups make smooth AO work, {@link #getColor} resolves grass/foliage/water tint
- * against a SELECTED biome (the form's "biome" property) instead of a real-world position.
- *
- * <p>Light comes from {@link StructureLighting}: constant full skylight, and block light traced
- * through the structure from its own emitters.</p>
- */
 public class StructureRenderWorld implements BlockRenderView
 {
     private final StructureRenderData data;
@@ -38,8 +30,6 @@ public class StructureRenderWorld implements BlockRenderView
         this.data = data;
         this.biome = resolveBiome(biomeId);
 
-        /* Never queried for actual light (getLightLevel is overridden), but BlockRenderView
-         * requires a non-null provider for default methods */
         this.lighting = new LightingProvider(new ChunkProvider()
         {
             @Nullable

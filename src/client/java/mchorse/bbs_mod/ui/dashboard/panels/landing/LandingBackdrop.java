@@ -6,24 +6,9 @@ import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.colors.Oklab;
 
-/**
- * What the landing screen sits on: a dark ground with a few large, soft lights in the accent
- * colour drifting slowly behind the card, and a drift of tiny sparks rising through them.
- *
- * <p>The scene answers the cursor: the lights slide a little against it, each by its own
- * amount, so the ground reads as deep; the sparks are brushed aside by it; and a faint light
- * of its own follows it. All of that is eased, so nothing snaps.</p>
- *
- * <p>Everything else is a function of the clock and the card's own colours, so there is nothing
- * to reset and a change of the primary colour shows up at once. The companion lights are the
- * accent turned around the hue wheel in Oklab, so they stay in the same family whatever colour
- * the user picked.</p>
- */
 public class LandingBackdrop
 {
-    /** The lights: positions and radii in fractions of the area, periods in seconds. */
     private static final float[][] LIGHTS = {
-        /* x, y, radius (of height), sway x, sway y, period, hue turn in degrees, parallax */
         {0.22F, 0.78F, 0.62F, 0.12F, 0.08F, 29F, 0F, 0.10F},
         {0.80F, 0.55F, 0.50F, 0.10F, 0.14F, 37F, 55F, 0.06F},
         {0.55F, 1.05F, 0.42F, 0.18F, 0.06F, 23F, -45F, 0.03F},
@@ -37,23 +22,18 @@ public class LandingBackdrop
     private static final float SPARK_MAX_SPEED = 13F;
     private static final float SPARK_ALPHA = 0.55F;
 
-    /** The ground darkens toward the bottom, so the lights have something to shine against. */
     private static final float GROUND_BOTTOM = 0.55F;
 
-    /** How quickly the scene catches up with the cursor, per second; higher is snappier. */
     private static final float FOLLOW_RATE = 5F;
 
-    /** The cursor's own light. */
     private static final float CURSOR_LIGHT_RADIUS = 0.3F;
     private static final float CURSOR_LIGHT_ALPHA = 0.16F;
 
-    /** How far around the cursor sparks are brushed aside, and how far they go. */
     private static final float BRUSH_RADIUS = 90F;
     private static final float BRUSH_PUSH = 28F;
 
     private final Oklab oklab = new Oklab();
 
-    /* The cursor as the scene sees it: eased toward the real one, and how much it is "here" */
     private float cursorX;
     private float cursorY;
     private float presence;
@@ -95,7 +75,6 @@ public class LandingBackdrop
 
     private void renderLights(UIContext context, Area area, float time, int accent)
     {
-        /* The cursor's offset from the middle, -0.5..0.5 of the area; the lights slide against it */
         float lookX = (this.cursorX - area.mx()) / area.w * this.presence;
         float lookY = (this.cursorY - area.my()) / area.h * this.presence;
 
@@ -124,10 +103,6 @@ public class LandingBackdrop
         context.batcher.dropCircleShadow((int) this.cursorX, (int) this.cursorY, radius, 0, SEGMENTS, Colors.setA(accent, CURSOR_LIGHT_ALPHA * this.presence), Colors.setA(accent, 0F));
     }
 
-    /**
-     * Sparks drift up through the lights: each one has its own lane, speed, sway and twinkle,
-     * all read off its index, and wraps back to the bottom once it has left through the top.
-     */
     private void renderSparks(UIContext context, Area area, float time, int accent)
     {
         int cycle = area.h + 20;
@@ -142,7 +117,6 @@ public class LandingBackdrop
             float x = area.x + (lane + sway) * area.w;
             float y = area.ey() + 10 - travel;
 
-            /* Brushed aside by the cursor: the closer, the further */
             float dx = x - this.cursorX;
             float dy = y - this.cursorY;
             float distance = (float) Math.sqrt(dx * dx + dy * dy);
@@ -156,7 +130,6 @@ public class LandingBackdrop
                 y += dy * factor;
             }
 
-            /* Born below the edge, gone above it; in between, a twinkle of its own */
             float edge = Math.min(1F, Math.min(area.ey() - y, y - area.y) / (area.h * 0.2F));
 
             if (edge <= 0F)
@@ -174,7 +147,6 @@ public class LandingBackdrop
         }
     }
 
-    /** The accent turned around the hue wheel, at the same lightness — a sibling, not a stranger. */
     private int turnHue(int color, float degrees)
     {
         if (degrees == 0F)
@@ -194,7 +166,6 @@ public class LandingBackdrop
         return this.oklab.toRGB() & Colors.RGB;
     }
 
-    /** A stable pseudo-random number in [0, 1) for a spark and one of its traits. */
     private static float hash(int index, int trait)
     {
         int n = index * 374761393 + trait * 668265263;

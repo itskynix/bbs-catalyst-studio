@@ -8,24 +8,16 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Keyframe value holding the per-chain {@link ChainControl} scalars, keyed by the bone that
- * names the chain. Mirrors {@link mchorse.bbs_mod.utils.pose.Pose} (its
- * {@code Map<bone, PoseTransform>}), so the ordinary keyframe-track path handles a solver
- * track with the same union-of-keys interpolation as the pose track.
- */
 public abstract class ChainControls <C extends ChainControl<C>, S extends ChainControls<C, S>> implements IMapSerializable
 {
     private static Set<String> keys = new HashSet<>();
 
     public final Map<String, C> controls = new HashMap<>();
 
-    /** An empty container of this kind. */
     protected abstract S createControls();
 
     protected abstract C createControl();
 
-    /** The key this container's map is stored under, and the name of the track it drives. */
     protected abstract String getDataKey();
 
     public C get(String bone)
@@ -110,7 +102,6 @@ public abstract class ChainControls <C extends ChainControl<C>, S extends ChainC
         }
     }
 
-    /** Value equality over the union of chains, a chain absent on one side counting as default — so two keyframes the user means as identical are marked identical even when one dropped its default entries. */
     @Override
     public boolean equals(Object obj)
     {

@@ -32,7 +32,6 @@ public class UIHubAssetList extends UIList<HubAssetEntry>
         int cardH = h - 4;
         int w = this.area.w;
 
-        /* Modern card container styling */
         if (selected)
         {
             context.batcher.box(x + 2, cardY, x + w - 2, cardY + cardH, 0x661E2838);
@@ -50,7 +49,6 @@ public class UIHubAssetList extends UIList<HubAssetEntry>
             context.batcher.outline(x + 2, cardY, x + w - 2, cardY + cardH, 0x1AFFFFFF);
         }
 
-        /* Left thumbnail preview box */
         int thumbX = x + 7;
         int thumbY = cardY + 4;
         int thumbSize = 62;
@@ -66,7 +64,6 @@ public class UIHubAssetList extends UIList<HubAssetEntry>
         }
         else
         {
-            /* Elegant category fallback banner */
             int catColor = element.category.color;
 
             context.batcher.box(thumbX + 1, thumbY + 1, thumbX + thumbSize - 1, thumbY + thumbSize - 1, 0x33000000 | (catColor & 0xFFFFFF));
@@ -78,11 +75,9 @@ public class UIHubAssetList extends UIList<HubAssetEntry>
             context.batcher.text(catShort, thumbX + (thumbSize / 2) - (catSW / 2), thumbY + 42, Colors.A75 | Colors.WHITE);
         }
 
-        /* Text content to the right of thumbnail */
         int contentX = thumbX + thumbSize + 9;
         int maxTitleW = Math.max(50, w - (contentX - x) - 82);
 
-        /* Row 1: Title, Version, Action Pill */
         String titleStr = context.batcher.getFont().limitToWidth(element.name, maxTitleW);
 
         context.batcher.text(titleStr, contentX, cardY + 7, Colors.WHITE);
@@ -104,7 +99,6 @@ public class UIHubAssetList extends UIList<HubAssetEntry>
             context.batcher.textCard("GET", x + w - 44, cardY + 7, Colors.WHITE, 0xEE1976D2, 3);
         }
 
-        /* Row 2: Category Badge, Author, File Size */
         int catColor = element.category.color;
         String catName = element.category.title.get();
         int catBadgeW = context.batcher.getFont().getWidth(catName) + 10;
@@ -122,12 +116,10 @@ public class UIHubAssetList extends UIList<HubAssetEntry>
 
         context.batcher.text("*  " + element.getFormattedSize(), metaX + authorW + 6, cardY + 25, Colors.A50 | Colors.WHITE);
 
-        /* Row 3: Description excerpt */
         String desc = context.batcher.getFont().limitToWidth(element.description, w - (contentX - x) - 10);
 
         context.batcher.text(desc, contentX, cardY + 40, Colors.A50 | Colors.WHITE);
 
-        /* Row 4: Download / Like statistics */
         String stats = element.downloads + " downloads  *  " + element.likes + " likes";
 
         context.batcher.text(stats, contentX, cardY + 54, Colors.A50 | Colors.WHITE);

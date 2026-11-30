@@ -28,16 +28,6 @@ import org.lwjgl.opengl.GL11;
 
 import java.util.List;
 
-/**
- * The radial replay picker: hold the key, move the mouse towards an actor's slice, let go. Eight
- * slices to a page, clockwise from the top; more replays than that make pages, turned ONLY by
- * clicking the arrow buttons beside the wheel (no wheel, no keys). The centre is a dead zone — let
- * go there, outside the wheel, or press Escape, and nothing happens.
- *
- * <p>The key is polled from the window every tick, not only through key events: if the release is
- * lost (focus change, another screen eating it) the menu still commits or closes instead of
- * staying stuck.</p>
- */
 public class UIRadialReplayScreen extends Screen
 {
     private static final int PER_PAGE = 8;
@@ -49,14 +39,11 @@ public class UIRadialReplayScreen extends Screen
     private static final int ARROW_GAP = 46;
     private static final int ICON = 24;
 
-    /** The pop-in, nanoseconds: the wheel grows from nothing to full size, overshooting a little on the way. */
     private static final long POP_NANOS = 120_000_000L;
 
-    /** Time constants of a slice's hover weight, seconds: quick to light up, a little slower to fade. */
     private static final float HOVER_IN = 0.045F;
     private static final float HOVER_OUT = 0.085F;
 
-    /** How much a lit slice's content grows, and how far its rim swells outward, pixels. */
     private static final float HOVER_GROW = 0.18F;
     private static final float HOVER_SWELL = 8F;
 
@@ -67,10 +54,8 @@ public class UIRadialReplayScreen extends Screen
     private int page;
     private boolean finished;
 
-    /** The dashboard's UI context, borrowed to draw form previews the way the replay list does. */
     private UIContext previewContext;
 
-    /** Per slice, 0..1: how lit it is. Eased towards its target by wall-clock time, so the speed does not depend on the frame rate. */
     private final float[] hoverProgress = new float[PER_PAGE];
     private final long openedAt = System.nanoTime();
     private long lastFrame = this.openedAt;
@@ -119,7 +104,6 @@ public class UIRadialReplayScreen extends Screen
         return (int) (mc.mouse.getY() * this.height / mc.getWindow().getHeight());
     }
 
-    /** The replay index under the cursor, or -1 in the dead zone, outside the wheel or over an empty slice. */
     private int hovered(int mouseX, int mouseY)
     {
         double dx = mouseX - this.width / 2D;
@@ -168,7 +152,6 @@ public class UIRadialReplayScreen extends Screen
     {
         if (button == 0)
         {
-            /* The only way to turn a page: a click on an arrow. */
             if (this.overArrow(false, (int) mouseX, (int) mouseY))
             {
                 this.page = (this.page - 1 + this.pages) % this.pages;
@@ -249,11 +232,9 @@ public class UIRadialReplayScreen extends Screen
     @Override
     public void close()
     {
-        /* Escape and every other way out: no action. */
         this.finish(false);
     }
 
-    /** Ease-out-back: 0 at the start, a little past 1 near the end, settling on 1. */
     private static float popScale(float t)
     {
         if (t >= 1F)
@@ -303,7 +284,6 @@ public class UIRadialReplayScreen extends Screen
 
         this.lastFrame = now;
 
-        /* Every slice eases towards lit or dark on its own. */
         for (int s = 0; s < PER_PAGE; s++)
         {
             boolean lit = hover >= 0 && hover == this.page * PER_PAGE + s;
@@ -315,7 +295,6 @@ public class UIRadialReplayScreen extends Screen
 
         float pop = popScale(Math.min(1F, (now - this.openedAt) / (float) POP_NANOS));
 
-        /* The pop-in turns about the centre of the screen. */
         context.getMatrices().push();
         context.getMatrices().translate(cx, cy, 0F);
         context.getMatrices().scale(pop, pop, 1F);
@@ -323,8 +302,6 @@ public class UIRadialReplayScreen extends Screen
 
         Matrix4f matrix = context.getMatrices().peek().getPositionMatrix();
 
-        /* The wheel is raw geometry: blending on, depth and culling off (a strip's winding must not
-         * decide whether it shows), and the position-colour program bound for every piece. */
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableDepthTest();
@@ -342,7 +319,6 @@ public class UIRadialReplayScreen extends Screen
             double a0 = s * size - size / 2 + 0.015;
             double a1 = s * size + size / 2 - 0.015;
 
-            /* A lit slice swells outwards (and a hair inwards) - only its own geometry moves. */
             float outer = OUTER + hp * HOVER_SWELL;
             float inner = INNER - hp * 2F;
 
@@ -351,7 +327,6 @@ public class UIRadialReplayScreen extends Screen
 
             if (hp > 0.01F)
             {
-                /* A soft halo just inside the rim. */
                 this.fan(matrix, cx, cy, outer - 10, outer, a0, a1, 10, scaleAlpha(0x80FFE0A0, hp));
             }
         }
@@ -369,8 +344,6 @@ public class UIRadialReplayScreen extends Screen
         RenderSystem.enableCull();
         RenderSystem.enableDepthTest();
 
-        /* Slice contents: the number and the name grow about the slice's own centre; push/pop keeps
-         * the growth out of the neighbours. The previews are drawn after, in final screen coordinates. */
         for (int s = 0; s < PER_PAGE; s++)
         {
             int index = this.page * PER_PAGE + s;
@@ -418,8 +391,6 @@ public class UIRadialReplayScreen extends Screen
 
         context.getMatrices().pop();
 
-        /* The form pictures, in final screen coordinates: the pop-in about the screen centre, then
-         * the slice's own growth about the slice centre. */
         for (int s = 0; s < PER_PAGE; s++)
         {
             int index = this.page * PER_PAGE + s;
@@ -442,14 +413,12 @@ public class UIRadialReplayScreen extends Screen
             float ty = cy - (float) Math.cos(mid) * r;
             float grow = 1F + this.hoverProgress[s] * HOVER_GROW;
 
-            /* The icon sits 3 px above the slice centre, and that offset grows with the slice. */
             float px = cx + pop * (tx - cx);
             float py = cy + pop * (ty - 3F * grow - cy);
 
             this.drawPreview(context, form, Math.round(px), Math.round(py), Math.round(ICON * grow * pop), mouseX, mouseY);
         }
 
-        /* Header: the full name under the cursor. */
         if (hover >= 0)
         {
             String title = "Seçili: " + MultiTakeSession.name(this.replays.get(hover), hover);
@@ -459,18 +428,10 @@ public class UIRadialReplayScreen extends Screen
             context.drawCenteredTextWithShadow(this.textRenderer, title, cx, 19, 0xFFE0A0);
         }
 
-        /* Footer: the page, and the hints. */
         context.drawCenteredTextWithShadow(this.textRenderer, "Menu " + (this.page + 1) + "/" + this.pages, cx, cy + OUTER + RIM + 12, 0xFFFFFF);
         context.drawCenteredTextWithShadow(this.textRenderer, "[Bırak]: Seç / [Shift + Bırak]: Baştan Sar", cx, this.height - 22, hasShiftDown() ? 0xFFE0A0 : 0xB0B8C8);
     }
 
-    /**
-     * One form's preview, {@code box} square around ({@code cx}, {@code cy}) in screen pixels. It is drawn through
-     * the same preview path as the replay list's, which brings its own GL state: the matrix stack
-     * is pushed and popped around it, the preview is clipped to its box, and the blend and depth
-     * state the rest of the wheel relies on is put back afterwards. A form that fails to draw
-     * leaves its slice without a picture instead of taking the screen down.
-     */
     private void drawPreview(DrawContext context, Form form, int cx, int cy, int box, int mouseX, int mouseY)
     {
         if (this.previewContext == null)
@@ -507,7 +468,6 @@ public class UIRadialReplayScreen extends Screen
         }
         catch (RuntimeException e)
         {
-            /* No picture for this one. */
         }
 
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
@@ -546,7 +506,6 @@ public class UIRadialReplayScreen extends Screen
         Bufs.draw(buffer);
     }
 
-    /** A filled ring segment between two radii and two angles (clockwise from the top); radius 0 makes a pie. */
     private void fan(Matrix4f matrix, int cx, int cy, float r0, float r1, double a0, double a1, int steps, int color)
     {
         BufferBuilder buffer;

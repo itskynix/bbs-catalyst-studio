@@ -112,6 +112,4 @@ public class UIParticleSchemeExpirationSection extends UIParticleSchemeSection
         this.c.setValue(this.plane.c);
         this.d.setValue(this.plane.d);
     }
-
-    /* TODO: reimplement block selection */
 }

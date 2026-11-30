@@ -12,7 +12,6 @@ import org.lwjgl.glfw.GLFW;
 import java.util.*;
 import java.util.function.*;
 
-/** Ordered startup registry shared by film and animation-state timelines. */
 public final class TrackCategories
 {
     private record Entry(TrackCategory category, BiPredicate<TrackId, Boolean> matches) {}
@@ -24,7 +23,6 @@ public final class TrackCategories
 
     private TrackCategories() {}
 
-    /** Addon rules run before the built-in fallback; first matching registration wins. */
     public static void register(TrackCategory category, BiPredicate<TrackId, Boolean> matches)
     {
         if (frozen) throw new IllegalStateException("Register categories during RegisterTrackCategoriesEvent");
@@ -41,7 +39,6 @@ public final class TrackCategories
         return List.copyOf(categories);
     }
 
-    /** Owned is false for the recording's own channels, true for form tracks. */
     public static TrackCategory categoryOf(TrackId track, boolean owned)
     {
         if (track != null)
@@ -67,8 +64,6 @@ public final class TrackCategories
             }
         }
 
-        /* What is left is a plain property track — a curated replay channel (which belongs to no form)
-         * or one of the form's own properties. */
         if (!owned)
         {
             return TrackCategory.REPLAY;
@@ -101,7 +96,6 @@ public final class TrackCategories
             || "waveDistortion".equals(name);
     }
 
-    /** Called once after category registration, before loading keybind settings. */
     public static void finishRegistration()
     {
         if (frozen) return;
@@ -119,7 +113,6 @@ public final class TrackCategories
         }
     }
 
-    /** Slots follow visible button order. Hidden categories consume no numeric slot. */
     public static void registerShortcuts(KeybindManager manager, Supplier<List<TrackCategory>> visible,
         Consumer<TrackCategory> select)
     {

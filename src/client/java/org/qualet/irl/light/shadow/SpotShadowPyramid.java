@@ -10,31 +10,6 @@ import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GL42;
 import org.lwjgl.opengl.GL43;
 
-/**
- * Min/max mip pyramid over the LIVE spot depth atlas (F1a of the shadow
- * filtering refactor). RG32F, base level = atlas/2 (one texel = min/max of a
- * 2x2 depth quad), mip chain down to one texel per tile. The inject samples it
- * as {@code irl_spotShadowPyramid} for a 4-texelFetch conservative
- * fully-lit / fully-shadowed classification before entering PCSS.
- *
- * BATCHED: ShadowBaker marks tiles dirty ({@link #markDirty}) after every
- * write to their live depth (dirty static bake, every overlay frame) and calls
- * {@link #flushDirty()} once at the end of the spot loop — one GL-state
- * snapshot and one barrier per mip LEVEL per frame instead of per tile
- * (mirrors the savePassState "snapshot once per bake" invariant). The pyramid
- * therefore always matches the live atlas content the shader samples this
- * frame (bake runs before the SSBO flush and all Iris passes).
- *
- * Built with compute passes (GL43 is already the baseline: glCopyImageSubData)
- * so no FBO/viewport/scissor/VAO state is touched; the touched state (current
- * program, one texture binding, image unit 0) is saved and restored around
- * the flush, texture binds go through GlStateManager to keep its cache
- * coherent (same pattern as SpotlightDepthAtlas.createAtlas).
- *
- * Regions of tiles that never baked hold garbage (storage is uncleared) — safe
- * today because the shader enters the pyramid block only for vlParams.w >= 0,
- * which is only ever set on a path that baked (and flushed) that tile.
- */
 public final class SpotShadowPyramid
 {
     private static int texId = 0;
@@ -42,15 +17,7 @@ public final class SpotShadowPyramid
     private static int program = 0;
     private static int uSrcTex, uSrcLod, uSrcIsDepth, uSrcOrigin, uDstOrigin, uDstSize;
     private static boolean programAttempted = false;
-    /** One bit per flat atlas tile (1L << tile); long because the quadtree
-     *  layout allows up to 64 tiles (guarded in SpotlightDepthAtlas). */
     private static long dirtyMask = 0L;
-    /** Per-tile dirty sub-rect in TILE-LOCAL depth pixels, packed
-     *  x0<<48|y0<<32|x1<<16|y1 (x1/y1 exclusive); {@link ShadowRect#FULL}
-     *  = rebuild the whole tile region (the pre-partial behavior). Snapshot +
-     *  reset in {@link #flushDirty} strictly together with {@link #dirtyMask}
-     *  (the mask is consumed even on the depthTex==0 early-out — a
-     *  mask/rect desync would flush a full-marked tile partially). */
     private static final long[] dirtyRect = new long[SpotlightDepthAtlas.tileCount()];
     private static final long[] flushRect = new long[SpotlightDepthAtlas.tileCount()];
 
@@ -60,7 +27,7 @@ public final class SpotShadowPyramid
         "layout(rg32f, binding = 0) uniform writeonly image2D dstMip;\n" +
         "uniform sampler2D srcTex;\n" +
         "uniform int srcLod;\n" +
-        "uniform int srcIsDepth;\n" +           // 1 = depth atlas (.r), 0 = own RG min/max mip
+        "uniform int srcIsDepth;\n" +
         "uniform ivec2 srcOrigin;\n" +
         "uniform ivec2 dstOrigin;\n" +
         "uniform ivec2 dstSize;\n" +
@@ -92,7 +59,6 @@ public final class SpotShadowPyramid
     private SpotShadowPyramid()
     {}
 
-    /** Lazy — 0 until the first flush (mirrors the atlas); bound by name via the host mod's sampler mixin. */
     public static int getGlTextureId()
     {
         return texId;
@@ -100,8 +66,6 @@ public final class SpotShadowPyramid
 
     static boolean readyForReuse() { return texId != 0 && program != 0; }
 
-    /** Mark one tile's pyramid region stale. Call after every bake pass (or
-     *  static->live copy + overlay) that changed the tile's live depth. */
     public static void markDirty(int tile)
     {
         if (tile >= 0 && tile < SpotlightDepthAtlas.tileCount())
@@ -111,9 +75,6 @@ public final class SpotShadowPyramid
         }
     }
 
-    /** Partial-tile variant: only the given TILE-LOCAL depth-pixel rect of the
-     *  live depth changed (overlay copy + dynamic draws). Unions with any rect
-     *  already marked this frame; {@link #markDirty} forces FULL. */
     public static void markDirtyRect(int tile, long rect)
     {
         if (tile < 0 || tile >= SpotlightDepthAtlas.tileCount())
@@ -124,9 +85,6 @@ public final class SpotShadowPyramid
         dirtyMask |= 1L << tile;
     }
 
-    /** Rebuild every dirty tile's pyramid region from the LIVE atlas depth in
-     *  one batch. Call once per bake, after the spot loop (before the SSBO
-     *  flush / Iris passes). */
     public static void flushDirty()
     {
         if (dirtyMask == 0L)
@@ -144,7 +102,7 @@ public final class SpotShadowPyramid
         ensureResources();
         if (texId == 0 || program == 0)
         {
-            return; // allocation/compile failed once; stays inert — the GLSL pyrMax>0 guard falls back to full PCSS
+            return;
         }
 
         ShadowBakeProbe probe = ShadowEngine.bakeProbe();
@@ -152,13 +110,8 @@ public final class SpotShadowPyramid
         {
             probe.counter("pyr.sp", Long.bitCount(mask));
         }
-        // Dispatch-area telemetry (probe-gated emission): pxact = total texels
-        // dispatched across the chain, pxl0 = the lod-0 share. The min/max chain
-        // has no aprons — deep-lod overhead is bounded by the 4/3 series, so
-        // pxact/pxl0 near 1.33 means "nothing to shave here".
         long pxAct = 0, pxL0 = 0;
 
-        // --- save the state we touch (current program, one 2D texture binding, image unit 0): once per batch ---
         int prevProgram = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
         int prevTex = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         int unit = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE) - GL13.GL_TEXTURE0;
@@ -169,22 +122,11 @@ public final class SpotShadowPyramid
         int prevImgAccess = GL30.glGetIntegeri(GL42.GL_IMAGE_BINDING_ACCESS, 0);
         int prevImgFormat = GL30.glGetIntegeri(GL42.GL_IMAGE_BINDING_FORMAT, 0);
 
-        // order last frame's image stores against this frame's re-writes of the same texels (WAW, spec-strict)
         GL42.glMemoryBarrier(GL42.GL_SHADER_IMAGE_ACCESS_BARRIER_BIT);
 
         GlStateManager._glUseProgram(program);
         GL20.glUniform1i(uSrcTex, unit);
 
-        // All tile rects come from the SpotlightDepthAtlas accessors — the one
-        // rect source of the quadtree layout. INVARIANT (holds by construction,
-        // power-of-two subdivision): every tile origin is a multiple of its own
-        // tileSizePx, so shifting origin and size right in lockstep is exact at
-        // every lod (no fractional texel ever appears).
-
-        // pass 0: depth atlas -> pyramid lod 0, all dirty tiles, one barrier.
-        // Per-tile rect: the min/max reduction has no cross-texel support, so
-        // the partial rect only needs even alignment in depth coords — each
-        // output texel depends on exactly its own 2x2 quad.
         GlStateManager._bindTexture(depthTex);
         GL20.glUniform1i(uSrcIsDepth, 1);
         GL20.glUniform1i(uSrcLod, 0);
@@ -211,10 +153,6 @@ public final class SpotShadowPyramid
         }
         GL42.glMemoryBarrier(GL42.GL_TEXTURE_FETCH_BARRIER_BIT);
 
-        // passes 1..levels-1: lod L-1 -> lod L for all dirty tiles, one barrier per LEVEL
-        // (texelFetch with explicit lod; no feedback loop: image write and sampled level differ).
-        // The rect shrinks with the chain: floor/ceil halving covers exactly the
-        // outputs whose 2x2 source quad overlaps the previous level's write rect.
         GlStateManager._bindTexture(texId);
         GL20.glUniform1i(uSrcIsDepth, 0);
         for (int lod = 1; lod < levels; lod++)
@@ -232,10 +170,6 @@ public final class SpotShadowPyramid
                 int regionW = SpotlightDepthAtlas.tileSizePx(tile) >> (lod + 1);
                 if (regionW == 0)
                 {
-                    // A sub-tile's chain ends at one texel per sub-tile — a
-                    // deeper lod would mix neighbouring tiles. Full-size tiles
-                    // (the whole degenerate layout) never hit this: levels =
-                    // log2(tileSize) already bottoms them out at one texel.
                     continue;
                 }
                 long r = flushRect[tile];
@@ -248,7 +182,6 @@ public final class SpotShadowPyramid
                 pxAct += (long) (ox1 - ox0) * (oy1 - oy0);
                 dispatchRect((pixX >> (lod + 1)) + ox0, (pixY >> (lod + 1)) + oy0, ox1 - ox0, oy1 - oy0);
             }
-            // next level's texelFetches (and finally the deferred pass) read what this level stored
             GL42.glMemoryBarrier(GL42.GL_TEXTURE_FETCH_BARRIER_BIT);
         }
         if (probe != null)
@@ -257,7 +190,6 @@ public final class SpotShadowPyramid
             probe.counter("pyr.pxl0", (int) pxL0);
         }
 
-        // --- restore ---
         GlStateManager._bindTexture(prevTex);
         GlStateManager._glUseProgram(prevProgram);
         if (prevImgName == 0)
@@ -286,7 +218,7 @@ public final class SpotShadowPyramid
     {
         if (!programAttempted)
         {
-            programAttempted = true; // one attempt; a failure leaves program at 0 and the feature inert
+            programAttempted = true;
             program = buildProgram();
             if (program != 0)
             {
@@ -306,7 +238,6 @@ public final class SpotShadowPyramid
         int prevTex = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         texId = GlStateManager._genTexture();
         GlStateManager._bindTexture(texId);
-        // base = atlas/2; levels = log2(tileSize): the deepest lod is one texel per tile — deeper would mix tiles
         levels = Integer.numberOfTrailingZeros(Integer.highestOneBit(SpotlightDepthAtlas.getTileSize()));
         GL42.glTexStorage2D(GL11.GL_TEXTURE_2D, levels, GL30.GL_RG32F,
             SpotlightDepthAtlas.getAtlasWidth() / 2, SpotlightDepthAtlas.getAtlasHeight() / 2);
@@ -323,8 +254,6 @@ public final class SpotShadowPyramid
         GlStateManager._bindTexture(prevTex);
     }
 
-    /** Bytes of the currently resident pyramid — feeds the preset-flip
-     *  budget's "about to be freed" accounting. */
     static long allocatedBytes()
     {
         if (texId == 0)
@@ -359,12 +288,6 @@ public final class SpotShadowPyramid
         return prog;
     }
 
-    /** Free the texture (called with SpotlightDepthAtlas.delete(), e.g. preset
-     *  switch — the base size changes). The compute program is size-independent
-     *  and survives; a failed program stays 0 (inert). Deletion goes through
-     *  GlStateManager so its per-unit binding cache drops the id (raw
-     *  glDeleteTextures would leave a stale cache entry that silently skips a
-     *  future bind when the driver reuses the name). */
     public static void delete()
     {
         ShadowBaker.invalidateOverlays();

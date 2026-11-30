@@ -3,12 +3,6 @@ package mchorse.bbs_mod.utils.undo;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Compound undo
- *
- * This generalized undo element allows to undo/redo multiple undo/redos
- * at a time
- */
 public class CompoundUndo <T> implements IUndo<T>
 {
     private List<IUndo<T>> undos = new ArrayList<>();
@@ -37,9 +31,6 @@ public class CompoundUndo <T> implements IUndo<T>
         return this.undos;
     }
 
-    /**
-     * Get first undo matching given class
-     */
     public IUndo<T> getFirst(Class<? extends IUndo<T>> clazz)
     {
         int i = 0;
@@ -59,9 +50,6 @@ public class CompoundUndo <T> implements IUndo<T>
         return null;
     }
 
-    /**
-     * Get last undo matching given class
-     */
     public IUndo<T> getLast(Class<? extends IUndo<T>> clazz)
     {
         int i = this.undos.size() - 1;

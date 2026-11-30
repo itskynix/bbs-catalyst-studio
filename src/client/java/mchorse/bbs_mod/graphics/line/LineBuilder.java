@@ -14,12 +14,6 @@ import org.joml.Matrix4f;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Line builder 2D
- *
- * This class provides a neat way to construct 2D line
- * segments that is thicker than default OpenGL3 line renderer.
- */
 public class LineBuilder <T>
 {
     public float thickness;

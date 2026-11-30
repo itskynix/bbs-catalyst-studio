@@ -29,15 +29,6 @@ public class PoseKeyframeFactory implements IKeyframeFactory<Pose>
 
     private static Set<String> keys = new HashSet<>();
 
-    /**
-     * Stands in for a bone one of the four keyframes says nothing about. The keys are the
-     * UNION of all four poses, so most of them are missing from most of the poses, and
-     * interpolating against the rest transform is what "silent about this bone" means.
-     *
-     * <p>Read-only by contract: it is only ever passed in as a source. Reading a pose used
-     * to insert, so interpolation silently grew every keyframe it played through — a pose
-     * ended up holding every bone any of its neighbours mentioned.
-     */
     private static final PoseTransform REST = new PoseTransform();
 
     private Pose i = new Pose();
@@ -101,8 +92,6 @@ public class PoseKeyframeFactory implements IKeyframeFactory<Pose>
 
         Pose out = IKeyframeFactory.super.interpolate(preA, a, b, postB, interpolation, x);
 
-        /* Separate dimensions: each bone's components with their own handles ("bone/p.x", ...) are
-         * re-solved on their own curve. */
         if (interpolation.has(Interpolations.BEZIER) && ComponentBezier.any(a, b))
         {
             for (String key : keys)
@@ -132,7 +121,6 @@ public class PoseKeyframeFactory implements IKeyframeFactory<Pose>
         return this.i;
     }
 
-    /** The bone's transform in that pose, or the rest one when the pose is silent about it. */
     private static PoseTransform at(Pose pose, String key)
     {
         PoseTransform transform = pose == null ? null : pose.get(key);

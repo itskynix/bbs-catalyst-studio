@@ -9,17 +9,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Consumer;
 
-/**
- * User overrides for timeline tracks: a custom name and/or a custom colour, stored per track key.
- *
- * The key is the same one the track filters use ({@code UIKeyframeSheet#getFilterKey()}), so a track
- * is identified by what kind of track it is rather than by which film it sits in. That is what makes
- * the override global: renaming {@code extra1_x} once names it in every film, every replay and every
- * keyframe editor that shows that track.
- *
- * An absent field means "keep the default": an empty name falls back to the track's built-in title,
- * a missing colour to its built-in colour. Both empty means the entry is dropped entirely.
- */
 public class ValueTrackStyles extends BaseValueBasic<Map<String, ValueTrackStyles.Style>>
 {
     public ValueTrackStyles(String id)
@@ -37,7 +26,6 @@ public class ValueTrackStyles extends BaseValueBasic<Map<String, ValueTrackStyle
         return this.getStyle(key) != null;
     }
 
-    /** Custom name for the track, or {@code fallback} when it wasn't renamed. */
     public String name(String key, String fallback)
     {
         Style style = this.getStyle(key);
@@ -45,7 +33,6 @@ public class ValueTrackStyles extends BaseValueBasic<Map<String, ValueTrackStyle
         return style != null && !style.name.isEmpty() ? style.name : fallback;
     }
 
-    /** Custom colour for the track, or {@code fallback} when it wasn't recoloured. */
     public int color(String key, int fallback)
     {
         Style style = this.getStyle(key);
@@ -91,7 +78,6 @@ public class ValueTrackStyles extends BaseValueBasic<Map<String, ValueTrackStyle
 
         editor.accept(style);
 
-        /* An entry that overrides nothing is just noise in the config */
         if (style.isEmpty())
         {
             this.value.remove(key);

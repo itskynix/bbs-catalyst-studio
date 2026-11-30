@@ -1,8 +1,5 @@
 package org.qualet.irl.light.shadow;
 
-/** Max-heap of stable SoA slot indices, used only after the pool fills. The
- *  caller rejects non-finite distances before writing the borrowed array.
- *  Slots themselves never move; smaller indices win equal-distance ties. */
 final class FarthestCasterHeap
 {
     private final float[] distances;
@@ -17,8 +14,6 @@ final class FarthestCasterHeap
 
     void reset() { ready = false; }
 
-    /** Called AFTER the old farthest slot gets its nearer replacement. Avoid
-     *  all heap maintenance for an unfilled pool or all-rejected candidates. */
     int afterReplace()
     {
         if (!ready)
@@ -52,8 +47,6 @@ final class FarthestCasterHeap
     private boolean farther(int a, int b)
     {
         float da = distances[a], db = distances[b];
-        // Use == rather than Float.compare: the existing strict-'>' scan
-        // treats signed zero as a tie, then keeps the first slot.
         return da > db || (da == db && a < b);
     }
 }

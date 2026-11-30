@@ -14,14 +14,6 @@ import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
-/**
- * Where the author is aiming, for the right click menus of the physics clips' fields: the point
- * the crosshair lands on and the way it looks.
- *
- * <p>In the film editor that is the preview's camera, the middle of the picture. Anywhere else it
- * is the player's own crosshair. The point is the exact spot on the surface the crosshair meets,
- * up to 128 blocks away, or 16 blocks straight ahead when it meets nothing.</p>
- */
 public final class PhysicsAim
 {
     private static final double REACH = 128D;
@@ -30,7 +22,6 @@ public final class PhysicsAim
     private PhysicsAim()
     {}
 
-    /** The film editor that is open, or null */
     public static UIFilmPanel filmPanel()
     {
         if (UIScreen.getCurrentMenu() instanceof UIDashboard dashboard && dashboard.getPanels().panel instanceof UIFilmPanel panel)
@@ -41,7 +32,6 @@ public final class PhysicsAim
         return null;
     }
 
-    /** Where the view starts: the preview's camera or the player's eyes, or null when there is neither */
     public static Vector3d eye()
     {
         UIFilmPanel panel = filmPanel();
@@ -65,7 +55,6 @@ public final class PhysicsAim
         return new Vector3d(eye.x, eye.y, eye.z);
     }
 
-    /** The way the view looks, a unit vector in world axes */
     public static Vector3f direction()
     {
         UIFilmPanel panel = filmPanel();
@@ -87,7 +76,6 @@ public final class PhysicsAim
         return new Vector3f((float) look.x, (float) look.y, (float) look.z).normalize();
     }
 
-    /** The spot the crosshair lands on, or a point in open air in front of the view; null without a view */
     public static Vector3d point()
     {
         MinecraftClient mc = MinecraftClient.getInstance();

@@ -82,8 +82,6 @@ public class UIKeyframeClip extends UIClip<KeyframeClip>
             Position underneath = this.clip.getUnderneath();
             float factor = this.clip.envelope.factorEnabled(this.clip.duration.get(), tick);
 
-            /* At zero the additive contribution is always zero. Do not rewrite
-             * the reference there and accidentally change the rest of the clip. */
             if (underneath == null || tick <= 0F || factor == 0F || !this.clip.enabled.get())
             {
                 return;
@@ -130,8 +128,6 @@ public class UIKeyframeClip extends UIClip<KeyframeClip>
     {
         double reference = channel.isEmpty() ? 0D : channel.interpolate(0F);
 
-        /* A channel without a key at zero needs a fixed reference,
-         * otherwise inserting the edited key also changes interpolate(0). */
         if (channel.getKeyframes().stream().noneMatch(keyframe -> keyframe.getTick() == 0F))
         {
             this.insertKeyframe(0F, channel, reference);

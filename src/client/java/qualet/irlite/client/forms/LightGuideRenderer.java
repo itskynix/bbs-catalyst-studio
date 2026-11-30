@@ -41,11 +41,6 @@ final class LightGuideRenderer
         });
     }
 
-    /**
-     * Z of the spotlight cap plane — the single source of truth shared by the
-     * visible rings ({@link #renderSpotlight}), the pick handles and the drag
-     * math in {@link SpotGuideDrag}. Flip the sign here and everything follows.
-     */
     static float spotRingZ(float range)
     {
         return Math.max(range, 0.05F);
@@ -182,16 +177,6 @@ final class LightGuideRenderer
         return (float) (Math.tan(Math.toRadians(angle * 0.5F)) * range);
     }
 
-    /* ------------------------------------------------------------------ */
-    /* Pick handles: fat grab zones drawn into BBS's stencil picking pass. */
-    /* The stencil framebuffer stores IDs as plain vertex COLOR            */
-    /* (r | g<<8 | b<<16, alpha = 1) rendered with the ordinary            */
-    /* position-color program — the exact pattern Gizmo.renderStencil      */
-    /* uses for its own handles. Geometry mirrors the visible wires above  */
-    /* so hover/click zones match the drawn guide pixel-for-pixel.         */
-    /* ------------------------------------------------------------------ */
-
-    /** Ring band around the cap circle of the given cone angle — grab zone for radius/inner radius. */
     static void renderSpotlightGrabRing(MatrixStack stack, float range, float angleDeg, int stencilIndex)
     {
         float r = spotRingZ(range);
@@ -206,7 +191,6 @@ final class LightGuideRenderer
         });
     }
 
-    /** Filled disc at the cap center — grab zone for range (slides along the axis). */
     static void renderSpotlightGrabCap(MatrixStack stack, float range, int stencilIndex)
     {
         float r = spotRingZ(range);
@@ -216,7 +200,6 @@ final class LightGuideRenderer
         {
             stack.push();
             stack.translate(0, 0, r);
-            /* renderCircle with thickness == diameter degenerates into a full disc (rIn = 0). */
             renderCircle(builder, stack, Axis.Z, discR * 0.5F, discR, stencilColor(stencilIndex), 1F);
             stack.pop();
         });
@@ -227,7 +210,6 @@ final class LightGuideRenderer
         return Math.max(clamp(r * 0.0020F, 0.002F, 0.009F) * 6F, r * 0.015F);
     }
 
-    /** Stencil ID encoded the way StencilFormFramebuffer.pick() decodes it: r | g<<8 | b<<16. */
     private static Color stencilColor(int index)
     {
         return new Color(
@@ -237,12 +219,6 @@ final class LightGuideRenderer
         );
     }
 
-    /**
-     * Like {@link #renderTriangles} but without blending (the fragment color IS
-     * the stencil ID) and with depth off so the zones stay grabbable over the
-     * model, mirroring the visible guide which also draws through geometry.
-     * The gizmo's own stencil renders after us and keeps priority on overlap.
-     */
     private static void renderStencilTriangles(Consumer<BufferBuilder> consumer)
     {
         BufferBuilder builder = Tessellator.getInstance().getBuffer();

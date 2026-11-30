@@ -13,7 +13,6 @@ import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.client.util.math.MatrixStack;
 import mchorse.bbs_mod.physics.actions.ImpulseActionClip;
 
-/** Move and radius tools share the film controller's lifecycle and undo context. */
 public final class PhysicsFilmTool extends FilmEditorTool
 {
     private final UIFilmController controller;

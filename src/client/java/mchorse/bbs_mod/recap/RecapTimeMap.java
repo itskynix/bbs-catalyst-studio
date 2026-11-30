@@ -6,16 +6,6 @@ import mchorse.bbs_mod.utils.clips.Clips;
 import java.util.Arrays;
 import java.util.List;
 
-/**
- * Compiled piecewise time map for a recap timeline's {@link RecapClips.SpeedClip} and
- * {@link RecapClips.FreezeClip} tools.
- *
- * <p>Instead of summing tick rates from tick {@code 0} on every query, clip boundaries and fade
- * ramps are compiled once per timeline edit into sorted knot intervals with closed-form integrals.
- * Evaluating {@link #sourceTime(float)} or {@link #rateAt(float)} at any {@code ticks + transition}
- * then takes {@code O(log K)} binary search and gives identical results forward, backward and
- * across every export frame rate.</p>
- */
 public final class RecapTimeMap
 {
     public static final RecapTimeMap IDENTITY = new RecapTimeMap(new int[0], new double[0], new float[0], new float[0], 0L, false);
@@ -37,7 +27,6 @@ public final class RecapTimeMap
         this.active = active;
     }
 
-    /** Fingerprint of all enabled time clips on {@code clips}, zero when none are active. */
     public static long stampOf(Clips clips)
     {
         if (clips == null)
@@ -98,7 +87,6 @@ public final class RecapTimeMap
         return this.active;
     }
 
-    /** Compiles the time clips on {@code clips} into a fast lookup map. */
     public static RecapTimeMap compile(Clips clips)
     {
         long stamp = stampOf(clips);
@@ -111,7 +99,6 @@ public final class RecapTimeMap
         List<Clip> list = clips.get();
         int keyed = 0;
 
-        /* A keyed speed changes every tick: a knot at each of them */
         for (Clip clip : list)
         {
             if (clip.enabled.get() && clip instanceof RecapClips.SpeedClip speed && !speed.speedKeys.isEmpty())
@@ -205,7 +192,6 @@ public final class RecapTimeMap
                 continue;
             }
 
-            /* Evaluate near the interval bounds to capture smooth fade transitions accurately */
             float r0 = evalRate(list, a + 1e-4F);
             float r1 = i + 1 < unique ? evalRate(list, b - 1e-4F) : r0;
 
@@ -221,12 +207,6 @@ public final class RecapTimeMap
         return new RecapTimeMap(knots, sourceAt, startRate, endRate, stamp, true);
     }
 
-    /**
-     * Exact integral of the smoothstep transition from {@code r0} to {@code r1} across {@code [a, b]}.
-     * Since the symmetric smoothstep {@code 3u^2 - 2u^3} integrates to {@code 0.5} on {@code [0, 1]},
-     * the full interval integral equals {@code (b - a) * (r0 + r1) * 0.5}, and when {@code r0 == r1}
-     * it reduces to {@code (b - a) * r0} with zero drift.
-     */
     private static double integrateInterval(int a, int b, float r0, float r1)
     {
         int span = b - a;
@@ -239,7 +219,6 @@ public final class RecapTimeMap
         return span * ((double) r0 + (double) r1) * 0.5D;
     }
 
-    /** Evaluates the instantaneous playback rate at timeline {@code time}. */
     private static float evalRate(List<Clip> clips, float time)
     {
         float baseRate = 1F;
@@ -309,7 +288,6 @@ public final class RecapTimeMap
         return 1F;
     }
 
-    /** Instantaneous rate at timeline {@code time}. */
     public float rateAt(float time)
     {
         if (!this.active || this.knots.length == 0 || time < 0F)
@@ -333,7 +311,6 @@ public final class RecapTimeMap
         return r0 + (r1 - r0) * (u * u * (3F - 2F * u));
     }
 
-    /** Source recording tick at timeline {@code time} ({@code cursor + transition}). */
     public float sourceTime(float time)
     {
         if (time <= 0F)
@@ -360,7 +337,6 @@ public final class RecapTimeMap
 
         int span = this.knots[idx + 1] - a;
         double u = Math.max(0D, Math.min(1D, dt / span));
-        /* Closed-form antiderivative of r0 + (r1 - r0) * (3u^2 - 2u^3) over [0, u] */
         double integral = span * (r0 * u + (r1 - r0) * (u * u * u - 0.5D * u * u * u * u));
 
         return (float) (base + integral);

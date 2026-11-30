@@ -7,15 +7,6 @@ import mchorse.bbs_mod.data.types.MapType;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Undo and redo of one model block, as whole snapshots of its properties: whatever changes them (a
- * field, a gizmo drag, the form editor, a key) ends up in the history, without every control having
- * to say so. A change becomes a step only once it has settled: nothing is being held or typed and it
- * stayed the same for a few ticks, so a drag or a typed number is one step, not a hundred.
- *
- * <p>A snapshot keeps the data itself and is restored from it. Its text is only ever compared, never
- * read back: the text format cannot parse every key a form or an item may hold.</p>
- */
 public class ModelBlockHistory
 {
     private static final int LIMIT = 100;
@@ -40,7 +31,6 @@ public class ModelBlockHistory
         return new Step(DataToString.toString(data), data);
     }
 
-    /** Called every tick; {@code busy} while the mouse is held or a value is being edited. */
     public void poll(ModelProperties properties, boolean busy)
     {
         Step now = read(properties);
@@ -60,7 +50,6 @@ public class ModelBlockHistory
         }
     }
 
-    /** Makes whatever is not on the history yet a step of its own. */
     public void commit(ModelProperties properties)
     {
         Step now = read(properties);
@@ -91,9 +80,6 @@ public class ModelBlockHistory
         this.pending = null;
     }
 
-    /**
-     * Steps back and puts that state into the properties. Returns false when there is nothing older.
-     */
     public boolean undo(ModelProperties properties)
     {
         this.commit(properties);
@@ -109,7 +95,6 @@ public class ModelBlockHistory
         return true;
     }
 
-    /** Steps forward again. Returns false when there is nothing newer. */
     public boolean redo(ModelProperties properties)
     {
         this.commit(properties);
@@ -130,13 +115,10 @@ public class ModelBlockHistory
         MapType data = this.steps.get(this.index).data;
 
         properties.fromData((MapType) data.copy());
-        /* What the properties now write is this step, even if loading tidied something up: otherwise
-         * the next tick would take it for a new edit and throw the redo steps away */
         this.steps.set(this.index, new Step(read(properties).key, data));
         this.pending = null;
     }
 
-    /** Whether there is an older state, counting a change that has not settled yet. */
     public boolean canUndo()
     {
         return this.index > 0 || this.pending != null;

@@ -8,10 +8,6 @@ import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * An ordered list of links kept in the settings — the texture browser's pins, where the
- * order is the user's own and outlives the session.
- */
 public class ValueLinkList extends BaseValueBasic<List<Link>>
 {
     public ValueLinkList(String id)
@@ -19,7 +15,6 @@ public class ValueLinkList extends BaseValueBasic<List<Link>>
         super(id, new ArrayList<>());
     }
 
-    /** With the links it starts out holding, so a reset goes back to them rather than to nothing. */
     public ValueLinkList(String id, List<Link> defaultLinks)
     {
         super(id, new ArrayList<>(defaultLinks));

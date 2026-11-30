@@ -5,25 +5,14 @@ import mchorse.bbs_mod.data.types.MapType;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
 
-/**
- * Independent, per-tick trace of an MTR vehicle, stored inside a {@link MtrDispatchTrack}.
- *
- * <p>The vehicle's state is a pure function of the block-local tick: rail progress, speed,
- * door value, door direction and travel direction are sampled once per recorded tick, regardless
- * of whether an actor was riding. Playback evaluates {@link #sample(float, Sample)} and hands the
- * result to the client governor, which is the only writer of the live vehicle.</p>
- */
 public class MtrVehicleTrack
 {
-    /** Bytes per sample: railProgress (8) + speed (8) + doorValue (4) + flags (1) */
     private static final int SAMPLE_BYTES = 21;
     private static final int FLAG_REVERSED = 1;
     private static final int FLAG_DOOR_OPENING = 2;
     private static final int FLAG_DOOR_CLOSING = 4;
-    /** A per-tick rail progress jump beyond this is a teleport (path wrap, turn-around), not motion */
     private static final double DISCONTINUITY = 40D;
 
-    /* Identity of the recorded vehicle (used to find it again, or rebuild it) */
     public long vehicleId = 0L;
     public long sidingId = 0L;
     public long depotId = 0L;
@@ -33,7 +22,6 @@ public class MtrVehicleTrack
     public int pathSize = 0;
     public double pathLength = 0D;
     public double vehicleLength = 0D;
-    /** GZIP + Base64 of the vehicle and its extra data as MTR serialized them at record time */
     public String snapshot = "";
 
     private int size = 0;
@@ -61,10 +49,6 @@ public class MtrVehicleTrack
         this.flags = new byte[0];
     }
 
-    /**
-     * Writes the sample of the given block-local tick. Skipped ticks are filled with the previous
-     * sample, so the trace stays dense.
-     */
     public void record(int tick, double railProgress, double speed, double doorValue, int doorMultiplier, boolean reversed)
     {
         if (tick < 0 || Double.isNaN(railProgress))
@@ -93,11 +77,6 @@ public class MtrVehicleTrack
         this.size = Math.max(this.size, tick + 1);
     }
 
-    /**
-     * Evaluates the trace at the given block-local tick (sub-tick precision).
-     *
-     * @return false when there is nothing recorded
-     */
     public boolean sample(float tick, Sample out)
     {
         if (this.size == 0 || out == null)
@@ -134,7 +113,6 @@ public class MtrVehicleTrack
                 p3 = p2;
             }
 
-            /* Catmull-Rom keeps velocity continuous across ticks; the clamp keeps a stopped train stopped */
             double t2 = t * t;
             double t3 = t2 * t;
             double value = 0.5D * ((2D * p1) + (-p0 + p2) * t + (2D * p0 - 5D * p1 + 4D * p2 - p3) * t2 + (-p0 + 3D * p1 - 3D * p2 + p3) * t3);
@@ -277,7 +255,6 @@ public class MtrVehicleTrack
         this.flags = Arrays.copyOf(other.flags, other.size);
     }
 
-    /** Evaluated vehicle state at one point in time */
     public static class Sample
     {
         public double railProgress;

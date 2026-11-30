@@ -6,7 +6,6 @@ import mchorse.bbs_mod.ui.utils.Area;
 
 import java.util.function.Consumer;
 
-/** An element that only paints: a hook for drawing something extra inside a parent's area. */
 public class UIRenderable implements IUIElement
 {
     public Consumer<UIContext> callback;

@@ -10,7 +10,6 @@ public class ModelVAO implements IModelVAO
     private int vao;
     private int vao2;
     private int count;
-    /** The extent of the vertices in the bone's own frame: minX, maxX, minY, maxY; what a fill mask measures against */
     private final float[] bounds = {0F, 1F, 0F, 1F};
 
     public ModelVAO(ModelVAOData data)
@@ -28,7 +27,6 @@ public class ModelVAO implements IModelVAO
         GL30.glDeleteVertexArrays(this.vao2);
     }
 
-    /** minX, maxX, minY, maxY of the vertices in the bone's frame */
     public float[] getBounds()
     {
         return this.bounds;
@@ -105,7 +103,6 @@ public class ModelVAO implements IModelVAO
         GL30.glDisableVertexAttribArray(Attributes.TANGENTS);
         GL30.glDisableVertexAttribArray(Attributes.MID_TEXTURE_UV);
 
-        /* VertexFormats.POSITION_TEXTURE_LIGHT_COLOR */
         GL30.glBindVertexArray(this.vao2);
 
         GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, vertexBuffer);

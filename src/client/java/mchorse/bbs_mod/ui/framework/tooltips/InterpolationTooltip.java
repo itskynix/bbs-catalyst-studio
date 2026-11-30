@@ -55,7 +55,6 @@ public class InterpolationTooltip implements ITooltip
 
         int duration = this.duration == null ? 40 : this.duration.get();
 
-        /* The preview sits beside the element, vertically centred on it: ax picks the side */
         Direction direction = this.ax < 0.5F ? Direction.LEFT : Direction.RIGHT;
         int w = InterpolationRenderer.PREVIEW_WIDTH;
         int h = InterpolationRenderer.PREVIEW_HEIGHT;

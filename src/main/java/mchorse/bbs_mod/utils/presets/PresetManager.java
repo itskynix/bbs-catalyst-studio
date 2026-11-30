@@ -148,9 +148,6 @@ public class PresetManager
         return strings;
     }
 
-    /**
-     * Preset ids at repository root only (no subfolders), for legacy call sites.
-     */
     public List<String> getKeys()
     {
         List<String> keys = new ArrayList<>();
@@ -166,9 +163,6 @@ public class PresetManager
         return keys;
     }
 
-    /**
-     * Joins cwd and a segment with {@code /} (preset id path).
-     */
     public static String joinRelative(String cwd, String name)
     {
         return cwd.isEmpty() ? name : cwd + "/" + name;

@@ -29,16 +29,6 @@ import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
 
-/**
- * Runs a trigger box's flow on the server.
- *
- * <p>An event walks the execution wires from its node. Every node that remembers something (a
- * gate, a counter, a shuffle bag, a pulse) keeps it in {@link #state} under its id. Waits and pulses
- * park on the world's game time and resume in {@link #tick}; chance draws are seeded by the game time,
- * the node and the box, so a replayed take rolls the same. Data pins are worked out when asked, from
- * the current variables. A run may take at most {@link #MAX_STEPS} steps and a loop at most
- * {@link #MAX_LOOP} turns, so a wired loop can never hang the server.</p>
- */
 public class FlowRuntime
 {
     public static final int MAX_STEPS = 20000;
@@ -46,7 +36,6 @@ public class FlowRuntime
 
     private record Pending(int node, String pin, UUID entity, long due) {}
 
-    /** One run: the world, the entity that set it off, and its step budget. */
     private static class Run
     {
         final ServerWorld world;
@@ -60,7 +49,6 @@ public class FlowRuntime
         }
     }
 
-    /** Local variables by id, as text. */
     public final Map<String, String> values = new HashMap<>();
     private final Map<Integer, Map<String, Object>> state = new HashMap<>();
     private final List<Pending> pending = new ArrayList<>();
@@ -100,7 +88,6 @@ public class FlowRuntime
         return false;
     }
 
-    /** Fires every event node of the type. {@code stayTicks} is how long the entity has been inside, for OnStay. */
     public void fire(ServerWorld world, String type, Entity entity, int stayTicks)
     {
         if (this.graph == null)
@@ -129,7 +116,6 @@ public class FlowRuntime
         }
     }
 
-    /** Resumes waits whose time has come and ticks the running pulses, on the world's game time. */
     public void tick(ServerWorld world)
     {
         if (this.graph == null)
@@ -198,8 +184,6 @@ public class FlowRuntime
             this.out(new Run(world, uuid == null ? null : this.source(world, uuid)), node, "tick");
         }
     }
-
-    /* Walking the wires */
 
     private void out(Run run, FlowNode node, String pin)
     {
@@ -275,7 +259,6 @@ public class FlowRuntime
 
                 if (variable != null && variable.isArray)
                 {
-                    /* On a list, Add puts the amount at its end, as a new item */
                     String list = this.read(run, variable);
                     String item = this.input(run, node, "amount", 0).replace(",", " ");
 
@@ -292,7 +275,6 @@ public class FlowRuntime
             }
             case "set_array" ->
             {
-                /* The list with the item replaced; a list read from a list variable is changed in place */
                 String list = FlowValues.setItem(this.input(run, node, "array", 0), (int) parse(this.input(run, node, "index", 0), 0), this.input(run, node, "value", 0), MAX_LOOP);
                 FlowVariable variable = this.graph.arrayVariableInto(node, "array");
 
@@ -797,7 +779,6 @@ public class FlowRuntime
         }
     }
 
-    /** A draw that comes out the same for the same game tick, node, box and call. */
     private Random random(Run run, FlowNode node, Map<String, Object> s)
     {
         long draws = (Long) s.getOrDefault("draws", 0L);
@@ -807,9 +788,6 @@ public class FlowRuntime
         return new Random(run.world.getTime() * 6364136223846793005L + node.id * 1442695040888963407L + draws * 31L + this.pos.asLong());
     }
 
-    /* Data */
-
-    /** A data input's value: the wire into it, worked out now, or the value typed into it. */
     private String input(Run run, FlowNode node, String pin, int depth)
     {
         FlowLink link = this.graph.dataInto(node.id, pin);
@@ -890,7 +868,6 @@ public class FlowRuntime
         };
     }
 
-    /** Format Text: the template with each {name} replaced by what its pin reads. */
     private String format(Run run, FlowNode node, int depth)
     {
         String template = node.param("template");
@@ -908,7 +885,6 @@ public class FlowRuntime
         return parse(this.input(run, node, pin, depth), 0);
     }
 
-    /** Whether a value is there: an entity reference (@entity, a UUID, a selector) only when it finds one. */
     private String valid(Run run, String value)
     {
         String v = FlowEntities.raw(value);
@@ -943,7 +919,6 @@ public class FlowRuntime
         return FlowValues.format(outMin + (outMax - outMin) * t);
     }
 
-    /** The world and entity reads, and what an impure node remembers (a loop's index, a counter's count). */
     private String world(Run run, FlowNode node, String pin, int depth)
     {
         Entity entity = node.getType() != null && node.getType().dataInput("entity") != null ? this.entity(run, this.input(run, node, "entity", depth)) : null;
@@ -1021,10 +996,6 @@ public class FlowRuntime
         }
     }
 
-    /**
-     * A Get of the box's, an entity's or a block's location, rotation or scale (a transform's output
-     * pin names which), in the world or relative to the box, by {@link FlowTransforms} as the code view's Java does.
-     */
     private Vec3d transform(Run run, FlowNode node, String pin, String family, String part, Entity entity, int depth)
     {
         mchorse.bbs_mod.blocks.entities.TriggerBoxBlockEntity box = run.world.getBlockEntity(this.pos) instanceof mchorse.bbs_mod.blocks.entities.TriggerBoxBlockEntity b ? b : null;
@@ -1066,7 +1037,6 @@ public class FlowRuntime
         return String.format(Locale.ROOT, "%.3f %.3f %.3f", v.x, v.y, v.z);
     }
 
-    /** A position: three numbers, any of them ~ or ~n around the entity (or the box). */
     private Vec3d position(Run run, String value)
     {
         Vec3d base = run.entity != null ? run.entity.getPos() : Vec3d.ofCenter(this.pos);
@@ -1083,28 +1053,21 @@ public class FlowRuntime
         return new Vec3d(xyz[0], xyz[1], xyz[2]);
     }
 
-    /**
-     * The entity a value names, through {@link FlowEntities}, as everywhere else in a flow: "@entity"
-     * (or nothing) is the entity that set the run off, then a selector, a UUID or a player's name.
-     */
     private Entity entity(Run run, String value)
     {
         return FlowEntities.resolveEntity(run.entity, run.world, this.origin(), value);
     }
 
-    /** Every entity a value names: all a selector such as @a finds, otherwise the one. */
     private List<Entity> entities(Run run, String value)
     {
         return FlowEntities.resolveEntities(run.entity, run.world, this.origin(), value);
     }
 
-    /** Where a selector looks from when no entity set the run off: the box. */
     private Vec3d origin()
     {
         return Vec3d.ofCenter(this.pos);
     }
 
-    /** The entity a delayed or pulsed run was set off by, wherever it is now. */
     private Entity source(ServerWorld world, UUID uuid)
     {
         return uuid == null ? null : FlowEntities.byReference(world.getServer(), uuid.toString());
@@ -1115,7 +1078,6 @@ public class FlowRuntime
         return run.entity == null ? null : run.entity.getUuid();
     }
 
-    /** A value about to be stored in a variable of the type: an entity variable keeps a UUID (a selector of many stays itself). */
     private String asValue(Run run, String value, String type)
     {
         if (type.equals("entity"))
@@ -1125,8 +1087,6 @@ public class FlowRuntime
 
         return value;
     }
-
-    /* Variables, by scope */
 
     private String read(Run run, FlowVariable variable)
     {
@@ -1156,9 +1116,6 @@ public class FlowRuntime
         }
     }
 
-    /* Commands */
-
-    /** Fills a node's command: {pin} with the pin's value, {pin:q} quoted for a command string, {pin:json} as JSON text. */
     private String fillCommand(Run run, FlowNode node, String template)
     {
         StringBuilder builder = new StringBuilder();
@@ -1192,7 +1149,6 @@ public class FlowRuntime
 
             if (node.declaredInputType(key).equals("entity"))
             {
-                /* A selector goes into the command as it is, so @a still means everyone */
                 value = FlowEntities.commandTarget(run.entity, run.world, this.origin(), value);
             }
 
@@ -1238,7 +1194,6 @@ public class FlowRuntime
         }
     }
 
-    /** Fills in {name}: {entity}, {entity_uuid}, {x} {y} {z} of the entity, and the flow's local variables by name. */
     public String text(String raw, Entity entity)
     {
         if (raw == null || raw.indexOf('{') < 0)

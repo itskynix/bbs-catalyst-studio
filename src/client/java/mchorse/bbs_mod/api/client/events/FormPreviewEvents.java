@@ -5,8 +5,6 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.EventFactory;
 
-/** After the model and its picking pass, before returning to 2D. Runs for both plain
- * and pickable form previews. Restore any GL state changed by an overlay. */
 public final class FormPreviewEvents
 {
     public static final Event<Overlay> OVERLAY = EventFactory.createArrayBacked(Overlay.class,

@@ -28,7 +28,6 @@ public class UIFilmDetailsOverlayPanel extends UIOverlayPanel
 
         this.film = film;
 
-        /* Stats */
         int replaysCount = film.replays.getList().size();
         int clipsCount = film.camera.get().size();
         int duration = film.camera.calculateDuration();
@@ -46,14 +45,11 @@ public class UIFilmDetailsOverlayPanel extends UIOverlayPanel
 
         UILabel descriptionHeading = UI.label(L10n.lang("bbs.ui.film.details.description")).color(Colors.LIGHTER_GRAY);
 
-        /* Description */
         this.description = new UITextarea<>((t) -> this.film.description.set(t));
         this.description.valueBinding(() -> this.description.setText(this.film.description.get()));
         this.description.background().wrap(true).padding(8);
-        /* The one field that grows with the panel — the stats below it are single lines */
         this.description.h(68).expand();
 
-        /* Film FPS controls */
         UILabel fpsHeading = UI.label(mchorse.bbs_mod.l10n.keys.IKey.raw("Timebase / FPS:")).color(Colors.LIGHTER_GRAY);
         mchorse.bbs_mod.ui.framework.elements.input.UITrackpad fpsTrackpad = new mchorse.bbs_mod.ui.framework.elements.input.UITrackpad((v) -> this.film.fps.set(v.intValue()));
         fpsTrackpad.limit(1, 240, true).setValue(this.film.fps.get());
@@ -64,7 +60,6 @@ public class UIFilmDetailsOverlayPanel extends UIOverlayPanel
         UIElement fpsRow = UI.row(fpsTrackpad, fps24, fps25, fps30, fps60);
         fpsRow.h(20);
 
-        /* Layout: grouped spacing — meta, then description block, then stats */
         UIElement column = UI.column(
             4,
             0,
@@ -79,10 +74,6 @@ public class UIFilmDetailsOverlayPanel extends UIOverlayPanel
             this.timeLabel.marginTop(3)
         );
 
-        /* hTo, not h(1F, -12): a column's own resizer reports the height of its content and that
-         * beats a flex height (see Flex#getH), so the column would sit exactly on its fields and
-         * the description would have no leftover to expand into. A height anchored to the panel's
-         * bottom edge is read before the post resizer, so it wins. */
         column.relative(this.content).xy(6, 6).w(1F, -12).hTo(this.content.area, 1F, -6);
 
         this.content.add(column);

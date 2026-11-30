@@ -62,11 +62,6 @@ public class UIClipsPanel extends UITimelinePanel implements IUIClipsDelegate
         return this;
     }
 
-    /**
-     * An empty timeline and an empty pick are different problems, and the way out of each is a
-     * different gesture. With no clips at all there is nothing to explain — the timeline itself
-     * is gone, and the tab belongs to whatever put it away.
-     */
     private IKey getEmptyLabel()
     {
         if (!this.hasClips)
@@ -88,7 +83,6 @@ public class UIClipsPanel extends UITimelinePanel implements IUIClipsDelegate
         this.clips.setVisible(this.hasClips && this.timelineVisible);
     }
 
-    /** Gated on there being clips at all, unlike the parent version. */
     @Override
     public void setTimelineVisible(boolean visible)
     {
@@ -349,7 +343,6 @@ public class UIClipsPanel extends UITimelinePanel implements IUIClipsDelegate
 
         if (path == null)
         {
-            /* The property doesn't belong to the edited clip — apply it as is */
             consumer.accept(property);
 
             return;
@@ -357,7 +350,6 @@ public class UIClipsPanel extends UITimelinePanel implements IUIClipsDelegate
 
         for (Clip clip : this.clips.getClipsFromSelection())
         {
-            /* Clips of other types simply have no such property */
             BaseValue value = clip.findRecursively(path);
 
             if (value != null && value.getClass() == property.getClass())
@@ -397,7 +389,6 @@ public class UIClipsPanel extends UITimelinePanel implements IUIClipsDelegate
     {
         super.applyUndoData(data);
 
-        /* No camera clips to restore until a film is loaded */
         if (this.clips.getClips() == null)
         {
             return;

@@ -115,10 +115,6 @@ public class InternalAssetsSourcePack implements ISourcePack
 
     private void stupidWorkaround(Collection<Link> links, Link link, boolean recursive)
     {
-        /* Forge throws some exception due to the way Connector works, it can't find the
-         * jar file for some reason... so I have to resort to such ugly piece of code for
-         * it to work correctly. I should probably ask on Connector's Discord what I can do,
-         * but whatever for now... */
         String version = "";
 
         for (ModContainer allMod : FabricLoader.getInstance().getAllMods())
@@ -152,12 +148,6 @@ public class InternalAssetsSourcePack implements ISourcePack
         }
     }
 
-    /**
-     * Get resources folder. In case this is run in development environment,
-     * the project can be compiled to two folders "classes/" and "resources/."
-     * To get the right folder, this method checks if the folder with
-     * assets exists.
-     */
     private File getResourcesFolder(File file)
     {
         if (new File(file, this.internalPrefix).exists())
@@ -173,9 +163,6 @@ public class InternalAssetsSourcePack implements ISourcePack
             }
         }
 
-        /* In development environment, the assets are separate from classes, and for this
-         * reason for the files to be found, I have to use this ugly workaround. Also, I
-         * don't think it works outside of IntelliJ, so RIP... */
         if (FabricLoader.getInstance().isDevelopmentEnvironment())
         {
             File resources = new File(file.getParentFile().getParentFile().getParentFile(), "resources/client/");
@@ -196,16 +183,8 @@ public class InternalAssetsSourcePack implements ISourcePack
         ExternalAssetsSourcePack.getLinksFromPathRecursively(file, links, link, link.path, recursive ? 9999 : 1);
     }
 
-    /* Zip handling */
-
-    /**
-     * Synchronized: the model loader thread and the main thread both list assets, and the lazy
-     * cache fill plus the iteration below must not interleave.
-     */
     private synchronized void getLinksFromZipFile(File file, Link link, Collection<Link> links, boolean recursive)
     {
-        /* The jar doesn't change within a session, so it is opened and read exactly once —
-         * it used to be re-opened on every listing even with the cache already filled. */
         if (this.zipCache.isEmpty())
         {
             try (ZipFile zipFile = new ZipFile(file))

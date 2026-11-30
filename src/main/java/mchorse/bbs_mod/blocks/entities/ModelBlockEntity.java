@@ -96,7 +96,6 @@ public class ModelBlockEntity extends BlockEntity
         this.currentYaw = currentYaw;
     }
 
-    /** Set by the client: moves the stand-in of a block whose form has AI, before it is updated */
     public static java.util.function.BiConsumer<ModelBlockEntity, IEntity> CLIENT_AI;
 
     public void tick(World world, BlockPos pos, BlockState state)
@@ -115,7 +114,6 @@ public class ModelBlockEntity extends BlockEntity
         this.entity.setPrevZ(z);
         this.entity.setPosition(x, y, z);
 
-        /* A form with AI walks the block's stand-in about on the client (see ModelBlockAi) */
         if (CLIENT_AI != null && world.isClient())
         {
             CLIENT_AI.accept(this, this.entity);
@@ -134,10 +132,6 @@ public class ModelBlockEntity extends BlockEntity
         this.entity.setWorld(null);
     }
 
-    /**
-     * The block's physical shape, built from the body settings against the
-     * current form and transform.
-     */
     public VoxelShape getShape()
     {
         return this.properties.getBody().buildShape(this.properties.getForm(), this.properties.getTransform());
@@ -193,8 +187,6 @@ public class ModelBlockEntity extends BlockEntity
 
         BaseType baseType = DataStorageUtils.readFromNbtCompound(nbt, "Properties");
 
-        /* A model block in the local player's physics gun is moved on this side every frame; the server's copy of
-         * the same move arrives a tick late, and taking it would pull the form back for a frame each time */
         mchorse.bbs_mod.utils.pose.Transform held = null;
 
         if (this.world != null && this.world.isClient() && CLIENT_HELD.test(this.pos))
@@ -214,7 +206,6 @@ public class ModelBlockEntity extends BlockEntity
         }
     }
 
-    /** Whether the local player holds the model block at a position; set by the client's physics gun */
     public static java.util.function.Predicate<BlockPos> CLIENT_HELD = (pos) -> false;
 
     public void updateForm(MapType data, World world)
@@ -223,8 +214,6 @@ public class ModelBlockEntity extends BlockEntity
 
         BlockPos pos = this.getPos();
 
-        /* Light and sound live in the block STATE (the engine reads them from
-         * there), but their source of truth is the body data — mirror it. */
         if (!world.isClient())
         {
             ModelBlock.mirrorBlockState(world, pos);

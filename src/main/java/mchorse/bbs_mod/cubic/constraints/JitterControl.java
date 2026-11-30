@@ -7,11 +7,6 @@ import mchorse.bbs_mod.utils.interps.IInterp;
 
 import java.util.Objects;
 
-/**
- * Procedural jitter / shaking parameters (tremors, shivering, panic, horror, bone chattering)
- * at the form level. Keyframeable directly on the Replay / Film timeline as a global track
- * and configurable on the model form without requiring individual bone constraints locks.
- */
 public class JitterControl implements IMapSerializable
 {
     public static final int TARGET_ALL = 0;

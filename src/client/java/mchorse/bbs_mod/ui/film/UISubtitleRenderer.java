@@ -82,8 +82,6 @@ public class UISubtitleRenderer
             }
 
             String label = StringUtils.processColoredText(subtitle.label);
-            /* The framebuffer is the subtitle's own size times its scale, so that scale is
-             * exactly how many pixels a unit of the layout below covers. */
             FontRenderer font = BBSModClient.getFonts().get(subtitle.font, subtitle.fontSize, subtitle.placement.scaleX);
 
             if (font == null)
@@ -91,8 +89,6 @@ public class UISubtitleRenderer
                 font = Batcher2D.getDefaultTextRenderer();
             }
 
-            /* Line spacing of 0 has always drawn every line on top of the previous one,
-             * so nothing out there means it - it's free to stand for "ask the font". */
             int lineHeight = subtitle.lineHeight > 0 ? subtitle.lineHeight : font.getLineHeight();
             Placement placement = subtitle.placement;
             int w = 0;
@@ -188,7 +184,6 @@ public class UISubtitleRenderer
                 batcher.setFont(previousFont);
             }
 
-            /* Render the texture */
             fb.beginWrite(true);
 
             subtitle.box.set(x - fw * placement.anchorX, y - fh * placement.anchorY, fw, fh, width);

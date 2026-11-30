@@ -41,8 +41,6 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
 
         this.actions().common(this.saveIcon);
 
-        /* A separate element is needed to make save keybind a more priority than other keybinds, because
-         * the keybinds are processed afterwards. */
         UIElement savePlease = new UIElement().noCulling();
 
         savePlease.keys().register(Keys.SAVE, () ->
@@ -72,8 +70,6 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
         }
     }
 
-    /* Tabs — the panel says what an id means, UITabList does the bookkeeping */
-
     @Override
     protected void showTab(String id)
     {
@@ -98,8 +94,6 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
     {
         this.save();
     }
-
-    /* Renames and removals done in the data manager, mirrored onto the open tabs and the recent list */
 
     public void onDataRenamed(String from, String to)
     {
@@ -163,12 +157,7 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
         return this.data;
     }
 
-    /**
-     * Get the content type of this panel
-     */
     public abstract ContentType getType();
-
-    /* ILandingHost — the landing screen of a panel that edits saved documents */
 
     @Override
     public String getRecentType()
@@ -182,10 +171,6 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
         return this.getType().getRepository().getFolder();
     }
 
-    /**
-     * Label of the landing screen's entry that creates a new document, or null when there is
-     * nothing to create: the landing screen offers exactly what the data manager does.
-     */
     @Override
     public IKey getCreateLabel()
     {
@@ -215,11 +200,6 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
         return overlay;
     }
 
-    /**
-     * When a document was last changed, from its file. Films live on the server, so their files
-     * are only within reach in single player; elsewhere every film reads as 0 and the list falls
-     * back to names.
-     */
     private Long getModifiedTime(DataPath path)
     {
         File folder = this.getType().getRepository().getFolder();
@@ -246,8 +226,6 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
 
     public void requestData(String id)
     {
-        /* From another machine (a server, a LAN host) the data comes over the network: until it
-         * does, the tab is open with nothing to show, which read as a black screen */
         this.loadingId = id;
         this.loadingSince = System.currentTimeMillis();
 
@@ -262,14 +240,11 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
         });
     }
 
-    /* The data asked for and not here yet, and since when */
     private String loadingId;
     private long loadingSince;
 
-    /** How long (ms) the wait for data reads as loading before it reads as failed */
     private static final long LOADING_TIMEOUT = 15000L;
 
-    /** Over the empty panel while its data is on the way: "Loading...", then that it did not come. */
     private void renderLoading(UIContext context)
     {
         if (this.data != null || this.loadingId == null || this.tabs.getCurrentId() == null)
@@ -289,8 +264,6 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
         context.batcher.box(x, y, x + w, y + 24, 0xDD101010);
         context.batcher.textShadow(label, x + 10, y + 12 - context.batcher.getFont().getHeight() / 2, failed ? 0xFFFF6B6B : 0xFFE0E0E0);
     }
-
-    /* Data population */
 
     public void fill(T data)
     {

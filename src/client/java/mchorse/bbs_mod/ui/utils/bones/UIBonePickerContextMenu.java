@@ -14,17 +14,6 @@ import java.util.Collection;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
-/**
- * The bone picker: a context menu popup (right where the click happened, Blender
- * style) with a search box over the hierarchy tree. Typing filters to flat matches,
- * Enter takes the first one, clicking a row picks it; a click outside or Escape
- * dismisses without picking — exactly the lifecycle of the old plain menus.
- *
- * <p>Configure with the builder methods after construction: {@link #bones} or
- * {@link #attachments} to fill the tree, then optionally {@link #none} (must come
- * after the fill so the entry lands on top), {@link #disabled} and {@link #set}.
- * Open through {@code context.replaceContextMenu(picker)}.</p>
- */
 public class UIBonePickerContextMenu extends UIContextMenu
 {
     public static final int WIDTH = 200;
@@ -64,7 +53,6 @@ public class UIBonePickerContextMenu extends UIContextMenu
         return this;
     }
 
-    /** Plain bone names without hierarchy — for forms whose bones have no model tree. */
     public UIBonePickerContextMenu list(Collection<String> bones)
     {
         this.bones.fillFlat(bones);
@@ -72,7 +60,6 @@ public class UIBonePickerContextMenu extends UIContextMenu
         return this;
     }
 
-    /** Add the "no bone" entry (empty id) on top. Call after the fill method. */
     public UIBonePickerContextMenu none()
     {
         this.bones.prepend("", UIKeys.GENERAL_NONE.get());
@@ -118,8 +105,6 @@ public class UIBonePickerContextMenu extends UIContextMenu
     @Override
     public void setMouse(UIContext context)
     {
-        /* Popup height hugs the actual bone count so short lists don't open a mostly
-         * empty box; long ones cap out and scroll. */
         int rows = Math.min(this.bones.getList().size(), MAX_ROWS);
         int h = 4 + 20 + rows * UIConstants.LIST_ITEM_HEIGHT + 4;
 
@@ -129,8 +114,6 @@ public class UIBonePickerContextMenu extends UIContextMenu
     @Override
     public boolean subKeyPressed(UIContext context)
     {
-        /* Enter takes the topmost (best) match — the search textbox lets the key
-         * fall through, so this fires while typing too. */
         if (context.isPressed(GLFW.GLFW_KEY_ENTER) || context.isPressed(GLFW.GLFW_KEY_KP_ENTER))
         {
             this.pick(this.bones.getFirstVisible());

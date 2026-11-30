@@ -22,10 +22,8 @@ public class SoundPlayer
     private boolean unique;
     private float pendingOffset = -1F;
 
-    /** Who this source belongs to, for the players handed out per owner - see the sound manager. */
     private Object owner;
 
-    /** When the owner last asked for this source, for pruning the ones whose owner is gone. */
     private long lastUsed = System.currentTimeMillis();
 
     private float targetVolume = 1.0F;
@@ -103,8 +101,6 @@ public class SoundPlayer
     {
         return (!this.unique && this.isStopped()) || !this.isValid();
     }
-
-    /* Properties */
 
     public static float getGainLimit()
     {
@@ -187,9 +183,6 @@ public class SoundPlayer
 
         float gain = MathUtils.clamp(volume, 0F, getGainLimit());
 
-        /* Written only when it really moves: a 3D source asks for its gain every frame, and the
-         * driver call is not free. Silence and full volume always land exactly, so a fade still ends
-         * where it should. */
         boolean endpoint = (gain == 0F || gain == 1F) && gain != this.sentGain;
 
         if (!endpoint && !changed(gain, this.sentGain))
@@ -197,7 +190,6 @@ public class SoundPlayer
             return;
         }
 
-        /* AL_MAX_GAIN has to be lifted first, or the gain below gets clamped back to it */
         if (gain > 1F && changed(gain, this.sentMaxGain))
         {
             AL10.alSourcef(this.source, AL10.AL_MAX_GAIN, gain);
@@ -217,7 +209,6 @@ public class SoundPlayer
         }
     }
 
-    /* What this source was last told, so unchanged values are not sent again (NaN: nothing sent yet) */
     private float sentGain = Float.NaN;
     private float sentMaxGain = Float.NaN;
     private float sentPitch = Float.NaN;
@@ -237,13 +228,6 @@ public class SoundPlayer
         }
     }
 
-    /**
-     * Configure this OpenAL source for pure 2D stereo editing/playback in Catalyst Studio:
-     * - Relative to listener (AL_SOURCE_RELATIVE = AL_TRUE)
-     * - At listener position (0, 0, 0) and zero velocity
-     * - Distance attenuation disabled (AL_ROLLOFF_FACTOR = 0.0f)
-     * - Preserves left/right channels without 3D spatial collapse
-     */
     public SoundPlayer configure2DStereo()
     {
         if (!this.isValid())
@@ -259,17 +243,12 @@ public class SoundPlayer
         ALCapabilities capabilities = AL.getCapabilities();
         if (capabilities != null && capabilities.AL_SOFT_source_spatialize)
         {
-            /* AL_FALSE disables 3D HRTF pinna filtering and channel collapse, preserving pristine direct stereo */
             AL10.alSourcei(this.source, SOFTSourceSpatialize.AL_SOURCE_SPATIALIZE_SOFT, AL10.AL_FALSE);
         }
 
         return this;
     }
 
-    /**
-     * Pan stereo/mono audio in 2D space (-1.0 Left .. 0.0 Center .. +1.0 Right)
-     * using circular constant-power panning vector on OpenAL listener plane.
-     */
     public SoundPlayer setPan(float pan)
     {
         if (this.isValid())
@@ -278,7 +257,6 @@ public class SoundPlayer
 
             if (Math.abs(clampedPan) < 0.001f)
             {
-                /* Pure centered direct stereo without HRTF */
                 this.configure2DStereo();
                 return this;
             }
@@ -336,8 +314,6 @@ public class SoundPlayer
             AL10.alSource3f(this.source, AL10.AL_VELOCITY, x, y, z);
         }
     }
-
-    /* Playback */
 
     public void play()
     {

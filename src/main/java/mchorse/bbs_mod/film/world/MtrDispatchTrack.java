@@ -4,15 +4,6 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
-/**
- * MTR dispatch & station door control track inside a {@link SubDopeSheet}.
- *
- * <ul>
- *   <li>Keyframe 1 ({@link #dispatchTick}): Dispatch vehicle from siding/depot</li>
- *   <li>Keyframe 2 ({@link #openDoorsTick}): Arrive at target station and open doors</li>
- *   <li>Keyframe 3 ({@link #closeDoorsTick}): Close doors and depart after dwell time</li>
- * </ul>
- */
 public class MtrDispatchTrack
 {
     public static final String EVENT_DOOR_OPEN = "EVENT_DOOR_OPEN";
@@ -48,7 +39,6 @@ public class MtrDispatchTrack
     public final KeyframeChannel<Double> keyframes = new KeyframeChannel<>("mtr_dispatch", KeyframeFactories.DOUBLE);
     public final KeyframeChannel<Double> actionKeyframes = new KeyframeChannel<>("mtr_actions", KeyframeFactories.DOUBLE);
 
-    /** Recorded per-tick trace of the vehicle; when present it alone drives the vehicle */
     public final MtrVehicleTrack vehicle = new MtrVehicleTrack();
     private final MtrVehicleTrack.Sample sample = new MtrVehicleTrack.Sample();
 
@@ -305,7 +295,6 @@ public class MtrDispatchTrack
 
         if (this.vehicle.hasData())
         {
-            /* Recorded take: the vehicle is a pure function of the scene tick */
             if (this.vehicle.sample(localTick, this.sample))
             {
                 block.activeVehicleId = bridge.governVehicle(

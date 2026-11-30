@@ -22,9 +22,6 @@ public class Pixels
 
     public Color color = new Color();
 
-    /**
-     * Create pixels object from given PNG stream
-     */
     public static Pixels fromPNGStream(InputStream stream) throws IOException
     {
         ByteBuffer image = IOUtils.readByteBuffer(stream, 8 * 1024);
@@ -50,7 +47,6 @@ public class Pixels
 
             pixels = STBImage.stbi_load_from_memory(image, width, height, bits, 0);
 
-            /* Convert grayscale to RGBA */
             if (bitsPerPixel <= 2)
             {
                 ByteBuffer newBuffer = MemoryUtil.memAlloc(w * h * 4);
@@ -276,10 +272,6 @@ public class Pixels
         }
     }
 
-    /**
-     * D = destination (this)
-     * S = source
-     */
     public void drawPixels(Pixels source, int dx1, int dy1, int dx2, int dy2, int sx1, int sy1, int sx2, int sy2)
     {
         int dirX = dx2 - dx1 < 0 ? -1 : 1;
@@ -329,11 +321,6 @@ public class Pixels
         return colors;
     }
 
-    /**
-     * A copy of the given rectangle, four channels per pixel. Whole rows (a frame cut from a
-     * strip, the picture entire) are copied byte for byte: no pixel is walked, and none passes
-     * through a float and back.
-     */
     public Pixels createCopy(int x, int y, int w, int h)
     {
         Pixels pixels = fromSize(w, h);

@@ -13,12 +13,6 @@ import mchorse.bbs_mod.utils.Direction;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Panel base GUI
- *
- * With this base class, you can add multi panel elements which could be
- * switched between using buttons.
- */
 public class UIPanelBase <T extends UIElement> extends UIElement
 {
     public T view;
@@ -26,7 +20,6 @@ public class UIPanelBase <T extends UIElement> extends UIElement
     public List<T> panels = new ArrayList<>();
     public Direction direction;
 
-    /** The content of a tab just picked sliding in from the right (the interface animation settings time it) */
     private mchorse.bbs_mod.ui.framework.elements.overlay.SlideState viewSlide;
 
     public UIPanelBase()
@@ -50,10 +43,6 @@ public class UIPanelBase <T extends UIElement> extends UIElement
         this.add(new UIRenderable(this::renderOverlay), this.buttons);
     }
 
-    /**
-     * The bar is a 20px strip on the {@link #direction} side; LEFT/RIGHT run it down the side,
-     * BOTTOM/RIGHT put it at the far edge. Everything below derives from these two facts.
-     */
     private boolean isSideBar()
     {
         return this.direction.isHorizontal();
@@ -71,7 +60,6 @@ public class UIPanelBase <T extends UIElement> extends UIElement
 
         this.buttons.resetFlex().relative(this);
         this.buttons.direction(side ? ScrollDirection.VERTICAL : ScrollDirection.HORIZONTAL);
-        /* The mark sits on the side facing the panel, the same way the tooltips point away from it. */
         this.buttons.activeEdge(this.direction.opposite());
 
         if (side)
@@ -98,7 +86,6 @@ public class UIPanelBase <T extends UIElement> extends UIElement
     {
         Flex flex = panel.getFlex();
 
-        /* Reset the panel's flex without resetting the post resizer */
         flex.relative = null;
 
         flex.x.reset();
@@ -109,7 +96,6 @@ public class UIPanelBase <T extends UIElement> extends UIElement
         boolean side = this.isSideBar();
         boolean far = this.isFarBar();
 
-        /* The panel takes what the bar leaves; a near bar also pushes it off the origin */
         panel.relative(this).w(1F, side ? -20 : 0).h(1F, side ? 0 : -20);
 
         if (!far)
@@ -125,9 +111,6 @@ public class UIPanelBase <T extends UIElement> extends UIElement
         }
     }
 
-    /**
-     * Register a panel with given texture and tooltip
-     */
     public UIIcon registerPanel(T panel, IKey tooltip, Icon icon)
     {
         UIIcon button = new UIIcon(icon, (b) -> this.buttons.select(b));
@@ -144,12 +127,8 @@ public class UIPanelBase <T extends UIElement> extends UIElement
         return button;
     }
 
-    /**
-     * Switch current panel to given one
-     */
     public void setPanel(T panel)
     {
-        /* Only a change of tab slides: the first panel of an editor is simply there */
         boolean change = this.view != null && panel != null && this.view != panel;
 
         this.viewSlide = change && mchorse.bbs_mod.ui.framework.elements.overlay.OverlayAnimation.isEnabled()
@@ -172,10 +151,6 @@ public class UIPanelBase <T extends UIElement> extends UIElement
         }
     }
 
-    /**
-     * How far (pixels, to the right) the shown tab's content is drawn off its place this frame, 0
-     * once it has settled. Asked by the content as it draws itself, once a frame.
-     */
     public int viewShift(UIElement view)
     {
         if (this.viewSlide == null || view != this.view)

@@ -9,17 +9,11 @@ import org.jetbrains.annotations.Nullable;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
-/**
- * What the navigation wand is pointing out and has not saved yet, purely client-side: a box of two
- * corners, A and B, that can be pushed and slid the way the structure wand's can, and the path
- * blocks painted since the last save. Saving moves both into the scene's network and clears them.
- */
 public final class NavigationSelection
 {
     private static BlockPos a;
     private static BlockPos b;
 
-    /** The path blocks painted and not yet saved */
     private static final Set<BlockPos> PATH = new LinkedHashSet<>();
 
     private NavigationSelection()
@@ -52,7 +46,6 @@ public final class NavigationSelection
         return PATH;
     }
 
-    /** Both corners are down: there is a box to show, reshape and save */
     public static boolean isReady()
     {
         return a != null && b != null;
@@ -90,7 +83,6 @@ public final class NavigationSelection
         return min == null ? null : getMax().subtract(min).add(1, 1, 1);
     }
 
-    /** The box in world space, block faces included, or null while a corner is missing */
     @Nullable
     public static Box getBox()
     {
@@ -106,7 +98,6 @@ public final class NavigationSelection
         return new Box(min.getX(), min.getY(), min.getZ(), max.getX() + 1, max.getY() + 1, max.getZ() + 1);
     }
 
-    /** Pushes the face on a side of the box along its normal, outward for a positive amount; the corner on it moves and stops at the opposite face */
     public static boolean push(Direction face, int amount)
     {
         if (!isReady() || amount == 0)
@@ -145,7 +136,6 @@ public final class NavigationSelection
         return true;
     }
 
-    /** Slides the whole box along a face's normal */
     public static boolean move(Direction face, int amount)
     {
         if (!isReady() || amount == 0)

@@ -88,7 +88,6 @@ public class BillboardFormRenderer <T extends BillboardForm> extends FormRendere
     {
         boolean shading = this.form.shading.get();
 
-        /* A dissolve is the shaded model shader's, so the format has to be the shaded one */
         if (BBSRendering.isIrisShadersEnabled() || (!context.isPicking() && this.form.fx.isDissolving() && FormFx.supportsDissolve()))
         {
             shading = true;
@@ -103,10 +102,6 @@ public class BillboardFormRenderer <T extends BillboardForm> extends FormRendere
         this.renderModel(format, shader, context.stack, context.overlay, context.light, context.color, context.getTransition(), !context.isPicking());
     }
 
-    /**
-     * The texture the quad wears. The video form's renderer swaps this for a
-     * decoded video frame; everything else about the quad stays shared.
-     */
     protected Texture getTexture()
     {
         Link t = this.form.texture.get();
@@ -128,7 +123,6 @@ public class BillboardFormRenderer <T extends BillboardForm> extends FormRendere
         float ow = w;
         float oh = h;
 
-        /* TL = top left, BR = bottom right*/
         Vector4f crop = this.form.crop.get();
         float uvTLx = crop.x / w;
         float uvTLy = crop.y / h;
@@ -154,7 +148,6 @@ public class BillboardFormRenderer <T extends BillboardForm> extends FormRendere
             h = h - crop.y - crop.w;
         }
 
-        /* Calculate quad's size (vertices, not UV) */
         float ratioX = w > h ? h / w : 1F;
         float ratioY = h > w ? w / h : 1F;
         float TLx = (uvFinalTLx - 0.5F) * ratioY;
@@ -218,9 +211,6 @@ public class BillboardFormRenderer <T extends BillboardForm> extends FormRendere
         gameRenderer.getLightmapTextureManager().enable();
         gameRenderer.getOverlayTexture().setupOverlayColor();
 
-        /* The color overlay rides the overlay-texture channel, so it needs the shaded format
-         * (the no-shading format has no overlay UV) and steps aside for a hurt flash. Picker
-         * programs don't sample unit 1, so this is inert while picking. */
         Color formOverlay = this.form.overlayColor.get();
         boolean overlayActive = format == VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL
             && overlay == OverlayTexture.DEFAULT_UV
@@ -232,9 +222,6 @@ public class BillboardFormRenderer <T extends BillboardForm> extends FormRendere
             overlay = 0;
         }
 
-        /* Dissolve and shatter are for the visible draw (defer), never the editor's preview or picking.
-         * A dissolving image burns in the model shader and draws right now: the deferred pass would
-         * replay it after the dissolve was ended. */
         FormFxValues fx = this.form.fx;
         boolean shatter = defer && fx.isShattering();
         boolean dissolve = defer && !shatter && fx.isDissolving() && FormFx.supportsDissolve()
@@ -254,12 +241,6 @@ public class BillboardFormRenderer <T extends BillboardForm> extends FormRendere
                 + " | " + FramebufferDebug.bindings());
         }
 
-        /* Filter parameters go to whichever texture is bound on the ACTIVE unit, and nothing
-         * promises that unit is 0 here: under a shader pack it is whatever unit Iris touched
-         * last (unit 2 in practice). A raw bind there put this texture over the lightmap's slot
-         * behind GlStateManager's back - its cache still said the lightmap was bound, so the
-         * draw never rebound it, and the quad was lit by a texel of its own skin. Going through
-         * RenderSystem keeps the real binding and the cache in step, on unit 0, on purpose. */
         RenderSystem.activeTexture(GL13.GL_TEXTURE0);
         RenderSystem.bindTexture(texture.id);
         texture.setFilterMipmap(this.form.linear.get(), this.form.mipmap.get());
@@ -282,11 +263,6 @@ public class BillboardFormRenderer <T extends BillboardForm> extends FormRendere
 
         if (defer && translucent && !dissolve && FormTranslucentQueue.isActive())
         {
-            /* The whole quad defers to the end-of-frame translucent pass: depth testing still
-             * hides it behind opaque geometry, while the far-to-near sort blends it correctly
-             * against other translucent forms — and it never occludes models behind it.
-             * Linear/mipmap sampling manufactures fractional alpha at the edges even from a
-             * binary-alpha texture, hence those flags count as translucency. */
             VertexBuffer buffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
 
             buffer.bind();
@@ -343,12 +319,10 @@ public class BillboardFormRenderer <T extends BillboardForm> extends FormRendere
         gameRenderer.getOverlayTexture().teardownOverlayColor();
     }
 
-    /** The image as the two sides of one quad. */
     private void fillWhole(VertexFormat format, BufferBuilder builder, Matrix4f matrix, Color color, int overlay, int light, Matrix3f normal)
     {
         float h = this.getHalfThickness();
 
-        /* Front */
         this.fill(format, builder, matrix, quad.p3.x, quad.p3.y, color, uvQuad.p3.x, uvQuad.p3.y, overlay, light, normal, h, 1F)/*$ nx*/.next()/**/;
         this.fill(format, builder, matrix, quad.p2.x, quad.p2.y, color, uvQuad.p2.x, uvQuad.p2.y, overlay, light, normal, h, 1F)/*$ nx*/.next()/**/;
         this.fill(format, builder, matrix, quad.p1.x, quad.p1.y, color, uvQuad.p1.x, uvQuad.p1.y, overlay, light, normal, h, 1F)/*$ nx*/.next()/**/;
@@ -357,7 +331,6 @@ public class BillboardFormRenderer <T extends BillboardForm> extends FormRendere
         this.fill(format, builder, matrix, quad.p4.x, quad.p4.y, color, uvQuad.p4.x, uvQuad.p4.y, overlay, light, normal, h, 1F)/*$ nx*/.next()/**/;
         this.fill(format, builder, matrix, quad.p2.x, quad.p2.y, color, uvQuad.p2.x, uvQuad.p2.y, overlay, light, normal, h, 1F)/*$ nx*/.next()/**/;
 
-        /* Back */
         this.fill(format, builder, matrix, quad.p1.x, quad.p1.y, color, uvQuad.p1.x, uvQuad.p1.y, overlay, light, normal, -h, -1F)/*$ nx*/.next()/**/;
         this.fill(format, builder, matrix, quad.p2.x, quad.p2.y, color, uvQuad.p2.x, uvQuad.p2.y, overlay, light, normal, -h, -1F)/*$ nx*/.next()/**/;
         this.fill(format, builder, matrix, quad.p3.x, quad.p3.y, color, uvQuad.p3.x, uvQuad.p3.y, overlay, light, normal, -h, -1F)/*$ nx*/.next()/**/;
@@ -372,27 +345,14 @@ public class BillboardFormRenderer <T extends BillboardForm> extends FormRendere
         }
     }
 
-    /**
-     * How far the front and back faces stand off the middle: 0 for a flat image, which
-     * is what a billboard is. The video form extrudes into a solid by raising it.
-     */
     protected float getHalfThickness()
     {
         return 0F;
     }
 
-    /**
-     * What goes between the two faces when they stand apart: the walls of an extrusion.
-     * The faces' corners are in quad (positions, p1 top left, p2 top right, p3 bottom
-     * left, p4 bottom right) and uvQuad (their texture coordinates).
-     */
     protected void fillSides(VertexFormat format, BufferBuilder builder, Matrix4f matrix, Color color, int overlay, int light, Matrix3f normal, Quad quad, Quad uvQuad, float halfThickness)
     {}
 
-    /**
-     * The image cut into a grid of tiles, each of which flies off with its chunk of the grid. The
-     * tiles keep their piece of the picture, and are about a tenth of the long side.
-     */
     private void fillShattered(VertexFormat format, BufferBuilder builder, Matrix4f matrix, Color color, int overlay, int light, Matrix3f normal, FormFxValues fx)
     {
         float width = Math.abs(quad.p2.x - quad.p1.x);
@@ -414,7 +374,6 @@ public class BillboardFormRenderer <T extends BillboardForm> extends FormRendere
                 float t0 = j / (float) tilesY;
                 float t1 = (j + 1) / (float) tilesY;
 
-                /* Top left, top right, bottom right, bottom left */
                 float[] ss = {s0, s1, s1, s0};
                 float[] ts = {t0, t0, t1, t1};
                 float centerX = this.across(quad.p1.x, quad.p2.x, quad.p3.x, quad.p4.x, (s0 + s1) / 2F, (t0 + t1) / 2F);
@@ -445,7 +404,6 @@ public class BillboardFormRenderer <T extends BillboardForm> extends FormRendere
                     front.normalize();
                 }
 
-                /* Front: bottom left, top right, top left, then bottom left, bottom right, top right */
                 int[] order = {3, 1, 0, 3, 2, 1};
 
                 for (int k = 0; k < 6; k++)
@@ -453,7 +411,6 @@ public class BillboardFormRenderer <T extends BillboardForm> extends FormRendere
                     this.fillAt(format, builder, matrix, corners[order[k]], color, us[order[k]], vs[order[k]], overlay, light, normal, front, 1F);
                 }
 
-                /* Back: top left, top right, bottom left, then top right, bottom right, bottom left */
                 int[] back = {0, 1, 3, 1, 2, 3};
 
                 for (int k = 0; k < 6; k++)
@@ -464,7 +421,6 @@ public class BillboardFormRenderer <T extends BillboardForm> extends FormRendere
         }
     }
 
-    /** A value at (s, t) of a quad whose corners hold a (top left), b (top right), c (bottom left) and d (bottom right). */
     private float across(float a, float b, float c, float d, float s, float t)
     {
         float top = a + (b - a) * s;
@@ -490,7 +446,6 @@ public class BillboardFormRenderer <T extends BillboardForm> extends FormRendere
         return this.vertex(format, consumer, matrix, x, y, z, color.r, color.g, color.b, color.a, u, v, overlay, light, normal, 0F, 0F, nz);
     }
 
-    /** One vertex in either of the formats a billboard draws with; the caller ends it. */
     protected VertexConsumer vertex(VertexFormat format, VertexConsumer consumer, Matrix4f matrix, float x, float y, float z, float r, float g, float b, float a, float u, float v, int overlay, int light, Matrix3f normal, float nx, float ny, float nz)
     {
         if (format == VertexFormats.POSITION_TEXTURE_LIGHT_COLOR)

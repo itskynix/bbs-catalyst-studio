@@ -9,11 +9,6 @@ import net.minecraft.text.OrderedText;
 
 import java.util.List;
 
-/**
- * A yellow and red box on the main menu when an external IRLights / IRLCore mod is installed next
- * to the embedded engine. Nothing is disabled and nothing crashes; the box only says why shader
- * errors may follow.
- */
 public final class DevConflictWarning
 {
     private static boolean registered;

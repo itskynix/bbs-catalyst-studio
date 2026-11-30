@@ -19,10 +19,6 @@ import java.util.Map;
 
 public abstract class Tint
 {
-    /**
-     * Parse a single color either in hex string format or JSON array
-     * (this should parse both RGB and RGBA expressions)
-     */
     public static Solid parseColor(BaseType base, MolangParser parser) throws MolangException
     {
         MolangExpression r = MolangParser.ONE;
@@ -73,9 +69,6 @@ public abstract class Tint
         return new Solid(r, g, b, a);
     }
 
-    /**
-     * Parse a gradient
-     */
     public static Tint parseGradient(MapType color, MolangParser parser) throws MolangException
     {
         BaseType gradient = color.get("gradient");

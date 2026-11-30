@@ -9,17 +9,8 @@ import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * A clip on a replay's POV action timeline: something laid over what the replay sees (an open
- * interface, a boss bar, a toast, the chat, a screen effect...) or done to its view (a shake,
- * particles in front of the eyes). The data only; the client draws it, while a Point of View clip
- * looks out of the replay and lets it through.
- *
- * <p>Keyframe channels are in the clip's own time: tick 0 is the clip's first tick.</p>
- */
 public abstract class PovClip extends Clip
 {
-    /** Add a keyframe channel to a group; the clip's own or one of its entries' */
     public static <T> KeyframeChannel<T> channel(ValueGroup group, String id, IKeyframeFactory<T> factory)
     {
         KeyframeChannel<T> channel = new KeyframeChannel<>(id, factory);
@@ -29,7 +20,6 @@ public abstract class PovClip extends Clip
         return channel;
     }
 
-    /** The keyframe channels right inside a group, in the order they were added */
     public static List<KeyframeChannel<?>> channelsOf(ValueGroup group)
     {
         List<KeyframeChannel<?>> channels = new ArrayList<>();

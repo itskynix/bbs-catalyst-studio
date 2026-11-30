@@ -28,10 +28,6 @@ import net.minecraft.util.math.RotationAxis;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-/**
- * Vanilla-accurate Cape Renderer with smooth physics interpolation (partialTicks lerp)
- * and seamless Wavey Capes dynamic cloth simulation bridge.
- */
 public class CapeRenderer
 {
     public static final Identifier DEFAULT_CAPE = Ids.of("bbs", "textures/default_cape.png");
@@ -53,8 +49,6 @@ public class CapeRenderer
             ModelTransform.NONE
         );
 
-        /* PlayerEntityModel cloak uses textureScaleY=0.5F on 64x64 base data,
-         * resulting in effective UV divisor (64, 32) matching standard 64x32 cape textures. */
         this.cape = root.createPart(64, 64).getChild("cloak");
     }
 
@@ -117,7 +111,6 @@ public class CapeRenderer
         }
     }
 
-    /* Wavey Capes soft-hook reflection bridge */
     private static boolean waveyCapesChecked = false;
     private static boolean waveyCapesLoaded = false;
     private static boolean waveyCapesInitialized = false;
@@ -487,7 +480,6 @@ public class CapeRenderer
         float sneak = state.currentSneak;
 
         matrices.push();
-        /* Torso upper back offset (Vanilla 0.125F / 2 pixels behind torso, positive Z) */
         float sneakY = sneak * 0.08F;
         float sneakZ = sneak * -0.06F;
         matrices.translate(0.0F, sneakY, 0.125F + sneakZ);
@@ -599,7 +591,6 @@ public class CapeRenderer
             this.lastRenderTime = now;
             dt = MathHelper.clamp(dt, 0.001F, 0.1F);
 
-            /* Current continuous world position of entity at partialTicks */
             double curX = MathHelper.lerp((double) transition, entity.getPrevX(), entity.getX());
             double curY = MathHelper.lerp((double) transition, entity.getPrevY(), entity.getY());
             double curZ = MathHelper.lerp((double) transition, entity.getPrevZ(), entity.getZ());
@@ -618,7 +609,6 @@ public class CapeRenderer
                 return;
             }
 
-            /* Position delta per frame (blocks per second) */
             double dx = (curX - this.lastX) / Math.max(dt, 0.001F);
             double dy = (curY - this.lastY) / Math.max(dt, 0.001F);
             double dz = (curZ - this.lastZ) / Math.max(dt, 0.001F);
@@ -627,7 +617,6 @@ public class CapeRenderer
             this.lastY = curY;
             this.lastZ = curZ;
 
-            /* Check for teleport or scrubbing jump */
             double speedSq = dx * dx + dy * dy + dz * dz;
 
             if (speedSq > 900.0)
@@ -637,14 +626,12 @@ public class CapeRenderer
                 dz = 0;
             }
 
-            /* Convert velocity vector into entity local coordinates (forward / side) */
             double sinYaw = (double) MathHelper.sin(bodyYaw * 0.017453292F);
             double cosYaw = (double) (-MathHelper.cos(bodyYaw * 0.017453292F));
 
             double forwardSpeed = -(dx * sinYaw + dz * cosYaw);
             double sideSpeed = dx * cosYaw - dz * sinYaw;
 
-            /* Procedural limb movement fallback / boost */
             float strideDistance = entity.getLimbSpeed(transition);
             float horizontalSpeed = entity.getLimbPos(transition);
             float strideBounce = MathHelper.sin(horizontalSpeed * 6.0F) * 32.0F * strideDistance;
@@ -655,14 +642,12 @@ public class CapeRenderer
 
             float sideSwing = (float) MathHelper.clamp(sideSpeed * 10.0, -20.0, 20.0);
 
-            /* Sneaking smoothly lerped */
             float targetSneak = entity.isSneaking() ? 1.0F : 0.0F;
             this.currentSneak = MathHelper.lerp(dt * 10.0F, this.currentSneak, targetSneak);
 
             float targetPitch = 6.0F + forwardSwing / 2.0F + strideBounce * 0.5F + this.currentSneak * 25.0F;
             float targetYaw = sideSwing;
 
-            /* Spring damping / smooth lerp */
             this.currentPitch = MathHelper.lerp(MathHelper.clamp(dt * 10.0F, 0.0F, 1.0F), this.currentPitch, targetPitch);
             this.currentYaw = MathHelper.lerp(MathHelper.clamp(dt * 10.0F, 0.0F, 1.0F), this.currentYaw, targetYaw);
         }

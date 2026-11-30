@@ -51,32 +51,8 @@ import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
-/**
- * Texture editing chrome for a single {@link UITextureEditor}.
- *
- * <p>Layout:</p>
- * <pre>
- *   ┌─────────┬────────────────┬─────────┬─────┐
- *   │ preview ║ canvas         ║ options │tools│
- *   │         ║                ║         │ 20  │
- *   └─────────┴────────────────┴─────────┴─────┘
- * </pre>
- * The 20px strip on the right is a tool palette (brush/eraser/fill/eyedropper), highlighted via
- * {@link mchorse.bbs_mod.ui.dashboard.panels.UIDashboardPanels#renderHighlight} with {@link mchorse.bbs_mod.utils.Direction#RIGHT}.
- * It shares the chrome surface with the options column beside it, so the two read as one column
- * of controls down the right edge.
- * The painter's actions — save, resize, extract frames, model preview — do not live here: the
- * owner hands them to its {@link mchorse.bbs_mod.ui.dashboard.panels.bar.UIPanelTopBar} through
- * {@link #installActions}, so they sit beside the tabs like every other panel's actions.
- * The right options column is a {@link UIScrollView} with a {@link UISplitter} whose
- * width is remembered in the settings.
- *
- * <p>This painter does not own tabs: its owner (the texture picker) creates editors via
- * {@link #openEditor(Link)} and shows one at a time with {@link #setEditor(UITextureEditor)}.</p>
- */
 public class UITexturePainter extends UIElement
 {
-    /** Editor currently hosted in the canvas, or null when nothing is shown. */
     private UITextureEditor editor;
 
     private static final int TOOL_BAR_W = 20;
@@ -88,7 +64,6 @@ public class UITexturePainter extends UIElement
     private static final int MIN_FRAMES_HEIGHT = 44;
     private static final int MAX_FRAMES_HEIGHT = 300;
 
-    /** Fold state of the option sections, kept across painters for the session. */
     private static final Map<String, Boolean> SECTION_FOLDS = new HashMap<>();
 
     public UISliderTrackpad brightness;
@@ -109,16 +84,8 @@ public class UITexturePainter extends UIElement
     private TextureStrokeShape activeStrokeShape = TextureStrokeShape.SQUARE;
     private boolean brushBuildUp;
 
-    /**
-     * Non-null while Alt is held to temporarily use the eyedropper; stores the tool to restore on Alt release.
-     * Null means Alt-eyedropper is not active.
-     */
     private TexturePaintTool toolBeforeAltPipette;
 
-    /**
-     * Non-null while the right mouse button drives the temporary eraser; stores the tool to restore
-     * when the stroke ends. Null means the right-mouse-button eraser is not active.
-     */
     private TexturePaintTool toolBeforeSecondaryEraser;
 
     private UIScrollView toolBar;
@@ -142,7 +109,6 @@ public class UITexturePainter extends UIElement
     private UISplitter modelPreviewDraggable;
     private UIModelPreviewPanel modelPreviewPanel;
 
-    /* The canvas column: the editor above, the strip of frames below it for an animated texture */
     private UIElement canvasHost;
     private UIElement framesHost;
     private UIFramesPanel framesPanel;
@@ -156,7 +122,6 @@ public class UITexturePainter extends UIElement
     private UIElement eraserOpacityRow;
     private UISliderTrackpad eraserOpacity;
 
-    /* The animation's own settings, there only for an animated texture */
     private UISection animationSection;
     private UITrackpad frametime;
     private UITrackpad frameWidth;
@@ -165,7 +130,6 @@ public class UITexturePainter extends UIElement
     private UIElement content;
     private final Consumer<Link> saveCallback;
 
-    /** Owner hook fired when a Save As changes an editor's link, so tabs can be relabelled/deduplicated. */
     private BiConsumer<UITextureEditor, Link> renameHandler;
 
     public UITexturePainter(Consumer<Link> saveCallback)
@@ -181,8 +145,6 @@ public class UITexturePainter extends UIElement
         this.buildModelPreviewHost();
         this.buildEditorHost();
 
-        /* The options and preview must resize before editorHost: the canvas starts after the
-         * preview and ends at the options column. */
         this.content.add(new UIRenderable(this::renderPanelBackground),
             this.toolBar, this.optionsHost, this.modelPreviewHost, this.editorHost, this.optionsDraggable, this.modelPreviewDraggable);
         this.add(this.content);
@@ -191,7 +153,6 @@ public class UITexturePainter extends UIElement
         this.registerShortcuts();
     }
 
-    /** Owner hook fired when a Save As changes an editor's link. */
     public UITexturePainter onRename(BiConsumer<UITextureEditor, Link> renameHandler)
     {
         this.renameHandler = renameHandler;
@@ -199,10 +160,6 @@ public class UITexturePainter extends UIElement
         return this;
     }
 
-    /**
-     * The painter's actions. They are built here but live in the owner's top bar — see
-     * {@link #installActions}.
-     */
     private void buildActions()
     {
         this.saveIcon = new UIIcon(() ->
@@ -212,7 +169,6 @@ public class UITexturePainter extends UIElement
             return ed != null && ed.isDirty() ? Icons.SAVE : Icons.SAVED;
         }, (b) ->
         {
-            /* The button asks where to save; Shift skips the asking and writes in place, like Ctrl+S */
             if (Window.isShiftPressed())
             {
                 this.withEditor(UITextureEditor::saveCurrentTexture);
@@ -236,7 +192,6 @@ public class UITexturePainter extends UIElement
         this.macrosIcon.tooltip(UIKeys.TEXTURES_MACROS_TOOLTIP);
     }
 
-    /** The one-shot operations as a list under the bar button: the selection, or the whole frame without one, on the active layer. */
     private void openMacrosMenu()
     {
         if (this.editor == null)
@@ -252,10 +207,6 @@ public class UITexturePainter extends UIElement
         });
     }
 
-    /**
-     * Hand the painter's actions to the panel's top bar. The owner shows and hides them with
-     * {@link #setActionsVisible(boolean)} as it switches between the browser and an open texture.
-     */
     public void installActions(UIPanelActionBar bar)
     {
         this.actionBar = bar;
@@ -302,7 +253,6 @@ public class UITexturePainter extends UIElement
             this.toolIconFill, this.toolIconPipette, this.toolIconSelection);
     }
 
-    /** The bar button flips the preview: open it when closed, close it when open. */
     private void toggleModelPreview()
     {
         if (this.modelPreviewHost.isVisible())
@@ -452,7 +402,6 @@ public class UITexturePainter extends UIElement
         this.editorHost.relative(this.modelPreviewHost).x(1F).h(1F)
             .wTo(this.optionsHost.area, 0F, -UIConstants.MARGIN);
 
-        /* The strip sits along the bottom, collapsed to nothing while the texture isn't animated */
         this.framesHost = new UIElement();
         this.framesHost.relative(this.editorHost).y(1F).w(1F).h(0).anchorY(1F);
         this.framesHost.setVisible(false);
@@ -471,8 +420,6 @@ public class UITexturePainter extends UIElement
         this.framesDraggable.relative(this.framesHost).x(0.5F).y(0F).w(40).h(6).anchor(0.5F, 0.5F);
         this.framesDraggable.setVisible(false);
 
-        /* The canvas takes what the strip leaves: its height is measured to the strip's top, so
-         * the strip has to be laid out first */
         this.canvasHost = new UIElement();
         this.canvasHost.relative(this.editorHost).w(1F).hTo(this.framesHost.area, 0F);
 
@@ -491,7 +438,6 @@ public class UITexturePainter extends UIElement
         this.keys().register(Keys.PIXEL_TOOL_SELECTION, () -> this.userSelectTool(TexturePaintTool.SELECTION)).inside().category(category);
         this.keys().register(Keys.PIXEL_BRUSH_DEC, () -> this.adjustBrushSize(-1)).inside().category(category);
         this.keys().register(Keys.PIXEL_BRUSH_INC, () -> this.adjustBrushSize(1)).inside().category(category);
-        /* The plain steps are strict, so they step aside for their Shift and Alt+Shift variants */
         this.keys().register(Keys.PIXEL_FRAME_PREV, () -> this.framesPanel.step(-1)).inside().strict().active(this::isAnimated).category(category);
         this.keys().register(Keys.PIXEL_FRAME_NEXT, () -> this.framesPanel.step(1)).inside().strict().active(this::isAnimated).category(category);
         this.keys().register(Keys.PIXEL_FRAME_FIRST, this.framesPanel::first).inside().active(this::isAnimated).category(category);
@@ -500,14 +446,9 @@ public class UITexturePainter extends UIElement
         this.keys().register(Keys.PIXEL_FRAME_ADD_EMPTY, () -> this.framesPanel.addFrame(false)).inside().active(this::isAnimated).category(category);
         this.keys().register(Keys.PIXEL_FRAME_PLAY, this.framesPanel::togglePlaying).inside().active(this::isAnimated).category(category);
 
-        /* Undo has to answer wherever the cursor is in the editor — over the strip, the layers,
-         * the options — not only over the canvas, which keeps its own binds for when it's there
-         * (a key stops at the first element that takes it, so the two never both fire) */
         this.keys().register(Keys.UNDO, () -> this.withEditor(UITextureEditor::undo)).inside().active(() -> this.editor != null).category(category);
         this.keys().register(Keys.REDO, () -> this.withEditor(UITextureEditor::redo)).inside().active(() -> this.editor != null).category(category);
 
-        /* Ctrl+S lives on its own element so it outranks the other keybinds, the way the data
-         * panels do it — the painter isn't one of those, so nothing registered it before */
         UIElement savePlease = new UIElement().noCulling();
 
         savePlease.keys().register(Keys.SAVE, () ->
@@ -521,10 +462,6 @@ public class UITexturePainter extends UIElement
 
     private void renderPanelBackground(UIContext context)
     {
-        /* The base surface is the canvas backdrop spanning the whole editor; the chrome
-         * surface tints the tool strip and the options column so the two read as one column
-         * of controls down the right edge, matching the surfaces used across the dashboard
-         * (see UIFilmPanel). */
         this.content.area.render(context.batcher, BBSSettings.baseSurface());
 
         this.renderChromeSurface(context, this.toolBar.area);
@@ -545,7 +482,6 @@ public class UITexturePainter extends UIElement
     {
         this.modelPreviewPanel.setModel(model);
         this.modelPreviewHost.add(this.modelPreviewPanel);
-        /* The host is collapsed to 0 while closed; reopen at the width the user last dragged it to. */
         this.modelPreviewHost.w(this.modelPreviewDraggable.getValue());
         this.modelPreviewHost.setVisible(true);
         this.modelPreviewDraggable.setVisible(true);
@@ -576,17 +512,11 @@ public class UITexturePainter extends UIElement
         }
     }
 
-    /* The animation strip */
-
     private boolean isAnimated()
     {
         return this.editor != null && this.editor.isAnimated();
     }
 
-    /**
-     * The bar button flips the animation: on for a plain texture; off for an animated one —
-     * after asking, when there is a .mcmeta on disk that saving would then remove.
-     */
     private void toggleAnimation(UITextureEditor editor)
     {
         if (!editor.isAnimated())
@@ -624,7 +554,6 @@ public class UITexturePainter extends UIElement
         this.updateFramesVisibility();
     }
 
-    /** Turn the animation of the texture on show on, if it isn't already — the browser's way in. */
     public void enableAnimation()
     {
         this.withEditor((editor) ->
@@ -636,10 +565,6 @@ public class UITexturePainter extends UIElement
         });
     }
 
-    /**
-     * The strip and the animation section are there for an animated texture and gone otherwise;
-     * the canvas takes what's left.
-     */
     private void updateFramesVisibility()
     {
         boolean animated = this.isAnimated();
@@ -654,7 +579,6 @@ public class UITexturePainter extends UIElement
         this.optionsHost.resize();
     }
 
-    /** The section reads the animation on show; setValue doesn't fire the trackpads, so this can't loop. */
     private void syncAnimationSettings()
     {
         Document document = this.editor == null ? null : this.editor.getDocument();
@@ -682,9 +606,6 @@ public class UITexturePainter extends UIElement
         this.setBrushSize(n);
     }
 
-    /**
-     * Current pixel tool for the texture editor (single source of truth for UI and canvas input).
-     */
     public TexturePaintTool getActiveTexturePaintTool()
     {
         return this.activeTool;
@@ -711,11 +632,6 @@ public class UITexturePainter extends UIElement
         this.refreshToolUi();
     }
 
-    /**
-     * Tool change from UI or keyboard shortcuts; also cancels any active temporary mode (Alt-eyedropper or
-     * right-mouse-button eraser) so releasing the modifier afterwards does not unexpectedly restore the
-     * old tool.
-     */
     private void userSelectTool(TexturePaintTool tool)
     {
         this.toolBeforeAltPipette = null;
@@ -744,12 +660,6 @@ public class UITexturePainter extends UIElement
         }
     }
 
-    /**
-     * Engages ({@code engage == true}) or disengages the right-mouse-button eraser. While engaged the
-     * active tool is temporarily switched to the eraser; on release the previously selected tool (the
-     * brush) is restored. Driven by {@link UIPixelsEditor}'s canvas input, mirroring the Alt-eyedropper
-     * temporary mode in {@link #updateAltPipetteHold()}.
-     */
     private void setSecondaryEraser(boolean engage)
     {
         if (engage)
@@ -781,11 +691,6 @@ public class UITexturePainter extends UIElement
         this.optionsHost.resize();
     }
 
-    /**
-     * Loads the texture behind {@code link} into a fresh, fully-wired editor without showing it. The
-     * caller owns the returned editor (it must be shown via {@link #setEditor(UITextureEditor)} and
-     * freed via {@link UITextureEditor#deleteTexture()}). Returns null when the texture cannot be read.
-     */
     public UITextureEditor openEditor(Link link)
     {
         Document document = this.loadDocument(link);
@@ -802,10 +707,6 @@ public class UITexturePainter extends UIElement
         return editor;
     }
 
-    /**
-     * (Re)binds {@code editor}'s tools, colours and save/rename callbacks to this painter. Called on every
-     * {@link #setEditor} so a shared editor works in whichever picker's painter currently hosts it.
-     */
     private void bind(UITextureEditor editor)
     {
         editor.saveCallback(this.saveCallback);
@@ -832,7 +733,6 @@ public class UITexturePainter extends UIElement
             if (this.layersPanel != null && this.getCurrentEditor() == editor)
             {
                 this.layersPanel.updateLayers();
-                /* An undo may have brought frames back or taken the animation away altogether */
                 this.framesPanel.sync();
                 this.updateFramesVisibility();
             }
@@ -840,11 +740,6 @@ public class UITexturePainter extends UIElement
         editor.setBrushSize((int) this.brushSize.getValue());
     }
 
-    /**
-     * Shows {@code editor} in the canvas (or clears the canvas when null), replacing whatever editor
-     * was previously hosted. The previous editor is detached but not freed — its owner keeps it alive
-     * for its tab.
-     */
     public void setEditor(UITextureEditor editor)
     {
         List<IUIElement> hostChildren = this.canvasHost.getChildren();
@@ -879,17 +774,11 @@ public class UITexturePainter extends UIElement
         return this.editor;
     }
 
-    /** The checkerboard brightness the user set for the canvas, 0..1 — the strip's cells go by it too. */
     public float getBackgroundBrightness()
     {
         return (float) this.brightness.getValue();
     }
 
-    /**
-     * Loads the editable document for {@code link}: the project from the {@code .dat} sidecar (or a
-     * fresh single-layer one from the texture's pixels), and the animation from the {@code .mcmeta}
-     * — which lives there alone, whether or not there was a project.
-     */
     private Document loadDocument(Link link)
     {
         Document document = this.loadProject(link);
@@ -902,10 +791,6 @@ public class UITexturePainter extends UIElement
         return document;
     }
 
-    /**
-     * Deserializes the {@code NAME_INCLUDING_EXTENSION.dat} sidecar next to the texture when present,
-     * otherwise builds a fresh single-layer document from the texture's pixels.
-     */
     private Document loadProject(Link link)
     {
         File datFile = Document.datFile(BBSMod.getAssetsPath(link.path));
@@ -925,16 +810,6 @@ public class UITexturePainter extends UIElement
         return pixels == null ? null : Document.fromPixels(link, pixels);
     }
 
-    /**
-     * The pixels of the texture file itself, four channels per pixel.
-     *
-     * <p>Not the GL texture: an animated texture is cut into frames when it is loaded, and
-     * {@link mchorse.bbs_mod.graphics.texture.TextureManager#getTexture} hands out the frame on
-     * show, so reading it back would give the editor one image of the strip in place of the whole
-     * strip — every frame past the first would then point outside the document and come out
-     * empty. The GL texture stays as the fallback for what the provider can't read (a downloaded
-     * texture, say).</p>
-     */
     private static Pixels loadPixels(Link link)
     {
         try
@@ -952,7 +827,6 @@ public class UITexturePainter extends UIElement
         return Texture.pixelsFromTexture(BBSModClient.getTextures().getTexture(link));
     }
 
-    /** A PNG without an alpha channel reads back three bytes per pixel; the editor paints with four. */
     private static Pixels toRGBA(Pixels pixels)
     {
         if (pixels.bits == 4)
@@ -1021,12 +895,10 @@ public class UITexturePainter extends UIElement
     {
         Document document = editor.getDocument();
         Vector2i hover = editor.getHoverPixel(context.mouseX, context.mouseY);
-        /* Size and position within the frame on show — what the user is looking at */
         int tw = editor.getWidth();
         int th = editor.getHeight();
         int px = tw <= 0 ? 0 : MathUtils.clamp(hover.x - editor.getFrameX(), 0, tw - 1);
         int py = th <= 0 ? 0 : MathUtils.clamp(hover.y - editor.getFrameY(), 0, th - 1);
-        /* Read the merged colour across all layers at the cursor (document space). */
         Color color = editor.getMergedColor(hover.x, hover.y);
 
         int r = 0;

@@ -21,30 +21,14 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * The music under the studio's workspaces: one instrumental track for each kind of workspace, played
- * in a loop through its own 2D stereo source while the dashboard is open.
- *
- * <p>Moving to another kind of workspace crossfades over about a second: the old track fades out as
- * the new one fades in. Moving between workspaces of the same kind leaves the track alone, playing from
- * where it is. While something is playing or being recorded in the editor the music is ducked to nothing
- * in 0.4 seconds, and comes back when it stops. A track that is not there is skipped without a word.</p>
- *
- * <p>Each kind has a list of tracks, so more can be added later; with one track in the list it loops on
- * the source itself, with several they follow each other and the list goes round.</p>
- */
 public class StudioMusicManager
 {
     public enum Category
     {
-        /** The welcome screen and the central hub */
         HUB("hub"),
-        /** The first-run setup wizard */
         OOBE("oobe"),
         CATALYST("catalyst"),
-        /** The film editor and mMotion */
         FILM("film"),
-        /** Particles, models and textures */
         WORKSHOP("workshop");
 
         public final String id;
@@ -65,7 +49,6 @@ public class StudioMusicManager
         return INSTANCE;
     }
 
-    /** The category a dashboard panel plays the music of, or null for a panel that leaves the music as it is */
     public static Category categoryOf(UIDashboardPanel panel)
     {
         if (panel instanceof UICentralHubPanel || panel instanceof UICommunityHubPanel)
@@ -88,7 +71,6 @@ public class StudioMusicManager
         return null;
     }
 
-    /** What is playing or on its way in or out: one track of one category */
     private static class Voice
     {
         final Category category;
@@ -96,13 +78,11 @@ public class StudioMusicManager
         Link link;
         SoundBuffer buffer;
         SoundPlayer player;
-        /** How much of its volume it has, 0 to 1, moving towards the target */
         float level;
         float target = 1F;
         volatile Wave decoded;
         volatile boolean loading;
         boolean failed;
-        /** A failure that may pass (OpenAL not up yet, a source that could not be made): tried again a few times */
         int retries;
         long retryAt;
 
@@ -135,7 +115,6 @@ public class StudioMusicManager
     private Category wanted;
     private float duck = 1F;
     private boolean ducked;
-    /** A screen closed without saying what comes next; the next category asked for claims the music */
     private boolean unclaimed;
     private long last;
 
@@ -150,13 +129,11 @@ public class StudioMusicManager
         }
     }
 
-    /** More tracks for a kind of workspace, played one after the other */
     public void addTrack(Category category, Link link)
     {
         this.tracks.get(category).add(link);
     }
 
-    /** The workspace on screen changed: its kind of music takes over, unless it is already the one playing */
     public void setCategory(Category category)
     {
         if (category == null)
@@ -174,16 +151,11 @@ public class StudioMusicManager
         this.wanted = category;
     }
 
-    /** The editor is playing or recording: the music gives way */
     public void setDucked(boolean ducked)
     {
         this.ducked = ducked;
     }
 
-    /**
-     * The screen playing the music closes and does not know what comes next: if nobody asks for a
-     * category before the next client tick, the music stops, otherwise it carries on and crossfades.
-     */
     public void stopUnlessTaken()
     {
         this.unclaimed = true;
@@ -198,7 +170,6 @@ public class StudioMusicManager
         });
     }
 
-    /** The dashboard closes: the music stops and its sources are freed */
     public void stop()
     {
         this.wanted = null;
@@ -222,7 +193,6 @@ public class StudioMusicManager
         this.last = 0L;
     }
 
-    /** Once per rendered frame while the dashboard is open */
     public void frame()
     {
         long now = System.nanoTime();
@@ -240,7 +210,6 @@ public class StudioMusicManager
             return;
         }
 
-        /* A different kind of workspace: the track playing leaves, the new one comes in */
         if (this.current == null || this.current.category != this.wanted)
         {
             if (this.current != null)
@@ -293,7 +262,6 @@ public class StudioMusicManager
 
         voice.player.setVolume(this.base(voice.category) * voice.level * this.duck);
 
-        /* With several tracks the next one follows when this one ends; a single one just loops on the source */
         if (list.size() > 1 && voice.target > 0F && !voice.player.isPlaying())
         {
             voice.release();
@@ -302,7 +270,6 @@ public class StudioMusicManager
         }
     }
 
-    /** Whether OpenAL has a context yet; before the sound engine is up there is nothing to play on */
     private static boolean alReady()
     {
         try
@@ -315,7 +282,6 @@ public class StudioMusicManager
         }
     }
 
-    /** A failed start is tried again in a second, up to five times, with the decoded track kept; then it is given up */
     private void retryLater(Voice voice, Wave wave, Throwable e)
     {
         if (++voice.retries > 5)
@@ -330,7 +296,6 @@ public class StudioMusicManager
         voice.retryAt = System.nanoTime() + 1_000_000_000L;
     }
 
-    /** Reads the track on a thread of its own; its source is made here, on the render thread, once it is decoded */
     private void load(Voice voice, List<Link> list)
     {
         if (voice.decoded != null)
@@ -400,7 +365,6 @@ public class StudioMusicManager
         thread.start();
     }
 
-    /** The track of a link, from the mod's own files or from the asset packs; null when there is no such file */
     private static Wave decode(Link link) throws Exception
     {
         try (InputStream stream = BBSMod.class.getResourceAsStream("/assets/bbs/" + link.path))

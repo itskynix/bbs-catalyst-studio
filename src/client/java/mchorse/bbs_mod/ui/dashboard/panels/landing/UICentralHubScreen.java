@@ -26,13 +26,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-/**
- * The Central Hub: the place every editor is entered from. A grid of cards, one per editor, on
- * the same drifting backdrop the landing screens use.
- *
- * <p>The screen only knows which editor was picked; what that means (switching the panel, opening
- * its own landing screen in a tab) is up to whoever listens.</p>
- */
 public class UICentralHubScreen extends UIElement
 {
 
@@ -59,7 +52,6 @@ public class UICentralHubScreen extends UIElement
         new Card(UIKeys.CENTRAL_HUB_CARD_TEXTURE_TITLE, UIKeys.CENTRAL_HUB_CARD_TEXTURE_DESC, Icons.MATERIAL, UITextureManagerPanel.class, false)
     );
 
-    /** The editors the hub leads to, in the order of its cards. */
     public static List<Class<? extends UIDashboardPanel>> workspaces()
     {
         List<Class<? extends UIDashboardPanel>> out = new ArrayList<>();
@@ -72,7 +64,6 @@ public class UICentralHubScreen extends UIElement
         return out;
     }
 
-    /** The card of an editor, by its panel class; null for a panel that has none. */
     private static Card cardOf(Class<? extends UIDashboardPanel> panel)
     {
         for (Card card : CARDS)
@@ -86,10 +77,6 @@ public class UICentralHubScreen extends UIElement
         return null;
     }
 
-    /**
-     * The panels that cannot work without a world: a film needs chunks to stand its actors in, morphing
-     * changes the player, and a model block is a block entity at a place in the world.
-     */
     public static boolean requiresWorld(Class<? extends UIDashboardPanel> panel)
     {
         return panel == UIFilmPanel.class
@@ -97,13 +84,11 @@ public class UICentralHubScreen extends UIElement
             || panel == mchorse.bbs_mod.ui.model_blocks.UIModelBlockPanel.class;
     }
 
-    /** Whether the editor is shut now: it needs a world and the client is not in one */
     public static boolean isLocked(Class<? extends UIDashboardPanel> panel)
     {
         return requiresWorld(panel) && MinecraftClient.getInstance().world == null;
     }
 
-    /** Whether the Central Hub leads to this panel, i.e. it is an editor with a place in the tab strip. */
     public static boolean isWorkspace(Class<? extends UIDashboardPanel> panel)
     {
         return cardOf(panel) != null;
@@ -126,13 +111,10 @@ public class UICentralHubScreen extends UIElement
     private final LandingBackdrop backdrop = new LandingBackdrop();
     private final Consumer<Class<? extends UIDashboardPanel>> picker;
 
-    /** Where each card was drawn last frame, for the clicks; same order as {@link #CARDS}. */
     private final List<int[]> rects = new ArrayList<>();
 
     private HubChangelog changelog;
-    /** The "Credits" link along the bottom: where it was drawn, for the click */
     private final int[] creditsRect = new int[4];
-    /** The cursor is on a card that is shut; the reason is drawn over everything once the cards are */
     private boolean lockedHover;
     private boolean changelogChecked;
 
@@ -157,7 +139,6 @@ public class UICentralHubScreen extends UIElement
     @Override
     protected boolean subMouseClicked(UIContext context)
     {
-        /* While what is new is up, it takes every click */
         if (this.changelog != null)
         {
             this.changelog.mouseClicked(context);
@@ -208,7 +189,6 @@ public class UICentralHubScreen extends UIElement
         int primary = Colors.A100 | BBSSettings.primaryColor.get();
         int cx = this.area.mx();
 
-        /* The header stacks by the font's own height, so nothing of it can run into the cards */
         int fh = font.getHeight();
         int hy = this.area.y + 22;
         String welcome = UIKeys.CENTRAL_HUB_WELCOME.get();
@@ -222,7 +202,6 @@ public class UICentralHubScreen extends UIElement
         this.scaledText(context, UIKeys.CENTRAL_HUB_SUBTITLE.get(), cx, hy, 1.5F, primary);
         hy += (int) (fh * 1.5F);
 
-        /* The panel the cards sit in */
         int columns = Math.max(1, Math.min(MAX_COLUMNS, (this.area.w - 120 - BOX_PADDING * 2 + GAP) / (CARD_W + GAP)));
         int rows = (CARDS.size() + columns - 1) / columns;
         int gridW = columns * CARD_W + (columns - 1) * GAP;
@@ -289,7 +268,6 @@ public class UICentralHubScreen extends UIElement
             }
         }
 
-        /* What is new in this version, once, the first time the hub opens after the setup wizard */
         if (!this.changelogChecked)
         {
             this.changelogChecked = true;
@@ -320,7 +298,6 @@ public class UICentralHubScreen extends UIElement
 
         if (hover)
         {
-            /* A soft glow in the accent colour around the card */
             context.batcher.dropShadow(x, y, ex, ey, 10, Colors.setA(primary, 0.45F), 0);
         }
 
@@ -366,7 +343,6 @@ public class UICentralHubScreen extends UIElement
         }
     }
 
-    /** Text centred on x, drawn bigger than the font. */
     private void scaledText(UIContext context, String text, int cx, int y, float scale, int color)
     {
         MatrixStack stack = context.batcher.getContext().getMatrices();

@@ -4,9 +4,6 @@ import mchorse.bbs_mod.math.IExpression;
 import mchorse.bbs_mod.math.MathBuilder;
 import mchorse.bbs_mod.math.functions.NNFunction;
 
-/**
- * CEM {@code between(x, min, max)} — 1 if x is within [min, max], 0 otherwise.
- */
 public class Between extends NNFunction
 {
     public Between(MathBuilder builder, IExpression[] expressions, String name) throws Exception

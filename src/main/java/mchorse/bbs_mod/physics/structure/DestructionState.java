@@ -9,7 +9,6 @@ import mchorse.bbs_mod.physics.engine.PhysicsCache;
 import java.util.BitSet;
 import java.util.List;
 
-/** Recorded block poses in scene coordinates, independent of the actor's later animation. */
 public final class DestructionState
 {
     public final String structure;
@@ -77,7 +76,6 @@ public final class DestructionState
     public boolean isBroken() { return this.recorded && !this.detached.isEmpty(); }
     public BitSet detached() { return (BitSet) this.detached.clone(); }
 
-    /** The form's full frame, with translation relative to the same origin as the recorded poses. */
     public void renderFrame(Matrix4f frame)
     {
         this.inverse.set(frame).invert();

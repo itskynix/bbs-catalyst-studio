@@ -28,15 +28,6 @@ import java.util.zip.DeflaterOutputStream;
 import java.util.zip.Inflater;
 import java.util.zip.InflaterInputStream;
 
-/**
- * Segmented background streaming ({@link Session}) and zero-shift ring buffering ({@link Ring})
- * for Recap recordings, paired with PID-locked crash recovery journals.
- *
- * <p><b>Why.</b> Instead of holding hours of recording in heap arrays and duplicating them on
- * {@code save()}, active sessions swap out sealed 5-minute ({@code 6000}-tick) slices in {@code O(1)}
- * on the game thread and stream them to {@code bbs_cs/recaps/.active/<id>/slice_NNNN.dat} on
- * {@link RecapWriter}'s data thread with {@code FileChannel.force(true)} durability.</p>
- */
 public final class RecapSpool
 {
     public static final int SLICE_TICKS = 20 * 60 * 5;
@@ -48,7 +39,6 @@ public final class RecapSpool
     private RecapSpool()
     {}
 
-    /** One contiguous time slice of all Recap recording channels, starting at local tick {@code 0}. */
     public static final class Slice
     {
         public int startTick;
@@ -217,7 +207,6 @@ public final class RecapSpool
         }
     }
 
-    /** Zero-shift ring of 30-second slices for Instant Recap. */
     public static final class Ring
     {
         private final Deque<Slice> buckets = new ArrayDeque<>();
@@ -249,7 +238,6 @@ public final class RecapSpool
                 this.buckets.addLast(next);
                 this.current = next;
 
-                /* Recycle expired buckets outside the maximum history window in O(1) */
                 while (this.buckets.size() > 2)
                 {
                     Slice oldest = this.buckets.peekFirst();
@@ -285,7 +273,6 @@ public final class RecapSpool
             return Math.max(0, globalTick - oldest.startTick);
         }
 
-        /** Extracts a merged {@link RecapData} for the last {@code length} ticks without mutating the active bucket. */
         public RecapData extractTail(int globalTick, int length)
         {
             int fromTick = Math.max(0, globalTick - length);
@@ -350,7 +337,6 @@ public final class RecapSpool
         }
     }
 
-    /** Active manual recording session backed by {@code .active/<id>/}. */
     public static final class Session
     {
         public final String id;
@@ -383,7 +369,6 @@ public final class RecapSpool
             return this.nextSliceIndex;
         }
 
-        /** Queues a sealed slice to disk and updates {@code journal.json} atomically on the data writer. */
         public void spoolSlice(Slice sealed, int totalTicks, List<Integer> markers, RecapDimensions dimensions, boolean cleanStop)
         {
             int index = this.nextSliceIndex++;
@@ -401,12 +386,10 @@ public final class RecapSpool
             });
         }
 
-        /** Finalizes the session into permanent {@link RecapStore} files on the background data thread. */
         public void finalizeToStore(RecapRecord record, Slice tailSlice, boolean fastExit)
         {
             if (this.nextSliceIndex == 0 && !fastExit)
             {
-                /* Single-slice session (<= 5 min): write standard sidecars straight from memory, zero disk round-trip */
                 File sessionDir = this.dir;
 
                 RecapStore.writeAllDirect(record, tailSlice.toData(), () -> deleteDirectory(sessionDir));
@@ -431,7 +414,6 @@ public final class RecapSpool
 
             if (fastExit)
             {
-                /* Game is closing: slices and clean_stop journal are already queued; startup finishes merging instantly */
                 return;
             }
 

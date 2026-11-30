@@ -1,8 +1,5 @@
 #version 150
 
-// Dual Kawase upsample (Bjorge, ARM 2015): four taps a whole source texel out along the axes (weight 1)
-// and four diagonal taps half a texel out (weight 2), written into a target twice the size.
-
 uniform sampler2D DiffuseSampler;
 uniform float Offset;
 

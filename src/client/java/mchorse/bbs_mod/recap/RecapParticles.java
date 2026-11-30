@@ -30,13 +30,6 @@ import java.util.zip.DeflaterOutputStream;
 import java.util.zip.Inflater;
 import java.util.zip.InflaterInputStream;
 
-/**
- * The particles of the world while a recap was recorded, each with its tick.
- *
- * <p>Tracks spawned playback particles so scrubbing immediately clears lingering smoke and dust
- * from an earlier cursor position, and supports deterministic {@link #preRoll} aging so cuts and
- * video exports starting mid-action already have active particles in flight.</p>
- */
 public class RecapParticles
 {
     private static final int MAGIC = 0x52435031;
@@ -47,7 +40,6 @@ public class RecapParticles
     public static final byte BLOCK_BREAK = 1;
     public static final byte BLOCK_HIT = 2;
 
-    /** Set while a recap's own particles are sent off, so neither the recorder nor the muting takes them. */
     public static boolean replaying;
     private static final List<Particle> spawned = new ArrayList<>();
     private static List<Particle> batchCapture;
@@ -72,7 +64,6 @@ public class RecapParticles
     private int countedTick = Integer.MIN_VALUE;
     private int counted;
 
-    /** Called by {@code RecapParticlesMixin} whenever a particle enters {@code ParticleManager} during replay. */
     public static void trackSpawned(Particle particle)
     {
         if (particle == null)
@@ -93,7 +84,6 @@ public class RecapParticles
         }
     }
 
-    /** The ids of the particle kinds the recording holds, for the visibility filter. */
     public java.util.Set<String> recordedIds()
     {
         java.util.Set<String> ids = new java.util.LinkedHashSet<>();
@@ -121,7 +111,6 @@ public class RecapParticles
         return ids;
     }
 
-    /** Immediately removes all particles created by Recap playback (on scrub, rewind or scene exit). */
     public static void clearSpawned()
     {
         if (spawned.isEmpty())
@@ -433,7 +422,6 @@ public class RecapParticles
                 }
                 catch (RuntimeException e)
                 {
-                    /* A particle that cannot be read back is left out, never the picture */
                 }
             }
         }
@@ -443,11 +431,6 @@ public class RecapParticles
         }
     }
 
-    /**
-     * Spawns particles from {@code [targetTick - window, targetTick]} and steps each forward by
-     * {@code targetTick - spawnTick} ticks so scrubbed frames and mid-timeline video exports start
-     * with warm, naturally aged particles.
-     */
     public void preRoll(int targetTick, int window, String dimension)
     {
         if (this.size == 0 || targetTick < 0)

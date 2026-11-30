@@ -6,9 +6,6 @@ import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import net.fabricmc.loader.api.FabricLoader;
 
-/**
- * Configuration settings for MTR (Minecraft Transit Railway) integration.
- */
 public final class MtrConfig
 {
     public static ValueBoolean mtrLocalSpaceRecord;

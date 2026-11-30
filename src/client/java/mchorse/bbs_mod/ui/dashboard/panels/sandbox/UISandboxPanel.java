@@ -21,10 +21,6 @@ import mchorse.bbs_mod.ui.framework.elements.windows.UIGlassToggle;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-/**
- * A bench for the desktop window: one button per kind of window, so how it looks, drags, stacks and
- * closes can be tried without touching any of the real dialogs.
- */
 public class UISandboxPanel extends UIDashboardPanel
 {
     private final UIElement desktop = new UIElement();
@@ -60,12 +56,10 @@ public class UISandboxPanel extends UIDashboardPanel
         hint.h(20);
         bench.add(hint);
 
-        /* The windows live in a layer over the whole panel; it passes every click that misses a window */
         this.desktop.full(this);
 
         this.add(bench, this.desktop);
 
-        /* An empty place of the bench opens the menu; the windows have their own, below */
         this.context(this::menu);
     }
 
@@ -113,7 +107,6 @@ public class UISandboxPanel extends UIDashboardPanel
         return window;
     }
 
-    /** Each new window lands a little further down and right, so they never hide each other whole. */
     private void show(UIDesktopWindow window)
     {
         int step = this.opened % 6;

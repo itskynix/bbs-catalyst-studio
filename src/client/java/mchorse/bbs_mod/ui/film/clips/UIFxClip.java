@@ -17,10 +17,6 @@ import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * The panel of a clip that draws a full-screen pass: the usual clip fields and envelope, whatever
- * the subclass adds, and the button that opens the keyframes of its channels.
- */
 public abstract class UIFxClip <T extends FxClip> extends UIClip<T>
 {
     public UIKeyframeEditor keyframes;
@@ -31,13 +27,11 @@ public abstract class UIFxClip <T extends FxClip> extends UIClip<T>
         super(clip, editor);
     }
 
-    /** Whether the keyframes button closes the panel; a compound clip has no channels of its own to edit. */
     protected boolean hasKeyframesSection()
     {
         return true;
     }
 
-    /** Panels between the envelope and the keyframes. */
     protected void addFxPanels()
     {}
 
@@ -82,7 +76,6 @@ public abstract class UIFxClip <T extends FxClip> extends UIClip<T>
         return this.openSubEditor(this.edit);
     }
 
-    /** Hands the channels to the keyframe editor; a clip that groups its rows overrides this. */
     protected void fillChannels(List<KeyframeChannel<?>> channels)
     {
         this.keyframes.setChannels(channels, (channel) -> L10n.lang("bbs.ui.camera.fx.channel." + channel.getId()));

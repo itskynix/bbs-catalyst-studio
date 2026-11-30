@@ -12,11 +12,6 @@ import org.joml.Vector3f;
 
 public interface ICubicRenderer
 {
-    /**
-     * The bone's transient constraint-stack shift (today: the IK stretch),
-     * applied in its PARENT's frame ahead of everything the bone itself does,
-     * so it carries the bone and its whole subtree without disturbing the pose.
-     */
     public static void offsetGroup(MatrixStack stack, ModelGroup group)
     {
         Vector3f offset = group.offset;
@@ -60,8 +55,6 @@ public interface ICubicRenderer
 
         Vector3f rotate = group.current.rotate;
 
-        /* Rest bones (all angles zero — the common case in a big model) skip
-         * the trig entirely; cubic model channels are degrees. */
         if (rotate.x != 0F || rotate.y != 0F || rotate.z != 0F)
         {
             stack.multiply(Matrices.toLocalRotationZYXDegrees(rotate));
@@ -94,7 +87,6 @@ public interface ICubicRenderer
 
     public boolean renderGroup(BufferBuilder builder, MatrixStack stack, ModelGroup group, Model model);
 
-    /** What breaks the model apart bone by bone as it is drawn, or null for a model that stays whole. */
     public default ShatterField getShatter()
     {
         return null;

@@ -54,11 +54,8 @@ public class CubicCubeRenderer implements ICubicRenderer
     protected StencilMap stencilMap;
     protected Predicate<String> materialVisibility = (material) -> true;
 
-    /* The form-level color overlay texture is bound for the CPU draw (see ModelInstance), so
-     * vertices must point at its single texel instead of the vanilla overlay UV. */
     protected boolean cpuOverlayActive;
 
-    /* Shatter: moves each bone off on its own as the walk reaches it; null leaves the pose alone */
     private ShatterField shatter;
 
     public void setShatter(ShatterField shatter)
@@ -72,15 +69,12 @@ public class CubicCubeRenderer implements ICubicRenderer
         return this.shatter;
     }
 
-    /* Temporary variables to avoid allocating and GC vectors */
     protected Vector3f normal = new Vector3f();
     protected Vector4f vertex = new Vector4f();
 
     private ModelVertex modelVertex = new ModelVertex();
     private ShapeKeys shapeKeys;
 
-    /* Free-form deformation: the lattice bends the vertices of the bones it reaches in the model's rest
-     * space, which is where a cube or mesh turned about its own pivot, in its bone's initial pose, ends up */
     private LatticeDeform lattice;
     private boolean bending;
     private final Matrix4f toRest = new Matrix4f();
@@ -89,27 +83,15 @@ public class CubicCubeRenderer implements ICubicRenderer
     private Matrix4f groupRest;
     private ModelVertex[] gridPoints;
 
-    /* Welds active for the model being rendered (null when it has none). Resolved once on the instance. */
     protected List<WeldBinding> welds;
 
-    /* ALL weld layers the cube currently being rendered is the target/source of — set per cube, consulted
-     * per vertex. Lists, not single slots: one cube legitimately carries several welds (a pelvis cube with
-     * both thighs welded in, a bone welded up to its parent and down to its child on opposite faces). */
     private final List<WeldBinding.Layer> targetLayers = new ArrayList<>();
     private final List<WeldBinding.Layer> sourceLayers = new ArrayList<>();
 
-    /* Capture pass records the rigid world corners of welded faces without drawing; the draw pass snaps to the seam.
-     * It only touches welded cubes and only their welded face's four corners — not every vertex of the model. */
     private boolean captureOnly;
 
-    /* A welded cube's faces bend within a band near the seam; drawn as two flat triangles their texture warps
-     * unevenly, so the edge running ALONG the bone is split into this many segments and the bend is resolved
-     * across them (the cross-bone edge stays linear, so it needs no split). Kept fairly high so a narrow falloff
-     * band stays smooth instead of faceting over too few cells — cheap now that it is one direction, not N×N. */
     private static final int WELD_SUBDIVISIONS = 8;
 
-    /* Since coordinates are in /16 model units, this catches vertices lying on a welded plane without
-     * grabbing anything a texel away. */
     private static final float WELD_PLANE_EPS = 1.0e-4F;
 
     private final Vector3f[] rigidPos = {new Vector3f(), new Vector3f(), new Vector3f(), new Vector3f()};
@@ -118,40 +100,27 @@ public class CubicCubeRenderer implements ICubicRenderer
     private final float[] cornerV = new float[4];
     private final Vector3f seamPosition = new Vector3f();
 
-    /* The subdivided quads of the bake, held as grids until the walk ends and finish() writes them out: a grid
-     * point is resolved ONCE and its cells index into it, and a seam gets both of its sides before it is drawn. */
     private final WeldPatchBuffer patches = new WeldPatchBuffer(WELD_SUBDIVISIONS);
     private final Vector3f gridTangentS = new Vector3f();
     private final Vector3f gridTangentT = new Vector3f();
     private final Vector3f quadNormal = new Vector3f();
 
-    /* A collapsed grid edge (a triangle's doubled corner) gives a zero cross product; any real cell, even a
-     * texel-sized one split eight ways, lands orders of magnitude above this. */
     private static final float GRID_NORMAL_EPS_SQ = 1.0e-12F;
 
-    /* Per-cube seam-ready snaps (one per active layer x role), pooled so no per-frame allocation:
-     * nearSeam culls by them, snapWeldCorner pulls vertices by them, the subdivided path blends by them. */
     private final List<WeldSnap> snapPool = new ArrayList<>();
     private int snapCount;
 
-    /** One weld snap of the cube being rendered: a seam-ready layer plus this cube's role in it. */
     private static class WeldSnap
     {
         private WeldBinding.Layer layer;
         private boolean source;
 
-        /* This role's local face plane and falloff band, unpacked from the layer for the per-vertex checks. */
         private Vector3f faceNormal;
         private float weldPlane;
         private float band;
 
-        /* Distance of the current quad's corners from the weld plane, filled by renderQuadSubdivided. */
         private final float[] cornerDist = new float[4];
 
-        /* THIS seam's world displacement at each corner (seam minus rigid; zero off its plane), filled by
-         * renderQuadSubdivided. Kept per snap so each seam bends the quad only by its OWN displacement —
-         * one shared "snapped surface" bleeds one seam's motion into the other's falloff band (a knee cube
-         * welded to leg and foot wiggled near the leg when only the foot bent). */
         private final Vector3f[] cornerDisp = {new Vector3f(), new Vector3f(), new Vector3f(), new Vector3f()};
     }
 
@@ -292,8 +261,6 @@ public class CubicCubeRenderer implements ICubicRenderer
                 continue;
             }
 
-            /* Only quads within a seam's bend band tessellate — everything further is rigid anyway, so it
-             * takes the plain path (most of a cube's quads are far ones). */
             if (this.bending && count == 4 && this.lattice.split() > 1)
             {
                 this.renderQuadBent(builder, stack, group, quad);
@@ -321,7 +288,6 @@ public class CubicCubeRenderer implements ICubicRenderer
         stack.pop();
     }
 
-    /** From here on the vertices of a cube or mesh with this pivot and turn (pixels, degrees) go through the lattice, when it reaches the bone */
     private void beginBending(Vector3f pivot, Vector3f rotate)
     {
         this.bending = this.groupRest != null;
@@ -338,7 +304,6 @@ public class CubicCubeRenderer implements ICubicRenderer
         this.fromRest.set(this.toRest).invert();
     }
 
-    /** A point of the cube or mesh own space, bent by the lattice */
     private void bend(Vector3f point)
     {
         this.toRest.transformPosition(point);
@@ -346,11 +311,6 @@ public class CubicCubeRenderer implements ICubicRenderer
         this.fromRest.transformPosition(point);
     }
 
-    /**
-     * A quad of a bent cube as a grid of small ones: four corners can only be moved, the lattice
-     * curves what is between them. Position, texture and normal are blended across the quad as a
-     * bilinear patch, the corners going round as the quad two triangles (0, 1, 2) and (0, 2, 3) have them.
-     */
     private void renderQuadBent(BufferBuilder builder, MatrixStack stack, ModelGroup group, ModelQuad quad)
     {
         int n = this.lattice.split();
@@ -415,10 +375,6 @@ public class CubicCubeRenderer implements ICubicRenderer
         }
     }
 
-    /**
-     * Turn the picked layers into the per-cube snap list: one entry per seam-ready layer and role, with the
-     * role's local plane and band unpacked. Entries are pooled and reused across cubes.
-     */
     private void collectSnaps()
     {
         this.snapCount = 0;
@@ -456,11 +412,6 @@ public class CubicCubeRenderer implements ICubicRenderer
         snap.band = band;
     }
 
-    /**
-     * Whether any of the quad's corners sits within a seam's bend band; on-plane vertices always count.
-     * Checking corners is exact, not approximate: a cube sits entirely on one side of its own welded
-     * plane, so the distance over a planar quad is affine and takes its minimum at a corner.
-     */
     private boolean nearSeam(ModelQuad quad)
     {
         for (ModelVertex vertex : quad.vertices)
@@ -483,7 +434,6 @@ public class CubicCubeRenderer implements ICubicRenderer
     {
         if (this.captureOnly)
         {
-            /* Meshes carry no welded box faces, so the capture pass has nothing to record from them. */
             return;
         }
 
@@ -519,7 +469,6 @@ public class CubicCubeRenderer implements ICubicRenderer
             u2.set(baseData.uvs.get(i * 3 + 1));
             u3.set(baseData.uvs.get(i * 3 + 2));
 
-            /* Apply shape keys */
             for (Map.Entry<String, Float> entry : this.shapeKeys.shapeKeys.entrySet())
             {
                 ModelData data = mesh.data.get(entry.getKey());
@@ -527,7 +476,6 @@ public class CubicCubeRenderer implements ICubicRenderer
 
                 if (data != null)
                 {
-                    /* final = temporary + lerp(initial, current, x) - initial */
                     this.relativeShift(v1, baseData.vertices.get(i * 3), data.vertices.get(i * 3), value);
                     this.relativeShift(v2, baseData.vertices.get(i * 3 + 1), data.vertices.get(i * 3 + 1), value);
                     this.relativeShift(v3, baseData.vertices.get(i * 3 + 2), data.vertices.get(i * 3 + 2), value);
@@ -542,7 +490,6 @@ public class CubicCubeRenderer implements ICubicRenderer
                 }
             }
 
-            /* Write vertices */
             this.normal.set(n1.x, n1.y, n1.z);
             stack.peek().getNormalMatrix().transform(this.normal);
             this.modelVertex.set(v1, u1, model);
@@ -576,7 +523,6 @@ public class CubicCubeRenderer implements ICubicRenderer
         temp.y = temp.y + Lerps.lerp(initial.y, current.y, x) - initial.y;
     }
 
-    /** Find ALL the weld layers the cube being rendered is the target/source of, so capture/snap can run per vertex. */
     private void pickWelds(ModelCube cube)
     {
         this.targetLayers.clear();
@@ -597,7 +543,6 @@ public class CubicCubeRenderer implements ICubicRenderer
         }
     }
 
-    /** Write a cube vertex with its own normal, transformed per vertex. */
     protected void writeVertex(BufferBuilder builder, MatrixStack stack, ModelGroup group, ModelVertex vertex)
     {
         this.normal.set(vertex.normal.x, vertex.normal.y, vertex.normal.z);
@@ -626,7 +571,6 @@ public class CubicCubeRenderer implements ICubicRenderer
         this.emit(builder, group, this.vertex.x, this.vertex.y, this.vertex.z, vertex.uv.x, vertex.uv.y, normal);
     }
 
-    /** Write a single finished vertex (position, uv and normal already resolved) into the buffer. */
     private void emit(BufferBuilder builder, ModelGroup group, float x, float y, float z, float u, float v, Vector3f normal)
     {
         builder.vertex(x, y, z)
@@ -649,19 +593,6 @@ public class CubicCubeRenderer implements ICubicRenderer
         builder.normal(normal.x, normal.y, normal.z)/*$ nx*/.next()/**/;
     }
 
-    /**
-     * Draw a welded cube's face as a tessellated grid instead of two triangles. Each corner is resolved
-     * rigidly, and every seam records its OWN displacement at the corners on its plane (zero elsewhere).
-     * Every grid point then adds each seam's interpolated displacement scaled by that seam's falloff weight
-     * (full at the joint, fading to nothing a band away) — so each seam bends only the strip near itself
-     * while the rest of the cube stays straight. The weight is evaluated per point (not interpolated from
-     * the corners, which only ever sit at distance 0 or the full length) so the band actually shapes the
-     * bend. Fine sub-quads are each nearly affine, so the texture warps smoothly across that band instead
-     * of kinking along the diagonal of a flat trapezoid. The grid is resolved once into a patch that
-     * {@link #finish} writes out after the walk; normals come off the deformed grid
-     * ({@link #resolveGridNormals}), so the sheared band is lit as the curve it draws, not as the flat face
-     * it came from.
-     */
     private void renderQuadSubdivided(MatrixStack stack, ModelGroup group, ModelQuad quad)
     {
         Matrix4f matrix = stack.peek().getPositionMatrix();
@@ -670,7 +601,6 @@ public class CubicCubeRenderer implements ICubicRenderer
 
         for (int i = 0; i < 4; i++)
         {
-            /* A triangle rides through as a quad with its last corner doubled. */
             ModelVertex corner = quad.vertices.get(Math.min(i, count - 1));
 
             this.vertex.set(corner.vertex.x, corner.vertex.y, corner.vertex.z, 1);
@@ -687,8 +617,6 @@ public class CubicCubeRenderer implements ICubicRenderer
                 snap.cornerDist[i] = Math.abs(corner.vertex.dot(snap.faceNormal) - snap.weldPlane);
             }
 
-            /* Each snap's own displacement at this corner: seam minus rigid on its plane, zero elsewhere.
-             * The first on-plane snap claims the corner — the same priority snapWeldCorner uses. */
             boolean claimed = false;
 
             for (int k = 0; k < this.snapCount; k++)
@@ -719,13 +647,6 @@ public class CubicCubeRenderer implements ICubicRenderer
         Vector3f cS = quad.vertices.get(1).vertex;
         Vector3f cT = quad.vertices.get(Math.min(3, count - 1)).vertex;
 
-        /* Per snap, only the edge running along ITS bone axis bends non-linearly; the other stays linear, so
-         * 1 segment is exact — as long as the seam keeps this face in its plane. A seam that pulls the on-plane
-         * corners OUT of the plane by different amounts at the two ends of the other edge (an uneven share on a
-         * two-axis bend, the twist mode) makes every cell a twisted bilinear patch: two flat triangles crease
-         * it, every cell the same way, and the band reads as a sawtooth. Then the other edge splits too, which
-         * cuts each tooth down to a cell's width. Snaps on different faces can pull different edges — then both
-         * directions split as well. */
         for (int k = 0; k < this.snapCount; k++)
         {
             WeldSnap snap = this.snapPool.get(k);
@@ -759,14 +680,6 @@ public class CubicCubeRenderer implements ICubicRenderer
         this.registerSeamEdges(patch, quad, count);
     }
 
-    /**
-     * Tell the patch buffer which edges of this grid lie on a seam, and between which seam corners, so the
-     * seam can later be matched with its other side. An edge is on a snap's seam when exactly its two corners
-     * sit on that snap's plane; each corner is identified with a corner of the welded face by its local
-     * position (a box's side edge is one of that face's edges), which names the seam corner through the
-     * layer's mapping. Anything else — the welded face itself, inset geometry, a triangle — registers nothing
-     * and keeps its own normals.
-     */
     private void registerSeamEdges(WeldPatchBuffer.Patch patch, ModelQuad quad, int count)
     {
         if (count != 4)
@@ -791,7 +704,6 @@ public class CubicCubeRenderer implements ICubicRenderer
             int start;
             int end;
 
-            /* The edge's points run from start to end: rows along s from column 0, columns along t from row 0. */
             switch (onPlane)
             {
                 case 0b0011: edge = WeldPatchBuffer.Edge.ROW_0; start = 0; end = 1; break;
@@ -811,7 +723,6 @@ public class CubicCubeRenderer implements ICubicRenderer
         }
     }
 
-    /** The seam corner a local cube position stands on, through the layer's welded-face corners; -1 when it is none of them. */
     private int seamCorner(WeldSnap snap, Vector3f local)
     {
         Vector3f[] corners = snap.source ? snap.layer.sourceCorners : snap.layer.targetCorners;
@@ -827,31 +738,16 @@ public class CubicCubeRenderer implements ICubicRenderer
         return -1;
     }
 
-    /**
-     * Whether a seam's displacement leaves this quad's plane by different amounts at the two ends of the edge
-     * running ACROSS the bone — the twist that turns a cell cut only along the bone into a non-planar patch.
-     * A bend at the default share never does: the seam slides corners along the bone axis, which lies in every
-     * side face, so the whole face stays planar and one cross segment is exact.
-     */
     private boolean leavesPlaneAcross(Vector3f[] disp, boolean boneAlongS)
     {
         Vector3f n = this.quadNormal.set(this.cornerNormal[0]).normalize();
 
-        /* The cross edge joins corners (0,3) and (1,2) when the bone runs along s, (0,1) and (3,2) along t. */
         int across0 = boneAlongS ? 3 : 1;
         int across1 = boneAlongS ? 1 : 3;
 
         return Math.abs(disp[0].dot(n) - disp[across0].dot(n)) > WELD_PLANE_EPS || Math.abs(disp[across1].dot(n) - disp[2].dot(n)) > WELD_PLANE_EPS;
     }
 
-    /**
-     * Resolve one grid point: bilinearly interpolate UV and the rigid position across the four corners (s
-     * along 0->1, t along 0->3), then add EACH seam's interpolated displacement scaled by that seam's OWN
-     * falloff weight — the falloff curve evaluated on this point's interpolated distance from that seam.
-     * Per-seam, not a shared max-weighted "snapped surface": a shared surface bleeds one seam's motion into
-     * the other seam's band on a cube welded at both ends, so bending only the foot wiggled the knee's
-     * leg-side band too.
-     */
     private void resolveGridPoint(WeldPatchBuffer.Patch patch, int index, float s, float t)
     {
         Vector3f[] r = this.rigidPos;
@@ -889,15 +785,6 @@ public class CubicCubeRenderer implements ICubicRenderer
         ).normalize();
     }
 
-    /**
-     * Shading normals off the DEFORMED grid rather than the rigid face. The band next to a seam is sheared
-     * toward it, and lit with the flat face's normal it reads as a sticker over a bend — the shape curves,
-     * the light stays flat. Central differences between grid neighbours (one-sided on the border) give the
-     * tangent plane of what is actually drawn. The rigid normal already in the grid only settles which way
-     * the cross product faces — a mirrored matrix (the UI preview flips Y) reverses it — and stands in where
-     * the grid degenerates (a triangle's doubled corner). Off the band the surface is the rigid bilerp, so
-     * the result there is the face normal again and meets the plain-path quads without a step.
-     */
     private void resolveGridNormals(WeldPatchBuffer.Patch patch)
     {
         int nS = patch.nS;
@@ -927,11 +814,6 @@ public class CubicCubeRenderer implements ICubicRenderer
         }
     }
 
-    /**
-     * Write out the welded geometry held back during the walk. Follows {@code processRenderModel} whenever
-     * this renderer has welds and emits: the grids only leave the buffer here, so a walk without it draws
-     * no bent bands at all.
-     */
     public void finish(BufferBuilder builder)
     {
         this.patches.resolveSeams();
@@ -969,7 +851,6 @@ public class CubicCubeRenderer implements ICubicRenderer
         this.emit(builder, patch.group, position.x, position.y, position.z, patch.u[index], patch.v[index], patch.normal[index]);
     }
 
-    /** Bilinear blend of four corner scalars laid out as (0,1) along the bottom edge and (3,2) along the top. */
     private static float bilerp(float c0, float c1, float c2, float c3, float s, float t)
     {
         float bottom = c0 + (c1 - c0) * s;
@@ -978,7 +859,6 @@ public class CubicCubeRenderer implements ICubicRenderer
         return bottom + (top - bottom) * t;
     }
 
-    /** Smoothstep falloff: 1 at the seam, 0 at or beyond {@code band}, with a smooth (no-kink) ramp between. */
     private static float falloffWeight(float distance, float band)
     {
         if (band <= 1.0e-5F)
@@ -994,13 +874,6 @@ public class CubicCubeRenderer implements ICubicRenderer
         return 1F - x * x * (3F - 2F * x);
     }
 
-    /**
-     * Capture pass for one cube: if it carries a welded face, record that face's four rigid world corners plus the
-     * shear axis (face normal by the FULL cube matrix — the cube's modeling rotation is a legit part of the face
-     * direction) and the bend axis (same normal by the BONE matrix only, so a cube's static rotate can't masquerade
-     * as a fold). Only welded cubes do any transform work; every other cube returns at once, so the capture is a
-     * light matrix walk over the tree, not a full per-vertex pass.
-     */
     private void captureCube(MatrixStack stack, ModelCube cube)
     {
         this.pickWelds(cube);
@@ -1055,10 +928,6 @@ public class CubicCubeRenderer implements ICubicRenderer
         stack.pop();
     }
 
-    /**
-     * Draw pass: pull a vertex lying on a welded plane onto the layer's seam — bilinear over the welded
-     * face's rect, so inset geometry at the joint rides the seam too, not only the four exact corners.
-     */
     private void snapWeldCorner(Vector3f local)
     {
         for (int i = 0; i < this.snapCount; i++)

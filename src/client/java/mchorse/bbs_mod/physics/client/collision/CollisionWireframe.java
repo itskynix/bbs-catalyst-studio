@@ -15,36 +15,17 @@ import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
-/**
- * Draws a collision shape as an outline, centred on the current stack frame.
- *
- * <p>A round shape is drawn round. That sounds obvious and it is the whole point: an overlay
- * exists so an author can compare what the engine collides with against what the model looks like,
- * and a capsule shown as its bounding box is wrong at exactly the places a capsule is chosen for —
- * the shoulders and the knees, where the box has corners the capsule does not.</p>
- *
- * <p>Boxes keep BBS's own thick-wire look ({@link Draw#renderBox}), because that is what the rest
- * of the overlay has always drawn. Round shapes, joints and impulse markers use geometry bars too,
- * so the thickness setting works without relying on the driver's support for wide GL lines.</p>
- */
 public final class CollisionWireframe
 {
-    /** Segments per full ring. Enough to read as a circle at arm's length, cheap enough to spam. */
     private static final int SEGMENTS = 24;
 
-    /**
-     * Half thickness of an outline bar at the setting's default, in blocks — a third of what BBS's
-     * own box draws, which is what "thinner by default" asked for.
-     */
     private static final float BASE_THICKNESS = 1F / 288F;
 
-    /** Below this a bar disappears into the depth buffer at any distance, setting or no setting. */
     private static final float MIN_THICKNESS = 0.0006F;
 
     private CollisionWireframe()
     {}
 
-    /** A shape as the collector described it — a plate is outlined on the pixels it stands on. */
     public static void draw(MatrixStack stack, CollisionShapes.SubShape shape, float red, float green, float blue, float alpha)
     {
         draw(stack, shape.kind(), shape.half(), shape.surface(), red, green, blue, alpha);
@@ -55,7 +36,6 @@ public final class CollisionWireframe
         draw(stack, kind, half, 0F, red, green, blue, alpha);
     }
 
-    /** @param surface the painted side of a plate — see {@code CollisionShapes.SubShape.surface} */
     public static void draw(MatrixStack stack, CollisionKind kind, Vector3f half, float surface, float red, float green, float blue, float alpha)
     {
         switch (kind)
@@ -67,20 +47,6 @@ public final class CollisionWireframe
         }
     }
 
-    /**
-     * A box as twelve edge bars, thin enough to read as lines.
-     *
-     * <p>Written out here rather than handed to {@link Draw#renderBox} for one reason: BBS's own
-     * box bakes its bar thickness in (a ninety-sixth of a block, plus a little for size), and that
-     * is thicker than some of the shapes this overlay now draws. A face plate is a quarter of a
-     * pixel through — outlined with BBS's bars it reads as a narrow <em>box</em>, which is exactly
-     * what an author reported. So the thickness is ours, and a setting: fine lines to inspect a
-     * thin plate against the model, heavier ones to see a rig across a room.</p>
-     *
-     * <p>Bars rather than GL lines, and not by choice: a core profile is free to ignore any line
-     * width but one, so a line-width setting would do nothing on most machines. Bars are geometry
-     * — they scale, and they respect perspective the way the shape they outline does.</p>
-     */
     public static void box(MatrixStack stack, Vector3f half, float surface, float red, float green, float blue, float alpha)
     {
         boolean flatten = BBSPhysicsSettings.debugFlatPlates == null || BBSPhysicsSettings.debugFlatPlates.get();
@@ -107,8 +73,6 @@ public final class CollisionWireframe
         RenderSystem.setShader(GameRenderer::getPositionColorProgram);
         builder.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
 
-        /* Four uprights, then the two rings that cap them. Each bar is grown by t on every side, so
-         * the corners overlap and there are no gaps to look through. */
         Draw.fillBox(builder, stack, x1 - t, y1 - t, z1 - t, x1 + t, y2 + t, z1 + t, red, green, blue, alpha);
         Draw.fillBox(builder, stack, x2 - t, y1 - t, z1 - t, x2 + t, y2 + t, z1 + t, red, green, blue, alpha);
         Draw.fillBox(builder, stack, x1 - t, y1 - t, z2 - t, x1 + t, y2 + t, z2 + t, red, green, blue, alpha);
@@ -125,13 +89,8 @@ public final class CollisionWireframe
         BufferRenderer.drawWithGlobalProgram(builder.end());
     }
 
-    /**
-     * Which axis a box is a plate along — the one no thicker than a model pixel — or −1 for a box
-     * that is a box.
-     */
     private static int flatAxis(Vector3f half)
     {
-        /* Up to a pixel through: the author can thicken a plate, and it stays a plate. */
         float limit = 1F / CollisionShapes.PIXELS / 2F;
 
         if (half.x <= limit && half.x <= half.y && half.x <= half.z) return 0;
@@ -141,19 +100,6 @@ public final class CollisionWireframe
         return -1;
     }
 
-    /**
-     * A plate as a flat rectangle — four bars that have width in the plane and next to no depth
-     * across it — drawn on the plate's <em>painted</em> side ({@code surface}, see {@code
-     * SubShape.surface}), which is the pixels it collides for; in its mid-plane when it has no
-     * such side.
-     *
-     * <p>A plate is a surface as far as an author is concerned, and twelve bars around a
-     * quarter-pixel box standing a quarter pixel off the model showed a box floating beside the
-     * hair, which is the one thing the overlay must not suggest. A setting ({@code
-     * debug_flat_plates}, on by default) turns it off for whoever wants to see the sliver itself.
-     * The little depth the bars keep is only so they do not vanish into the depth buffer
-     * edge-on.</p>
-     */
     private static void plate(MatrixStack stack, Vector3f half, int axis, float surface, float red, float green, float blue, float alpha)
     {
         float scale = BBSPhysicsSettings.debugLineWidth == null ? 1F : BBSPhysicsSettings.debugLineWidth.get();
@@ -169,8 +115,6 @@ public final class CollisionWireframe
         RenderSystem.setShader(GameRenderer::getPositionColorProgram);
         builder.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
 
-        /* Two bars along u at ±hv, two along v at ±hu, each grown by t in the plane so the corners
-         * meet, and by the bare minimum across it. */
         bar(builder, stack, axis, u, v, -hu - t, hu + t, -hv - t, -hv + t, at, red, green, blue, alpha);
         bar(builder, stack, axis, u, v, -hu - t, hu + t, hv - t, hv + t, at, red, green, blue, alpha);
         bar(builder, stack, axis, u, v, -hu - t, -hu + t, -hv - t, hv + t, at, red, green, blue, alpha);
@@ -179,7 +123,6 @@ public final class CollisionWireframe
         BufferRenderer.drawWithGlobalProgram(builder.end());
     }
 
-    /** A box given by its extents along the plate's two in-plane axes, {@code at} along the third. */
     private static void bar(BufferBuilder builder, MatrixStack stack, int axis, int u, int v, float u1, float u2, float v1, float v2, float at, float red, float green, float blue, float alpha)
     {
         float[] min = new float[3];
@@ -195,14 +138,6 @@ public final class CollisionWireframe
         Draw.fillBox(builder, stack, min[0], min[1], min[2], max[0], max[1], max[2], red, green, blue, alpha);
     }
 
-    /**
-     * Half the thickness of an outline bar, in blocks.
-     *
-     * <p>The author's setting scales a base that is deliberately finer than BBS's, and the bar is
-     * additionally never allowed past a third of the shape's own smallest half extent — outlining a
-     * quarter-pixel plate with a bar thicker than the plate is how the outline starts lying about
-     * the shape.</p>
-     */
     private static float thickness(Vector3f half)
     {
         float scale = BBSPhysicsSettings.debugLineWidth == null ? 1F : BBSPhysicsSettings.debugLineWidth.get();
@@ -233,7 +168,6 @@ public final class CollisionWireframe
         end(builder);
     }
 
-    /** {@code halfHeight} is the straight part, as Jolt measures it — the caps sit on top of it. */
     private static void capsule(MatrixStack stack, float radius, float halfHeight, float red, float green, float blue, float alpha)
     {
         BufferBuilder builder = begin();
@@ -248,7 +182,6 @@ public final class CollisionWireframe
         end(builder);
     }
 
-    /** The two half circles that close a capsule's end, drawn in the XY and ZY planes. */
     private static void cap(BufferBuilder builder, MatrixStack stack, float radius, float centre, float direction, float red, float green, float blue, float alpha)
     {
         for (int i = 0; i < SEGMENTS / 2; i++)
@@ -266,7 +199,6 @@ public final class CollisionWireframe
         }
     }
 
-    /** The four straight lines down the sides of a cylinder or a capsule. */
     private static void rails(BufferBuilder builder, MatrixStack stack, float radius, float bottom, float top, float red, float green, float blue, float alpha)
     {
         line(builder, stack, radius, bottom, 0F, radius, top, 0F, red, green, blue, alpha);
@@ -280,7 +212,6 @@ public final class CollisionWireframe
         X, Y, Z
     }
 
-    /** A full circle around {@code axis}, {@code offset} along it. */
     private static void ring(BufferBuilder builder, MatrixStack stack, Axis axis, float radius, float offset, float red, float green, float blue, float alpha)
     {
         float previousU = radius;
@@ -304,7 +235,6 @@ public final class CollisionWireframe
         }
     }
 
-    /** A line with the same world-space thickness as the box outlines. */
     public static void line(BufferBuilder builder, MatrixStack stack, float x1, float y1, float z1, float x2, float y2, float z2, float red, float green, float blue, float alpha)
     {
         if (x1 == x2 && y1 == y2 && z1 == z2)
@@ -320,8 +250,6 @@ public final class CollisionWireframe
 
         stack.push();
         stack.translate(x1, y1, z1);
-        /* Rotate the bar's +Z axis directly onto the segment. Camera yaw conventions do not
-         * describe this rotation. Extend both ends so adjacent bars meet around a bend. */
         stack.multiply(new Quaternionf().rotationTo(0F, 0F, 1F, dx / length, dy / length, dz / length));
         Draw.fillBox(builder, stack, -halfWidth, -halfWidth, -halfWidth,
             halfWidth, halfWidth, length + halfWidth, red, green, blue, alpha);
@@ -343,7 +271,6 @@ public final class CollisionWireframe
         BufferRenderer.drawWithGlobalProgram(builder.end());
     }
 
-    /** Full width of a line bar in blocks, scaled by the debug thickness setting. */
     private static float lineThickness()
     {
         float scale = BBSPhysicsSettings.debugLineWidth == null ? 1F : BBSPhysicsSettings.debugLineWidth.get();

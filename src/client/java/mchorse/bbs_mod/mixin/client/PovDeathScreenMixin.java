@@ -8,7 +8,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** The death screen drawn by a POV interface clip leaves its red to the clip (its red background channel, drawn before the screen). */
 @Mixin(DeathScreen.class)
 public class PovDeathScreenMixin
 {

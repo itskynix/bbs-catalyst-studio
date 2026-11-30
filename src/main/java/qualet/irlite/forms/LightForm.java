@@ -10,17 +10,8 @@ import mchorse.bbs_mod.utils.colors.Color;
 import java.util.HashSet;
 import java.util.Set;
 
-/**
- * What a point light and a spotlight share: colour, intensity, the beam and shadow
- * knobs, the affect masks, and the light's own effects ({@link LightEffects}).
- *
- * <p>The serialized property names are the ones the two forms always had, so films
- * saved before this class existed load unchanged. The effects' leaves are registered
- * flat on the form (not as the nested group) so BBS can keyframe them.</p>
- */
 public abstract class LightForm extends Form
 {
-    /** Ids of the properties that are "light" tracks in a replay timeline (vs BBS's own transform/visible/...). */
     private final Set<String> lightValues = new HashSet<>();
 
     public final LightEffects effects = new LightEffects();
@@ -41,10 +32,6 @@ public abstract class LightForm extends Form
         this.addLightValue(this.intensity);
     }
 
-    /**
-     * The shared values after the subclass's own shape values, so the tracks keep their
-     * historical order (colour, intensity, shape, beam, shadows, masks) in the timeline.
-     */
     protected final void addCommonLightValues()
     {
         this.addLightValue(this.beamStrength);
@@ -67,11 +54,6 @@ public abstract class LightForm extends Form
         this.lightValues.add(value.getId());
     }
 
-    /**
-     * Client-side scratch attached to this very instance (the renderer's decoded profile).
-     * Forms are values — {@code equals} compares contents — so a map keyed by the form
-     * could not tell two identical lights apart; the slot on the instance can.
-     */
     private transient Object renderCache;
 
     public final Object renderCache()
@@ -84,7 +66,6 @@ public abstract class LightForm extends Form
         this.renderCache = cache;
     }
 
-    /** Whether {@code value} is one of this light's own animatable properties (a "light" track). */
     public final boolean isLightTrack(BaseValue value)
     {
         return value != null && value.getParent() == this && value.isVisible() && this.lightValues.contains(value.getId());

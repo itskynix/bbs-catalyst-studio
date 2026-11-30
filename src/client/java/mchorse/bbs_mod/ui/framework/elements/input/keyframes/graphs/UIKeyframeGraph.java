@@ -68,41 +68,31 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
         this.yAxis.stopZoom();
     }
 
-    /* Value hooks: a graph of a plain number reads it off the factory; a graph of one component of a
-     * composite value (see UIComponentGraph) reads that component instead. */
-
-    /** The graph-space value a keyframe sits at. */
     protected double yOf(Keyframe frame)
     {
         return frame.getFactory().getY(frame.getValue());
     }
 
-    /** The same for a bare (interpolated) value. */
     protected double yOfValue(Object value)
     {
         return this.sheet.channel.getFactory().getY(value);
     }
 
-    /** {lx, ly, rx, ry} of a keyframe, in graph units: handle offsets are drawn from the keyframe's own point. */
     protected float[] handlesOf(Keyframe frame)
     {
         return new float[] {frame.lx, frame.ly, frame.rx, frame.ry};
     }
 
-    /** Whether Bezier handles are drawn (and picked) in the pass being rendered. */
     protected boolean showHandles()
     {
         return true;
     }
 
-    /** Pixels the graph gives up on the left, for a panel that sits beside it. */
     @Override
     public int getLeftInset()
     {
         return 0;
     }
-
-    /* Graphing */
 
     public int toGraphY(double value)
     {
@@ -114,9 +104,6 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
         return this.yAxis.from(mouseY);
     }
 
-    /**
-     * Whether given mouse coordinates are near the given point?
-     */
     protected boolean isNear(double x, double y, int mouseX, int mouseY)
     {
         return Math.pow(mouseX - x, 2) + Math.pow(mouseY - y, 2) < 25D;
@@ -156,13 +143,11 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
 
         if (Math.abs(maxY - minY) < 0.01F)
         {
-            /* Centerize */
             this.yAxis.setShift(minY);
             this.yAxis.anchor(0.5F);
         }
         else
         {
-            /* Spread apart vertically */
             this.yAxis.viewOffset(minY, maxY, this.keyframes.area.h, 30);
         }
     }
@@ -339,7 +324,6 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
             boolean shift = Window.isShiftPressed();
             boolean ctrl = Window.isCtrlPressed();
 
-            /* Shift isolates time, Ctrl isolates values, both accelerate the two axes. */
             if (!ctrl || shift)
             {
                 this.keyframes.zoomTimeAt(context, context.mouseWheel);
@@ -422,12 +406,8 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
         this.renderGraph(context);
     }
 
-    /**
-     * Render grid that allows easier to see where are specific ticks
-     */
     protected void renderGrid(UIContext context)
     {
-        /* Draw horizontal grid */
         Area area = this.keyframes.area;
         int mult = this.keyframes.getXAxis().getMult();
         int hx = this.keyframes.getDuration() / mult;
@@ -450,7 +430,6 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
             context.batcher.text(label, x + 4, area.y + 4);
         }
 
-        /* Draw vertical grid */
         int ty = (int) this.fromGraphY(area.ey());
         int by = (int) this.fromGraphY(area.y - 12);
 
@@ -474,7 +453,6 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
             context.batcher.text(String.valueOf(min + j * mult), area.x + 4, y + 4);
         }
 
-        /* Render where the keyframe will be duplicated or added */
         if (!area.isInside(context))
         {
             return;
@@ -555,9 +533,6 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
         context.batcher.box(x - 4, y - 4, x + 4, y + 4, Colors.setA(color, a));
     }
 
-    /**
-     * Render the graph
-     */
     @SuppressWarnings({"rawtypes", "IntegerDivisionInFloatingPointContext"})
     protected void renderGraph(UIContext context)
     {
@@ -574,7 +549,6 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
         List keyframes = sheet.channel.getKeyframes();
         KeyframeSegment segment = new KeyframeSegment();
 
-        /* Render graph */
         LineBuilder lineBuilder = new LineBuilder(0.7F);
 
         for (int i = 0; i < keyframes.size(); i++)
@@ -602,16 +576,12 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
                 }
                 else if (interp != Interpolations.LINEAR || prev.getMotionShift() != 0F)
                 {
-                    /* Sampling a curve nobody can see is the whole cost of a dense channel, and a
-                     * pixel-wide segment needs no more points than it has pixels. The straight
-                     * stand-in an offscreen segment gets is behind the scissor either way. */
                     boolean visible = Math.max(px, x) >= this.keyframes.area.x - 20 && Math.min(px, x) <= this.keyframes.area.ex() + 20;
 
                     if (visible)
                     {
                         float steps = Math.min(50, Math.max(2, Math.abs(x - px)));
 
-                        /* prev sits at i - 1 by construction — no need to re-find it per sample. */
                         segment.fill(prev, frame, i - 1);
 
                         for (int j = 1; j <= steps; j++)
@@ -670,7 +640,6 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
 
         lineBuilder.render(context.batcher, SolidColorLineRenderer.get(Colors.COLOR.set(Colors.setA(sheet.color, 1F))));
 
-        /* Render track bars (horizontal lines) */
         builder = Bufs.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
         this.renderGraphPointShapes(context, builder, matrix, keyframes);
 
@@ -679,8 +648,6 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
         Bufs.draw(builder);
     }
 
-    /** Sample the actual finite-loop playback instead of drawing a fictitious line from the
-     * source's last key straight to the next ordinary key. Work is bounded by visible pixels. */
     private void renderLoopGraph(UIContext context, BufferBuilder builder, Matrix4f matrix)
     {
         LineBuilder line = new LineBuilder(0.7F);
@@ -695,7 +662,6 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
             previousSource = source;
         }
 
-        /* Original Bezier handles remain editable in the same place. */
         List<Keyframe> originals = this.sheet.channel.getKeyframes();
         for (int index = 0; index < originals.size(); index++)
         {
@@ -724,7 +690,6 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
 
     protected void renderGraphPointShapes(UIContext context, BufferBuilder builder, Matrix4f matrix, List keyframes)
     {
-        /* Draw keyframe handles (outer) */
         int forcedIndex = 0;
 
         for (int i = 0; i < keyframes.size(); i++)
@@ -736,7 +701,6 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
             int x2 = this.keyframes.toGraphX(tick + frame.getDuration());
             int y = this.toGraphY(this.yOf(frame));
 
-            /* Render custom duration markers */
             if (x1 != x2)
             {
                 int y1 = y - 8 + (forcedIndex % 2 == 1 ? -4 : 0);
@@ -786,7 +750,6 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
             }
         }
 
-        /* Render keyframe handles (inner) */
         for (int j = 0; j < keyframes.size(); j++)
         {
             Keyframe frame = (Keyframe) keyframes.get(j);

@@ -9,16 +9,6 @@ import net.minecraft.client.MinecraftClient;
 
 import java.lang.reflect.Field;
 
-/**
- * Keeps Iris's idea of what is being drawn in step with a portal pass, and hands it back afterwards.
- * Loaded by {@link FormPortals} only while Iris is loaded.
- *
- * <p>The pass runs after the world has drawn, when the pipeline's phase is none and the particle
- * engine is left at the translucent half of its split. Entities drawn then would not be told apart
- * as entities by a shader pack, and the opaque particle sheets would be left out. Both are set for
- * the part of the pass that needs them and put back as they were found, so nothing the pass did is
- * seen by what the frame still has to draw.</p>
- */
 final class IrisPortalPhases
 {
     private static Field particlePhaseField;
@@ -33,7 +23,6 @@ final class IrisPortalPhases
         return Iris.getPipelineManager().getPipelineNullable();
     }
 
-    /** Sets the pipeline's phase to entities; returns what it was, for {@link #endPhase}, or null. */
     static Object beginEntities()
     {
         if (failed)
@@ -86,10 +75,6 @@ final class IrisPortalPhases
         }
     }
 
-    /**
-     * Lets the particle engine draw every sheet, opaque ones too; returns the half it was left at,
-     * for {@link #endParticles}, or null when there is nothing to put back.
-     */
     static Object beginParticles()
     {
         if (failed)
@@ -110,7 +95,6 @@ final class IrisPortalPhases
 
             phased.setParticleRenderingPhase(ParticleRenderingPhase.EVERYTHING);
 
-            /* Unreadable: the world leaves it at the translucent half once its own particles are drawn */
             return previous == null ? ParticleRenderingPhase.TRANSLUCENT : previous;
         }
         catch (Throwable e)
@@ -134,9 +118,6 @@ final class IrisPortalPhases
             {
                 phased.setParticleRenderingPhase(phase);
             }
-
-            /* The engine sets the pipeline to particles as it starts and to none as it ends; the pass
-             * was found at whatever the caller saved, which it puts back itself */
         }
         catch (Throwable e)
         {
@@ -144,7 +125,6 @@ final class IrisPortalPhases
         }
     }
 
-    /** The pipeline's phase as it is, for a part of the pass that changes it on its own (particles). */
     static Object currentPhase()
     {
         if (failed)

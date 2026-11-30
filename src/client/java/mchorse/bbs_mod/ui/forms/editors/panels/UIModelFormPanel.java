@@ -35,7 +35,6 @@ public class UIModelFormPanel extends UIFormPanel<ModelForm>
     public UIShapeKeys shapeKeys;
     public UISection shapeKeysSection;
 
-    /** Only for a model that carries a CEM program — see {@link mchorse.bbs_mod.cubic.jem.CemStatus}. */
     public UISection cemSection;
     public UISection capeSection;
     public UISection jitterSection;
@@ -96,9 +95,6 @@ public class UIModelFormPanel extends UIFormPanel<ModelForm>
             ModelInstance model = ModelFormRenderer.getModel(this.form);
             List<String> materials = model == null ? Collections.emptyList() : model.materials;
 
-            /* At most one material (a single global texture, e.g. cubic, or one unambiguous material):
-             * pick the form's default texture. Multiple: the per-material textures live in the
-             * material tab now, so the button only offers the materials as a shortcut there. */
             if (materials.size() <= 1)
             {
                 this.openTexturePicker(null);
@@ -129,11 +125,6 @@ public class UIModelFormPanel extends UIFormPanel<ModelForm>
         super.finishEdit();
     }
 
-    /**
-     * The states a CEM pack asks about that a form cannot know — whether the creature sits, is tamed,
-     * is angry. In the world a morph reads them off the entity it rides; a film's actor is a stand-in
-     * with no owner and no target, so here they are set by hand, and each is a track of its own.
-     */
     private void buildCemSection()
     {
         UITrackpad health = UIValues.trackpad(() -> this.form.cemHealth);
@@ -169,10 +160,6 @@ public class UIModelFormPanel extends UIFormPanel<ModelForm>
         );
     }
 
-    /**
-     * Set Material Value: the 0 to 1 value is a track of its own (key it in the dope sheet to run a
-     * gauge, a glow or a fade); the mode, the bone it drives and the colour are set here.
-     */
     private void buildMaterialValueSection()
     {
         this.materialMode = new UICirculate((c) -> this.form.materialMode.set(c.getValue()));
@@ -242,11 +229,6 @@ public class UIModelFormPanel extends UIFormPanel<ModelForm>
         );
     }
 
-    /**
-     * Open the texture picker for either the form's default texture ({@code material == null}) or a
-     * specific material's static texture. The picker starts at the texture currently in effect, so it
-     * opens beside it rather than at the root.
-     */
     private void openTexturePicker(String material)
     {
         ModelInstance model = ModelFormRenderer.getModel(this.form);
@@ -312,7 +294,6 @@ public class UIModelFormPanel extends UIFormPanel<ModelForm>
             this.options.add(this.shapeKeysSection);
         }
 
-        /* Nothing reads these unless a CEM program is what animates the model, so they only show there. */
         this.cemSection.removeFromParent();
 
         if (model != null && model.cemAnimation != null && model.config.cemAnimation.get())

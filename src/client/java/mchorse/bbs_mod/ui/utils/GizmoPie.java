@@ -21,24 +21,8 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.lwjgl.opengl.GL11;
 
-/**
- * The sweep pie a rotation drag leaves behind it: the wedge from where the ring was grabbed
- * to where it is now, with bright edges at both ends. Split out of {@link Gizmo} because it
- * belongs to the GESTURE rather than to the gizmo — it exists only while a drag runs, it is
- * built from the drag's own numbers, and it is composited last, over handles that are
- * already drawn.
- *
- * <p>Stateless — everything it needs arrives per call.
- */
 public class GizmoPie
 {
-    /**
-     * Draws the pie for the rotation drag in progress, if the running edit is one that has
-     * a pie at all.
-     *
-     * @param ringGesture the axis drag's own gesture, whose anchored turn axis decides which
-     *                    way the wedge sweeps.
-     */
     public static void draw(MatrixStack stack, TransformGesture transform, DragStrategy ringGesture)
     {
         if (transform == null || !transform.isEditing() || transform.getOp() != TransformOp.ROTATE)
@@ -59,7 +43,6 @@ public class GizmoPie
         }
     }
 
-    /** Sweep pie for one of the three axis rings, drawn in the ring's own plane. */
     private static void drawAxis(MatrixStack stack, TransformGesture transform, DragStrategy ringGesture, Axis axis)
     {
         if (transform.drag() == null) return;
@@ -72,12 +55,6 @@ public class GizmoPie
         Vector3f axisX = transform.drag().gizmoWorldAxes.getColumn(0, new Vector3f());
         Vector3f axisY = transform.drag().gizmoWorldAxes.getColumn(1, new Vector3f());
         Vector3f axisZ = transform.drag().gizmoWorldAxes.getColumn(2, new Vector3f());
-        /* The ring's actual world rotation axis in the active space — the same
-         * basis the ring is drawn in (Gizmo.reorientForSpace) and the drag turns
-         * about. The axis comes from the GESTURE itself (its anchored turn axis),
-         * so the pie can never disagree with the rotation — the drawn frame axis
-         * and the real turn axis differ on the channel path (PARENT / the pole
-         * fallback), where cubic models flip the channels' X/Z response. */
         Vector3f dragAxisDir = ringGesture != null ? ringGesture.ringAxisDir() : null;
 
         if (dragAxisDir == null)
@@ -114,9 +91,6 @@ public class GizmoPie
 
         if (sweepDir == 0) sweepDir = 1;
 
-        /* The ring is baked static for the whole drag (see applyBakedRotation),
-         * so the pie grows from the fixed grab angle in every space — no
-         * counter-rotation to cancel a live-rotating frame is needed. */
         float startDeg = MathUtils.toDeg((float) Math.atan2(pz, px));
         float sweepDeg = transform.getAccumulatedRotateDeg() * sweepDir;
 

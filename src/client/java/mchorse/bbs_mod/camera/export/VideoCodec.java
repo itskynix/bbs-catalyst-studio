@@ -3,9 +3,6 @@ package mchorse.bbs_mod.camera.export;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
 
-/**
- * Supported video compression codecs.
- */
 public enum VideoCodec
 {
     H264("h264", IKey.raw("H.264 / AVC (Broad Compatibility)"), "libx264"),
@@ -32,7 +29,6 @@ public enum VideoCodec
         return this.id;
     }
 
-    /** The label in the current language; the English one written above is the fallback. */
     public IKey getLabel()
     {
         return L10n.lang("bbs.ui.deliver.codec." + this.name().toLowerCase(java.util.Locale.ROOT), this.label.get());

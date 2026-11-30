@@ -11,10 +11,6 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.function.Consumer;
 
-/**
- * The wide, accent-coloured "create new" banner of the hub screens, placed between the search bar
- * and the recent projects: an add icon and a label, impossible to miss.
- */
 public class UIHubCreateButton extends UIClickable<UIHubCreateButton>
 {
     private final IKey label;
@@ -38,7 +34,6 @@ public class UIHubCreateButton extends UIClickable<UIHubCreateButton>
         int accent = BBSSettings.primaryColor.get() | Colors.A100;
         int color = this.hover ? Colors.mulRGB(accent, 1.15F) : accent;
 
-        /* The primary action of the hub: the rounded accent button, with a soft round shadow */
         GlassChrome.shadow(context, this.area.x, this.area.y, this.area.ex(), this.area.ey(), 4, 0.3F);
         UIGlassButton.paintColoredGround(context, this.area, color);
 

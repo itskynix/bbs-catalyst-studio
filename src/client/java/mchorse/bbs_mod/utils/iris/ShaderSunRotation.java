@@ -38,7 +38,6 @@ public class ShaderSunRotation
             return source;
         }
 
-        /* Complementary reconstructs these world-space directions instead of using Iris's sunPosition. */
         source = sunVector.replaceAll("bbs_rotateSunVector($0)");
         source = END_SUN_VECTOR.matcher(source).replaceAll("bbs_rotateSunVector($0)");
 

@@ -12,11 +12,6 @@ import java.security.MessageDigest;
 import java.util.HexFormat;
 import java.util.List;
 
-/**
- * Safe Iris state & soft-dependency bridge. All direct references to
- * {@code net.irisshaders.iris.*} live inside {@link IrisAccess}, which is only
- * loaded by the JVM when {@link #IRIS_LOADED} is {@code true}.
- */
 public final class IrisShadersState
 {
     private static final boolean IRIS_LOADED = FabricLoader.getInstance().isModLoaded("iris");
@@ -30,10 +25,6 @@ public final class IrisShadersState
         return IRIS_LOADED;
     }
 
-    /**
-     * True when Iris is not installed OR when Iris positively reports the
-     * vanilla (no shaderpack) pipeline.
-     */
     public static boolean shadersDisabled()
     {
         if (!IRIS_LOADED)
@@ -139,10 +130,6 @@ public final class IrisShadersState
         return IrisAccess.formatProgramSourceHash(source);
     }
 
-    /**
-     * Isolated inner class so {@link IrisShadersState} can initialize when Iris
-     * is absent from the classpath.
-     */
     private static final class IrisAccess
     {
         static boolean isVanillaPipeline()

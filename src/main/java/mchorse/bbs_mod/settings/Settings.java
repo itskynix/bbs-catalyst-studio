@@ -34,9 +34,6 @@ public class Settings extends BaseValue
         this.saveLater();
     }
 
-    /**
-     * Get a value from category by their ids
-     */
     public BaseValue get(String category, String value)
     {
         ValueGroup cat = this.categories.get(category);
@@ -49,25 +46,16 @@ public class Settings extends BaseValue
         return null;
     }
 
-    /**
-     * Save later in a separate thread
-     */
     public void saveLater()
     {
         SettingsThread.add(this);
     }
 
-    /**
-     * Save config to default location
-     */
     public void save()
     {
         this.save(this.file);
     }
 
-    /**
-     * Save config to given file
-     */
     public boolean save(File file)
     {
         try
@@ -92,9 +80,6 @@ public class Settings extends BaseValue
         return false;
     }
 
-    /**
-     * Convert this config into JSON string
-     */
     public String toJson()
     {
         return DataToString.toString(this.toData(), true);

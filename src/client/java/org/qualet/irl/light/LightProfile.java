@@ -3,7 +3,6 @@ package org.qualet.irl.light;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
 
-/** Optional per-source overrides. The first six vectors mirror VlGlobalsBuffer. */
 public final class LightProfile
 {
     public static final int BYTES = 112;

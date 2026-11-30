@@ -23,23 +23,6 @@ import mchorse.bbs_mod.physics.engine.JoltRelease;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-/**
- * Ties one balloon form to its pressurized soft body. The cloth rig's arrangement throughout —
- * everything shared lives in {@link SoftBodyRig} — with two things of its own.
- *
- * <p>The mesh is <b>closed</b>: a UV sphere of faces wound so their volume comes out positive, which
- * is the orientation Jolt's pressure pushes <em>outwards</em> on (established by the BalloonSmoke
- * stand, where the other winding collapses). And it has <b>pressure</b>: mapped from the 0..1
- * inflation knob as {@code knob² × 3000 × radius² × mass} — radius <em>squared</em> because the
- * solver's stability limit is step distance against cell size, and cells shrink with the ball; the
- * stand blew a quarter-radius ball up on a linear mapping before this one held.</p>
- *
- * <p>No vertex is ever pinned: a ball has no held edge. Only the ball's <em>constitution</em> is
- * baked at creation — its size, its mesh and its pressure, which Jolt has no live setter for — so
- * those edits take effect when the form editor closes; everything an author turns while watching
- * (friction, damping, bounce, the gravity factor that turns a football into a helium balloon) is
- * pushed to the live body.</p>
- */
 public class BalloonRig extends SoftBodyRig
 {
     private final BalloonForm balloon;
@@ -56,16 +39,11 @@ public class BalloonRig extends SoftBodyRig
         this.lastGravity = form.gravity.get();
     }
 
-    /** The inflation knob's pressure for this ball — the BalloonSmoke stand's formula. */
     public static float pressure(float inflation, float radius, float mass)
     {
         return inflation * inflation * 3000F * radius * radius * mass;
     }
 
-    /**
-     * Builds the soft body for a balloon form found at {@code path} in an actor's tree. Null when
-     * the pose has no frame for that path — the scene will be rebuilt when the cast changes.
-     */
     public static BalloonRig build(PhysicsWorld physics, BalloonForm form, String path, MatrixCache matrices, Matrix4f actorWorld, FilmScene scene)
     {
         MatrixCacheEntry entry = matrices == null ? null : matrices.get(path);
@@ -102,8 +80,6 @@ public class BalloonRig extends SoftBodyRig
             JoltRelease.release(vertex);
         }
 
-        /* Top fan, belts, bottom fan — wound so the pressure pushes out (see the class comment).
-         * The edge, shear and bend constraints are derived from these, same as cloth. */
         int south = form.getSouthPole();
 
         for (int s = 0; s < segments; s++)
@@ -128,7 +104,6 @@ public class BalloonRig extends SoftBodyRig
             addFace(shared, south, 1 + (rings - 1) * segments + s, 1 + (rings - 1) * segments + (s + 1) % segments);
         }
 
-        /* The same one-knob log scale cloth uses — rubber just defaults stiffer. */
         float compliance = (float) Math.pow(10D, -3D - 5D * form.stiffness.get());
 
         VertexAttributes attributes = new VertexAttributes(compliance, compliance * 2F, compliance * 10F);
@@ -136,11 +111,6 @@ public class BalloonRig extends SoftBodyRig
         shared.createConstraints(attributes, 1, EBendType.Distance);
         JoltRelease.release(attributes);
 
-        /* Contact happens at the vertices: a little thickness, scaled to the mesh, so the ball rests
-         * on surfaces instead of z-fighting them. A quarter of the smaller cell, exactly as cloth
-         * sizes it — the equator's spacing alone was wrong for a coarse ball, where the rings are the
-         * closer of the two and a skin thicker than the gap between them is a ball hovering over the
-         * floor by a visible fraction of its own radius. */
         float around = 2F * (float) Math.PI * form.radius.get() / segments;
         float down = (float) Math.PI * form.radius.get() / (rings + 1);
 
@@ -160,7 +130,6 @@ public class BalloonRig extends SoftBodyRig
 
         Body body = physics.getBodies().createSoftBody(settings);
 
-        /* The body holds the shared settings now. */
         JoltRelease.release(settings, shared);
 
         physics.getBodies().addBody(body.getId(), EActivation.Activate);
@@ -202,14 +171,6 @@ public class BalloonRig extends SoftBodyRig
         return this.balloon.damping.get();
     }
 
-    /**
-     * Bounce and the gravity factor, which the base class knows nothing about.
-     *
-     * <p>Both were once left at whatever creation baked in, and both are knobs an author turns while
-     * watching: bounce is the whole character of a beach ball, and the gravity factor is the
-     * difference between a football and a helium balloon. A slider that only takes effect once the
-     * form editor has been closed and reopened reads as a slider that does nothing.</p>
-     */
     @Override
     protected void applyOwnSettings(PhysicsWorld physics)
     {
@@ -267,10 +228,6 @@ public class BalloonRig extends SoftBodyRig
         }
     }
 
-    /**
-     * Lets go of the form, so it draws its perfect sphere again. Called when the scene is closed:
-     * the body behind this rig is about to stop existing.
-     */
     @Override
     public void release()
     {

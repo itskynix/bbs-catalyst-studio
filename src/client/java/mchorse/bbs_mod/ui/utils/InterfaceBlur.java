@@ -15,32 +15,18 @@ import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL30;
 import com.mojang.blaze3d.platform.GlStateManager;
 
-/**
- * Dual Kawase background blur, adapted from quaIett's bbs-refreshed-addon.
- * See assets/bbs/licenses/bbs-refreshed-addon.txt for the MIT license.
- * Downsample with five taps, then upsample with eight taps using linear filtering.
- * PostEffectPass on 1.20.4 requires programs in the minecraft namespace.
- */
 public class InterfaceBlur
 {
     private static final String DOWN = "bbs_kawase_down";
     private static final String UP = "bbs_kawase_up";
 
     private static final int MAX_LEVELS = 5;
-    /** A level smaller than this on either side is not worth a pass (and would smear the edges). */
     private static final int MIN_SIZE = 16;
 
-    /** Offsets the {@link #SIGMA} table was sampled at. */
     private static final float[] OFFSETS = {0.5F, 1.0F, 1.5F, 2.0F, 2.5F, 3.0F};
-    /** Offsets past this start to show the tap pattern; a stronger blur takes one more level instead. */
     private static final float MAX_CLEAN_OFFSET = 1.5F;
     private static final float MIN_OFFSET = 0.25F;
 
-    /**
-     * Blur strength per level count (rows, 1..5) and offset (columns, {@link #OFFSETS}): the standard deviation
-     * along one axis of the whole chain's impulse response, in full-resolution pixels. Simulated with bilinear
-     * sampling and averaged over two impulse phases.
-     */
     private static final float[][] SIGMA = {
         {0.96F, 1.44F, 2.01F, 2.61F, 3.14F, 3.71F},
         {2.14F, 3.23F, 4.50F, 5.85F, 7.04F, 8.35F},
@@ -49,16 +35,13 @@ public class InterfaceBlur
         {17.68F, 26.65F, 38.17F, 48.27F, 57.48F, 68.07F},
     };
 
-    /** chain[0] is main (not owned); chain[i] is main downsampled i times. */
     private static Framebuffer[] chain;
-    /** down[i]: chain[i] into chain[i + 1]; up[i]: chain[i + 1] into chain[i]. */
     private static PostEffectPass[] down;
     private static PostEffectPass[] up;
     private static int levels;
     private static int width;
     private static int height;
 
-    /** A failed shader is reported once, rather than once per frame. */
     private static boolean broken;
     private static boolean applied;
 
@@ -67,7 +50,6 @@ public class InterfaceBlur
         applied = false;
     }
 
-    /** Blur once per frame, retaining the existing background and overlay settings. */
     public static void apply()
     {
         if (applied || broken || !BBSSettings.interfaceBlur.get() || BBSSettings.uiTheme() >= BBSSettings.THEME_FLAT_AERO)
@@ -79,7 +61,6 @@ public class InterfaceBlur
         render(BBSSettings.interfaceBlurRadius.get());
     }
 
-    /** An overlay over a dashboard panel may blur the panel separately from the world. */
     public static void applyUnder()
     {
         apply();
@@ -91,10 +72,6 @@ public class InterfaceBlur
         MinecraftClient mc = MinecraftClient.getInstance();
         Framebuffer main = mc.getFramebuffer();
 
-        /* The interface is not going into main right now (the film preview at a custom or export
-         * size swaps a framebuffer of its own in as main): blurring main would blur the wrong
-         * picture and hand the interface to a framebuffer it is not drawing into, so this frame
-         * goes without. Nothing is changed before this check, so there is nothing to put back. */
         if (main == null || main.fbo != GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING))
         {
             return;
@@ -110,7 +87,6 @@ public class InterfaceBlur
             }
         }
 
-        /* BBS's box of half-width R is 2R + 1 wide: sigma^2 = ((2R + 1)^2 - 1) / 12 */
         float target = (float) Math.sqrt(radius * (radius + 1) / 3D);
 
         int n = pickLevels(target);
@@ -120,7 +96,6 @@ public class InterfaceBlur
         boolean depthTest = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
         boolean depthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
         int mainFilter = main.texFilter;
-        /* A scissor left on by the interface would cut the passes, which draw whole targets */
         boolean scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
 
         try
@@ -130,7 +105,6 @@ public class InterfaceBlur
                 GlStateManager._disableScissorTest();
             }
 
-            /* Blur only changes color: the passes clear their output, and that must not wipe main's depth */
             RenderSystem.disableDepthTest();
             RenderSystem.depthMask(false);
 
@@ -158,17 +132,8 @@ public class InterfaceBlur
                 main.setTexFilter(mainFilter);
             }
 
-            /* Main again, over the whole of it: the interface is always drawn with the full
-             * viewport. (Putting back whatever viewport was set before the blur instead kept the
-             * film preview's little one when the blur ran right after the preview, and every
-             * panel after it was squeezed into the preview's rectangle.) */
             main.beginWrite(true);
 
-            /* The passes run effect programs, which end by binding program 0 - behind the back of
-             * the game's own program cache, which still names whatever the interface drew with
-             * before the blur. The next draw with that same program would skip the bind and run
-             * with none: an element right after the blur (an overlay's backdrop) went missing.
-             * Unbinding through the game clears the cache with it. */
             ShaderProgram any = GameRenderer.getPositionColorProgram();
 
             if (any != null)
@@ -181,7 +146,6 @@ public class InterfaceBlur
                 GlStateManager._enableScissorTest();
             }
 
-            /* PostEffectPass leaves GL_LEQUAL behind, but BBS paints its UI with GL_ALWAYS */
             RenderSystem.depthMask(depthMask);
             RenderSystem.depthFunc(depthFunction);
 
@@ -212,7 +176,6 @@ public class InterfaceBlur
         pass.render(0F);
     }
 
-    /** The fewest levels that reach {@code target} without pushing the offset past {@link #MAX_CLEAN_OFFSET}. */
     private static int pickLevels(float target)
     {
         for (int n = 1; n < levels; n++)
@@ -226,7 +189,6 @@ public class InterfaceBlur
         return levels;
     }
 
-    /** Invert the (piecewise linear) sigma row of {@code n} levels; extrapolates past either end of the table. */
     private static float pickOffset(int n, float target)
     {
         float[] row = SIGMA[n - 1];
@@ -261,7 +223,6 @@ public class InterfaceBlur
         return row[row.length - 1];
     }
 
-    /** The chain holds targets sized off the screen, so a resized window means a new one. */
     private static boolean rebuild(MinecraftClient mc, Framebuffer main)
     {
         close();
@@ -348,7 +309,6 @@ public class InterfaceBlur
 
         if (chain != null)
         {
-            /* chain[0] is main, which belongs to the game */
             for (int i = 1; i < chain.length; i++)
             {
                 if (chain[i] != null) chain[i].delete();

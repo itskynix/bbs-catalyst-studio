@@ -13,32 +13,10 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-/**
- * The PBR sliders' albedo redirection: a material with slider values set gets its own GL copy
- * of the albedo texture, because Iris caches PBR holders BY THE ALBEDO'S GL ID — two forms
- * sharing one texture but with different sliders would otherwise fight over one holder. The
- * variant's key encodes the slider values, so moving a slider naturally lands on a fresh id
- * (and a fresh holder). Iris-only: without a shader pack nothing reads the maps, so the albedo
- * stays the shared original.
- */
 public class FormPbr
 {
-    /**
-     * Variant key strings, built once per (form, material) instead of concatenated on every draw
-     * call. Weak on the form (identity equals), so closed films drop their entries; the key
-     * itself embeds the identityHashCode, which is stable for the object's lifetime.
-     */
     private static final Map<ModelForm, Map<String, String>> VARIANT_KEYS = new WeakHashMap<>();
 
-    /**
-     * The texture to actually bind as this material's albedo: the PBR variant when the material
-     * has sliders set (statically or by an animation track) and Iris is active, the original
-     * otherwise. The empty material name is the whole-form level of a single-texture model.
-     *
-     * <p>The variant is one stable GL copy per material instance; slider edits and ANIMATED
-     * sliders re-track the snapshot and invalidate Iris' PBR holder for that id, so the maps
-     * regenerate lazily without new albedo copies per value (see {@code IrisUtils#trackPbrVariant}).</p>
-     */
     public static Texture resolveAlbedo(ModelForm form, String material, Link link, Texture texture)
     {
         if (form == null || link == null || texture == null || !BBSRendering.isIrisShadersEnabled())
@@ -51,9 +29,6 @@ public class FormPbr
 
         if (sliders == null && !materialKey.isEmpty())
         {
-            /* The material says nothing, so the whole-form level speaks for it — that's where a
-             * single-material model's sliders live (the tab writes them under the "" key, while
-             * the draw asks by the model's real material name). */
             materialKey = "";
             sliders = sliders(form, materialKey);
         }
@@ -69,8 +44,6 @@ public class FormPbr
         float emission = sliders[3];
         float relief = sliders[4];
 
-        /* One albedo copy per material INSTANCE (identity): two forms sharing a texture with
-         * different sliders need different GL ids, because Iris caches PBR holders by that id. */
         Map<String, String> byMaterial = VARIANT_KEYS.get(form);
 
         if (byMaterial == null)
@@ -99,7 +72,6 @@ public class FormPbr
         return variant;
     }
 
-    /** The level's five effective sliders, or null when every one of them is neutral. */
     private static float[] sliders(ModelForm form, String material)
     {
         FormMaterial formMaterial = form.materials.getMaterial(material);

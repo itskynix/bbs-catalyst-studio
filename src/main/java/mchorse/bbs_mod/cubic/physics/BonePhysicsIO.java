@@ -7,24 +7,12 @@ import mchorse.bbs_mod.forms.forms.utils.ValueBones;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueWindControl;
 
-/**
- * The physics exchange format: {@code {"bones": {root: {...}}, "wind": {...}}} — chains keyed by
- * their root bone, plus the one global wind. It is what physics presets are saved as, and what
- * forms saved before the bones group stored in their {@code physics} blob — one reader serves
- * both. The form itself now persists the chains inside {@link ValueBones}, per bone, and the wind
- * as its own {@code wind} property.
- */
 public final class BonePhysicsIO
 {
     private BonePhysicsIO()
     {
     }
 
-    /**
-     * Reads the exchange format into the bones group and the wind property. With {@code reset},
-     * every bone's chain and the wind are neutralized first — a preset is a complete state, so a
-     * chain absent from it ends up gone (legacy form loading passes false: the group is fresh).
-     */
     public static void read(MapType root, ValueBones bones, ValueWindControl wind, boolean reset)
     {
         if (reset)
@@ -109,7 +97,6 @@ public final class BonePhysicsIO
         }
     }
 
-    /** Writes every configured chain and the wind in the exchange format; empty means neither. */
     public static MapType write(ValueBones bones, ValueWindControl wind)
     {
         MapType root = new MapType();
@@ -214,7 +201,6 @@ public final class BonePhysicsIO
         return root;
     }
 
-    /** Neutralizes a bone's physics chain: the addresses, the configuration and the scalars. */
     public static void clearChain(FormBone bone)
     {
         bone.physicsEnd.set("");

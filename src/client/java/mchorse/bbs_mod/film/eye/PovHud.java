@@ -28,22 +28,11 @@ import org.lwjgl.opengl.GL11;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * The interface of the replay looked out of, drawn over the finished frame (over the hands, under
- * the images and subtitles): the hotbar with the replay's slots, and above it the hearts, armor,
- * food or mount hearts, air and experience as the POV's Hotbar channels have them, the crosshair,
- * and the cursor of an open inventory with what it carries. Each layer is let through by the Point
- * of View clip's output flags and by the channels' own switches.
- *
- * <p>The layout is the game's, laid out afresh on the frame's own size and an interface scale that
- * fits it, so a 4K export gets an interface as big, relatively, as the one on screen.</p>
- */
 public final class PovHud
 {
     private static final int HOTBAR_WIDTH = 182;
     private static final int XP_COLOR = 0x80FF20;
     private static final float MAX_AIR = 300F;
-    /** How long a slot springs after something comes into it, in ticks, as the game has it */
     private static final float POP_TICKS = 5F;
 
     private PovHud()
@@ -58,7 +47,6 @@ public final class PovHud
     {
         ActorEyeState.Report report = ActorEyeState.current();
 
-        /* What of the screens can be clicked is the frame's own; the screens drawn below say it anew */
         PovGuiRenderer.clearHotspots();
 
         if (report == null || report.replay() == null)
@@ -71,9 +59,7 @@ public final class PovHud
         ReplayPov pov = replay.pov;
         float tick = report.tick();
 
-        /* The game's F1: the interface goes, the interfaces opened and the effects on the view stay */
         boolean shown = flag(pov.hudVisible, tick);
-        /* The game mode, as the game has it: no bars in creative, no hotbar or crosshair either in spectator */
         int mode = pov.gameMode.isEmpty() ? 0 : pov.gameMode.interpolate(tick, 0);
         boolean spectator = mode == 3;
         boolean bars = mode == 0 || mode == 2;
@@ -84,7 +70,6 @@ public final class PovHud
         boolean effects = clip.outScreenEffects.get();
         List<PovActions.Active> actives = actions || effects ? PovActions.active(replay, tick) : new ArrayList<>();
 
-        /* Each kind of clip only where the camera lets its kind through */
         actives.removeIf((active) -> active.clip() instanceof PovScreenEffectsClip ? !effects : !actions);
         PovActions.spawnParticles(actives, actions, effects);
 
@@ -103,7 +88,6 @@ public final class PovHud
         DrawContext drawContext = new DrawContext(mc, mc.getBufferBuilders().getEntityVertexConsumers());
         Batcher2D batcher = new Batcher2D(drawContext);
 
-        /* The interface's own space over the frame; the world's depth is done with */
         RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, MinecraftClient.IS_SYSTEM_MAC);
         RenderSystem.setProjectionMatrix(new Matrix4f().ortho(0, w, h, 0, -10000F, 10000F), VertexSorter.BY_Z);
         RenderSystem.enableBlend();
@@ -112,7 +96,6 @@ public final class PovHud
 
         try
         {
-            /* Under the interface, as the game puts its vignette and overlays */
             PovActions.renderScreenEffects(drawContext, actives, w, h);
 
             if (hud)
@@ -130,7 +113,6 @@ public final class PovHud
                 renderCrosshair(drawContext, batcher, w, h);
             }
 
-            /* Over it: the bars, effects and chat (a part of the interface), the screens, toasts and the totem */
             int mouseX = cursor ? w / 2 + (int) value(pov.cursorX, tick, 0D) : -1000;
             int mouseY = cursor ? h / 2 + (int) value(pov.cursorY, tick, 0D) : -1000;
 
@@ -139,7 +121,6 @@ public final class PovHud
             PovGuiRenderer.beginFrame(report.entity(), carried != null && !carried.isEmpty());
             PovActions.renderOverHud(drawContext, batcher, actives, replay, tick, w, h, hud, true, mouseX, mouseY);
 
-            /* The screens' layers, then the cursor's: what it carries, the pointer on it, and the tooltip over both */
             if (cursor)
             {
                 renderCursor(drawContext, mouseX, mouseY, carried);
@@ -156,10 +137,6 @@ public final class PovHud
         }
     }
 
-    /**
-     * The interface scale the game would pick for a window of the frame's size: the biggest that
-     * still leaves 320 by 240 units, and no bigger than the one set in the options.
-     */
     private static int scaleFor(MinecraftClient mc, int width, int height)
     {
         int chosen = mc.options.getGuiScale().getValue();
@@ -203,12 +180,6 @@ public final class PovHud
         }
     }
 
-    /**
-     * A hotbar item; one that just came in is squeezed narrow and tall and springs back, the way the
-     * game shows a pick up, its count standing still over it.
-     *
-     * @param pop how much of the spring is left, in ticks; nought for an item at rest
-     */
     private static void drawItem(DrawContext context, MinecraftClient mc, ItemStack stack, int x, int y, float pop)
     {
         if (pop > 0F)
@@ -231,11 +202,6 @@ public final class PovHud
         context.drawItemInSlot(mc.textRenderer, stack, x, y);
     }
 
-    /**
-     * What is left of a slot's spring at {@code tick}, read off its channel alone, so a scrub and an
-     * export show the same: something came in when a key puts an item where there was none, or raises
-     * the count. Nothing else, such as a count going down or a tool wearing, moves the slot.
-     */
     private static float pop(KeyframeChannel<ItemStack> channel, float tick)
     {
         List<Keyframe<ItemStack>> keys = channel.getKeyframes();
@@ -258,7 +224,6 @@ public final class PovHud
             }
         }
 
-        /* The first key is where the take starts: what is held then did not just come in */
         for (int i = last; i > 0 && tick - keys.get(i).getTick() < POP_TICKS; i--)
         {
             ItemStack now = keys.get(i).getValue();
@@ -279,7 +244,6 @@ public final class PovHud
         int right = w / 2 + HOTBAR_WIDTH / 2;
         int top = h - 39;
 
-        /* Experience: the bar, and the level over it */
         float experience = (float) Math.max(0D, Math.min(1D, held(pov.experience, tick, 0D)));
         int level = held(pov.experienceLevel, tick, 0);
         int barY = h - 29;
@@ -304,7 +268,6 @@ public final class PovHud
             context.drawText(mc.textRenderer, text, x, y, XP_COLOR, false);
         }
 
-        /* Hearts, absorption after them, rows packing closer the more there are */
         float health = (float) Math.max(0D, held(pov.health, tick, 20D));
         float maxHealth = (float) Math.max(1D, held(pov.maxHealth, tick, 20D));
         float absorption = (float) Math.max(0D, held(pov.absorption, tick, 0D));
@@ -350,7 +313,6 @@ public final class PovHud
             }
         }
 
-        /* Armor, a row over the hearts, only once there is any */
         float armor = (float) Math.max(0D, held(pov.armor, tick, 0D));
 
         if (armor > 0F)
@@ -366,7 +328,6 @@ public final class PovHud
             }
         }
 
-        /* On the right: the mount's hearts while riding, the food otherwise */
         float mount = (float) Math.max(0D, held(pov.mountHealth, tick, 0D));
         int rightRows = 1;
 
@@ -416,7 +377,6 @@ public final class PovHud
             }
         }
 
-        /* Air over the right column, only while it runs short */
         float air = held(pov.air, tick, (double) MAX_AIR).floatValue();
 
         if (air < MAX_AIR)
@@ -432,10 +392,8 @@ public final class PovHud
         }
     }
 
-    /** The crosshair, as the game draws it: inverting what is under it */
     private static void renderCrosshair(DrawContext context, Batcher2D batcher, int w, int h)
     {
-        /* Flushing the items before it turns blending off; without it the crosshair is plain white */
         context.draw();
         RenderSystem.enableBlend();
         RenderSystem.blendFuncSeparate(GL11.GL_ONE_MINUS_DST_COLOR, GL11.GL_ONE_MINUS_SRC_COLOR, GL11.GL_ONE, GL11.GL_ZERO);
@@ -444,11 +402,6 @@ public final class PovHud
         RenderSystem.defaultBlendFunc();
     }
 
-    /**
-     * The cursor of an open inventory, where the Hotbar channels put it (from the screen's middle),
-     * and what it carries: over the screens' slots and items, so the depth drawn so far is cleared
-     * and it goes in front of all of them. Only the tooltip goes over it.
-     */
     private static void renderCursor(DrawContext context, int x, int y, ItemStack carried)
     {
         context.draw();
@@ -471,8 +424,6 @@ public final class PovHud
 
     private static void renderCursorShape(DrawContext context, int x, int y, ItemStack stack)
     {
-        /* The carried item hangs on the cursor as the game hangs it (its middle on the tip), and its
-         * depth is cleared so the pointer is drawn over it rather than into it */
         if (stack != null && !stack.isEmpty())
         {
             context.drawItem(stack, x - 8, y - 8);
@@ -481,7 +432,6 @@ public final class PovHud
             RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, MinecraftClient.IS_SYSTEM_MAC);
         }
 
-        /* The pointer, its tip on the cursor: white in a dark outline */
         for (int row = 0; row < 10; row++)
         {
             int width = row < 7 ? row + 1 : 7 - (row - 6) * 2;
@@ -500,12 +450,6 @@ public final class PovHud
         }
     }
 
-    /**
-     * A bar's value as the game shows it: what the last keyframe at or before the tick says, held
-     * until the next one. Health and food jump, they do not drain from one keyframe to the next, and a
-     * take keys them only where they change, so blending would melt a heart over the seconds before
-     * the hit that took it. Before the first keyframe, the first one's value.
-     */
     private static <T> T held(KeyframeChannel<T> channel, float tick, T fallback)
     {
         if (channel.isEmpty())

@@ -4,10 +4,6 @@ import mchorse.bbs_mod.data.types.MapType;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
 
-/**
- * Represents a single recorded frame of replay data, including optional
- * MTR (Minecraft Transit Railway) local-space vehicle riding data.
- */
 public class RecordFrame
 {
     public static final String NBT_MTR_RIDE = "mtr_ride";

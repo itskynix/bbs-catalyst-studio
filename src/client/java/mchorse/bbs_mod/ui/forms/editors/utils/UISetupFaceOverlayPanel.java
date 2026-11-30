@@ -10,10 +10,6 @@ import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlayPanel;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 
-/**
- * Asks what a face is to be built out of before it is built: which rig plays the eyes, how
- * far down the face sits on the head, how deep the eyes are inset, and whether they glow.
- */
 public class UISetupFaceOverlayPanel extends UIOverlayPanel
 {
     @FunctionalInterface

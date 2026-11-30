@@ -15,7 +15,6 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.utils.clips.Clips;
 
-/** The properties panels of Recap Studio's own time tools, beside the film studio's clip panels. */
 public final class UIRecapToolClips
 {
     private static boolean registered;
@@ -23,7 +22,6 @@ public final class UIRecapToolClips
     private UIRecapToolClips()
     {}
 
-    /** Puts the panels in the clip panel registry, once. */
     public static void setup()
     {
         if (registered)
@@ -39,10 +37,6 @@ public final class UIRecapToolClips
         UIClip.register(RecapClips.FreezeClip.class, UIFreezeClip::new);
     }
 
-    /**
-     * A time tool whose value can be keyed over the clip: its panel opens the value's own dope sheet
-     * in the timeline's place, as the film studio's keyed clips do, with a double click on the clip too.
-     */
     public abstract static class UIKeyedToolClip<T extends RecapClips.ToolClip> extends UIClip<T>
     {
         private static final String EMBED = "recap_tool_keys";
@@ -55,10 +49,8 @@ public final class UIRecapToolClips
             super(clip, editor);
         }
 
-        /** The name of the keyed value, the title of its row. */
         protected abstract IKey valueName();
 
-        /** What a first key takes: the plain value. */
         protected abstract double plainValue();
 
         @Override
@@ -262,7 +254,6 @@ public final class UIRecapToolClips
         }
     }
 
-    /** Holds the recording still, with an optional smooth ramp in and out. */
     public static class UIFreezeClip extends UIClip<RecapClips.FreezeClip>
     {
         public UITrackpad fade;

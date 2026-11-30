@@ -4,9 +4,6 @@ import net.minecraft.client.texture.Sprite;
 import net.minecraft.client.texture.StatusEffectSpriteManager;
 import net.minecraft.entity.effect.StatusEffect;
 
-/**
- * The status effect icon, which wants the effect's registry entry since 1.20.5.
- */
 public class EffectSprites
 {
     public static Sprite get(StatusEffectSpriteManager manager, StatusEffect effect)

@@ -19,9 +19,6 @@ import org.qualet.irl.light.shadow.CasterRevision;
 import java.util.List;
 import java.util.Map;
 
-/** Opt-in in-client regression fixture for the cubic ModelForm sampler, the twin of
- * {@link BbsMobSilhouetteChecks} ({@code -Dirlite.checkCasterRevisions=true}). Every
- * mutation is restored synchronously before the actual shadow/world draw or a save. */
 final class BbsModelSilhouetteChecks
 {
     private static final String PROBE_KEY = "irlite$revision-probe";
@@ -61,12 +58,9 @@ final class BbsModelSilhouetteChecks
         }
         finally { formTransform.rotate.y = yaw; }
 
-        // The evaluated pose: mutate the form pose of the first bone and read it back through
-        // the real getPose/resetPose/applyPose path (both rotation representations on 2.5.2).
         Pose pose = form.pose.get();
         String bone = groups.get(0).id;
         boolean existed = pose.transforms.containsKey(bone);
-        // Pose.get no longer creates a missing bone (2.6+); the finally below drops it again.
         PoseTransform poseTransform = pose.getOrCreate(bone);
         Transform saved = poseTransform.copy();
         try
@@ -100,9 +94,6 @@ final class BbsModelSilhouetteChecks
             if (!existed) pose.transforms.remove(bone);
         }
 
-        // BBS 2.7: the recording settings grow a form extra pose overlay tracks, and the
-        // renderer folds them into the pose it hands us. A change in one has to move the
-        // signature, or an animated overlay would draw against a frozen shadow.
         int poseOverlays = mchorse.bbs_mod.BBSSettings.recordingPoseOverlays.get();
         try
         {
@@ -125,8 +116,6 @@ final class BbsModelSilhouetteChecks
         require(BbsSilhouetteBridge.poseListeners() == 0, "pose event listeners readable and empty");
         checks++;
 
-        // The probe must leave the shared model's live pose untouched, including a live
-        // 2.5.2 IK stretch offset, which the probe's own reset must neither leak nor keep.
         ModelGroup first = groups.get(0);
         Vector3f liveOffset = BbsSilhouetteBridge.OFFSET != null ? new Vector3f(0.125f, 0f, 0f) : null;
         if (liveOffset != null) BbsSilhouetteBridge.setOffset(first, liveOffset);

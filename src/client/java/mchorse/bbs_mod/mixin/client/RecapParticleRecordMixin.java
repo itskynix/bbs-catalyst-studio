@@ -14,11 +14,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/**
- * Recap and the game's particles: every particle of the world goes into a running recording and
- * the instant stretch, and while Recap Studio plays a recap with its own particles the live
- * world's are held back, apart from those blocks and the weather give off by themselves.
- */
 @Mixin(ParticleManager.class)
 public class RecapParticleRecordMixin
 {

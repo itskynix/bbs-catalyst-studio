@@ -85,10 +85,6 @@ public class BBSShaders
             e.printStackTrace();
         }
 
-        /* Kept in a try of their own: these are a cosmetic nicety, and a driver
-         * that refuses to compile them must not take the shaders the editor
-         * can't work without (bone picking, models) down with them. Everything
-         * asking for these falls back to vanilla's programs when they're null. */
         try
         {
             ResourceFactory factory = new ProxyResourceFactory(MinecraftClient.getInstance().getResourceManager());
@@ -99,7 +95,6 @@ public class BBSShaders
         }
         catch (IOException e)
         {
-            /* All or nothing: text must not end up half swapped */
             if (pixelArt != null) pixelArt.close();
             if (pixelArtText != null) pixelArtText.close();
             if (pixelArtTextIntensity != null) pixelArtTextIntensity.close();
@@ -109,8 +104,6 @@ public class BBSShaders
             e.printStackTrace();
         }
 
-        /* Also on its own: a driver that cannot build the post-production pass only loses the
-         * post-production clips, which then draw nothing */
         try
         {
             postFx = new ShaderProgram(new ProxyResourceFactory(MinecraftClient.getInstance().getResourceManager()), "postfx", VertexFormats.POSITION_TEXTURE_COLOR);
@@ -124,13 +117,10 @@ public class BBSShaders
             e.printStackTrace();
         }
 
-        /* The post-process effect library: a program of its own, so a driver that will not build
-         * it only loses the library's effects and keeps the rest of post-production */
         try
         {
             postFxLibrary = new ShaderProgram(new ProxyResourceFactory(MinecraftClient.getInstance().getResourceManager()), "postfx_lib", VertexFormats.POSITION_TEXTURE_COLOR);
 
-            /* A uniform the shader does not have would be set into nothing, silently: say so once */
             for (String uniform : new String[] {"Mode", "Size", "Time", "Intensity", "P", "Tint", "DepthInfo"})
             {
                 if (postFxLibrary.getUniform(uniform) == null)
@@ -145,8 +135,6 @@ public class BBSShaders
 
             postFxLibrary = null;
 
-            /* Says which shader and why, so the reason is one search away in latest.log: the
-             * exception's message carries the driver's own compile or link log */
             System.err.println("[BBS] Shader 'postfx_lib' (assets/bbs/shaders/core/postfx_lib.fsh) failed to compile or link; the post-process effect library draws nothing until it is fixed. Reason: " + e.getMessage());
             e.printStackTrace();
         }
@@ -177,8 +165,6 @@ public class BBSShaders
             System.err.println("[BBS] Shader 'frosted_glass' failed to compile or link; glass windows stay plainly see-through: " + e.getMessage());
         }
 
-        /* The decay form's per-pixel pattern: on its own too, a driver that will not build it only
-         * sends the decay to its CPU atlas, the path a shader pack uses anyway */
         if (decay != null) decay.close();
 
         decay = null;
@@ -198,34 +184,26 @@ public class BBSShaders
         }
     }
 
-    /** Recap Studio's outline pass; null when it could not be built, which draws no outlines. */
     public static ShaderProgram getRecapOutlineProgram()
     {
         return recapOutline;
     }
 
-    /** The pane under the glass theme's windows; null when it could not be built. */
     public static ShaderProgram getFrostedGlassProgram()
     {
         return frostedGlass;
     }
 
-    /** The decay form's per-pixel pattern; null when it could not be built, and then the form draws through its CPU atlas. */
     public static ShaderProgram getDecayProgram()
     {
         return decay;
     }
 
-    /** The post-process effect library's pass; null when it could not be built, which draws nothing. */
     public static ShaderProgram getPostFxLibraryProgram()
     {
         return postFxLibrary;
     }
 
-    /**
-     * The full-screen pass of the post-production clips. Null when the driver refused to build it,
-     * and whoever asks must treat that as "no effect", never as an error.
-     */
     public static ShaderProgram getPostFxProgram()
     {
         return postFx;
@@ -251,10 +229,6 @@ public class BBSShaders
         return selection;
     }
 
-    /**
-     * Textured UI quads with the seam between texels smoothed, for when the
-     * interface is drawn at a fractional scale (see the shader's own comment).
-     */
     public static ShaderProgram getPixelArtProgram()
     {
         return pixelArt;
@@ -275,7 +249,6 @@ public class BBSShaders
         return pickerOutline;
     }
 
-    /** An unshaded billboard lit by the lightmap only; vanilla has no such program since 1.21. */
     public static ShaderProgram getBillboardFlat()
     {
         return billboardFlat;
@@ -323,8 +296,6 @@ public class BBSShaders
                 return this.manager.getResource(Ids.of(BBSMod.MOD_ID, id.getPath()));
             }
 
-            /* #moj_import always resolves in the minecraft namespace, so our own
-             * includes have to be looked up in BBS first, vanilla's second */
             if (id.getPath().contains("/include/"))
             {
                 Optional<Resource> resource = this.manager.getResource(Ids.of(BBSMod.MOD_ID, id.getPath()));

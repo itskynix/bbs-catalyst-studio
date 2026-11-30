@@ -17,55 +17,27 @@ import org.joml.Vector3f;
 
 import java.util.Map;
 
-/**
- * The frame of reference of a tracked bone: everything {@link TrackerClientClip}
- * needs in order to place the camera, apart from the clip's own offset and angle.
- *
- * <p>Both directions live here on purpose. The forward direction is what the clip
- * applies; the inverse is what the camera editor needs to turn a camera the user
- * flew (or orbited) into the offset and angle that reproduce it. Kept apart, the
- * two would drift out of sync at the first change to the placement math.</p>
- *
- * <p>Everything is expressed relative to an {@link #origin} — the camera position
- * the bone matrices were collected against, matching how the renderer builds
- * camera-relative matrices. The origin only shifts {@link #bone}, so the choice of
- * origin doesn't affect the resulting world position; the editor simply passes the
- * camera it is solving for.</p>
- */
 public class TrackerFrame
 {
     private static final MatrixUtils.RotationOrder ORDER = MatrixUtils.RotationOrder.YXZ;
 
-    /* Angle refinement, see refineAngles */
     private static final int REFINEMENTS = 8;
     private static final int BACKOFFS = 6;
     private static final double DERIVATIVE = 0.05D;
     private static final double TOLERANCE = 1E-5D;
 
-    /** Camera position the matrices below are relative to. */
     private final Vector3d origin = new Vector3d();
 
-    /** Tracked bone's position, relative to {@link #origin}. */
     private final Vector3f bone = new Vector3f();
 
-    /** Tracked bone's orientation. Carries the pose's scale, like the bone matrix does. */
     private final Matrix3d rotation = new Matrix3d();
 
-    /** {@link #rotation} with the scale stripped off, for angle math (see {@link #solveAngles}). */
     private final Matrix3d rotationOnly = new Matrix3d();
 
-    /** Relative mode's camera travel, already rotated into tracker space. Zero otherwise. */
     private final Vector3d positionDelta = new Vector3d();
 
-    /** Relative mode's camera rotation, in tracker space. Identity otherwise. */
     private final Matrix3d angleDelta = new Matrix3d();
 
-    /**
-     * Resolve the frame of the given bone (attachment group) of the given entity.
-     *
-     * @param cx camera position X the resulting matrices are relative to
-     * @return {@code null} when the entity has no form, or the form has no such group
-     */
     public static TrackerFrame resolve(Map<String, IEntity> entities, IEntity entity, String group, double cx, double cy, double cz, float transition)
     {
         Form form = entity == null ? null : entity.getForm();
@@ -107,14 +79,6 @@ public class TrackerFrame
         this.angleDelta.identity();
     }
 
-    /**
-     * Fold in relative mode: the camera's own travel and rotation (measured from
-     * where the clips underneath were at the clip's first tick) become movement
-     * within tracker space.
-     *
-     * @param current position produced by the clips underneath at the current tick
-     * @param first the same, at the clip's first tick
-     */
     public TrackerFrame relative(Position current, Position first)
     {
         this.positionDelta.set(
@@ -133,10 +97,6 @@ public class TrackerFrame
         return this;
     }
 
-    /**
-     * Vector from {@link #origin} to the tracked point, i.e. the bone displaced by
-     * the offset in the bone's own axes. This is the point look-at mode aims at.
-     */
     public Vector3d track(Point offset)
     {
         Vector3d point = new Vector3d(offset.x, offset.y, offset.z);
@@ -145,8 +105,6 @@ public class TrackerFrame
 
         return point.add(this.bone.x, this.bone.y, this.bone.z);
     }
-
-    /* Forward: offset and angle to camera */
 
     public Vector3d position(Point offset)
     {
@@ -171,14 +129,6 @@ public class TrackerFrame
         return angle(lookAt.yaw + (float) angle.y, lookAt.pitch + (float) angle.x, lookAt.roll + (float) angle.z);
     }
 
-    /* Inverse: camera to offset and angle */
-
-    /**
-     * Offset that places the camera at the given world position.
-     *
-     * @return {@code null} when the bone's matrix is degenerate (zero scale), in
-     *         which case there is no offset that would reach the position
-     */
     public Point solveOffset(double x, double y, double z)
     {
         Matrix3d inverse = new Matrix3d(this.rotation);
@@ -198,15 +148,6 @@ public class TrackerFrame
         return new Point(point.x, point.y, point.z);
     }
 
-    /**
-     * Angle offset that points the camera at the given angles.
-     *
-     * <p>Closed form, then refined. The scale is stripped off the bone's rotation
-     * here because the euler extraction {@link #angles} ends with measures
-     * directions, and scaling a matrix's columns doesn't turn them: for a bone the
-     * pose scales uniformly the closed form is already the exact answer, and the
-     * refinement exits on its first check.</p>
-     */
     public Point solveAngles(float yaw, float pitch, float roll)
     {
         Matrix3d target = orientation(yaw, pitch, roll);
@@ -221,19 +162,6 @@ public class TrackerFrame
         return new Point(angle.x, angle.y, angle.z);
     }
 
-    /**
-     * Newton refinement of the closed form above, needed when the pose scales the
-     * bone unevenly: the scale sits between the bone's rotation and the angle
-     * offset ({@code rotation * scale * offset}), so it skews how the offset turns
-     * the camera and the closed form lands beside the target.
-     *
-     * <p>A step is only taken when it actually shrinks the residual, so an
-     * orientation a stretched bone cannot reach at all settles on the closest one
-     * instead of running away. The derivative is deliberately a coarse
-     * {@link #DERIVATIVE} of a degree: it steps over the euler parameterization's
-     * own singularity (a pitch offset at ±90°, where yaw and roll turn the camera
-     * the same way), which a finer one walks straight into.</p>
-     */
     private void refineAngles(Vector3d angle, Matrix3d target)
     {
         Vector3d residual = this.residual(angle, target);
@@ -281,13 +209,6 @@ public class TrackerFrame
         }
     }
 
-    /**
-     * How far the given angle offset lands from the orientation being solved for,
-     * as the turn (in degrees, around each axis) that closes the gap. Measured on
-     * the orientation rather than on the angles themselves: the same camera can be
-     * written as two different yaw/pitch/roll triples, and chasing the triple sends
-     * the refinement after a difference the viewer can't see.
-     */
     private Vector3d residual(Vector3d angle, Matrix3d target)
     {
         Angle produced = this.angles(new Point(angle.x, angle.y, angle.z));
@@ -297,14 +218,9 @@ public class TrackerFrame
         double sin = Math.sin(turn);
         Vector3d axis = new Vector3d(delta.m12 - delta.m21, delta.m20 - delta.m02, delta.m01 - delta.m10);
 
-        /* The axis comes out scaled by 2 sin(turn), which vanishes as the gap closes */
         return axis.mul(Math.toDegrees(sin < 1E-9D ? 0.5D : turn / (2D * sin)));
     }
 
-    /**
-     * Angle offset that points the camera at the given angles in look-at mode,
-     * i.e. the framing offset on top of the direction towards the tracked point.
-     */
     public Point solveLookAtAngles(Point offset, float yaw, float pitch, float roll)
     {
         Vector3d track = this.track(offset);
@@ -313,7 +229,6 @@ public class TrackerFrame
         return new Point(wrap(pitch - lookAt.pitch), wrap(yaw - lookAt.yaw), wrap(roll - lookAt.roll));
     }
 
-    /** Camera orientation as a matrix, i.e. the inverse of what {@link #angles} ends with. */
     private static Matrix3d orientation(float yaw, float pitch, float roll)
     {
         return ORDER.getRotationMatrix(-Math.toRadians(yaw + 180D), Math.toRadians(pitch), Math.toRadians(roll));
@@ -328,11 +243,6 @@ public class TrackerFrame
         return angle;
     }
 
-    /**
-     * Strip the pose's scale off, so what's left is the bone's rotation. A bone
-     * matrix is a rotation with the scale applied to its columns, so normalizing
-     * them recovers the rotation.
-     */
     private static void normalize(Matrix3d matrix)
     {
         Vector3d column = new Vector3d();

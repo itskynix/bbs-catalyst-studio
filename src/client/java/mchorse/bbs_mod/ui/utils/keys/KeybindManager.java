@@ -6,9 +6,6 @@ import mchorse.bbs_mod.ui.framework.elements.input.UIKeybinds;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Keybind manager
- */
 public class KeybindManager
 {
     public List<Keybind> keybinds = new ArrayList<>();

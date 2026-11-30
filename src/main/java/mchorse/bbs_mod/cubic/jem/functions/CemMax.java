@@ -4,10 +4,6 @@ import mchorse.bbs_mod.math.IExpression;
 import mchorse.bbs_mod.math.MathBuilder;
 import mchorse.bbs_mod.math.functions.NNFunction;
 
-/**
- * CEM {@code max(x, y, ...)} — the largest of a variadic list of numbers (BBS's built-in {@code max}
- * only takes two arguments).
- */
 public class CemMax extends NNFunction
 {
     public CemMax(MathBuilder builder, IExpression[] expressions, String name) throws Exception

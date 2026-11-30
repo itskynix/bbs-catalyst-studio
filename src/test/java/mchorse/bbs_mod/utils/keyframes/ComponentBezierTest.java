@@ -8,7 +8,6 @@ import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-/** Standalone checks (no test framework): run its main with the main runtime classes on the classpath. */
 public class ComponentBezierTest
 {
     private static final TransformKeyframeFactory TF = new TransformKeyframeFactory();
@@ -47,7 +46,6 @@ public class ComponentBezierTest
 
     public static void main(String[] args)
     {
-        /* 1. No component handles: identical to the plain (Hermite) composite result, and serialises without "handles". */
         Keyframe<Transform> a = key(0, 0, 0);
         Keyframe<Transform> b = key(20, 10, 100);
         Transform plain = at(a, b, 0.3F);
@@ -55,7 +53,6 @@ public class ComponentBezierTest
         check(!a.hasComponentHandles(), "fresh key has no component handles");
         check(!a.toData().asMap().has("handles"), "no handles key written for an old-style key");
 
-        /* 2. Y customised, X not: only Y changes. */
         a.setComponentHandle("p.y", 0, 0, 12, 60);
         b.setComponentHandle("p.y", 12, -40, 0, 0);
 
@@ -70,14 +67,12 @@ public class ComponentBezierTest
         check(Math.abs(custom.translate.y - expected) < 1e-4, "Y is the solver's curve with Y's handles");
         check(at(a, b, 0F).translate.y == 0F && at(a, b, 1F).translate.y == 100F, "end points exact");
 
-        /* 3. Serialisation: only the customised components are written, and they round-trip. */
         MapType data = a.toData().asMap();
 
         check(data.has("handles") && data.get("handles").asMap().has("p.y") && !data.get("handles").asMap().has("p.x"), "only p.y written");
 
         Keyframe<Transform> back = new Keyframe<>("k", TF);
 
-        /* The value itself is left out: its (de)serialisation needs the game classes, the handles do not. */
         data.remove("value");
         back.fromData(data);
 
@@ -95,7 +90,6 @@ public class ComponentBezierTest
         b.clearComponentHandle("p.y");
         check(!a.hasComponentHandles() && !a.toData().asMap().has("handles"), "clearing returns to the old format");
 
-        /* 3b. Graph drag (silent put) and restoring an older state: handles added since must go. */
         Keyframe<Transform> live = key(0, 0, 0);
         Keyframe<Transform> older = key(0, 0, 0);
         MapType olderData = older.toData().asMap();
@@ -110,7 +104,6 @@ public class ComponentBezierTest
         check(ComponentBezier.bone("arm/r.z").equals("arm") && ComponentBezier.bone("p.x").isEmpty(), "component key bone");
         check(Math.abs(ComponentBezier.unit(3) - 180D / Math.PI) < 1e-9 && ComponentBezier.unit(0) == 1D, "rotation is drawn in degrees");
 
-        /* 4. Pose bones: "bone/p.x". */
         Pose poseA = new Pose();
         Pose poseB = new Pose();
 

@@ -46,9 +46,7 @@ public class BBSSettings {
 	public static ValueStringKeys disabledSheets;
 	public static ValueTrackStyles trackStyles;
 	public static ValueStringKeys disabledMorphFormCategories;
-	/** How the data lists (films, models, particles...) are sorted: 0 newest, 1 oldest, 2 A-Z, 3 Z-A */
 	public static ValueInt listSortMode;
-	/** Whether the settings sidebar lists its categories alphabetically instead of in their own order */
 	public static ValueBoolean settingsSidebarAlphabetical;
 	public static ValueLanguage language;
 	public static ValueInt primaryColor;
@@ -80,8 +78,6 @@ public class BBSSettings {
 	public static ValueFloat gizmoPlaneSize;
 	public static ValueInt rotate3dSphereMode;
 	public static ValueBoolean hideInactiveHandles;
-	/* The gizmo always carries every one of its elements; these say which of them
-	 * reach the screen and the cursor. See mchorse.bbs_mod.ui.utils.Gizmo.Element. */
 	public static ValueBoolean gizmoShowTranslate;
 	public static ValueBoolean gizmoShowScale;
 	public static ValueBoolean gizmoShowRotate;
@@ -110,7 +106,6 @@ public class BBSSettings {
 	public static ValueInt keystrokeOffset;
 	public static ValueInt keystrokeMode;
 
-	/* First run: the welcome screen shows once, and each tour chapter is ticked off by its id */
 	public static ValueBoolean onboardingWelcomeSeen;
 	public static ValueStringKeys onboardingToursDone;
 
@@ -183,15 +178,12 @@ public class BBSSettings {
 	public static ValueIKDebug ikDebug;
 	public static ValuePhysicsDebug physicsDebug;
 	public static ValueBoolean profilerOverlay;
-	/** Emergency switch for the per-frame pose caches; invisible, on by default. */
 	public static ValueBoolean framePoseCache;
-	/** Skip rendering replays whose surroundings are entirely off screen. */
 	public static ValueBoolean frustumCulling;
 	public static ValueBoolean replayLod;
 	public static ValueInt replayLodLimit;
 	public static ValueDouble replayLodFocus;
 	public static ValueBoolean editorSnapToMarkers;
-	/** Snapping to the film's own markers &mdash; unlike {@link #editorSnapToMarkers}, which is the ruler's notches. */
 	public static ValueBoolean editorSnapToFilmMarkers;
 	public static ValueBoolean editorClipPreview;
 	public static ValueBoolean editorRewind;
@@ -247,7 +239,6 @@ public class BBSSettings {
 	public static ValueBoolean interfaceHighlights;
 	public static ValueBoolean interfaceGlow;
 	public static ValueInt uiTheme;
-	/** The old Frutiger Aero switch, kept hidden only to carry it over to {@link #uiTheme} */
 	private static ValueBoolean legacyFrutigerAero;
 	public static ValueBoolean studioMusicEnabled;
 	public static ValueFloat studioMusicVolume;
@@ -273,29 +264,6 @@ public class BBSSettings {
 	private static final int DEFAULT_PRIMARY_COLOR = 0xff3242;
 	private static final float DEFAULT_OVERLAY_BACKGROUND_OPACITY = 0.5F;
 
-	/**
-	 * Tonal map of the interface's surfaces, four levels deep: deep sits under
-	 * the content (fields, timeline wells), chrome frames everything, base is
-	 * the working area, raised floats above it (panels, popups, buttons), and
-	 * the divider line sits a step above all of them.
-	 *
-	 * All five fall out of a single colour — the secondary colour the user
-	 * picks — by stepping its lightness in Oklab and carrying its tint through
-	 * untouched. Oklab is what makes one colour enough: a step there reads as
-	 * the same step in depth whatever the tint, so the ladder stays as legible
-	 * in a blue interface as in a grey one, and picking a background is one
-	 * decision rather than a pile of them.
-	 *
-	 * How far apart the levels sit came off a screenshot of Essential's
-	 * interface, whose dominant grey and the greys layered over it stand one
-	 * step apart (#131313, #181818, #1d1d1d, #222222, divider #2a2a2a) — the
-	 * ladder below reproduces that spacing exactly, with one further rung under
-	 * the darkest for the strips that sit below all of it.
-	 * {@link #DEFAULT_SECONDARY_COLOR} itself rides that ladder a hair under
-	 * #1d1d1d, tinted faintly blue — a tint every rung carries through. The step
-	 * is deliberately small: depth should be felt rather than announced, and a
-	 * dark interface that stays dark is easier to sit in front of for hours.
-	 */
 	private static final int DEFAULT_SECONDARY_COLOR = 0x171b22;
 	private static final float SURFACE_STEP = 0.022F;
 	private static final float DIVIDER_STEP = 0.054F;
@@ -309,18 +277,11 @@ public class BBSSettings {
 
 	private static final float[] SURFACE_OFFSETS = {-SURFACE_STEP * 3F, -SURFACE_STEP * 2F, -SURFACE_STEP, 0F, SURFACE_STEP, DIVIDER_STEP};
 
-	/**
-	 * The lightness past which the surfaces are bright enough that white icons
-	 * and text would vanish into them. It is read off the secondary colour
-	 * rather than chosen: pick a light one and the interface turns light by
-	 * itself, which is why there is no theme switch any more.
-	 */
 	private static final float LIGHT_SURFACE_LIGHTNESS = 0.5F;
 
 	private static final Oklab SURFACE_OKLAB = new Oklab();
 	private static final int[] SURFACES = new int[SURFACE_OFFSETS.length];
 
-	/** The colour {@link #SURFACES} was derived from; -1 is no colour, so the first read builds. */
 	private static int surfaceSource = -1;
 	private static boolean lightSurfaces;
 
@@ -339,14 +300,8 @@ public class BBSSettings {
 		return (color & Colors.RGB) | alpha;
 	}
 
-	/**
-	 * Rebuild the ladder, but only when the secondary colour actually moved —
-	 * surfaces are asked for many times a frame, and the conversion is a
-	 * handful of cube roots.
-	 */
 	private static void buildSurfaces()
 	{
-		/* Frutiger Aero sits on icy blue glass whatever the secondary colour is */
 		int color = frutigerAero() ? FRUTIGER_AERO_SURFACE : (secondaryColor == null ? DEFAULT_SECONDARY_COLOR : secondaryColor.get() & Colors.RGB);
 
 		if (color == surfaceSource)
@@ -372,10 +327,6 @@ public class BBSSettings {
 		return SURFACES[level];
 	}
 
-	/**
-	 * Whether the interface currently sits on light surfaces, in which case
-	 * white icons and text have to be flipped to dark to stay readable.
-	 */
 	public static boolean lightSurfaces()
 	{
 		buildSurfaces();
@@ -403,12 +354,6 @@ public class BBSSettings {
 		return surface(SURFACE_DEEP);
 	}
 
-	/**
-	 * One rung below {@link #deepSurface()}: the floor of the ladder, for the
-	 * strips that have to sit under everything the interface layers on top —
-	 * the timeline ruler and the field outside the film, which is not a surface
-	 * anything can be put on.
-	 */
 	public static int sunkenSurface()
 	{
 		return surface(SURFACE_SUNKEN);
@@ -429,9 +374,6 @@ public class BBSSettings {
 		return primaryColor(alpha);
 	}
 
-	/**
-	 * Render-scoped: the film editor sets this so its inputs stay light on its dark panels.
-	 */
 	public static boolean lightInputs = false;
 
 	public static int inputSurface()
@@ -449,10 +391,6 @@ public class BBSSettings {
 		return Colors.setA(primaryColor.get(), 0F);
 	}
 
-	/**
-	 * Dimming behind an overlay panel. Zero opacity leaves whatever is behind
-	 * the panel fully visible.
-	 */
 	public static int overlayBackground()
 	{
 		float opacity = overlayBackgroundOpacity == null ? DEFAULT_OVERLAY_BACKGROUND_OPACITY : overlayBackgroundOpacity.get();
@@ -460,18 +398,11 @@ public class BBSSettings {
 		return Colors.a(MathUtils.clamp(opacity, 0F, 1F));
 	}
 
-	/**
-	 * Whether the interface draws its soft glows at all. Every one of them goes
-	 * through {@code Batcher2D.dropShadow}, so this is read there rather than
-	 * at each caller — the toggle covers panels, context menus, tooltips,
-	 * notifications and anything added later without them knowing about it.
-	 */
 	public static boolean hasInterfaceGlow()
 	{
 		return interfaceGlow == null || interfaceGlow.get();
 	}
 
-	/** The icy blue the surfaces are built from while the Frutiger Aero theme is on */
 	private static final int FRUTIGER_AERO_SURFACE = 0xcbe6fa;
 
 	public static final int THEME_GLASS_AERO = 0;
@@ -479,11 +410,6 @@ public class BBSSettings {
 	public static final int THEME_FLAT_AERO = 2;
 	public static final int THEME_CLASSIC = 3;
 
-	/**
-	 * The interface theme: 0 Glass Aero, 1 Frutiger Aero, 2 Flat Aero, 3 Classic. Read every frame, so
-	 * switching it needs no restart. A config from before the themes with the old Frutiger Aero switch
-	 * on is carried over to Frutiger Aero the first time this is asked.
-	 */
 	public static int uiTheme()
 	{
 		if (uiTheme == null)
@@ -500,7 +426,6 @@ public class BBSSettings {
 		return uiTheme.get();
 	}
 
-	/** Whether the Frutiger Aero theme is on: glossy sky blue glass and gel controls */
 	public static boolean frutigerAero()
 	{
 		return uiTheme() == THEME_FRUTIGER_AERO;
@@ -511,7 +436,6 @@ public class BBSSettings {
 		return duration == null ? 100 : duration.get();
 	}
 
-	/** Shared strength for smooth scrolling and timeline zoom; zero selects immediate movement. */
 	public static float getScrollSmoothingIntensity()
 	{
 		return scrollingSmoothness.get() ? scrollingSmoothnessIntensity.get() : 0F;
@@ -522,11 +446,6 @@ public class BBSSettings {
 		return BBSSettings.fov == null ? MathUtils.toRad(70) : MathUtils.toRad(BBSSettings.fov.get());
 	}
 
-	/**
-	 * How much a world-space overlay has to grow with distance to keep the same size on
-	 * screen. Markers and paths always want this - what they mark is a point, and a point
-	 * that shrinks into nothing marks nothing.
-	 */
 	public static float getScreenSizeScale(float distance)
 	{
 		return getScreenSizeScale(distance, getFov());
@@ -535,7 +454,6 @@ public class BBSSettings {
 	public static float getScreenSizeScale(float distance, float fov)
 	{
 		float tanFov = (float) Math.tan(fov / 2.0);
-		// 0.4663F is roughly tan(50 degrees / 2)
 		float scale = (distance / 5F) * (tanFov / 0.4663F);
 
 		return Math.max(scale, 0.0001F);
@@ -546,23 +464,11 @@ public class BBSSettings {
 		return editorHorizontalClipEditor.get();
 	}
 
-	/**
-	 * A fresh copy of the style newly created keyframes are drawn with. It is a copy because the
-	 * keyframe owns what it gets: editing one keyframe's style must not reach back into the setting
-	 * every other keyframe was born from.
-	 */
 	public static KeyframeStyle getDefaultKeyframeStyle()
 	{
 		return keyframeDefaultStyle == null ? new KeyframeStyle() : keyframeDefaultStyle.get().copy();
 	}
 
-	/**
-	 * The interpolation given to a hand-created keyframe when it has no neighbour to inherit
-	 * from (see {@code IUIKeyframeGraph#addKeyframeManually}) - i.e. the replacement for the
-	 * hardcoded linear that used to apply in that "empty spot" case. Keyframes that do inherit
-	 * from a neighbour keep the neighbour's interpolation, and recorded/baked keyframes never
-	 * consult this. Falls back to linear before settings are registered or on an unknown key.
-	 */
 	public static IInterp getDefaultKeyframeInterpolation()
 	{
 		if (keyframeDefaultInterpolation == null)
@@ -575,22 +481,12 @@ public class BBSSettings {
 		return interp == null ? Interpolations.LINEAR : interp;
 	}
 
-	/**
-	 * Bring a settings file written by an older version onto the current category
-	 * layout. Every rule moves a value out of the category it used to live in and
-	 * into the one it lives in now; a value that already exists in the new
-	 * category wins, so migrating never overwrites a newer setting. The file is
-	 * rewritten by {@link mchorse.bbs_mod.settings.SettingsManager} right after,
-	 * which is what drops the emptied out legacy categories.
-	 */
 	public static boolean migrateLegacySettings(MapType root)
 	{
 		boolean migrated = false;
 
-		/* Colors and timeline looks moved out of the general appearance category */
 		migrated |= migrateLegacyCategory(root, "appearance", "personalization", "primary_color", "track_width", "keyframe_default_shape");
 
-		/* The camera editor category got split into the parts it was made of */
 		migrated |= migrateLegacyCategory(root, "editor", "camera",
 			"speed", "angle_speed", "horizontal_flight", "camera_smoothness", "player_follows_camera",
 			"orbit_movement_requires_flight", "orbit_center_marker", "orbit_gizmo", "orbit_gizmo_scale",
@@ -604,37 +500,27 @@ public class BBSSettings {
 			"snap_to_markers", "rewind", "horizontal_clip_editor");
 		migrated |= migrateLegacyCategory(root, "editor", "workspace",
 			"layout", "resizable_panels", "periodic_save", "minutes_backup", "keep_frame_on_exit");
-		/* Debug overlays briefly had a category of their own, which had nothing to
-		 * show since they are edited from the IK and physics panels */
 		migrated |= migrateLegacyCategory(root, "debug", "viewport", "ik_debug", "physics_debug");
 
-		/* The panel glow became a glow toggle for the whole interface */
 		migrated |= migrateLegacyValue(root, "personalization", "overlay_gradient_border", "personalization", "interface_glow");
 
-		/* Timeline looks and clip naming joined the categories they belong to */
 		migrated |= migrateLegacyCategory(root, "personalization", "timeline", "track_width", "keyframe_default_shape");
 		migrated |= migrateLegacyCategory(root, "appearance", "workspace", "clip_auto_name");
 
-		/* The performance knobs gathered into a category of their own */
 		migrated |= migrateLegacyCategory(root, "appearance", "performance", "list_model_preview", "freeze_models");
 		migrated |= migrateLegacyCategory(root, "viewport", "performance", "profiler_overlay", "frame_pose_cache");
 		migrated |= migrateLegacyCategory(root, "misc", "performance", "translucency_queue", "multiskin_multithreaded");
 
-		/* Video capture was briefly split three ways, which turned out to be worse
-		 * than the one long page it came from */
 		migrated |= migrateLegacyCategory(root, "export", "video",
 			"export_path", "filename_format", "open_folder_after_export", "play_sound_after_export",
 			"audio", "minecraft_sounds", "mute_audio_while_render");
 		migrated |= migrateLegacyCategory(root, "encoder", "video",
 			"encoder_path", "log", "arguments", "arguments_audio", "arguments_mux");
 
-		/* The gizmo lost its display modes: every element is always there, and these
-		 * two toggles became part of the per-element visibility set */
 		migrated |= migrateLegacyValue(root, "transformation", "axes_keep_screen_size", "transformation", "gizmo_keep_screen_size");
 		migrated |= migrateLegacyValue(root, "transformation", "rotate_3d_sphere", "transformation", "gizmo_show_sphere");
 		migrated |= migrateLegacyFlipped(root, "transformation", "rotate_hide_rings", "transformation", "gizmo_show_rotate");
 
-		/* Single option features share one category now, so their ids say what they switch */
 		migrated |= migrateLegacyValue(root, "dc", "enabled", "misc", "damage_control");
 		migrated |= migrateLegacyValue(root, "shader_curves", "enabled", "misc", "shader_curves");
 		migrated |= migrateLegacyValue(root, "multiskin", "multithreaded", "misc", "multiskin_multithreaded");
@@ -642,8 +528,6 @@ public class BBSSettings {
 		migrated |= migrateLegacyValue(root, "recording", "pose_transform_overlays", "recording", "pose_overlays");
 		migrated |= migrateLegacyValue(root, "recording", "pose_transform_overlays", "recording", "transform_overlays");
 
-		/* Sections now keep the replay list compact. Reveal their channels once;
-		 * later manual filtering must survive reloads. */
 		MapType appearance = root.getMap("appearance");
 
 		if (!appearance.getBool("replay_sections_filter_migrated"))
@@ -672,10 +556,6 @@ public class BBSSettings {
 		return migrated;
 	}
 
-	/**
-	 * The same, for a boolean whose meaning was turned around by the rename
-	 * ("hide X" becoming "show X"), so the migrated file keeps the look the user had.
-	 */
 	private static boolean migrateLegacyFlipped(MapType root, String oldCategory, String oldKey, String newCategory, String newKey)
 	{
 		MapType oldMap = root.getMap(oldCategory);
@@ -710,10 +590,8 @@ public class BBSSettings {
 
 	public static void register(SettingsBuilder builder)
 	{
-		/* Replay sections replace the old hidden-by-default groups. */
 		HashSet<String> defaultFilters = new HashSet<>(Arrays.asList("yaw", "vX", "vY", "vZ"));
 
-		/* Interface */
 		builder.category("appearance", Icons.LAYOUT);
 		builder.register(language = new ValueLanguage("language"));
 		enableTrackpadIncrements = builder.getBoolean("trackpad_increments", false);
@@ -747,13 +625,9 @@ public class BBSSettings {
 		recentData = new ValueRecentData("recent_data");
 		recentData.invisible();
 		builder.register(recentData);
-		/* Kept by the browsers themselves (Ctrl+wheel, the sort menu); nothing to tune in the settings screen */
 		formCellSize.invisible();
 		textureCellSize.invisible();
 		textureSort.invisible();
-		/* Which tab the colour picker was left on, written by the picker itself when
-		 * the tab is switched - a remembered position, not a setting to sit in a list.
-		 * The key stays "hsv_color_picker" so an existing settings file keeps its tab. */
 		colorPickerHsvTab.invisible();
 		uniformScale = builder.getBoolean("uniform_scale", false);
 		clickSound = builder.getBoolean("click_sound", false);
@@ -809,13 +683,10 @@ public class BBSSettings {
 		enableKeystrokeRendering = builder.getBoolean("keystrokes", false);
 		keystrokeOffset = builder.getInt("keystrokes_offset", 10, 0, 20).slider();
 		keystrokeMode = builder.getInt("keystrokes_position", 1);
-		/* Both stay visible: the settings page draws them as the buttons that bring the
-		 * welcome screen and the tours back, see UISettingsLayout */
 		onboardingWelcomeSeen = builder.getBoolean("welcome_seen", false);
 		onboardingToursDone = new ValueStringKeys("tours_done");
 		builder.register(onboardingToursDone);
 
-		/* Viewport */
 		builder.category("transformation", Icons.SCALE);
 		gizmos = builder.getBoolean("gizmos", true);
 		axesScale = builder.getFloat("axes_scale", 2F, 0F, 10F).slider();
@@ -834,10 +705,6 @@ public class BBSSettings {
 		snapScale = builder.getFloat("snap_scale", 0.1F, 0.001F, 10F);
 		gizmoHoverTolerance = builder.getInt("gizmo_hover_tolerance", 4, 0, 40).slider();
 		gizmoOpacity = builder.getFloat("gizmo_opacity", 1F, 0.05F, 1F).slider();
-		/* The frame every transform editor opens in, remembered from the last
-		 * session; picked from the gizmo's own space picker, so it has no row here.
-		 * The default is PARENT's ordinal - see TransformSpace, whose constants may
-		 * only be appended because this persists the ordinal. */
 		transformSpace = builder.getInt("transform_space", 3);
 		transformSpace.invisible();
 		poseMirrorEdit = builder.getBoolean("pose_mirror_edit", false);
@@ -889,14 +756,9 @@ public class BBSSettings {
 		editorPreviewSelectionHud = builder.getBoolean("preview_selection_hud", true);
 		builder.register(editorOnionSkin = new ValueOnionSkin("onion_skin"));
 		builder.register(editorMotionPath = new ValueMotionPath("motion_path"));
-		/* Overlays drawn over the preview which are edited through the gear in the
-		 * IK and physics panels - stored here, no row of their own in the settings */
 		builder.register(ikDebug = new ValueIKDebug("ik_debug"));
 		builder.register(physicsDebug = new ValuePhysicsDebug("physics_debug"));
 
-		/* Everything that trades work for frames: what the editor renders at all, at what
-		 * resolution and how often, what it computes in parallel, plus the counters that
-		 * show where the frame goes. */
 		builder.category("performance", Icons.PROCESSOR);
 		listModelPreview = builder.getBoolean("list_model_preview", true);
 		freezeModels = builder.getBoolean("freeze_models", false);
@@ -920,7 +782,6 @@ public class BBSSettings {
 		chromaSkyTerrain = builder.getBoolean("terrain", true);
 		chromaSkyBillboard = builder.getFloat("billboard", 0F, 0F, 256F);
 
-		/* Editor */
 		builder.category("timeline", Icons.TIME);
 		duration = builder.getInt("duration", 100, 1, 1000);
 		editorJump = builder.getInt("jump", 5, 1, 1000);
@@ -961,7 +822,6 @@ public class BBSSettings {
 		saccadicAngleThreshold = builder.getFloat("saccadic_angle_threshold", 35F, 1F, 180F);
 		saccadicCooldown = builder.getInt("saccadic_cooldown", 4, 0, 60);
 
-		/* Recap Studio: whether the last stretch of play can be saved after the fact, and how long that stretch is */
 		builder.category("recap", Icons.STOPWATCH);
 		recapInstant = builder.getBoolean("instant", false);
 		recapInstantSeconds = builder.getInt("instant_seconds", 60, 10, 600);
@@ -973,9 +833,6 @@ public class BBSSettings {
 		recapSmartAfter = builder.getInt("smart_after", 8, 2, 120);
 		recapCreativeMoments = builder.getBoolean("creative_moments", false);
 
-		/* Output */
-		/* Ordered by how often it gets touched: the resolution first, then the
-		 * file, the sound and the frames, and the encoder last */
 		builder.category("video", Icons.VIDEO_CAMERA);
 		videoWidth = builder.getInt("width", 1280, 2, 8096);
 		videoHeight = builder.getInt("height", 720, 2, 8096);
@@ -996,8 +853,6 @@ public class BBSSettings {
 		videoArguments = builder.getString("arguments", DEFAULT_FFMPEG_ARGUMENTS);
 		videoArgumentsAudio = builder.getString("arguments_audio", DEFAULT_AUDIO_FFMPEG_ARGUMENTS);
 		videoArgumentsMux = builder.getString("arguments_mux", DEFAULT_MUX_FFMPEG_ARGUMENTS);
-		/* What a render looks like belongs to the delivery and is set in the Deliver panel; the
-		 * settings window keeps the encoder, where files go by default and what happens after */
 		videoWidth.invisible();
 		videoHeight.invisible();
 		videoFrameRate.invisible();
@@ -1019,7 +874,6 @@ public class BBSSettings {
 		audioWaveformTime = builder.getBoolean("waveform_time", false);
 		audioWaveformPreviewCombined = builder.getBoolean("waveform_preview_combined", false);
 
-		/* The rest */
 		builder.category("model_blocks", Icons.BLOCK);
 		renderAllModelBlocks = builder.getBoolean("render_all", true);
 		clickModelBlocks = builder.getBoolean("click", true);
@@ -1028,8 +882,6 @@ public class BBSSettings {
 		cdnUrl = builder.getString("url", "");
 		cdnToken = builder.getString("token", "");
 
-		/* Features owning a single option each - a category per switch would mean
-		 * a row in the settings list per switch, so they share one. */
 		builder.category("misc", Icons.MORE);
 		damageControl = builder.getBoolean("damage_control", true);
 		shaderCurvesEnabled = builder.getBoolean("shader_curves", true);

@@ -4,9 +4,6 @@ import mchorse.bbs_mod.math.IExpression;
 import mchorse.bbs_mod.math.MathBuilder;
 import mchorse.bbs_mod.math.functions.NNFunction;
 
-/**
- * CEM {@code equals(x, y, epsilon)} — 1 if x and y are within epsilon of each other, 0 otherwise.
- */
 public class EqualsEpsilon extends NNFunction
 {
     public EqualsEpsilon(MathBuilder builder, IExpression[] expressions, String name) throws Exception

@@ -6,18 +6,6 @@ import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.utils.MathUtils;
 
-/**
- * One bone's joint freedom for the IK solve — the value of the bone's "joint" property
- * (Blender's bone IK panel). Per axis: {@code lock} removes the axis from the solve entirely
- * (it stays frozen at its FK value, so an authored twist survives); {@code limit} clamps the
- * CHANNEL angle into [min, max] degrees — the same numbers the animator sees on the rotation
- * pads; {@code stiffness} 0..1 makes the axis increasingly reluctant to move, shifting the
- * bend to freer joints. One per bone of the model — a bone shared by several chains has one
- * set of joints, like a Blender pose bone. An all-default instance is neutral.
- *
- * <p>The serialized shape ({@code lock}/{@code limited}/{@code min}/{@code max}/{@code stiffness}
- * lists) is the one the IK blob always used, so presets and old forms read unchanged.</p>
- */
 public class JointDoF implements IMapSerializable
 {
     public static final float DEFAULT_MIN = -180F;
@@ -41,7 +29,6 @@ public class JointDoF implements IMapSerializable
     public float stiffnessY;
     public float stiffnessZ;
 
-    /** A free joint carries no information — it is not serialized and not handed to the solver. */
     public boolean isFree()
     {
         return !this.lockX && !this.lockY && !this.lockZ

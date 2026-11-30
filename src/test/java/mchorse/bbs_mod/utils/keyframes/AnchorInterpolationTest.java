@@ -12,7 +12,6 @@ import mchorse.bbs_mod.utils.keyframes.factories.AnchorKeyframeFactory;
 import mchorse.bbs_mod.utils.pose.Transform;
 import org.joml.Matrix4f;
 
-/** Standalone checks; include the client runtime classpath to exercise FilmMatrices too. */
 public class AnchorInterpolationTest
 {
     private static int failures;
@@ -59,7 +58,6 @@ public class AnchorInterpolationTest
 
         if (args.length > 0 && args[0].equals("client"))
         {
-            /* Reflection keeps these manual tests compilable in Loom's main-only test source set. */
             var resolve = Class.forName("mchorse.bbs_mod.film.FilmMatrices").getMethod("getTotalMatrix", Map.class, Anchor.class, Matrix4f.class, double.class, double.class, double.class, float.class, int.class);
             a = anchor("", 2);
             b = anchor("", 6);

@@ -1,9 +1,5 @@
 package mchorse.bbs_mod.triggers;
 
-/**
- * Reading flow values, which are kept as text: numbers (true and false count as 1 and 0) and the
- * comparisons of a branch. Plain Java, so the code view and the runtime read values the same way.
- */
 public class FlowValues
 {
     public static boolean compare(String a, String operator, String b)
@@ -66,7 +62,6 @@ public class FlowValues
         return value == null ? fallback : value;
     }
 
-    /** Whether a value counts as true: "true", or a number other than zero. */
     public static boolean truthy(String value)
     {
         if (value == null)
@@ -79,10 +74,6 @@ public class FlowValues
         return number != null ? number != 0D : value.trim().equalsIgnoreCase("true");
     }
 
-    /**
-     * A comparison over any number of values: && is true when all are; the others hold between every
-     * value and the next, so {@code a < b < c} reads as it would on paper.
-     */
     public static boolean check(String operator, java.util.List<String> values)
     {
         if (operator.equals("&&"))
@@ -109,7 +100,6 @@ public class FlowValues
         return true;
     }
 
-    /** A Boolean operator over its inputs: and, or, nand, nor, xor (an odd number true), xnor. */
     public static boolean logic(String operator, java.util.List<String> values)
     {
         int count = 0;
@@ -130,7 +120,6 @@ public class FlowValues
         };
     }
 
-    /** Three numbers out of "x y z" (or "x, y, z"); a missing one is 0. */
     public static double[] vec(String value)
     {
         String[] split = value == null ? new String[0] : value.trim().split("[ ,]+");
@@ -144,7 +133,6 @@ public class FlowValues
         return xyz;
     }
 
-    /** A list out of text: comma separated, each item trimmed, empty text an empty list. */
     public static java.util.List<String> list(String value)
     {
         java.util.List<String> list = new java.util.ArrayList<>();
@@ -162,7 +150,6 @@ public class FlowValues
         return list;
     }
 
-    /** A list back into text: each item's own commas become spaces, so it stays one item. */
     public static String join(java.util.List<String> items)
     {
         java.util.List<String> clean = new java.util.ArrayList<>();
@@ -175,7 +162,6 @@ public class FlowValues
         return String.join(",", clean);
     }
 
-    /** The item at the index, or empty text past either end. */
     public static String item(String list, int index)
     {
         java.util.List<String> items = list(list);
@@ -183,7 +169,6 @@ public class FlowValues
         return index >= 0 && index < items.size() ? items.get(index) : "";
     }
 
-    /** The list with the item at the index replaced; an index past the end grows the list with empty items up to it. */
     public static String setItem(String list, int index, String value, int max)
     {
         java.util.List<String> items = list(list);
@@ -203,7 +188,6 @@ public class FlowValues
         return join(items);
     }
 
-    /** Whole numbers without a trailing ".0", so a counter reads 3, not 3.0. */
     public static String format(double value)
     {
         return value == Math.rint(value) && Math.abs(value) < 1E15 ? String.valueOf((long) value) : String.valueOf(value);

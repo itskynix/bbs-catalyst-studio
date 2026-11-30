@@ -8,10 +8,6 @@ import mchorse.bbs_mod.settings.values.base.BaseValue;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * World Timeline data model attached to {@link mchorse.bbs_mod.film.Film}.
- * Stores and evaluates {@link WorldEventBlock} blocks for MTR train/subway/flight operations.
- */
 public class WorldTimeline extends BaseValue
 {
     private static IMtrWorldBridge mtrBridge;
@@ -83,10 +79,6 @@ public class WorldTimeline extends BaseValue
         return max;
     }
 
-    /**
-     * Evaluates all blocks at the given scene {@code tick}.
-     * Includes scrubbing protection when {@code tick < block.startTick}.
-     */
     public void apply(float tick)
     {
         if (this.blocks.isEmpty() || mtrBridge == null)
@@ -110,7 +102,6 @@ public class WorldTimeline extends BaseValue
 
             if (tick < block.startTick)
             {
-                /* Scrubbing protection: safely recall/reset the vehicle to its depot when rewound before startTick */
                 block.onScrubBeforeStart(mtrBridge);
             }
             else if (tick <= block.getEndTick())
@@ -224,10 +215,6 @@ public class WorldTimeline extends BaseValue
         }
     }
 
-    /**
-     * Bridge interface implemented on the client by {@code MtrCompatHelper} so {@code src/main}
-     * never imports client-only or MTR classes directly.
-     */
     public interface IMtrWorldBridge
     {
         long dispatchVehicle(String sidingId, long targetStationId);
@@ -236,15 +223,8 @@ public class WorldTimeline extends BaseValue
 
         void recallOrResetVehicle(String sidingId, long vehicleId);
 
-        /**
-         * Takes over the vehicle recorded as {@code recordedVehicleId} (or a live vehicle of
-         * {@code sidingId}) on behalf of {@code ownerId} and pins it to the given state.
-         *
-         * @return the live vehicle ID being governed, or 0 when no such vehicle is loaded
-         */
         long governVehicle(String ownerId, long recordedVehicleId, long sidingId, double railProgress, double speed, double doorValue, int doorMultiplier, boolean reversed);
 
-        /** Hands every vehicle governed on behalf of {@code ownerId} back to MTR */
         void releaseVehicle(String ownerId);
 
         void syncVehicleProgress(

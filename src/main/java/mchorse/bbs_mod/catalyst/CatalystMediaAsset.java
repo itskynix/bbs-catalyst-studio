@@ -5,10 +5,6 @@ import mchorse.bbs_mod.data.types.MapType;
 import java.io.File;
 import java.util.Locale;
 
-/**
- * Data model for a media asset managed within the Catalyst Media Pool.
- * Holds file reference, media type, size, duration, and display properties.
- */
 public class CatalystMediaAsset
 {
     public enum MediaType

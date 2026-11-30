@@ -11,11 +11,6 @@ import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.physics.chain.ChainForm;
 import mchorse.bbs_mod.physics.forms.PhysicsForms;
 
-/**
- * The chain form's own tab: what the strand is, what it is like, and where its ends are held —
- * the cloth panel's arrangement, because the forms are siblings. The bottom end's anchor is not
- * here: it is a keyframable track on the timeline, edited where every other anchor is.
- */
 public class UIChainFormPanel extends UIFormPanel<ChainForm>
 {
     public UINestedEdit link;

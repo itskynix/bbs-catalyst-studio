@@ -7,15 +7,8 @@ import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.physics.balloon.BalloonForm;
 import mchorse.bbs_mod.physics.forms.PhysicsForms;
 
-/**
- * The balloon form's own tab: what the ball looks like, what it is, and what its skin is like —
- * the cloth panel's arrangement, because the two forms are siblings. Everything physical lives
- * here rather than in the shared Physics tab for the same reason cloth's does: a balloon <em>is</em>
- * its physics. The one shared thing, the animation handle (§4), appears under its usual name.
- */
 public class UIBalloonFormPanel extends UIFormPanel<BalloonForm>
 {
-    /** What the skin looks like — the picture form's own six controls, shared (§ PhysicsFields). */
     public final PhysicsFields.Texture skin = new PhysicsFields.Texture(() -> this.form, this::getContext);
 
     public UITrackpad radius;
@@ -98,21 +91,6 @@ public class UIBalloonFormPanel extends UIFormPanel<BalloonForm>
         this.authority.setValue(PhysicsForms.getAuthority(form));
     }
 
-    /**
-     * Holds the ring slider at the fewest rows this many meridians can hold together, and shows
-     * the number the ball is really built with.
-     *
-     * <p>The two numbers are not independent — cells much taller than they are wide take the
-     * solver apart (see {@link BalloonForm#minimumRings}) — and the form widens the mesh whatever
-     * the slider says. Left showing the authored number, the panel would read "2 rings" beside a
-     * ball plainly built from seven, which is the interface disagreeing with itself. So the floor
-     * moves with the meridians and the slider shows the built figure. It only ever bites past
-     * sixteen meridians, which is where the lopsided end begins.</p>
-     *
-     * <p>Shown, not written. Merely opening a form editor has no business editing the form, and
-     * the stored value is harmless where it is — nothing reads it without going through
-     * {@code getRings}. Turning the meridians back down brings the author's own number back.</p>
-     */
     private void syncRings()
     {
         this.rings.limit(BalloonForm.minimumRings(this.form.segments.get()), 24D).integer();

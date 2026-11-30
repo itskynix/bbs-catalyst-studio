@@ -11,12 +11,6 @@ import org.joml.Vector3f;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * A geometric mask a form is drawn through: whatever falls outside the shape is cut away (or,
- * inverted, whatever falls inside). The shape stands in the form's own space, on its XY plane,
- * so it moves, turns and scales with the form; its own offset, rotation and radius place it. A custom shape is a list of 3D points instead,
- * also in the form's space.
- */
 public class FormMask extends ValueGroup
 {
     public static final int NONE = 0;
@@ -26,32 +20,26 @@ public class FormMask extends ValueGroup
 
     private static final int CIRCLE_SEGMENTS = 48;
 
-    /** How the form is cut: a shape on the screen through the stencil, or a plane through the form in 3D. */
     public static final int MODE_SCREEN_2D = 0;
     public static final int MODE_SLICE_3D = 1;
 
     public final ValueInt mode = new ValueInt("mask_mode", MODE_SCREEN_2D, MODE_SCREEN_2D, MODE_SLICE_3D);
     public final ValueInt type = new ValueInt("type", NONE, NONE, CUSTOM);
     public final ValueBoolean invert = new ValueBoolean("invert", false);
-    /** Soft edge, as a fraction of the shape that fades out towards its border. */
     public final ValueFloat feather = new ValueFloat("feather", 0F, 0F, 1F);
     public final ValueFloat width = new ValueFloat("width", 1F, 0.001F, 1000F);
     public final ValueFloat height = new ValueFloat("height", 1F, 0.001F, 1000F);
     public final ValueFloat offsetX = new ValueFloat("offset_x", 0F);
     public final ValueFloat offsetY = new ValueFloat("offset_y", 0F);
     public final ValueFloat offsetZ = new ValueFloat("offset_z", 0F);
-    /** Circle: the radius. */
     public final ValueFloat radius = new ValueFloat("radius", 0.5F, 0.001F, 1000F);
-    /** Turn of the shape's plane, in degrees: pitch, yaw, and roll in the plane. Owned by the form. */
     public final ValueFloat rotationX;
     public final ValueFloat rotationY;
     public final ValueFloat rotationZ;
-    /** Slide of the shape along its plane and stretch about its middle, over the placement. Owned by the form. */
     public final ValueFloat posX;
     public final ValueFloat posY;
     public final ValueFloat scaleX;
     public final ValueFloat scaleY;
-    /** Custom shape: points as {@code x y z} triples separated by semicolons. */
     public final ValueString points = new ValueString("points", "");
 
     public FormMask(String id, ValueFloat rotationX, ValueFloat rotationY, ValueFloat rotationZ, ValueFloat posX, ValueFloat posY, ValueFloat scaleX, ValueFloat scaleY)
@@ -66,7 +54,6 @@ public class FormMask extends ValueGroup
         this.scaleX = scaleX;
         this.scaleY = scaleY;
 
-        /* Authoring switches, like the hitbox: not tracks of the timeline */
         this.invisible();
         this.mode.invisible();
         this.type.invisible();
@@ -93,7 +80,6 @@ public class FormMask extends ValueGroup
         this.add(this.points);
     }
 
-    /** Whether the 2D shape cuts the form: on screen mode, with a shape to cut by. */
     public boolean isActive()
     {
         return this.mode.get() == MODE_SCREEN_2D && this.type.get() != NONE && !this.outline().isEmpty();
@@ -104,10 +90,6 @@ public class FormMask extends ValueGroup
         return this.mode.get() == MODE_SLICE_3D;
     }
 
-    /**
-     * The plane's turn as a matrix: yaw, then pitch, then roll applied to a point of the shape
-     * (a point is rolled in its plane first, tipped, and turned about the vertical last).
-     */
     public Matrix3f rotationMatrix()
     {
         return new Matrix3f()
@@ -116,22 +98,16 @@ public class FormMask extends ValueGroup
             .rotateZ((float) Math.toRadians(this.rotationZ.get()));
     }
 
-    /** The direction the plane faces, in the form's space. */
     public Vector3f normal()
     {
         return this.rotationMatrix().transform(new Vector3f(0F, 0F, 1F));
     }
 
-    /** The shape's position, in the form's space. */
     public Vector3f position()
     {
         return new Vector3f(this.offsetX.get(), this.offsetY.get(), this.offsetZ.get());
     }
 
-    /**
-     * Local to the form's space: stretched and slid in the plane by the animation, turned by the
-     * plane's rotation, then moved by the position.
-     */
     public Vector3f toForm(float x, float y, float z)
     {
         Vector3f animated = new Vector3f(x * this.scaleX.get() + this.posX.get(), y * this.scaleY.get() + this.posY.get(), z);
@@ -139,7 +115,6 @@ public class FormMask extends ValueGroup
         return this.rotationMatrix().transform(animated).add(this.position());
     }
 
-    /** The way back of {@link #toForm}. A stretch of zero has no way back, and is read as a hair's width. */
     public Vector3f toLocal(float x, float y, float z)
     {
         Vector3f local = this.rotationMatrix().transpose().transform(new Vector3f(x, y, z).sub(this.position()));
@@ -150,10 +125,6 @@ public class FormMask extends ValueGroup
         return local;
     }
 
-    /**
-     * The placement that puts the shape's middle at {@code center} (a point of the form's space)
-     * with the animation's slide on top: the editor's handles move the placement, never the tracks.
-     */
     public Vector3f placementFor(Vector3f center)
     {
         return new Vector3f(center).sub(this.rotationMatrix().transform(new Vector3f(this.posX.get(), this.posY.get(), 0F)));
@@ -164,11 +135,6 @@ public class FormMask extends ValueGroup
         return Math.abs(value) < 1.0E-4F ? Math.copySign(1.0E-4F, value == 0F ? 1F : value) : value;
     }
 
-    /**
-     * A point of the form's space with the pitch and yaw taken back, but not the roll: the frame
-     * the roll turns in, around the placement (the rotation turns the slide with the shape). The
-     * rotation handle reads its angle there.
-     */
     public Vector3f toTilted(float x, float y, float z)
     {
         Matrix3f tilt = new Matrix3f()
@@ -178,7 +144,6 @@ public class FormMask extends ValueGroup
         return tilt.transpose().transform(new Vector3f(x, y, z).sub(this.position()));
     }
 
-    /** The custom shape's points, as they are stored: before the mask's rotation and offset. */
     public List<Vector3f> getPoints()
     {
         List<Vector3f> list = new ArrayList<>();
@@ -220,7 +185,6 @@ public class FormMask extends ValueGroup
         this.points.set(builder.toString());
     }
 
-    /** The outline in the shape's own plane, before the rotation and the position. */
     public List<Vector3f> localOutline()
     {
         List<Vector3f> outline = new ArrayList<>();
@@ -260,11 +224,6 @@ public class FormMask extends ValueGroup
         return outline;
     }
 
-    /**
-     * The outline of the shape in the form's space. Empty when there is nothing to draw. It is
-     * a simple polygon: the circle and rectangle always, a custom shape as long as its edges do
-     * not cross.
-     */
     public List<Vector3f> outline()
     {
         List<Vector3f> outline = this.localOutline();

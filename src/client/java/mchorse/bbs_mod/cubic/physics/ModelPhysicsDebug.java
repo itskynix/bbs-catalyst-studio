@@ -33,31 +33,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Minimal physics overlay, the same language as the IK one: each chain is a
- * run of wires through joint markers, the pinned root picked out in a warm
- * accent and the simulated tip in a cool one, with the attach bone bridged to
- * the chain's end by a dashed relationship line. Every part's look —
- * visibility, colour, size, shape, line thickness, dashing, opacity, drawing
- * through the model — comes from {@link ValuePhysicsDebug}
- * ({@code BBSSettings.physicsDebug}), which also holds the overlay's toggle.
- * It reads the model-local pivot frames the renderer already produced —
- * physics is applied to the rig before this runs, so the frames are the
- * settled chain; only the virtual tip point (the solver simulates one segment
- * past the last bone) is reconstructed from the last bone's solved rotation.
- *
- * <p>{@link #renderStencil} mirrors the attach markers into the picking pass so
- * a click on an attach marker selects its bone, exactly as if its (often
- * mesh-less) bone had been clicked directly. The pick geometry is the same
- * shape and size as the visible marker, and hidden markers are not pickable.
- *
- * <p>When wind is configured, an arrow is drawn at each free point showing the
- * force it currently feels — sampled from the same noise the solver uses, so
- * the arrows pulse with the gusts and vary along a chain exactly as the ripple
- * does. The arrows point in the displayed-world wind direction (the world
- * vector is carried into the overlay's drawing space); the wind element's size
- * is the arrow length per unit of force.
- */
 public final class ModelPhysicsDebug
 {
     private static final float EPS = 1.0e-6f;
@@ -100,9 +75,6 @@ public final class ModelPhysicsDebug
             stack.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
         }
 
-        /* The wind is one field for the whole model: resolve its world direction and base magnitude once,
-         * plus the inverse of the current draw matrix so the world-space force can be carried back into the
-         * overlay's local drawing space for each arrow. */
         WindControl liveWind = form.wind.get();
         ModelPhysicsConfig.Wind wind = new ModelPhysicsConfig.Wind(liveWind.strength, liveWind.x, liveWind.y, liveWind.z, liveWind.turbulence, liveWind.turbulenceSpeed, liveWind.turbulenceScale, liveWind.local);
         Vector3f windDir = new Vector3f();
@@ -155,13 +127,6 @@ public final class ModelPhysicsDebug
         return frames;
     }
 
-    /**
-     * Mirrors the attach bones into the picking pass: a pickable marker at each
-     * one, registered under that bone. Must run after the model's bones are
-     * registered so the marker ids fall right after them — the marker encodes
-     * {@code stencilMap.objectIndex} as its colour and {@code addPicking} then
-     * claims that same id. The matrix matches the visual overlay's.
-     */
     public static void renderStencil(MatrixStack stack, IModel model, ModelForm modelForm, StencilMap stencilMap, Form form)
     {
         ValuePhysicsDebug config = BBSSettings.physicsDebug;
@@ -230,7 +195,6 @@ public final class ModelPhysicsDebug
         RenderSystem.enableDepthTest();
     }
 
-    /** Draws one pickable marker — the element's own shape and size — encoding the next stencil id, and claims it for {@code bone}. */
     private static void pickMarker(BufferBuilder builder, MatrixStack stack, StencilMap stencilMap, Form form, ValueDebugElement element, Vector3f p, float unit, String bone)
     {
         int id = stencilMap.objectIndex;
@@ -241,7 +205,6 @@ public final class ModelPhysicsDebug
         stencilMap.addPicking(form, bone);
     }
 
-    /** The chain's drawn points: each bone's pivot, then the reconstructed virtual tip. Null if any is missing. */
     private static List<Vector3f> chainPoints(IModel model, Map<String, PivotFrame> frames, ModelPhysicsCache.CompiledChain chain)
     {
         List<String> ids = chain.chainRootToEnd();
@@ -307,7 +270,6 @@ public final class ModelPhysicsDebug
         Matrix4f matrix = stack.peek().getPositionMatrix();
         float dash = unit * 0.12F;
 
-        /* Lines: hairline GL lines by default, boxes once a thickness is set. */
         if (anyLine && !boxes)
         {
             BufferBuilder lines;
@@ -323,7 +285,6 @@ public final class ModelPhysicsDebug
             return;
         }
 
-        /* Solid geometry: the pinned root, joints, the simulated tip and the attach bone, plus the thick lines. */
         BufferBuilder dots;
         dots = Bufs.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
 
@@ -362,7 +323,6 @@ public final class ModelPhysicsDebug
         Bufs.draw(dots);
     }
 
-    /** The chain's wires plus the bridge to the attach bone — the bridge is always a dashed relationship line. */
     private static void emitLines(BufferBuilder builder, Matrix4f matrix, float thickness, float dash, List<Vector3f> pts, Vector3f target, float a, ValuePhysicsDebug config)
     {
         if (config.lines.visible.get())
@@ -382,12 +342,6 @@ public final class ModelPhysicsDebug
         }
     }
 
-    /**
-     * Draws the wind arrow at each free point of a chain: the force it currently feels, sampled from the same
-     * noise the solver uses, so the arrows pulse with the gusts and vary along the chain just like the ripple.
-     * Each arrow points in the displayed-world wind direction. The pinned root (point 0) feels no wind, so
-     * it is skipped. Length is proportional to the force, scaled to the chain's segment length.
-     */
     private static void drawWind(MatrixStack stack, IModel model, Map<String, PivotFrame> frames, ModelPhysicsCache.CompiledChain chain, String selectedRoot, ModelPhysicsConfig.Wind wind, Vector3f windDir, float windMagnitude, int age, Matrix4f matrix, Matrix4f inverse, ValuePhysicsDebug config, float unit)
     {
         List<Vector3f> pts = chainPoints(model, frames, chain);
@@ -412,10 +366,6 @@ public final class ModelPhysicsDebug
         {
             Vector3f p = pts.get(i);
 
-            /* Sample in the solver's world space (carry the local point out through the draw matrix), then
-             * carry the world-space force back into local space so the arrow points the right way on screen.
-             * When the wind is local to the model, its direction is already expressed in the model's own
-             * frame — which is this drawing space — so it is drawn directly without the world round-trip. */
             matrix.transformPosition(world.set(p));
             PhysicsForces.windForceAt(windDir, windMagnitude, wind, age, world, force);
 
@@ -445,11 +395,6 @@ public final class ModelPhysicsDebug
         Bufs.draw(dots);
     }
 
-    /**
-     * The solver simulates one virtual point past the last bone, and the last bone is rotated toward
-     * it. Rebuilds that point from the bone's solved world rotation and the same rest direction the
-     * rotation appliers used, so the drawn tip is exactly where the bone is pointing.
-     */
     private static Vector3f tipPosition(IModel model, List<String> ids, Map<String, PivotFrame> frames, float[] lengths)
     {
         int n = ids.size();
@@ -481,7 +426,6 @@ public final class ModelPhysicsDebug
         return frame == null ? null : new Vector3f(frame.position());
     }
 
-    /** The chain tip's rest direction, asked of whichever rig this model is. */
     private static Vector3f tipRestDirection(IModel model, List<String> ids)
     {
         PhysicsRig rig = PhysicsRig.of(model);

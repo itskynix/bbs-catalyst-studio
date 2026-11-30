@@ -24,7 +24,6 @@ public class RecolorVertexSodiumConsumer extends RecolorVertexConsumer implement
     /*@Override
     public void push(MemoryStack memoryStack, long l, int i, VertexFormat vertexFormat)
     {
-        /^ Sodium 0.6 has the buffer builder write vertices itself, so what is wrapped is one ^/
         VertexBufferWriter writer = VertexBufferWriter.tryOf(this.consumer);
 
         if (writer != null)

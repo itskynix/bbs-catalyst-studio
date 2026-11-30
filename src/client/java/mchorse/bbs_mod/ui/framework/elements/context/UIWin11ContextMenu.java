@@ -12,12 +12,6 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * A right click menu drawn the way Windows 11 draws its own: rounded, dark glass with a thin frame, a
- * strip of icon-only quick actions on top, rows with an icon, a label and a faint shortcut or a
- * submenu arrow, a soft pill under the row the mouse is on, and fine lines between groups of
- * commands. A demo piece for the UI sandbox for now; rows run their action and close the menu.
- */
 public class UIWin11ContextMenu extends UIContextMenu
 {
     private static final int WIDTH = 188;
@@ -30,7 +24,6 @@ public class UIWin11ContextMenu extends UIContextMenu
     private final List<Entry> quick = new ArrayList<>();
     private final List<Entry> rows = new ArrayList<>();
 
-    /** One thing the menu can do; a row without a label is a separator. */
     private static class Entry
     {
         public Icon icon;
@@ -39,7 +32,6 @@ public class UIWin11ContextMenu extends UIContextMenu
         public boolean submenu;
         public Runnable action;
 
-        /* where it was drawn last, for the mouse */
         public int x1;
         public int y1;
         public int x2;
@@ -51,7 +43,6 @@ public class UIWin11ContextMenu extends UIContextMenu
         }
     }
 
-    /** An icon-only button of the strip along the top. */
     public UIWin11ContextMenu quick(Icon icon, IKey label, Runnable action)
     {
         Entry entry = new Entry();
@@ -77,7 +68,6 @@ public class UIWin11ContextMenu extends UIContextMenu
         return this;
     }
 
-    /** A row that would open a submenu: it shows the arrow. */
     public UIWin11ContextMenu submenu(Icon icon, IKey label, Runnable action)
     {
         this.item(icon, label, null, action);
@@ -117,7 +107,6 @@ public class UIWin11ContextMenu extends UIContextMenu
             h += entry.separator() ? SEPARATOR : ROW;
         }
 
-        /* a separator left dangling at the end takes no room */
         if (!this.rows.isEmpty() && this.rows.get(this.rows.size() - 1).separator())
         {
             h -= SEPARATOR;

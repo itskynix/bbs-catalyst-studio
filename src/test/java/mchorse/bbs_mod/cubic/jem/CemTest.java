@@ -9,18 +9,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Standalone manual sanity test for the CEM expression engine ({@link CemParser}), the instance
- * clock ({@link CemState}) and the bone mapping of a parsed model ({@link JemModelParser} +
- * {@link CemAnimation}).
- *
- * <p>It needs no Minecraft — run {@link #main(String[])} from your IDE, or after a build:
- * {@code java -cp "build/classes/java/main;build/classes/java/test;<gson jar>" mchorse.bbs_mod.cubic.jem.CemTest}
- * (Gson and JOML are the only libraries the model checks pull in; the client's class path has both).
- * It lives in the test source set so it never ships in the jar. Add value checks with {@link #check},
- * parse-only checks with {@link #parses}, and set variables (as the animation runtime will each frame)
- * with {@code parser.setValue(name, value)}.</p>
- */
 public class CemTest
 {
     private static final String SHARED_HEADER = System.lineSeparator() + "--- entity variables are shared between models (CemVariables) ---";
@@ -91,8 +79,6 @@ public class CemTest
         CemState bodyClock = new CemState(entity);
         CemState capeClock = new CemState(entity);
 
-        /* Two programs, each with its own Variable object for the same name: a body publishing a value
-         * and a cape of the same entity reading it, which is all Fresh Moves' cape has to go on. */
         List<Variable> body = Collections.singletonList(new Variable("var.player_body_rx", 0));
         List<Variable> cape = Collections.singletonList(new Variable("var.player_body_rx", 0));
 
@@ -113,10 +99,6 @@ public class CemTest
 
         System.out.println("\n--- a part's direct submodel stays direct once the vanilla rig hangs the part on another ---");
 
-        /* Fresh Animations' allay, boiled down: body holds the geometry, head2 is its direct submodel,
-         * and the vanilla rig hangs body on root. head2's -6.1 is written for the direct mapping; read
-         * as a deeper submodel it would take body's pivot on top and land six pixels too high - which is
-         * exactly what the game showed. */
         JemModelParser.Result allay = JemModelParser.parse(JsonParser.parseString("{\"textureSize\":[32,32],\"models\":["
             + "{\"part\":\"root\",\"id\":\"root\"},"
             + "{\"part\":\"body\",\"id\":\"body\",\"translate\":[0,-6,0],"
@@ -135,9 +117,6 @@ public class CemTest
 
         System.out.println("\n--- a part written invisible takes its submodels with it; visible_boxes hides its own boxes alone ---");
 
-        /* Fresh Animations' evoker hides "arms" while casting and shows the separate arms instead;
-         * the crossed arms live in a submodel of "arms", so a flag that stopped at the part left a
-         * second pair on screen. */
         JemModelParser.Result evoker = JemModelParser.parse(JsonParser.parseString("{\"textureSize\":[64,64],\"models\":["
             + "{\"part\":\"arms\",\"id\":\"arms\",\"translate\":[0,-24,0],"
             + "\"boxes\":[{\"coordinates\":[-4,16,-2,8,4,4],\"textureOffset\":[0,0]}],"
@@ -161,9 +140,6 @@ public class CemTest
 
         System.out.println("\n--- an empty part takes vanilla's rotation point; a part with geometry keeps its file's ---");
 
-        /* Fresh Animations' villager: head is an empty shell at a zero translate, animated about the
-         * neck; the face lives in headwear, placed by the file. Vanilla says the head turns at (0, 24, 0)
-         * and, for the test's sake, that headwear sits somewhere else - which a drawn part must ignore. */
         JemModelParser.Result villager = JemModelParser.parse(JsonParser.parseString("{\"textureSize\":[64,64],\"models\":["
             + "{\"part\":\"head\",\"id\":\"head\",\"translate\":[0,0,0],\"animations\":[{\"head.rx\":\"head.rx\"}]},"
             + "{\"part\":\"headwear\",\"id\":\"headwear\",\"translate\":[0,-24,0],"
@@ -177,10 +153,6 @@ public class CemTest
 
         System.out.println("\n--- an empty part hung on the file's parent rests at vanilla's offset from it, where the vanilla frame puts it too ---");
 
-        /* Fresh Animations' guardian: the spikes are empty shells vanilla hangs on the head, which the
-         * pack calls body and rotates about a point of its own (8 up, not vanilla's 24), and the pack's
-         * own spike geometry is placed from spine1.ty. Rest and vanilla frame must agree, or the spikes
-         * jump sixteen pixels whenever the frame is missing. */
         JemModelParser.Result guardian = JemModelParser.parse(JsonParser.parseString("{\"textureSize\":[64,32],\"models\":["
             + "{\"part\":\"body\",\"id\":\"body\",\"translate\":[0,-8,0],\"boxes\":[{\"coordinates\":[-6,2,-8,12,12,16],\"textureOffset\":[0,0]}],"
             + "\"submodels\":[{\"id\":\"spine_1\",\"translate\":[0,12.5,7],\"boxes\":[{\"coordinates\":[-1,12.5,7,2,4,2],\"textureOffset\":[0,0]}]}],"
@@ -226,8 +198,6 @@ public class CemTest
 
         System.out.println("\n--- a layer is folded into its base as a material ---");
 
-        /* A sheep and its wool: the same bones, other boxes. The wool also brings a tuft the sheep has
-         * not, and animates it - which the fold cannot honour, and says. */
         JemModelParser.Result sheep = JemModelParser.parse(JsonParser.parseString("{\"textureSize\":[64,32],\"models\":["
             + "{\"part\":\"body\",\"id\":\"body\",\"translate\":[0,-19,0],\"boxes\":[{\"coordinates\":[-4,13,-8,8,16,6],\"textureOffset\":[28,8]}],"
             + "\"submodels\":[{\"id\":\"head2\",\"translate\":[0,18,-8],\"boxes\":[{\"coordinates\":[-3,16,-14,6,6,8],\"textureOffset\":[0,0]}]}]}]}").getAsJsonObject(), null, null);
@@ -275,7 +245,6 @@ public class CemTest
         System.out.println(fails == 0 ? "\n=== ALL PASS ===" : "\n=== " + fails + " FAILED ===");
     }
 
-    /** Write a value into the state's store, the way a frame's statements leave one behind. */
     private static void put(CemState state, List<Variable> slots, double value)
     {
         slots.get(0).set(value);

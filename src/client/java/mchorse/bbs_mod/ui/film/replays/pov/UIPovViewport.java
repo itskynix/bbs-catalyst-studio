@@ -26,30 +26,16 @@ import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-/**
- * The POV model editor's view: the replay's first-person hands, drawn by {@link PovHands} like the
- * film draws them, inside a 16:9 frame that is the game's picture.
- *
- * <p>Locked (the default), the camera is the eye: the hand lens of the game, 70 degrees across the
- * frame's height, so what lands inside the frame is what lands on screen. Free, it is the usual
- * orbit, to see the arms from outside while placing them; the eye is then marked by its axes.</p>
- *
- * <p>A click on a bone's place picks it; the picked bone carries a gizmo with a handle per axis of
- * the space it is moved in (its parent's), which drag it along that axis or, in the turning mode,
- * turn it about the axis. A drag is one undo step.</p>
- */
 public class UIPovViewport extends UIModelRenderer
 {
     private static final float HAND_FOV = 70F;
     private static final float EYE_NEAR = 0.05F;
     private static final float FRAME_MARGIN = 10F;
 
-    /** How long a gizmo handle is, in blocks, and how near the cursor must be to grab it or a bone, in pixels */
     private static final float HANDLE = 0.15F;
     private static final float GRAB = 6F;
     private static final float PICK = 12F;
 
-    /* Where the free camera starts, and goes back to whenever it is freed */
     private static final float FREE_YAW = 150F;
     private static final float FREE_PITCH = 20F;
     private static final float FREE_DISTANCE = 2F;
@@ -66,26 +52,18 @@ public class UIPovViewport extends UIModelRenderer
     private final Map<String, Matrix4f> frames = new HashMap<>();
     private final Matrix4f projection = new Matrix4f();
 
-    /* The bone picked in the view goes to the editor; an edit made by dragging is told to it too */
     private Consumer<String> onPick;
     private Runnable onEdit;
 
-    /* The drag of a handle: which axis, and where the cursor was */
     private int dragAxis = -1;
     private float lastX;
     private float lastY;
 
-    /* The 16:9 frame inside the view, in screen pixels */
     private float frameX;
     private float frameY;
     private float frameW;
     private float frameH;
 
-    /**
-     * @param actor the replay's entity in the editor, for its items, armor and swing; null leaves the
-     *              view a stand-in wearing the replay's form
-     * @param cursor the film tick the channels are read at
-     */
     public UIPovViewport(Supplier<Replay> replay, Supplier<IEntity> actor, Supplier<Float> cursor)
     {
         this.replay = replay;
@@ -104,7 +82,6 @@ public class UIPovViewport extends UIModelRenderer
         return this;
     }
 
-    /** Out in front of the hands, looking back at them and a little down; set at once, not slid to */
     private void resetFreeCamera()
     {
         this.setPosition(0F, -0.45F, -0.7F);
@@ -123,8 +100,6 @@ public class UIPovViewport extends UIModelRenderer
         this.dragging = 0;
         this.endDrag();
 
-        /* Locked, the eye has overwritten the orbit's angles every frame: freed, the orbit would
-         * slide back from there; it starts where it is meant to instead */
         if (free)
         {
             this.resetFreeCamera();
@@ -158,7 +133,6 @@ public class UIPovViewport extends UIModelRenderer
         }
         else
         {
-            /* The lens is fitted to the frame, not to the view: the frame's height spans the hand lens */
             float half = (float) Math.tan(MathUtils.toRad(HAND_FOV / 2F)) * this.area.h / Math.max(this.frameH, 1F);
 
             this.camera.fov = 2F * (float) Math.atan(half);
@@ -219,7 +193,6 @@ public class UIPovViewport extends UIModelRenderer
 
         RenderSystem.disableDepthTest();
 
-        /* The picked bone's gizmo: the axes it is moved along, at where it is now */
         Matrix4f gizmo = this.gizmoMatrix();
 
         if (gizmo != null)
@@ -230,7 +203,6 @@ public class UIPovViewport extends UIModelRenderer
             stack.pop();
         }
 
-        /* Seen from outside, the eye is somewhere too */
         if (this.free)
         {
             Draw.coolerAxes(stack, 0.12F, 0.006F);
@@ -239,7 +211,6 @@ public class UIPovViewport extends UIModelRenderer
         RenderSystem.enableDepthTest();
     }
 
-    /** The picked bone's place with its parent's axes: what its handles move it in */
     private Matrix4f gizmoMatrix()
     {
         Matrix4f bone = this.frames.get(this.selected);
@@ -255,7 +226,6 @@ public class UIPovViewport extends UIModelRenderer
 
         matrix.setTranslation(origin);
 
-        /* The axes at unit length whatever the scale on the way, so the handles keep their size */
         Vector3f x = matrix.getColumn(0, new Vector3f()).normalize();
         Vector3f y = matrix.getColumn(1, new Vector3f()).normalize();
         Vector3f z = matrix.getColumn(2, new Vector3f()).normalize();
@@ -267,7 +237,6 @@ public class UIPovViewport extends UIModelRenderer
         return matrix;
     }
 
-    /** A point of a frame on the screen, or null behind the eye */
     private Vector2f project(Matrix4f frame, float x, float y, float z)
     {
         Vector4f point = new Vector4f(x, y, z, 1F);
@@ -286,7 +255,6 @@ public class UIPovViewport extends UIModelRenderer
         return new Vector2f(this.area.x + (nx + 1F) / 2F * this.area.w, this.area.y + (1F - ny) / 2F * this.area.h);
     }
 
-    /** The handle under the cursor (0, 1, 2 for X, Y, Z), or -1 */
     private int handleAt(float mouseX, float mouseY)
     {
         Matrix4f gizmo = this.gizmoMatrix();
@@ -339,7 +307,6 @@ public class UIPovViewport extends UIModelRenderer
         return (float) Math.sqrt(x * x + y * y);
     }
 
-    /** The rig bone whose place is nearest the cursor, close enough to mean it, or null */
     private String boneAt(float mouseX, float mouseY)
     {
         String best = null;
@@ -407,7 +374,6 @@ public class UIPovViewport extends UIModelRenderer
             }
         }
 
-        /* Locked to the eye there is nothing to orbit: the lens is the game's */
         if (!this.free)
         {
             return this.area.isInside(context) && (context.mouseButton == 0 || context.mouseButton == 2);
@@ -451,10 +417,6 @@ public class UIPovViewport extends UIModelRenderer
         }
     }
 
-    /**
-     * Follow the cursor with the handle being dragged: along its axis by as much as the cursor moved
-     * along the handle's line on the screen, or turned about it by how far the cursor went across it.
-     */
     private void drag(UIContext context)
     {
         PovRig.Bone bone = this.getBone();
@@ -498,7 +460,6 @@ public class UIPovViewport extends UIModelRenderer
 
         if (this.rotating)
         {
-            /* Across the handle's line: half a degree a pixel */
             float across = (dx * -sy + dy * sx) / (float) Math.sqrt(length);
             float angle = MathUtils.toRad(across * 0.5F);
 
@@ -523,7 +484,6 @@ public class UIPovViewport extends UIModelRenderer
         }
         else
         {
-            /* Along the handle's line, scaled so the handle stays under the cursor */
             float along = (dx * sx + dy * sy) / length * HANDLE;
 
             if (axis == 0)
@@ -569,7 +529,6 @@ public class UIPovViewport extends UIModelRenderer
         int y2 = (int) (this.frameY + this.frameH);
         int shade = Colors.setA(0, 0.45F);
 
-        /* What falls outside the picture is dimmed, the picture itself outlined */
         context.batcher.box(this.area.x, this.area.y, this.area.ex(), y1, shade);
         context.batcher.box(this.area.x, y2, this.area.ex(), this.area.ey(), shade);
         context.batcher.box(this.area.x, y1, x1, y2, shade);
@@ -577,7 +536,6 @@ public class UIPovViewport extends UIModelRenderer
         context.batcher.outline(x1, y1, x2, y2, Colors.setA(Colors.WHITE, 0.6F));
     }
 
-    /** The handles' grips and the bones' places, drawn flat over the view so they can be aimed at */
     private void renderHandles(UIContext context)
     {
         for (String bone : PovRig.BONES)
@@ -615,7 +573,6 @@ public class UIPovViewport extends UIModelRenderer
             int size = axis == hovered ? 4 : 3;
             int color = axis == hovered ? Colors.WHITE : AXIS_COLORS[axis];
 
-            /* Turning grips are hollow, moving grips are full */
             if (this.rotating)
             {
                 context.batcher.outline(end.x - size, end.y - size, end.x + size, end.y + size, color);

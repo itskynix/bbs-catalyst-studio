@@ -66,7 +66,6 @@ public class GunItemRenderer implements BuiltinItemRendererRegistry.DynamicItemR
                 transform = properties.zoomTransform;
             }
 
-            /* Preview zoom form */
             if (UIScreen.getCurrentMenu() instanceof UIModelBlockEditorMenu editorMenu && editorMenu.currentSection == editorMenu.sectionZoom)
             {
                 form = editorMenu.getGunProperties().getZoomForm();

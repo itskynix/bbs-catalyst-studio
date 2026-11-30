@@ -16,12 +16,6 @@ import qualet.irlite.forms.ValueReplaySelection;
 import java.util.List;
 import java.util.function.Supplier;
 
-/**
- * The form-editor half of a replay list: the "selected replays only" switch and a
- * button that opens the native Orbit/Tracker actor picker on the list's default value (the
- * value the light has when no keyframe of that track is active). The keyframed
- * lists are edited on the replay timeline, in the track's own keyframe editor.
- */
 public final class LightReplayWidgets
 {
     private final UIElement owner;

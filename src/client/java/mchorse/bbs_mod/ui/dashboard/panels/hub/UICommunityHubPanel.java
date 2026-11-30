@@ -29,13 +29,11 @@ public class UICommunityHubPanel extends UIDashboardPanel
     private final List<HubAssetEntry> allAssets = new ArrayList<>();
     private final List<HubAssetEntry> displayedAssets = new ArrayList<>();
 
-    /* Modern Hub & Classic Containers */
     public UICommunityHubScreen hubScreen;
     public UIElement classicContainer;
     public UIIcon backToHubBtn;
     private boolean showingHub = true;
 
-    /* Classic View Elements */
     public UIElement topBar;
     public UITextbox search;
     public UICirculate categoryCirculate;
@@ -59,7 +57,6 @@ public class UICommunityHubPanel extends UIDashboardPanel
     {
         super(dashboard);
 
-        /* Classic Container */
         this.classicContainer = new UIElement();
         this.classicContainer.full(this);
 
@@ -103,7 +100,6 @@ public class UICommunityHubPanel extends UIDashboardPanel
         this.topBar.row(6).height(20);
         this.topBar.add(this.backToHubBtn, this.search, this.categoryCirculate, this.sortCirculate, this.refreshBtn, this.folderBtn);
 
-        /* Left asset card list */
         this.assetList = new UIHubAssetList((selected) ->
         {
             this.selectedEntry = this.assetList.getCurrentFirst();
@@ -111,7 +107,6 @@ public class UICommunityHubPanel extends UIDashboardPanel
         });
         this.assetList.relative(this.classicContainer).x(6).y(34).w(0.55F, -9).hTo(this.classicContainer.getFlex(), 1F, -58);
 
-        /* Right inspection pane container */
         this.detailContainer = new UIElement()
         {
             @Override
@@ -129,13 +124,11 @@ public class UICommunityHubPanel extends UIDashboardPanel
         this.detailScroll.full(this.detailContainer);
         this.detailContainer.add(this.detailScroll);
 
-        /* Bottom status bar */
         this.statusLabel = UI.label(UIKeys.HUB_NO_ASSETS, 16);
         this.statusLabel.relative(this.classicContainer).x(8).y(1F, -20).w(1F, -16).h(16);
 
         this.classicContainer.add(this.topBar, this.assetList, this.detailContainer, this.statusLabel);
 
-        /* Modern Creative Store Hub Screen */
         this.hubScreen = new UICommunityHubScreen(this);
         this.hubScreen.full(this);
 
@@ -293,14 +286,11 @@ public class UICommunityHubPanel extends UIDashboardPanel
         boolean isInstalled = entry.isInstalled();
         boolean hasUpdate = entry.hasUpdate();
 
-        /* Large Title */
         UILabel titleLabel = UI.label(IKey.raw(entry.name), 20, Colors.WHITE);
 
-        /* Subtitle */
         String metaSubtitle = "v" + entry.version + "  *  by " + entry.author + "  *  " + entry.getFormattedSize();
         UILabel subtitleLabel = UI.label(IKey.raw(metaSubtitle), 14, Colors.A75 | Colors.WHITE);
 
-        /* Large Preview Banner (140px) */
         UIElement bannerBlock = new UIElement()
         {
             @Override
@@ -322,7 +312,6 @@ public class UICommunityHubPanel extends UIDashboardPanel
                 }
                 else
                 {
-                    /* Modern aesthetic category backdrop */
                     int catColor = entry.category.color;
 
                     context.batcher.box(x + 2, y + 2, x + w - 2, y + h - 2, 0x2A000000 | (catColor & 0xFFFFFF));
@@ -334,7 +323,6 @@ public class UICommunityHubPanel extends UIDashboardPanel
                     context.batcher.text(catTitle, x + (w / 2) - (catW / 2), y + (h / 2) + 6, Colors.WHITE);
                 }
 
-                /* Category badge overlay on banner */
                 int catColor = entry.category.color;
                 String catText = entry.category.title.get();
                 int catW = context.batcher.getFont().getWidth(catText) + 24;
@@ -344,7 +332,6 @@ public class UICommunityHubPanel extends UIDashboardPanel
                 context.batcher.icon(entry.category.icon, x + 10, y + 8);
                 context.batcher.text(catText, x + 24, y + 9, Colors.WHITE);
 
-                /* Status badge overlay */
                 if (hasUpdate)
                 {
                     context.batcher.textCard("UPDATE AVAILABLE", x + w - 120, y + 6, Colors.WHITE, 0xEEF57C00, 2);
@@ -363,11 +350,9 @@ public class UICommunityHubPanel extends UIDashboardPanel
         };
         bannerBlock.h(140);
 
-        /* Statistics row */
         String statsStr = "Downloads: " + entry.downloads + "   |   Likes: " + entry.likes + "   |   Files: " + entry.files.size();
         UILabel statsLabel = UI.label(IKey.raw(statsStr), 14, Colors.A75 | Colors.WHITE);
 
-        /* Action buttons row */
         IKey installText = hasUpdate ? IKey.raw("Update to v" + entry.version) : (isInstalled ? UIKeys.HUB_REINSTALL : UIKeys.HUB_INSTALL);
 
         this.installBtn = new UIButton(installText, (b) -> this.startInstall(entry));
@@ -379,7 +364,6 @@ public class UICommunityHubPanel extends UIDashboardPanel
 
         UIElement buttonsRow = UI.row(8, this.installBtn, this.uninstallBtn);
 
-        /* Description block */
         List<String> wrappedLines = Batcher2D.getDefaultTextRenderer().wrap(entry.description, Math.max(120, this.detailContainer.area.w - 24));
         int descH = Math.max(30, (wrappedLines.size() + 1) * Batcher2D.getDefaultTextRenderer().getLineHeight() + 8);
 
@@ -402,7 +386,6 @@ public class UICommunityHubPanel extends UIDashboardPanel
         };
         descBlock.h(descH);
 
-        /* Tags row */
         UIElement tagsContainer = new UIElement()
         {
             @Override
@@ -431,7 +414,6 @@ public class UICommunityHubPanel extends UIDashboardPanel
         };
         tagsContainer.h(20);
 
-        /* Included Files Breakdown */
         UILabel filesTitle = UI.label(UIKeys.HUB_FILES_INCLUDED, 16, Colors.WHITE);
         UIElement filesBlock = new UIElement()
         {
@@ -534,7 +516,6 @@ public class UICommunityHubPanel extends UIDashboardPanel
     {
         super.render(context);
 
-        /* Smooth animated bottom download progress bar */
         if (this.downloadProgress >= 0F && this.downloadProgress <= 1F)
         {
             int bx = this.area.x + 8;

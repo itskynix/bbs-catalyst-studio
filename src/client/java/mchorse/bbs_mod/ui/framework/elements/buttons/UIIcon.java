@@ -111,13 +111,6 @@ public class UIIcon extends UIClickable<UIIcon>
         return this.active;
     }
 
-    /**
-     * Draw the selection highlight over this icon while {@code when} holds, along {@code edge} —
-     * the side of the strip the icon sits in.
-     *
-     * <p>This is what marks the chosen tab, mode or tool. Without it every such icon needs its
-     * owner to reach back into unrelated state from a render callback just to paint a bar.</p>
-     */
     public UIIcon highlight(BooleanSupplier when, Direction edge)
     {
         this.highlight = when;

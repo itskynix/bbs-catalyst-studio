@@ -41,75 +41,22 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 
-/**
- * Turns the recording of one form's physics into ordinary keyframes of its replay — the classic
- * "Bake to Keyframes", the last open item of Э3 (§9.3 of the concept).
- *
- * <p><b>What is written.</b> A rigid body becomes keys on the form's own {@code transform}, on the
- * ticks the simulation moved it (see {@link Track}), holding exactly the position and rotation the renderer was substituting. A ragdoll or a
- * strand of hair becomes keys on the per-bone pose tracks — the same tracks the author gets when
- * keyframing a bone by hand — holding the local rotation and shift that land each bone where the
- * simulation had it. After that the film plays the same with the simulation switched off, and every
- * one of those keys can be dragged, deleted or retimed like any other.</p>
- *
- * <p><b>What is baked is what was drawn</b>, not what the world computed. The renderer weighs the
- * simulated pose against the animated one by the authority handle (§4), so on a tick the animation
- * owns outright the baked key is the animation's own value, untouched, and on a half-released
- * tick it is the blend the viewport was showing. Baking anything else would change the film in the
- * act of freezing it.</p>
- *
- * <p><b>Two passes, on purpose.</b> A bone track is <em>additive</em> — its value is composed on
- * top of the form's pose and of whatever the track already held — so a key written on tick 10
- * would change what tick 11 evaluates to before tick 11 had been read. Every tick is therefore
- * worked out against the film as it stands, and only then is anything written, inside one edit
- * of the film so that the whole bake is one step of the undo history.</p>
- *
- * <p><b>Rotations are stored as quaternions</b> where the simulation had a say. The concept
- * warned that Euler conventions are where this kind of thing goes wrong (§10.1), and the
- * {@code Transform} of BBS can hold a rotation either way; a quaternion key composes with the
- * animation exactly as the ragdoll applier composed it, with no angle to unwrap. On ticks the
- * animation owned the key stays in Euler form, so a bone nobody released is left byte for byte as
- * the author had it.</p>
- *
- * <p><b>Afterwards the handle is set to 1</b> and its own track is emptied: the animation owns the
- * form again, which is the whole point. The modifier itself stays — its settings are kept, and a
- * body the animation owns still collides with everything around it, so a baked crate goes on
- * pushing the crates that were not baked. Other tools remove the rigid body instead; keeping it is
- * the more useful of the two here and costs nothing.</p>
- */
 public final class PhysicsBake
 {
-    /** What a bake did, for the message the author gets. */
     public record Result(int ticks, int keys, int channels)
     {}
 
     private final Film film;
     private final Replay replay;
-    /** Null selects the whole actor; an empty string selects only its root form. */
     private final String formPath;
 
-    /** The tick being worked out — of the film, and of the replay (which may loop). */
     private int tick;
     private int local;
 
-    /** Model forms whose bones answered on this tick, with the path each sits at. */
     private final Map<ModelForm, String> models = new LinkedHashMap<>();
 
-    /** Every key worked out so far, per track. */
     private final Map<String, Track> staged = new LinkedHashMap<>();
 
-    /**
-     * A track's worked-out values, tick by tick, and which of those ticks the simulation actually
-     * had a say on.
-     *
-     * <p>The distinction is what keeps the bake from flooding the film with keys (the first
-     * thing the author saw): a tick the animation owned outright needs no key at all — its value is
-     * the animation's own, which is already on the track — and a tick on which a body lay still
-     * needs no key either, since the keys either side of the still stretch say the same thing.
-     * Only the ticks the simulation moved something on are written, plus one on each side so the
-     * interpolation into and out of the simulated stretch is anchored, and a flat run inside
-     * collapses to its two ends.</p>
-     */
     private static final class Track
     {
         final IKeyframeFactory<?> factory;
@@ -122,17 +69,14 @@ public final class PhysicsBake
         }
     }
 
-    /** The tracks the replay already has, read for the values the bake composes on top of. */
     private final Map<String, KeyframeChannel> existing = new HashMap<>();
 
-    /** The paths of the forms whose handle is to be set to 1 once the keys are in. */
     private final Set<String> baked = new LinkedHashSet<>();
 
     private Form anchorRoot;
     private Matrix4f anchorCorrection;
     private boolean rootBody;
 
-    /** Preserve the release frame after baking removes the authority track. */
     void anchorFrame(Form root, Matrix4f correction)
     {
         this.anchorRoot = root;
@@ -159,7 +103,6 @@ public final class PhysicsBake
         this.formPath = formPath;
     }
 
-    /** Points the collector at the tick that has just been posed. */
     void at(int tick)
     {
         this.tick = tick;
@@ -170,10 +113,6 @@ public final class PhysicsBake
         this.rootBody = false;
     }
 
-    /**
-     * A rigid body's recorded answer for the tick: where the renderer would put the form,
-     * relative to the frame its transform is applied in.
-     */
     public void body(Form form, String path, Vector3f position, Quaternionf rotation, float authority)
     {
         if (this.formPath != null && !path.equals(this.formPath))
@@ -188,16 +127,10 @@ public final class PhysicsBake
 
         if (weight <= 0F)
         {
-            /* The renderer draws the keyframes outright on a tick the animation owns (it never
-             * substitutes a body at a full handle), so the key is the animation's own value — not
-             * the body's driven pose, which merely chases it. */
             value.copy(animated);
         }
         else
         {
-            /* Half a handle draws half the way to the body, so half the way is what is frozen —
-             * the renderer's own blend, run again here (§4). Baking the body's raw answer instead
-             * would put the object where the viewport never had it. */
             value.translate.set(animated.translate).lerp(position, weight);
             value.scale.set(animated.scale);
             value.rotationMode = Transform.RotationMode.QUATERNION;
@@ -213,10 +146,6 @@ public final class PhysicsBake
         this.baked.add(path);
     }
 
-    /**
-     * A ragdoll or chain rig has put its recorded pose for the tick into the model's state — the
-     * bones are worked out together once every rig of the tick has reported, see {@link #finishTick}.
-     */
     public void bones(ModelForm form, String path)
     {
         if (this.formPath == null || path.equals(this.formPath))
@@ -225,17 +154,6 @@ public final class PhysicsBake
         }
     }
 
-    /**
-     * Works out this tick's bone keys: runs the very substitution the renderer runs, then reads off
-     * each simulated bone the local rotation and shift it ended up with, and expresses them as the
-     * value a per-bone track has to hold for the pose pipeline to compose the same frame.
-     *
-     * <p>The composition being mirrored is {@code Model.applyPose}: a bone's evaluated orientation
-     * is the animation channels' rotation times the combined pose's rotation, and the combined pose
-     * is the form's pose with the track's value multiplied on the right. The track value is solved
-     * for from there; the pose the bone is composed on top of is read with the track's current
-     * value divided back out, which is what makes re-baking over an earlier bake come out right.</p>
-     */
     void finishTick()
     {
         if (this.anchorRoot != null && !this.rootBody)
@@ -263,9 +181,6 @@ public final class PhysicsBake
             Pose combined = renderer.getPose();
             Map<ModelGroup, Vector3f> shifts = new HashMap<>();
 
-            /* The shift each bone had before the substitution — the IK stretch's, where there was
-             * one. The substitution blends on top of it, and the key has to carry only the
-             * difference, since the stretch is applied again at draw time. */
             for (String id : cubic.getAllGroupKeys())
             {
                 ModelGroup group = cubic.getGroup(id);
@@ -309,28 +224,14 @@ public final class PhysicsBake
         }
     }
 
-    /**
-     * The one track value that composes to the bone's substituted frame.
-     *
-     * @param group    the bone, holding the substituted orientation and shift
-     * @param combined the form's combined pose for the bone, the track's current value included
-     * @param old      the track's current value, or null when the track is empty
-     * @param before   the bone's shift before the substitution
-     * @param value    the key to fill, already holding the old value's colour and the like
-     */
     private void solve(ModelGroup group, PoseTransform combined, PoseTransform old, Vector3f before, PoseTransform value)
     {
-        /* The animation channels alone: applyPose added the pose's Euler readback onto the
-         * channels, so it is subtracted back out. */
         Vector3f readback = combined == null ? new Vector3f() : combined.getEulerRotation(new Vector3f());
 
         readback.set((float) Math.toDegrees(readback.x), (float) Math.toDegrees(readback.y), (float) Math.toDegrees(readback.z));
 
         Quaternionf channels = Matrices.toLocalRotationZYXDegrees(new Vector3f(group.current.rotate).sub(readback));
 
-        /* The pose the track is composed onto — the combined pose with the track's own value
-         * taken back out. Two Euler poses were added angle by angle, so they are separated the
-         * same way; anything involving a quaternion was a product and is divided. */
         Quaternionf base;
 
         if (combined == null)
@@ -351,16 +252,12 @@ public final class PhysicsBake
             }
         }
 
-        /* channels × base × key = substituted, solved for the key. */
         Quaternionf key = channels.mul(base).invert().mul(group.evaluatedRotation()).normalize();
 
         value.rotationMode = Transform.RotationMode.QUATERNION;
         value.quat.set(key);
         value.rotate.set(0F, 0F, 0F);
 
-        /* The shift, in the parent frame, is applied by the renderer as a translate of the pose
-         * channels — sixteenths, with the cubic X flip — so the difference the substitution made
-         * goes into the translate on top of whatever the track already moved the bone by. */
         Vector3f after = group.offset == null ? new Vector3f() : group.offset;
 
         value.translate.add(
@@ -369,10 +266,6 @@ public final class PhysicsBake
             (after.z - before.z) * 16F);
     }
 
-    /**
-     * Writes everything worked out into the replay, as one edit of the film, and hands the baked
-     * forms back to their animation.
-     */
     Result write()
     {
         Form root = this.replay.form.get();
@@ -393,8 +286,6 @@ public final class PhysicsBake
 
                 if (runs.isEmpty())
                 {
-                    /* The simulation never had a say on this track — the handle stood at 1 the
-                     * whole film — so the author's keys are left exactly as they were. */
                     continue;
                 }
 
@@ -405,9 +296,6 @@ public final class PhysicsBake
                     continue;
                 }
 
-                /* The track is rebuilt as one piece: the author's keys outside the simulated
-                 * stretches, the bake's keys inside them. Two notifications rather than one per
-                 * key, which on a long film is thousands. */
                 KeyframeChannel merged = new KeyframeChannel(entry.getKey(), channel.getFactory());
 
                 for (Object o : channel.getKeyframes())
@@ -456,7 +344,6 @@ public final class PhysicsBake
                 }
             }
 
-            // The death marker still keeps the body visible, but must not release the baked pose.
             if (keys[0] > 0 && (this.formPath == null || this.formPath.isEmpty()) && this.baked.contains(""))
             {
                 for (var death : this.replay.actions.getClips(mchorse.bbs_mod.physics.actions.DeathActionClip.class))
@@ -467,12 +354,6 @@ public final class PhysicsBake
         return new Result(this.ticks, keys[0], this.staged.size());
     }
 
-    /* Bookkeeping */
-
-    /**
-     * Puts a key on a track's staging copy. The real track is only touched by {@link #write}: a
-     * track made here would be a change to the film outside the one edit the bake is meant to be.
-     */
     private void stage(String key, IKeyframeFactory<?> factory, Transform value, boolean simulated)
     {
         Track track = this.staged.computeIfAbsent(key, (k) -> new Track(factory));
@@ -485,10 +366,6 @@ public final class PhysicsBake
         }
     }
 
-    /**
-     * The keys a track actually gets: the simulated ticks with one anchor on each side, in runs of
-     * consecutive ticks, each run with its flat stretches collapsed to their two ends.
-     */
     private static List<List<Integer>> runs(Track track)
     {
         List<List<Integer>> runs = new ArrayList<>();
@@ -522,12 +399,6 @@ public final class PhysicsBake
         return runs;
     }
 
-    /**
-     * Drops the keys inside a flat stretch: a key equal to the last one kept and to the next one
-     * says nothing the two of them do not, and a crate that has come to rest would otherwise get
-     * a key per tick for the rest of the film. Compared against the last <em>kept</em> key rather
-     * than the previous one, so a slow drift cannot slip under the tolerance one tick at a time.
-     */
     private static void prune(Track track, List<Integer> run)
     {
         if (run.size() < 3)
@@ -559,7 +430,6 @@ public final class PhysicsBake
         run.addAll(kept);
     }
 
-    /** Whether a tick falls inside any of the stretches the bake is writing. */
     private static boolean inside(List<List<Integer>> runs, float tick)
     {
         for (List<Integer> run : runs)
@@ -573,7 +443,6 @@ public final class PhysicsBake
         return false;
     }
 
-    /** Whether two transforms draw the same thing, to a tolerance no viewer can see. */
     private static boolean same(Transform a, Transform b)
     {
         return a.translate.distanceSquared(b.translate) < 1e-8F
@@ -581,7 +450,6 @@ public final class PhysicsBake
             && Math.abs(a.createRotation().dot(b.createRotation())) > 1F - 1e-6F;
     }
 
-    /** The value a bone track holds on the current tick, or null when it holds nothing. */
     private PoseTransform existing(String key)
     {
         KeyframeChannel channel = this.channel(key);
@@ -596,13 +464,11 @@ public final class PhysicsBake
         return value instanceof PoseTransform transform ? transform : null;
     }
 
-    /** The replay's own track at this key, or null when it has none — never creates one. */
     private KeyframeChannel channel(String key)
     {
         return this.existing.computeIfAbsent(key, (k) -> this.replay.properties.get(k) instanceof KeyframeChannel channel ? channel : null);
     }
 
-    /** The key of a form's transform track, by the path the form sits at in the replay. */
     private String transformKey(String path)
     {
         Form form = FormUtils.getForm(this.replay.form.get(), path);

@@ -23,22 +23,14 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Consumer;
 
-/**
- * Recap Studio's own pictures over the stage, drawn at exactly the size the world is drawn at: an
- * outline around an entity, one clean line around its whole silhouette, and an entity drawn see
- * through. Each is drawn aside while the entity is posed, and laid over the world once the world is
- * done. Under a shader pack, which composes the picture itself, neither is drawn.
- */
 public final class RecapOverlays
 {
     private static final float SEE_THROUGH = 0.35F;
 
-    /* A silhouette buffer for each outline colour of the frame, kept for the next ones */
     private static final Map<Integer, SimpleFramebuffer> OUTLINES = new LinkedHashMap<>();
     private static final Map<Integer, Boolean> USED = new LinkedHashMap<>();
     private static SimpleFramebuffer ghost;
     private static boolean ghostUsed;
-    /* One buffer for good: one made every frame would hold native memory until collected */
     private static VertexConsumerProvider.Immediate immediate;
 
     private RecapOverlays()
@@ -49,7 +41,6 @@ public final class RecapOverlays
         return !BBSRendering.isIrisShadersEnabled();
     }
 
-    /** Draws what {@code draw} draws into the outline buffer of {@code color}, instead of the world. */
     public static void outline(int color, Consumer<VertexConsumerProvider> draw)
     {
         if (OUTLINES.size() >= 8 && !OUTLINES.containsKey(color))
@@ -66,7 +57,6 @@ public final class RecapOverlays
         into(buffer, draw);
     }
 
-    /** Draws what {@code draw} draws aside, to be laid over the world see through, behind what stands before it. */
     public static void seeThrough(Consumer<VertexConsumerProvider> draw)
     {
         ghost = prepare(ghost, !ghostUsed, true);
@@ -124,7 +114,6 @@ public final class RecapOverlays
         }
     }
 
-    /** Lays the frame's see through entities and outlines over the world. */
     public static void composite()
     {
         if (!ghostUsed && USED.isEmpty())

@@ -39,14 +39,14 @@ public class UIKeyframeEditor extends UITimelinePanel
         Colors.YELLOW,
         Colors.LIGHTEST_GRAY & 0xffffff,
         Colors.DEEP_PINK,
-        0x54a0ff, // focus_distance / soft blue
+        0x54a0ff,
         Colors.ORANGE,
-        0x1dd1a1, // emerald
-        0x9b59b6, // purple
-        0xfeca57, // warm yellow
-        0x48dbfb, // cyan
-        0xff6b6b, // coral
-        0x10ac84  // teal
+        0x1dd1a1,
+        0x9b59b6,
+        0xfeca57,
+        0x48dbfb,
+        0xff6b6b,
+        0x10ac84
     };
 
     public static int getColor(int index)
@@ -112,10 +112,6 @@ public class UIKeyframeEditor extends UITimelinePanel
         return this;
     }
 
-    /**
-     * Tracks with nothing on them are told how to put a keyframe down; tracks that already have
-     * some are told how to pick one. Both name the gesture, since neither is a plain click.
-     */
     private IKey getEmptyLabel()
     {
         for (UIKeyframeSheet sheet : this.view.getGraph().getSheets())
@@ -141,9 +137,6 @@ public class UIKeyframeEditor extends UITimelinePanel
 
         if (keyframe != null)
         {
-            /* Null when the keyframe's type has no editor registered: the track still works, it
-             * just gets no properties panel. It used to be dereferenced straight away, so a type
-             * whose registration went missing crashed on the click that selected a keyframe. */
             this.editor = UIKeyframeFactory.createPanel(keyframe, this.view);
 
             if (this.editor != null)
@@ -200,7 +193,6 @@ public class UIKeyframeEditor extends UITimelinePanel
         this.pickKeyframe(null);
     }
 
-    /** The same, with each channel folded under the section the function names, or none for a loose row. */
     public void setChannels(java.util.List<? extends KeyframeChannel<?>> channels, java.util.function.Function<KeyframeChannel<?>, IKey> titles, java.util.function.Function<KeyframeChannel<?>, UIKeyframeSheet.Section> sections)
     {
         this.view.removeAllSheets();
@@ -217,7 +209,6 @@ public class UIKeyframeEditor extends UITimelinePanel
         this.pickKeyframe(null);
     }
 
-    /** Sheets for channels a clip owns that are not a {@link KeyframeClip}'s eight, each under a title of its own. */
     public void setChannels(java.util.List<? extends KeyframeChannel<?>> channels, java.util.function.Function<KeyframeChannel<?>, IKey> titles)
     {
         this.view.removeAllSheets();
@@ -250,8 +241,6 @@ public class UIKeyframeEditor extends UITimelinePanel
         return null;
     }
 
-    /** The bone the film gizmo edits, paired with the frame it is edited in — one
-     *  dispatch, one answer, so the placement and the drag cannot disagree. */
     public Pair<String, TransformSpace> getBone()
     {
         UIKeyframeFactory editor = this.editor;
@@ -329,8 +318,6 @@ public class UIKeyframeEditor extends UITimelinePanel
         return null;
     }
 
-    /** The frame of the active editable transform, bone or form anchor alike (mirrors
-     *  {@code UIReplaysEditorUtils.getEditableTransform}'s dispatch). */
     public TransformSpace getBoneSpace()
     {
         UIKeyframeFactory editor = this.editor;
@@ -355,17 +342,6 @@ public class UIKeyframeEditor extends UITimelinePanel
         return TransformSpace.LOCAL;
     }
 
-    /**
-     * How to NAME whatever {@link #getBone} just resolved, for the readouts that say what is
-     * being edited. It answers the same dispatch, so keep the two together.
-     *
-     * <p>A pose track is one channel called "pose" and the bone is picked inside it, in the
-     * group list — so there the bone's own name is the useful answer, not the track's. Every
-     * other track IS the thing being edited, so it goes by its timeline title, which also
-     * carries the user's renames. The distinction matters because {@code getBone()} returns a
-     * path that means different things in the two cases: a bone's for a pose track, the form's
-     * for a transform one (empty for the root form).
-     */
     public String getTargetLabel()
     {
         if (this.editor instanceof UIPoseKeyframeFactory pose)
@@ -383,13 +359,6 @@ public class UIKeyframeEditor extends UITimelinePanel
         return sheet == null || sheet.title == null ? null : sheet.title.get();
     }
 
-    /**
-     * Whether the active editor is the form's "anchor" property track — the one that
-     * re-parents the form and carries a Transform offset the gizmo can edit. The
-     * IK/pole/physics targets reuse the {@code Anchor} type without a backing property,
-     * so {@code property != null} excludes them, and the {@code "anchor"} id keeps this
-     * to the root form's track.
-     */
     public boolean isFormAnchorTrack()
     {
         if (!(this.editor instanceof UIAnchorKeyframeFactory))
@@ -402,7 +371,6 @@ public class UIKeyframeEditor extends UITimelinePanel
         return sheet != null && sheet.property != null && "anchor".equals(sheet.id);
     }
 
-    /** The frame the anchor gizmo is drawn and dragged in. */
     public TransformSpace getAnchorSpace()
     {
         return this.editor instanceof UIAnchorKeyframeFactory factory

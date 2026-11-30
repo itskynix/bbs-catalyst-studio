@@ -10,11 +10,6 @@ import mchorse.bbs_mod.settings.values.core.ValueTransform;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-/**
- * Forms seen only from inside the replay's head, each hung on a bone of the {@link PovRig}: a
- * watch on the wrist, a glove over the hand. They are drawn with the first-person hands and on top
- * of the hand model's own parts, which stay as they are.
- */
 public class PovBodyParts extends ValueList<PovBodyParts.Part>
 {
     public PovBodyParts(String id)

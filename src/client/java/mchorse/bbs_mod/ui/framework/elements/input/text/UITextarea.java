@@ -35,7 +35,6 @@ public class UITextarea <T extends TextLine> extends UIElement implements IFocus
 
     public Consumer<String> callback;
 
-    /* Visual properties */
     private boolean background;
     protected int padding = 10;
     protected int lineHeight = 12;
@@ -43,19 +42,16 @@ public class UITextarea <T extends TextLine> extends UIElement implements IFocus
     protected boolean textShadow;
     protected boolean wrapping;
 
-    /* Editing */
     private boolean focused;
     private int dragging;
     protected List<T> text = new ArrayList<>();
     public final Cursor cursor = new Cursor();
     public final Cursor selection = new Cursor(-1, 0);
 
-    /* Last mouse position */
     private int lastMX;
     private int lastMY;
     private long lastClick;
 
-    /* Callback update (to avoid joining a huge array of text every keystroke) */
     private long update;
     private long lastUpdate;
 
@@ -195,8 +191,6 @@ public class UITextarea <T extends TextLine> extends UIElement implements IFocus
         return this.area.w - this.padding * 3 - this.getShiftX();
     }
 
-    /* Selection API */
-
     public boolean isSelected()
     {
         return !this.selection.isEmpty();
@@ -332,9 +326,6 @@ public class UITextarea <T extends TextLine> extends UIElement implements IFocus
         return other.offset - cursor.offset;
     }
 
-    /**
-     * Find a group (two cursors) at given cursor
-     */
     public Pair<Cursor, Cursor> findGroup(int direction, Cursor cursor)
     {
         StringGroupMatcher matcher = new StringGroupMatcher();
@@ -348,9 +339,6 @@ public class UITextarea <T extends TextLine> extends UIElement implements IFocus
         return new Pair<>(new Cursor(cursor.line, group.a), new Cursor(cursor.line, group.b));
     }
 
-    /**
-     * Select only a textful >:)
-     */
     public boolean selectTextful(String text, boolean reverse)
     {
         this.deselect();
@@ -396,8 +384,6 @@ public class UITextarea <T extends TextLine> extends UIElement implements IFocus
             this.deselect();
         }
     }
-
-    /* Writing API */
 
     public void clear()
     {
@@ -644,8 +630,6 @@ public class UITextarea <T extends TextLine> extends UIElement implements IFocus
         return this.selection.isThisLessTo(this.cursor) ? this.cursor : this.selection;
     }
 
-    /* Moving cursor API */
-
     public void moveCursor(int x, int y)
     {
         this.moveCursor(x, y, true);
@@ -733,8 +717,6 @@ public class UITextarea <T extends TextLine> extends UIElement implements IFocus
         x += this.horizontal.getScroll() - this.getShiftX();
         y += this.vertical.getScroll();
 
-        /* Wrapped and unwrapped move to cursor require two different versions
-         * of the same operation due to complexity of wrapped data structure */
         if (this.wrapping)
         {
             this.moveToCursorWrapped(font, cursor, x, y);
@@ -876,8 +858,6 @@ public class UITextarea <T extends TextLine> extends UIElement implements IFocus
         this.vertical.scrollIntoView((int) pos.y, h + this.padding * 2, this.getShiftX());
     }
 
-    /* Focusable */
-
     @Override
     public boolean isFocused()
     {
@@ -907,8 +887,6 @@ public class UITextarea <T extends TextLine> extends UIElement implements IFocus
     {
         this.deselect();
     }
-
-    /* GUI input handling */
 
     @Override
     public void resize()
@@ -1118,12 +1096,8 @@ public class UITextarea <T extends TextLine> extends UIElement implements IFocus
         return false;
     }
 
-    /**
-     * Handle multiline text editor keybinds
-     */
     protected boolean handleKeys(UIContext context, TextEditUndo undo, boolean ctrl, boolean shift)
     {
-        /* Undo/redo */
         if (ctrl && context.isPressed(GLFW.GLFW_KEY_Z))
         {
             boolean result = this.undo.undo(this);
@@ -1146,14 +1120,12 @@ public class UITextarea <T extends TextLine> extends UIElement implements IFocus
 
             return result;
         }
-        /* Select all */
         else if (ctrl && context.isPressed(GLFW.GLFW_KEY_A))
         {
             this.selectAll();
 
             return true;
         }
-        /* Cursor and navigation */
         else if (context.isHeld(GLFW.GLFW_KEY_UP) || context.isHeld(GLFW.GLFW_KEY_DOWN) || context.isHeld(GLFW.GLFW_KEY_RIGHT) || context.isHeld(GLFW.GLFW_KEY_LEFT))
         {
             int x = context.isHeld(GLFW.GLFW_KEY_RIGHT) ? 1 : (context.isHeld(GLFW.GLFW_KEY_LEFT) ? -1 : 0);
@@ -1195,7 +1167,6 @@ public class UITextarea <T extends TextLine> extends UIElement implements IFocus
 
             return true;
         }
-        /* Copy, cut and paste */
         else if (ctrl && (context.isPressed(GLFW.GLFW_KEY_C) || context.isPressed(GLFW.GLFW_KEY_X)) && this.isSelected())
         {
             Window.setClipboard(this.getSelectedText());
@@ -1228,7 +1199,6 @@ public class UITextarea <T extends TextLine> extends UIElement implements IFocus
 
             return true;
         }
-        /* Text input */
         else if (context.isPressed(GLFW.GLFW_KEY_TAB))
         {
             this.keyTab(shift, undo.ready());
@@ -1284,7 +1254,6 @@ public class UITextarea <T extends TextLine> extends UIElement implements IFocus
         return false;
     }
 
-    /* Kinda annoying with Minecraft's sound */
     protected void playSound(String event)
     {}
 
@@ -1463,9 +1432,6 @@ public class UITextarea <T extends TextLine> extends UIElement implements IFocus
     protected void renderForeground(FontRenderer font, UIContext context)
     {}
 
-    /**
-     * Handle dragging scrollbars and selecting text
-     */
     private void handleLogic(UIContext context)
     {
         if (this.update > this.lastUpdate)
@@ -1503,9 +1469,6 @@ public class UITextarea <T extends TextLine> extends UIElement implements IFocus
         this.vertical.drag(context);
     }
 
-    /**
-     * Draw background text selection
-     */
     private void renderSelectionBar(FontRenderer font, UIContext context, int x, int y, Cursor min, Cursor max)
     {
         Vector2d minPos = this.getCursorPosition(font, min);

@@ -30,15 +30,6 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Disk persistence and snapshotting for mMotion scenes.
- *
- * <p>A scene is one JSON file per scene id in the motion scenes folder. The same serializer
- * feeds the undo/redo history, so a snapshot is exactly what would be written to disk.
- * Values that are derived from the keyframe channels (live transform, tint, visibility, pose)
- * are only written while their channel is empty, which keeps playback and scrubbing from
- * looking like an edit.</p>
- */
 public final class MotionSceneIO
 {
     public static final int VERSION = 1;
@@ -50,8 +41,6 @@ public final class MotionSceneIO
     {
         return new File(UIMMotionHubScreen.getScenesFolder(), id + ".json");
     }
-
-    /* ── Scene ── */
 
     public static MapType toData(UIMMotionPanel.MotionScene scene, List<UIMMotionPanel.MotionLayer> layers)
     {
@@ -78,7 +67,6 @@ public final class MotionSceneIO
         return map;
     }
 
-    /** Compact string used by the undo history; excludes the volatile modification time. */
     public static String snapshot(UIMMotionPanel.MotionScene scene, List<UIMMotionPanel.MotionLayer> layers)
     {
         MapType map = toData(scene, layers);
@@ -100,7 +88,6 @@ public final class MotionSceneIO
         return scene;
     }
 
-    /** Project settings only (name, duration, fps, resolution). */
     public static void applySettings(UIMMotionPanel.MotionScene scene, MapType map)
     {
         scene.name = map.getString("name", scene.name);
@@ -135,12 +122,6 @@ public final class MotionSceneIO
         return out;
     }
 
-    /**
-     * Writes the scene next to its file first, then swaps it in with one atomic move that also
-     * replaces the old save. The target is never deleted ahead of time, so at any moment the disk
-     * holds either the complete old save or the complete new one; a failed write only leaves the
-     * temporary file behind, which is removed.
-     */
     public static boolean save(UIMMotionPanel.MotionScene scene, List<UIMMotionPanel.MotionLayer> layers)
     {
         File file = fileFor(scene.id);
@@ -168,7 +149,6 @@ public final class MotionSceneIO
             }
             catch (AtomicMoveNotSupportedException e)
             {
-                /* File systems without atomic rename: still a single replacing move, never delete + rename */
                 Files.move(source, target, StandardCopyOption.REPLACE_EXISTING);
             }
 
@@ -231,8 +211,6 @@ public final class MotionSceneIO
         }
     }
 
-    /* ── Layer ── */
-
     public static MapType layerToData(UIMMotionPanel.MotionLayer l)
     {
         MapType m = new MapType();
@@ -253,7 +231,6 @@ public final class MotionSceneIO
         m.putInt("defaultColor", l.defaultColor);
         m.putBool("shading", l.shading);
 
-        /* Live values only matter while nothing keyframed drives them */
         if (l.channelTransform.isEmpty())
         {
             m.putDouble("posX", l.posX);
@@ -326,7 +303,6 @@ public final class MotionSceneIO
 
         m.put("channelTransform", l.channelTransform.toData());
 
-        /* Written only when used, so scenes without an overlay keep their old shape */
         if (!l.channelTransformOverlay.isEmpty())
         {
             m.put("channelTransformOverlay", l.channelTransformOverlay.toData());
@@ -454,7 +430,6 @@ public final class MotionSceneIO
 
         readChannel(m, "channelTransform", l.channelTransform);
         migrateLegacyTransformKeyframe(l);
-        /* Older scenes have no overlay: readChannel skips the missing key and the channel stays empty */
         readChannel(m, "channelTransformOverlay", l.channelTransformOverlay);
         readChannel(m, "channelPose", l.channelPose);
         readChannel(m, "channelColor", l.channelColor);
@@ -467,10 +442,6 @@ public final class MotionSceneIO
         return l;
     }
 
-    /*
-     * Older scenes saved an auto-injected tick-0 transform keyframe on every actor. A lone tick-0 keyframe is
-     * equivalent to a static transform, so it is folded into the layer fields and the channel is emptied.
-     */
     private static void migrateLegacyTransformKeyframe(UIMMotionPanel.MotionLayer l)
     {
         if (l.channelTransform.getKeyframes().size() != 1)

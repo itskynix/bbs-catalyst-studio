@@ -62,9 +62,6 @@ public class ValueChannels extends ValueGroup
         return this.collectInto(KeyframeFactories.COLOR, this.colorChannels);
     }
 
-    /**
-     * All keyframe channels (any factory), sorted by id. For iteration that does not depend on value type.
-     */
     public List<KeyframeChannel<?>> getAllKeyframeChannels()
     {
         List<KeyframeChannel<?>> out = new ArrayList<>();

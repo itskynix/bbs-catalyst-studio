@@ -7,18 +7,8 @@ import mchorse.bbs_mod.physics.client.collision.CollisionShapes;
 
 import java.util.List;
 
-/**
- * Mass by material — the classic {@code Calculate Mass}, which is one of those small things that make
- * a panel feel like an instrument rather than a form to fill in (§7.7).
- *
- * <p>Nobody knows what a crate weighs in kilograms. Everybody knows a crate is made of wood. The
- * volume comes from the collision markup the form already has, so the number that lands in the box
- * is the weight of <em>this</em> shape in <em>that</em> material — and it stays an ordinary number
- * afterwards, free to be overwritten by hand.</p>
- */
 public final class BodyMaterials
 {
-    /** Density in kilograms per cubic metre, and a block is a metre (§8). */
     public record Material(IKey label, float density)
     {}
 
@@ -36,14 +26,6 @@ public final class BodyMaterials
     private BodyMaterials()
     {}
 
-    /**
-     * What this form would weigh made of {@code material}, or 0 when nothing is marked up yet —
-     * there is no volume to weigh, and guessing one would be worse than saying nothing.
-     *
-     * <p>Every primitive is taken as its box. A capsule counted as its box is a third too heavy in
-     * principle, and nobody has ever noticed the difference between a 12 kg crate and a 16 kg one
-     * in a shot; being in the right order of magnitude is the whole value of this button.</p>
-     */
     public static float estimate(Form form, Material material)
     {
         float volume = 0F;

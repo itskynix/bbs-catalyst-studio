@@ -23,8 +23,6 @@ import java.util.function.Consumer;
 
 public class UIValueFactory
 {
-    /* Language key factories */
-
     public static String getTitleKey(BaseValue value)
     {
         return value.getId() + ".config.title";
@@ -56,8 +54,6 @@ public class UIValueFactory
         return prefix + ".config." + String.join(".", segments) + "-comment";
     }
 
-    /* UI element factories */
-
     public static UIToggle booleanUI(ValueBoolean value, Consumer<UIToggle> callback)
     {
         UIToggle booleanToogle = new UIToggle(L10n.lang(getValueLabelKey(value)), value.get(), callback == null ? (toggle) -> value.set(toggle.getValue()) : (toggle) ->
@@ -88,12 +84,6 @@ public class UIValueFactory
         return trackpad;
     }
 
-    /**
-     * The field a numeric setting is edited with. Values that declare
-     * themselves sliders get a track, the rest keep the drag field — see
-     * {@link BaseValueNumber#slider()} for what earns one. A step of 0 is the
-     * track cutting one out of the range itself.
-     */
     private static UINumericInput<?> numericUI(BaseValueNumber<?> value, Consumer<Double> callback)
     {
         return value.isSlider() ? new UISliderTrackpad(callback).snap(value.getSliderStep()) : new UITrackpad(callback);

@@ -5,10 +5,8 @@ import mchorse.bbs_mod.BBSSettings;
 import net.minecraft.client.MinecraftClient;
 import org.joml.Matrix4fc;
 
-/** Uniform gizmo scale measured in UI pixels using the scene projection. */
 public final class GizmoSize
 {
-    /* Pixels per unit of handle geometry, before the user's axes scale. */
     private static final float PIXELS_PER_UNIT = 80F;
 
     private GizmoSize()
@@ -29,10 +27,6 @@ public final class GizmoSize
         return projectedScale(modelView, projection, viewportHeight, PIXELS_PER_UNIT);
     }
 
-    /** Convert a target pixel length to world units at the handle's origin.
-     * Camera-up displacement supplies the vertical projection derivative, so
-     * perspective depth, orthographic zoom and off-centre frustums all use the
-     * same calculation. Object rotation/scale never enter the measurement. */
     public static float projectedScale(Matrix4fc modelView, Matrix4fc projection, float viewportHeight, float pixels)
     {
         float x = modelView.m30();

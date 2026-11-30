@@ -28,68 +28,35 @@ import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.List;
 
-/**
- * Everything simulated for one actor, driven together because it all reads one pose.
- *
- * <p>Recording follows the form tree: a parent's physical frame must be available before a
- * child's world result can be converted to local space. Within a model, the body comes before
- * the ragdoll, and the ragdoll before its hair.</p>
- */
 public final class SceneActor
 {
     private static final Map<IEntity, SceneActor> LIVE = new IdentityHashMap<>();
     private final IEntity entity;
 
-    /** What is simulated for this actor, in parent-first recording order. */
     private final List<SceneRig> rigs;
 
-    /**
-     * Who among this actor's bodies is excused from colliding with whom. Native and held by Jolt by
-     * pointer, so it lives here for as long as the bodies do rather than being dropped once the
-     * scene is assembled.
-     */
     private final ActorCollisionGroup group;
 
-    /** What the rigs are told each tick — one object, refilled rather than built per tick. */
     private final RigUpdate update;
     private final Map<SceneRig, PoseEvaluation> evaluations = new IdentityHashMap<>();
 
-    /**
-     * Each rig's walk from the pass before the step, kept for the rest of that step — see
-     * {@link #plan}.
-     */
     private final Map<SceneRig, Walk> walks = new IdentityHashMap<>();
 
-    /** Whether a step may drive with the walks it took before the step — see {@link #plan}. */
     private boolean steady;
 
-    /** The rigs whose walk after the step is the same as before it — see {@link #plan}. */
     private final Set<SceneRig> settled = Collections.newSetFromMap(new IdentityHashMap<>());
 
-    /**
-     * This actor's poses as kept between runs of the recording, or null when it may keep none — see
-     * {@link #plan} and {@link ScenePoses}.
-     */
     private ScenePoses.Actor poses;
 
-    /** Every form of this actor's tree, for asking whether a walk takes in anything simulated. */
     private final List<Form> forms = new ArrayList<>();
 
-    /** The forms a walk leaves a parent frame on — those with a body state — by path and by state. */
     private String[] framePaths = new String[0];
     private PhysicsBodyState[] frameStates = new PhysicsBodyState[0];
 
-    /** This step's walk that took in nothing simulated — see {@link #shared}. */
     private final SharedWalk shared = new SharedWalk();
 
-    /** Set once a walk said to take in nothing took something in after all — see {@link #shared}. */
     private boolean unshared;
 
-    /**
-     * Whether this actor's last evaluation failed, so the failure is reported once instead of sixty
-     * times a second. The usual cause is a model that has not loaded yet — BBS's matrix walk trips
-     * over body parts when the animator is not there — and it clears itself once the model arrives.
-     */
     private boolean broken;
 
     public SceneActor(IEntity entity, List<SceneRig> rigs, ActorCollisionGroup group, RigUpdate update)
@@ -125,29 +92,6 @@ public final class SceneActor
         return this.rigs;
     }
 
-    /**
-     * Works out how much of a step's pose work can be done once.
-     *
-     * <p>A step walks every rig's pose three times: before the step, to stage the parents; to drive
-     * the rig; after the step, to record it under its parents as they fell. A walk is the actor's
-     * whole form tree through BBS's pose pipeline — the dearest thing in a step — and often the three
-     * come out the same. Nothing a walk reads changes between the first two: the pass before the step
-     * publishes the very slots the drive's walk would read, parents and anchors first, and the drives
-     * only steer bodies. Between the drive and the recording the solver runs, so the third is the same
-     * only for a rig that inherits nothing that falls: no simulated form above it, and nothing simulated
-     * on its own form that its pose takes in (see {@link PoseEvaluation#allows}).</p>
-     *
-     * <p>Beyond that, a walk that takes in nothing simulated is the animation alone, the same for
-     * every rig that asks for it, and is taken once a step and kept between runs — see
-     * {@link #shared}.</p>
-     *
-     * <p>An actor that hangs off another actor shares nothing: its placement goes through that
-     * actor's pose, and through the release of its own anchor, which reads what its own bodies just
-     * published. Its walks are taken three times, as they always were.</p>
-     *
-     * @param anchored whether this actor hangs off another at any point of the film
-     * @param poses    this actor's poses kept between runs, or null when it may keep none
-     */
     void plan(boolean anchored, ScenePoses.Actor poses)
     {
         this.walks.clear();
@@ -194,7 +138,6 @@ public final class SceneActor
         }
     }
 
-    /** Whether anything simulated in this actor can move what {@code rig}'s walk reads. */
     private boolean inheritsPhysics(SceneRig rig, Map<Form, String> paths)
     {
         String path = paths.get(rig.getForm());
@@ -206,7 +149,6 @@ public final class SceneActor
 
         for (SceneRig other : this.rigs)
         {
-            /* The remaining colliders publish nothing a walk could take in. */
             if (other == rig || other.getForm() == null)
             {
                 continue;
@@ -233,25 +175,12 @@ public final class SceneActor
         return false;
     }
 
-    /**
-     * Whether a walk for a rig of kind {@code kind} takes in the simulated pose of {@code component}
-     * on its own form — the rule {@link PoseEvaluation#allows} applies to the target itself.
-     */
     private static boolean takesIn(PoseEvaluation.Kind kind, PoseEvaluation.Kind component)
     {
         return kind != PoseEvaluation.Kind.BODY && (component == PoseEvaluation.Kind.BODY
             || kind == PoseEvaluation.Kind.CHAIN && component == PoseEvaluation.Kind.RAGDOLL);
     }
 
-    /**
-     * Evaluates this actor's pose at the tick being simulated and drives everything hanging off it.
-     *
-     * <p>Each rig samples its own animation under the physical poses of its parents. The same
-     * walk captures the parent frame used to convert its result back to local space.</p>
-     *
-     * @param reset whether the scene is starting over, in which case every body is stood at its
-     *              animated pose and stopped rather than steered towards it
-     */
     public void drive(FilmScene scene, boolean reset)
     {
         Form root = this.entity.getForm();
@@ -283,12 +212,6 @@ public final class SceneActor
         }
     }
 
-    /**
-     * Writes every rig's answer for {@code tick}: before the step, the staging the drives stand on;
-     * after it, the recording itself.
-     *
-     * @param staging whether this is the pass before the step, whose walks the step keeps
-     */
     public void record(PhysicsWorld physics, FilmScene scene, PhysicsCache cache, PhysicsCache pending, int tick, boolean staging)
     {
         for (SceneRig rig : this.rigs)
@@ -298,9 +221,6 @@ public final class SceneActor
                 continue;
             }
 
-            /* Parents have already published this tick. Re-read their frame after the solver,
-             * not the pre-step frame the drive used, then publish this child for its children —
-             * unless nothing the walk reads can have fallen (see plan). */
             try
             {
                 if (staging)
@@ -320,8 +240,6 @@ public final class SceneActor
             catch (Throwable e)
             {
                 this.failed(e);
-                /* beginFrame cleared this rig's channels. Publish silence too, so a child
-                 * cannot inherit stale output from a model that has not loaded yet. */
                 rig.readCache(pending, tick, true);
                 continue;
             }
@@ -346,7 +264,6 @@ public final class SceneActor
         this.sample(scene, rig, reset, 1F, true);
     }
 
-    /** Keeps the walk just taken for {@code rig} for the rest of this step. */
     private void keep(FilmScene scene, SceneRig rig)
     {
         if (!this.steady)
@@ -367,12 +284,6 @@ public final class SceneActor
         }
     }
 
-    /**
-     * Hands {@code rig} the walk kept for this step instead of taking it again — including the parent
-     * frame the walk left on the form's body state, which the rig reads right after it.
-     *
-     * @return false when there is no walk of this step to hand over
-     */
     private boolean reuse(FilmScene scene, SceneRig rig)
     {
         Walk walk = this.steady ? this.walks.get(rig) : null;
@@ -392,7 +303,6 @@ public final class SceneActor
         return true;
     }
 
-    /** One rig's walk, as {@link #keep} kept it. */
     private static final class Walk
     {
         private long step = Long.MIN_VALUE;
@@ -402,18 +312,6 @@ public final class SceneActor
         private PhysicsBodyState body;
     }
 
-    /**
-     * Hands {@code rig} this step's walk that took in nothing simulated, when its own walk would take
-     * in nothing either: the two are then the same walk, the animation alone, whoever it is walked
-     * for. The step's first such walk is read from the poses kept between runs, or walked and kept —
-     * which is what spares a recording made again after a physics edit nearly every walk it has.
-     *
-     * <p>Along with the matrices goes the parent frame a walk leaves on every form with a body state,
-     * which the rigs read right after their walk.</p>
-     *
-     * @param reset whether the scene is starting over — a walk that takes in nothing by construction
-     * @return false when {@code rig} has to walk for itself
-     */
     private boolean shared(FilmScene scene, SceneRig rig, boolean reset)
     {
         if (!this.steady || this.unshared || rig.getForm() == null)
@@ -453,9 +351,6 @@ public final class SceneActor
 
                 if (evaluation.tookIn())
                 {
-                    /* Asked before the walk, the substitutions said they would draw nothing, and one
-                     * drew all the same: the question has gone out of step with them. The walk is the
-                     * rig's own and right for it; this actor shares no more walks. */
                     this.unshared = true;
                     BBSPhysics.LOGGER.warn("A pose walk expected to be the animation alone took in the simulation; this actor's walks are no longer shared.");
 
@@ -489,7 +384,6 @@ public final class SceneActor
         return true;
     }
 
-    /** The step's walk that took in nothing simulated, as {@link #shared} hands it out. */
     private static final class SharedWalk
     {
         private long step = Long.MIN_VALUE;
@@ -530,7 +424,6 @@ public final class SceneActor
         }
     }
 
-    /** Detaching must not pull a partially released body towards the actor's unrelated free pose. */
     public static Anchor releaseAnchor(Anchor anchor)
     {
         if (anchor == null || !anchor.isFadeOut()) return anchor;
@@ -550,7 +443,6 @@ public final class SceneActor
         return anchor;
     }
 
-    /** Prepare anchor dependencies before the actor, including actors without a physics modifier. */
     public static void prepareRender(IEntity entity, Map<String, IEntity> entities, float transition)
     {
         prepareRender(entity, entities, transition, true);
@@ -588,7 +480,6 @@ public final class SceneActor
         }
     }
 
-    /** Writes every rig's memory for a checkpoint, in the order {@link #recall} reads it back. */
     public void remember(RigMemory memory)
     {
         for (SceneRig rig : this.rigs)
@@ -597,7 +488,6 @@ public final class SceneActor
         }
     }
 
-    /** Puts every rig back to what {@link #remember} wrote, before the world itself is restored. */
     public void recall(RigMemory memory, PhysicsWorld physics)
     {
         for (SceneRig rig : this.rigs)
@@ -606,7 +496,6 @@ public final class SceneActor
         }
     }
 
-    /** Hands every rig the frame recorded for {@code tick}, or the news that there is not one. */
     public void readCache(PhysicsCache cache, int tick, boolean jumped)
     {
         for (SceneRig rig : this.rigs)
@@ -615,11 +504,6 @@ public final class SceneActor
         }
     }
 
-    /**
-     * Hands every rig with a form what the pass before the step published for it, once more — the
-     * last call that pass made on each of them (see {@link #record}). For a step whose physics ran in
-     * the background while a frame was drawn, which handed the drawn frame out in between.
-     */
     void republish(PhysicsCache staging, int tick)
     {
         for (SceneRig rig : this.rigs)
@@ -631,7 +515,6 @@ public final class SceneActor
         }
     }
 
-    /** Lets go of every form this actor's rigs claimed — the scene is closing. */
     public void release()
     {
         LIVE.remove(this.entity, this);

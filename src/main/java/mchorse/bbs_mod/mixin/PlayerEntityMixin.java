@@ -12,11 +12,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/**
- * For some unknown reason to me, if these methods are used in {@link PlayerEntityMorphMixin}
- * then the world will be locked for some reason... by extracting write/read NBT method to
- * a separate mixin fixes it...
- */
 @Mixin(PlayerEntity.class)
 public class PlayerEntityMixin
 {
@@ -42,8 +37,7 @@ public class PlayerEntityMixin
     }
 
     //? if >=1.21 {
-    /*/^ The eye height is part of the dimensions since 1.20.5, so one hook covers both. ^/
-    @Inject(method = "getBaseDimensions", at = @At("RETURN"), cancellable = true)
+    /*@Inject(method = "getBaseDimensions", at = @At("RETURN"), cancellable = true)
     public void onGetDimensions(CallbackInfoReturnable<EntityDimensions> info)
     {
         if (this instanceof IMorphProvider provider)

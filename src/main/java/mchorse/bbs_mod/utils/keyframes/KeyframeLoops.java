@@ -9,7 +9,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/** Operations on a block, including member channels hidden by a timeline filter. */
 public class KeyframeLoops
 {
     public static List<KeyframeChannel<?>> members(KeyframeChannel<?> channel, String id)
@@ -18,8 +17,6 @@ public class KeyframeLoops
         BaseValue scope = channel;
         while (scope.getParent() != null)
         {
-            /* A replay, camera clip or animation state is an independently copied list entry.
-             * Its clone must not become another member of the original's loop. */
             if (scope instanceof Clip || (scope != channel && scope.getParent() instanceof ValueList<?>)) break;
             scope = scope.getParent();
         }
@@ -99,7 +96,6 @@ public class KeyframeLoops
         for (KeyframeChannel<?> channel : channels) channel.putLoop(resized);
     }
 
-    /** Clamp a whole-block move against other keys/blocks without changing their time. */
     public static void move(List<KeyframeChannel<?>> channels, String id, float delta)
     {
         if (channels.isEmpty() || !Float.isFinite(delta)) return;

@@ -37,122 +37,50 @@ public class UIElement implements IUIElement, IUndoElement
 {
     private String undoId = "";
 
-    /**
-     * Area of this element (i.e. position and size) 
-     */
     public Area area = new Area();
 
-    /**
-     * Element's margin (it's used only by layout resizers)
-     */
     public final Margin margin = new Margin();
 
-    /**
-     * Whether this element grows into the space its parent's layout has left over
-     * (it's used only by layout resizers), see {@link #expand()}
-     */
     protected boolean expand;
 
-    /**
-     * Flex resizer of this class
-     */
     protected Flex flex = new Flex();
 
-    /**
-     * Resizer of this class
-     */
     protected IResizer resizer = this.flex;
 
-    /**
-     * Tooltip instance
-     */
     public ITooltip tooltip;
 
-    /**
-     * Keybind manager
-     */
     private KeybindManager keybinds;
 
-    /**
-     * Context menu supplier
-     */
     private Supplier<UIContextMenu> contextSupplier;
 
-    /**
-     * Context menu options
-     */
     private List<Consumer<ContextMenuManager>> contextOptions;
 
-    /**
-     * Reads the property this element edits back into it — see
-     * {@link mchorse.bbs_mod.ui.utils.values.UIValues}. Run on every frame the element is drawn,
-     * so a field shows what its property holds now rather than what someone last poured into it.
-     *
-     * <p>Null for an element bound to nothing, which is most of them.</p>
-     */
     private Runnable valueBinding;
 
-    /**
-     * Whether this element can be culled if it's out of viewport
-     */
     public boolean culled = true;
 
-    /**
-     * Whether this element is a container
-     */
     protected boolean container;
 
-    /**
-     * Determines how mouse events will be propagated
-     */
     protected EventPropagation mousePropagation = EventPropagation.PASS;
 
-    /**
-     * Determines how keyboard events will be propagated
-     */
     protected EventPropagation keyboardPropagation = EventPropagation.PASS;
 
-    /**
-     * Parent GUI element
-     */
     protected UIElement parent;
 
-    /**
-     * Children elements
-     */
     private List<IUIElement> children = new ArrayList<>();
 
-    /**
-     * Whether this element or anything under it listens to tree events. {@link #onAdd} and
-     * {@link #onRemove} used to walk the WHOLE subtree of every element being attached, looking
-     * for {@link IUITreeEventListener}s — with exactly one implementor in the codebase, that
-     * made building a large screen O(n²) of pure nothing. The flag rides up the ancestors when
-     * a listener-carrying child is attached; a removal may leave it stale at {@code true},
-     * which only costs the walk it would have done anyway.
-     */
     private boolean treeListeners = this instanceof IUITreeEventListener;
 
-    /**
-     * Whether this element is enabled (can handle any input) 
-     */
     protected boolean enabled = true;
 
-    /**
-     * Whether this element is visible 
-     */
     protected boolean visible = true;
 
     protected EventManager events = new EventManager();
 
-    /**
-     * Custom data that can be stored within this UI element
-     */
     public EventManager getEvents()
     {
         return this.events;
     }
-
-    /* Hierarchy management */
 
     public UIBaseMenu.UIRootElement getRoot()
     {
@@ -195,11 +123,6 @@ public class UIElement implements IUIElement, IUndoElement
         return null;
     }
 
-    /**
-     * The nearest ancestor of the given type. Unlike {@link #getParent(Class)}, which matches the
-     * exact class, this accepts subclasses and interfaces — so an element can ask for a role
-     * ("whoever owns the bone selection") instead of naming a widget class.
-     */
     public <T> T getAncestor(Class<T> clazz)
     {
         UIElement element = this.getParent();
@@ -273,8 +196,6 @@ public class UIElement implements IUIElement, IUndoElement
 
             if (element instanceof UIElement)
             {
-                /* Never with includeItself: this loop has already considered the
-                 * child, and passing the flag down would list it a second time. */
                 ((UIElement) element).getChildren(clazz, list, false);
             }
         }
@@ -303,8 +224,6 @@ public class UIElement implements IUIElement, IUndoElement
 
             if (element instanceof UIElement)
             {
-                /* See getChildren: the flag must not travel down, or every
-                 * descendant is handed over twice. */
                 ((UIElement) element).visitChildren(clazz, false, consumer);
             }
         }
@@ -449,11 +368,6 @@ public class UIElement implements IUIElement, IUndoElement
         }
     }
 
-    /**
-     * Mark this element's layout stale: it gets resized once before the next frame (see
-     * {@link UIContext#flushLayout()}). Nothing happens while detached — attaching to a
-     * tree resizes anyway.
-     */
     public void invalidateLayout()
     {
         UIContext context = this.getContext();
@@ -465,10 +379,6 @@ public class UIElement implements IUIElement, IUndoElement
 
         UIElement target = this;
 
-        /* An element placed by its parent's row/column/grid can't be laid out alone: that
-         * pass owns the running cursor, and resizing one child reads it where the last full
-         * pass left it, throwing the child to the end of the row. Climb to the first element
-         * that owns its own placement. */
         while (target.resizer instanceof ChildResizer && target.parent != null)
         {
             target = target.parent;
@@ -522,10 +432,6 @@ public class UIElement implements IUIElement, IUndoElement
         return this;
     }
 
-    /* Custom data */
-
-    /* Setters */
-
     public UIElement removeTooltip()
     {
         this.tooltip = null;
@@ -562,8 +468,6 @@ public class UIElement implements IUIElement, IUndoElement
         return this;
     }
 
-    /* Keybind manager */
-
     public KeybindManager keys()
     {
         if (this.keybinds == null)
@@ -573,8 +477,6 @@ public class UIElement implements IUIElement, IUndoElement
 
         return this.keybinds;
     }
-
-    /* Container stuff */
 
     public UIElement markContainer()
     {
@@ -625,12 +527,6 @@ public class UIElement implements IUIElement, IUndoElement
         return this;
     }
 
-    /**
-     * Create a context menu instance
-     *
-     * Some subclasses of UIElement might want to override this method in order to create their
-     * own context menus.
-     */
     public UIContextMenu createContextMenu(UIContext context)
     {
         if (this.contextSupplier != null)
@@ -652,8 +548,6 @@ public class UIElement implements IUIElement, IUndoElement
 
         return manager.create();
     }
-
-    /* Resizer methods */
 
     public Flex getFlex()
     {
@@ -694,8 +588,6 @@ public class UIElement implements IUIElement, IUndoElement
         return this;
     }
 
-    /* X */
-
     public UIElement x(int offset)
     {
         this.flex.x.set(0, offset);
@@ -717,8 +609,6 @@ public class UIElement implements IUIElement, IUndoElement
         return this;
     }
 
-    /* Y */
-
     public UIElement y(int offset)
     {
         this.flex.y.set(0, offset);
@@ -739,8 +629,6 @@ public class UIElement implements IUIElement, IUndoElement
 
         return this;
     }
-
-    /* Width */
 
     public UIElement w(int offset)
     {
@@ -795,8 +683,6 @@ public class UIElement implements IUIElement, IUndoElement
         return this;
     }
 
-    /* Height */
-
     public UIElement h(int offset)
     {
         this.flex.h.set(0, offset);
@@ -842,23 +728,6 @@ public class UIElement implements IUIElement, IUndoElement
         return this;
     }
 
-    /* Expansion */
-
-    /**
-     * Grow into whatever vertical space the parent layout has left over.
-     *
-     * <p>A marker rather than a size, because how much is left over is only known while the parent
-     * lays itself out: {@link ColumnResizer} hands every child marked this way an equal share of
-     * the height it did not spend on the others, and {@link RowResizer} gives it the full height of
-     * the row. The height the element asks for on its own ({@link #h(int)} and friends) stays as
-     * its minimum &mdash; the share is added on top of it, and when there is nothing left over
-     * (the content already overflows, e.g. a scroll view scrolls) it keeps exactly that height.</p>
-     *
-     * <p>Expansion does not pass through a layer that hasn't asked for it: to let a list at the
-     * bottom of a nested column fill a scroll view, every element on the way down &mdash; the
-     * column and the list &mdash; has to be marked. That is what keeps the marker local: an element
-     * can only ever take space its own parent had spare.</p>
-     */
     public UIElement expand()
     {
         return this.expand(true);
@@ -875,8 +744,6 @@ public class UIElement implements IUIElement, IUndoElement
     {
         return this.expand;
     }
-
-    /* Other variations */
 
     public UIElement xy(int x, int y)
     {
@@ -968,8 +835,6 @@ public class UIElement implements IUIElement, IUndoElement
         return this;
     }
 
-    /* Post resizers convenience methods */
-
     public RowResizer row()
     {
         return this.row(UIConstants.MARGIN);
@@ -1023,8 +888,6 @@ public class UIElement implements IUIElement, IUndoElement
         return BoundsResizer.apply(this, target, padding);
     }
 
-    /* Hierarchy */
-
     public UIElement relative(UIElement element)
     {
         this.flex.relative = element.area;
@@ -1045,8 +908,6 @@ public class UIElement implements IUIElement, IUndoElement
 
         return this;
     }
-
-    /* Margin */
 
     public UIElement margin(int all)
     {
@@ -1079,8 +940,6 @@ public class UIElement implements IUIElement, IUndoElement
         return this;
     }
 
-    /* Enabled methods */
-
     @Override
     public boolean isEnabled()
     {
@@ -1107,7 +966,6 @@ public class UIElement implements IUIElement, IUndoElement
 
         this.visible = visible;
 
-        /* Layout resizers skip hidden children, so the parent's layout is what changed */
         if (this.parent != null)
         {
             this.parent.invalidateLayout();
@@ -1119,9 +977,6 @@ public class UIElement implements IUIElement, IUndoElement
         this.setVisible(!this.visible);
     }
 
-    /**
-     * Whether element can be seen on the screen
-     */
     public boolean canBeSeen()
     {
         if (!this.hasParent() || !this.isVisible())
@@ -1150,9 +1005,6 @@ public class UIElement implements IUIElement, IUndoElement
 
         return element instanceof UIBaseMenu.UIRootElement;
     }
-
-    /* Overriding those methods so it would be much easier to 
-     * override only needed methods in subclasses */
 
     @Override
     public void resize()
@@ -1225,11 +1077,6 @@ public class UIElement implements IUIElement, IUndoElement
     protected void clickItselfWithoutContext(int mouseButton)
     {}
 
-    /* Handling input events
-     *
-     * These methods are final to prevent changing the pipeline. You're free to
-     * subclass children*, sub* or misc. event handling methods! */
-
     @Override
     public final IUIElement mouseClicked(UIContext context)
     {
@@ -1294,8 +1141,6 @@ public class UIElement implements IUIElement, IUndoElement
 
         return this.subTextInput(context) || this.cantPropagate(this.keyboardPropagation, context) ? this : null;
     }
-
-    /* Handling children input events */
 
     protected IUIElement childrenMouseClicked(UIContext context)
     {
@@ -1422,8 +1267,6 @@ public class UIElement implements IUIElement, IUndoElement
         return null;
     }
 
-    /* Subclasses' input event handling */
-
     protected boolean subMouseClicked(UIContext context)
     {
         return false;
@@ -1449,12 +1292,6 @@ public class UIElement implements IUIElement, IUndoElement
         return false;
     }
 
-    /* Misc. input event handling */
-
-    /**
-     * Handle creating a context menu (when right clicked in the area, a context
-     * menu may appear, if configured)
-     */
     protected boolean mouseClickedContextMenu(UIContext context)
     {
         if (this.area.isInside(context) && context.mouseButton == 1 && !context.hasContextMenu())
@@ -1472,25 +1309,16 @@ public class UIElement implements IUIElement, IUndoElement
         return false;
     }
 
-    /**
-     * Handle keybind manager's keybinds
-     */
     protected boolean keybindsMouseClicked(UIContext context)
     {
         return this.keybinds != null && this.keybinds.checkMouse(context, this.area.isInside(context));
     }
 
-    /**
-     * Handle keybind manager's keybinds
-     */
     protected boolean keybindsKeyPressed(UIContext context)
     {
         return this.keybinds != null && this.keybinds.check(context, this.area.isInside(context));
     }
 
-    /**
-     * Checks whether an input event can be propagated
-     */
     protected boolean cantPropagate(EventPropagation propagation, UIContext context)
     {
         if (propagation == EventPropagation.BLOCK)
@@ -1501,22 +1329,12 @@ public class UIElement implements IUIElement, IUndoElement
         return propagation == EventPropagation.BLOCK_INSIDE && this.area.isInside(context);
     }
 
-    /* Rendering */
-
     @Override
     public boolean canBeRendered(Area viewport)
     {
         return !this.culled || viewport.intersects(this.area);
     }
 
-    /**
-     * Bind this element to the property it edits: the given step reads that property into the
-     * widget, and runs on every frame the element is drawn.
-     *
-     * <p>Writing was always the easy half — a widget is handed a callback and writes through it.
-     * This is the other half, and without it every panel had to pour values into its widgets by
-     * hand whenever the thing being edited changed underneath.</p>
-     */
     public UIElement valueBinding(Runnable valueBinding)
     {
         this.valueBinding = valueBinding;
@@ -1524,17 +1342,6 @@ public class UIElement implements IUIElement, IUndoElement
         return this;
     }
 
-    /**
-     * Whether the user is working inside this element right now, in which case
-     * {@link #valueBinding(Runnable)} leaves it alone: re-reading the property under a half-typed
-     * number or a drag in progress would fight the very input about to write it.
-     *
-     * <p>The question is asked of the whole subtree, not of this element alone. A composite widget
-     * is bound as one piece — a transform, a point, an angle — so the field the user is actually
-     * working in is never the element holding the binding, and only the group's own read can be
-     * held off. For a bound leaf (which is all the binding had until now) the walk finds nothing
-     * and the answer is unchanged.
-     */
     public boolean isUserEditing()
     {
         if (this instanceof IFocusedUIElement focused && focused.isFocused())
@@ -1575,7 +1382,6 @@ public class UIElement implements IUIElement, IUndoElement
             context.resetTooltip();
         }
 
-        /* Index based walk: children may be added/removed while rendering (dynamic panels, menus) */
         for (int i = 0; i < this.children.size(); i++)
         {
             IUIElement element = this.children.get(i);
@@ -1592,9 +1398,6 @@ public class UIElement implements IUIElement, IUndoElement
         context.tooltip.render(this.tooltip, context);
     }
 
-    /**
-     * Generic method for rendering locked (disabled) state of an input field
-     */
     public void renderLockedArea(UIContext context)
     {
         if (!this.isEnabled())
@@ -1604,8 +1407,6 @@ public class UIElement implements IUIElement, IUndoElement
             context.batcher.outlinedIcon(Icons.LOCKED, this.area.mx(), this.area.my(), 0.5F, 0.5F);
         }
     }
-
-    /* IUndoElement implementation */
 
     @Override
     public String getUndoId()

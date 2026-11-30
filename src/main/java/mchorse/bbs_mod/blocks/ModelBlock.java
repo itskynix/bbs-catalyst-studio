@@ -48,13 +48,6 @@ public class ModelBlock extends Block implements BlockEntityProvider, Waterlogga
     public static final IntProperty LIGHT_LEVEL = IntProperty.of("light_level", 0, 15);
     public static final EnumProperty<ModelBlockSound> SOUND = EnumProperty.of("sound", ModelBlockSound.class);
 
-    /**
-     * Client-side hook: whether the player is currently editing (dashboard
-     * open, or a model block item in hand). While editing, the outline grows
-     * to at least the full cube so a block with a tiny or offset hitbox stays
-     * easy to target. On the dedicated server it stays false — the server
-     * never targets blocks visually.
-     */
     public static BooleanSupplier editingCheck = () -> false;
 
     public static <E extends BlockEntity, A extends BlockEntity> BlockEntityTicker<A> validateTicker(BlockEntityType<A> givenType, BlockEntityType<E> expectedType, BlockEntityTicker<? super E> ticker)
@@ -78,11 +71,6 @@ public class ModelBlock extends Block implements BlockEntityProvider, Waterlogga
         builder.add(Properties.WATERLOGGED, LIGHT_LEVEL, SOUND);
     }
 
-    /**
-     * Pushes the body's light level and sound material from the block entity
-     * into the block state, where the engine actually reads them. Server side;
-     * the state change then syncs to clients on its own.
-     */
     public static void mirrorBlockState(World world, BlockPos pos)
     {
         BlockEntity be = world.getBlockEntity(pos);
@@ -110,17 +98,12 @@ public class ModelBlock extends Block implements BlockEntityProvider, Waterlogga
         return world.getBlockEntity(pos) instanceof ModelBlockEntity model ? model : null;
     }
 
-    /* Shape (the block's hitbox is authored per block in its body settings) */
-
     @Override
     public VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context)
     {
         ModelBlockEntity model = getModelBlockEntity(world, pos);
         VoxelShape shape = model == null ? VoxelShapes.fullCube() : model.getShape();
 
-        /* While editing, the block stays targetable as at least a full cube
-         * even when its actual hitbox is tiny or offset. CUBE mode returns the
-         * fullCube() singleton, so the reference check skips a wasteful union. */
         if (shape != VoxelShapes.fullCube() && editingCheck.getAsBoolean())
         {
             return VoxelShapes.union(shape, VoxelShapes.fullCube());
@@ -156,9 +139,7 @@ public class ModelBlock extends Block implements BlockEntityProvider, Waterlogga
     }
 
     //? if >=1.21 {
-    /*/^ The world and position no longer come with the question, so a solid model block cannot
-     * be told apart here; its collision shape still keeps walkers out. ^/
-    @Override
+    /*@Override
     public boolean canPathfindThrough(BlockState state, NavigationType type)
     {
         return true;
@@ -179,12 +160,6 @@ public class ModelBlock extends Block implements BlockEntityProvider, Waterlogga
         return state.get(SOUND).group;
     }
 
-    /**
-     * Vanilla's break-speed formula, but with the hardness taken from the
-     * block's body instead of the registration-time settings — so every model
-     * block can take its own time to mine. Runs identically on both sides
-     * (the server steps its own break progress), fed by the synced entity.
-     */
     @Override
     public float calcBlockBreakingDelta(BlockState state, PlayerEntity player, BlockView world, BlockPos pos)
     {
@@ -193,7 +168,6 @@ public class ModelBlock extends Block implements BlockEntityProvider, Waterlogga
 
         if (hardness <= 0F)
         {
-            /* A whole break per tick: the instant break this block always had. */
             return 1F;
         }
 
@@ -207,8 +181,6 @@ public class ModelBlock extends Block implements BlockEntityProvider, Waterlogga
     {
         super.onPlaced(world, pos, state, placer, itemStack);
 
-        /* A placed item may carry body data in its BlockEntityTag (already
-         * poured into the block entity by now) — mirror it into the state. */
         if (!world.isClient())
         {
             mirrorBlockState(world, pos);

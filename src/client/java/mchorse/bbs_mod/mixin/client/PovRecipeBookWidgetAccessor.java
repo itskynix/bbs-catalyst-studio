@@ -7,7 +7,6 @@ import net.minecraft.client.gui.widget.TextFieldWidget;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-/** The recipe book's page, tab and search, for a live take's interface clips */
 @Mixin(RecipeBookWidget.class)
 public interface PovRecipeBookWidgetAccessor
 {

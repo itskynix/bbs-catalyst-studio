@@ -83,12 +83,6 @@ public class MCEntity implements IEntity
         return ItemStack.EMPTY;
     }
 
-    /**
-     * The stack lands on a live entity, which vanilla is free to mutate, and it usually comes
-     * out of a keyframe - so it's copied, and left alone when the cell already holds it. That
-     * second part matters on players: the film writes every tick, and an unchanged write would
-     * still count as an inventory change for the client sync.
-     */
     @Override
     public void setEquipmentStack(EquipmentSlot slot, ItemStack stack)
     {
@@ -106,8 +100,6 @@ public class MCEntity implements IEntity
             return player.getInventory().getStack(slot);
         }
 
-        /* Mobs and actors have no hotbar, and their selected slot is 0 - so their main hand
-         * is what slot 0 holds. */
         return slot == 0 ? this.getEquipmentStack(EquipmentSlot.MAINHAND) : ItemStack.EMPTY;
     }
 
@@ -197,10 +189,6 @@ public class MCEntity implements IEntity
         this.mcEntity.setSwimming(swimming);
     }
 
-    /**
-     * Seats with no vanilla vehicle under them, answered by the client: a player sitting in a
-     * film's vehicle rides as far as the poses and a recorded take are concerned.
-     */
     public static java.util.function.Predicate<net.minecraft.entity.Entity> ridingOverride = (entity) -> false;
 
     @Override
@@ -209,10 +197,6 @@ public class MCEntity implements IEntity
         return this.mcEntity.hasVehicle() || ridingOverride.test(this.mcEntity);
     }
 
-    /**
-     * Riding isn't a flag one can set - it's whether something is being ridden - and a replay
-     * doesn't mount anyone, so there is nothing to write onto a live entity here.
-     */
     @Override
     public void setRiding(boolean riding)
     {}
@@ -223,10 +207,6 @@ public class MCEntity implements IEntity
         return this.mcEntity instanceof PlayerEntity player && player.getAbilities().flying;
     }
 
-    /**
-     * Deliberately nothing: creative flight is a permission on a real player, and a film has no
-     * business granting or taking it. The recorded state only picks an animation.
-     */
     @Override
     public void setFlying(boolean flying)
     {}
@@ -251,13 +231,8 @@ public class MCEntity implements IEntity
         return 0F;
     }
 
-    /** Lazily made: an entity that never renders a CEM model never allocates one. */
     private CemVariables cemVariables;
 
-    /**
-     * The CEM variables of this entity, made on first use — every CEM model rendered on it shares them,
-     * which is how a pack's cape follows its body. See {@link CemVariables}.
-     */
     @Override
     public CemVariables getCemVariables()
     {
@@ -346,8 +321,6 @@ public class MCEntity implements IEntity
     @Override
     public float getMaxHealth()
     {
-        /* An attribute can read zero on an entity whose attributes have not arrived from the server yet,
-         * and a pack divides by this one. */
         float max = this.mcEntity instanceof LivingEntity living ? living.getMaxHealth() : 0F;
 
         return max > 0F ? max : IEntity.FULL_HEALTH;
@@ -377,10 +350,6 @@ public class MCEntity implements IEntity
         return this.mcEntity.isCrawling();
     }
 
-    /**
-     * Vanilla has no one word for it: a pet holds the pose through {@link TameableEntity}, while a fox
-     * and a bat each keep their own flag, and those three are the whole of it in 1.20.4.
-     */
     @Override
     public boolean isSitting()
     {
@@ -742,10 +711,6 @@ public class MCEntity implements IEntity
         return 0F;
     }
 
-    /**
-     * The lean is vanilla's own on a live entity - it grows it every tick - so there is nothing
-     * to hand it. Only the preview stub, which has no ticks of its own, needs to be told.
-     */
     @Override
     public void setLeaningPitch(float leaningPitch)
     {}
@@ -793,11 +758,6 @@ public class MCEntity implements IEntity
         return false;
     }
 
-    /**
-     * Gliding is a tracked flag, and writing it on the server is what tells every client to
-     * spread the wings - the same reason a played back actor's sprinting flag is written rather
-     * than merely moved fast.
-     */
     @Override
     public void setFallFlying(boolean fallFlying)
     {

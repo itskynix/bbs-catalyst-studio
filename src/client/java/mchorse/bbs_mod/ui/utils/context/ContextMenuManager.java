@@ -96,10 +96,6 @@ public class ContextMenuManager
         return action;
     }
 
-    /**
-     * Put a verb into the menu's icon bar instead of its list. Where it lands comes from the
-     * verb's slot, not from when this was called — see {@link MenuVerb}.
-     */
     public MenuIcon icon(MenuVerb verb, Runnable runnable)
     {
         MenuIcon icon = new MenuIcon(verb, runnable);

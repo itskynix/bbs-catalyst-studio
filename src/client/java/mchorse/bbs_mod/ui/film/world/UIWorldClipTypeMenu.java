@@ -25,11 +25,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 
-/**
- * Categorized World Timeline clip/operation picker menu modeled directly after {@code UIClipTypeMenu}.
- * Includes a top category tab strip, search bar, and an Addons (Eklentiler) tab that dynamically
- * scans and filters registered World Timeline addon providers (such as MTR).
- */
 public class UIWorldClipTypeMenu extends UIContextMenu
 {
     private static final int MENU_WIDTH = 240;
@@ -87,7 +82,6 @@ public class UIWorldClipTypeMenu extends UIContextMenu
 
         WorldTimelineAddonRegistry.ensureInitialized();
 
-        /* 1. Top strip: optional Back button + Category Tabs */
         int backW = this.onBack != null ? TAB_HEIGHT : 0;
 
         if (this.onBack != null)
@@ -115,7 +109,6 @@ public class UIWorldClipTypeMenu extends UIContextMenu
 
         this.add(tabStrip);
 
-        /* 2. Search Bar */
         this.searchBox = new UITextbox(100, (text) ->
         {
             this.searchQuery = text.trim().toLowerCase(Locale.ROOT);
@@ -125,7 +118,6 @@ public class UIWorldClipTypeMenu extends UIContextMenu
         this.searchBox.relative(this).x(4).y(TAB_HEIGHT + 2).w(1F, -8).h(SEARCH_HEIGHT);
         this.add(this.searchBox);
 
-        /* 3. Dynamic Addon Selector Bar (shown when Addons tab is active) */
         this.addonFilterBar = new UIElement();
         this.addonFilterBar.relative(this).x(4).y(TAB_HEIGHT + SEARCH_HEIGHT + 4).w(1F, -8).h(ADDON_BAR_HEIGHT);
 
@@ -134,7 +126,6 @@ public class UIWorldClipTypeMenu extends UIContextMenu
         this.addonFilterBar.add(this.addonFilterButton);
         this.add(this.addonFilterBar);
 
-        /* 4. Scrollable Operation List */
         this.scrollArea = UI.scrollView(2, 4);
         this.scrollArea.relative(this).x(0).w(1F);
         this.add(this.scrollArea);
@@ -407,7 +398,6 @@ public class UIWorldClipTypeMenu extends UIContextMenu
                 RoundedDraw.fill(context.batcher, this.area.x + 4, this.area.y + 1, this.area.ex() - 4, this.area.ey() - 1, 4, RoundedDraw.ALL, Colors.setA(Colors.WHITE, 0.10F));
             }
 
-            /* Left color bar matching UIClipTypeMenu */
             context.batcher.box(this.area.x, this.area.y + 2, this.area.x + 3, this.area.ey() - 2, Colors.A100 | this.entry.color);
 
             int iconColor = hovered ? Colors.WHITE : (Colors.A100 | this.entry.color);

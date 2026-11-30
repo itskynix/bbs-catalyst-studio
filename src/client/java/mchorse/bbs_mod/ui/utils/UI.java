@@ -79,14 +79,6 @@ public class UI
         return element;
     }
 
-    /**
-     * A compact "label : control" row on a single line — the name fills the left,
-     * the control keeps a fixed width and pins to the right, so control left edges
-     * line up into one divider column across rows and the name never truncates.
-     *
-     * Use it for a single compact control (trackpad, dropdown, textbox);
-     * multi-element groups (X/Y/Z, colors) stay stacked under a plain label.
-     */
     public static UIElement labelRow(IKey label, UIElement element)
     {
         return labelRow(label, UIConstants.VALUE_WIDTH, element);
@@ -97,13 +89,6 @@ public class UI
         return labelRow(label(label, UIConstants.CONTROL_HEIGHT).labelAnchor(0, 0.5F), controlWidth, element);
     }
 
-    /**
-     * The same grid as {@link #labelRow(IKey, UIElement)}, but the left side is an
-     * element rather than a name — for a row whose label slot does something itself
-     * (a toggle that names itself, say). Its control still pins to the shared
-     * divider column, so such a row lines up with the plain label rows around it
-     * instead of spanning the full width on its own.
-     */
     public static UIElement labelRow(UIElement label, UIElement element)
     {
         return labelRow(label, UIConstants.VALUE_WIDTH, element);
@@ -144,7 +129,6 @@ public class UI
         return scrollView;
     }
 
-    /** The verbs of a list — add, duplicate, remove — as a row of compact icons over it (the replay list's idiom). */
     public static UIElement strip(UIIcon... icons)
     {
         return strip(UIConstants.CONTROL_HEIGHT, icons);

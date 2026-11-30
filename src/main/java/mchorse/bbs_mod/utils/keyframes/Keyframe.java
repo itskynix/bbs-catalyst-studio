@@ -24,22 +24,11 @@ public class Keyframe <T> extends BaseValue
     public float rx = 5;
     public float ry;
 
-    /**
-     * Independent handle sets of a composite value's components (see {@link ComponentBezier}), by
-     * component key, each {lx, ly, rx, ry}. Null while no component has been customised, which is
-     * every keyframe of every older scene.
-     */
     private Map<String, float[]> componentHandles;
 
-    /** How this keyframe is drawn. Fresh keyframes start from whatever the settings say. */
     private final KeyframeStyle style = BBSSettings.getDefaultKeyframeStyle();
 
-    /**
-     * Forced duration that would be used instead of the difference
-     * between two keyframes, if not 0
-     */
     private float duration;
-    /** Displacement of the transition's midpoint from 0.5, in normalized time. */
     private float motionShift;
     private final Interpolation interp = new Interpolation("interp", Interpolations.MAP);
 
@@ -59,8 +48,6 @@ public class Keyframe <T> extends BaseValue
 
         this.factory = factory;
 
-        /* Values that jump rather than travel hold their frame by default, so
-         * the author doesn't switch every new keyframe to constant by hand */
         if (factory != null && factory.isStepped())
         {
             this.interp.setInterp(Interpolations.CONST);
@@ -72,11 +59,6 @@ public class Keyframe <T> extends BaseValue
         return this.factory;
     }
 
-    /**
-     * Content hash over everything this keyframe serializes: tick, value, interpolation with its
-     * easing arguments, bezier handles. Built by field mixing so per-frame signature checks
-     * (the motion path cache key) cost integer math, not a serialization.
-     */
     public int contentHash()
     {
         int hash = Float.floatToIntBits(this.tick);
@@ -98,7 +80,6 @@ public class Keyframe <T> extends BaseValue
         return hash;
     }
 
-    /** Order-independent hash of the component handles; 0 when there are none. */
     private int componentHandlesHash()
     {
         int hash = 0;
@@ -119,16 +100,11 @@ public class Keyframe <T> extends BaseValue
         return this.componentHandles != null && !this.componentHandles.isEmpty();
     }
 
-    /** The component's {lx, ly, rx, ry} - the live array, do not edit it - or null when it has none. */
     public float[] getComponentHandle(String key)
     {
         return this.componentHandles == null ? null : this.componentHandles.get(key);
     }
 
-    /**
-     * Same as {@link #setComponentHandle} without notifying: for a drag, which like the key-level
-     * handles is mutated live and committed once by the editor.
-     */
     public void putComponentHandle(String key, float lx, float ly, float rx, float ry)
     {
         if (this.componentHandles == null)
@@ -152,7 +128,6 @@ public class Keyframe <T> extends BaseValue
         this.postNotify();
     }
 
-    /** Hands the component back to the default (key-level) handling. */
     public void clearComponentHandle(String key)
     {
         if (this.componentHandles == null || !this.componentHandles.containsKey(key))
@@ -271,12 +246,9 @@ public class Keyframe <T> extends BaseValue
 
     public boolean supportsMotionShift()
     {
-        /* Model animation keys have no factory: CubicModelAnimator evaluates
-         * their numeric Molang expressions directly. */
         return (this.factory == null || !this.factory.isStepped()) && !this.interp.has(Interpolations.CONST);
     }
 
-    /** Smooth monotonic time warp: endpoints stay fixed and f(0.5 + shift) = 0.5. */
     public float remapMotion(float progress)
     {
         if (this.motionShift == 0F || progress <= 0F || progress >= 1F || !this.supportsMotionShift()) return progress;
@@ -308,11 +280,6 @@ public class Keyframe <T> extends BaseValue
         return this.interp;
     }
 
-    /**
-     * The style this keyframe is drawn with. Read it freely; to change it, hand a modified copy to
-     * {@link #setStyle(KeyframeStyle)} - editing this one in place skips the change notification
-     * and the edit goes unrecorded.
-     */
     public KeyframeStyle getStyle()
     {
         return this.style;
@@ -382,7 +349,6 @@ public class Keyframe <T> extends BaseValue
         if (this.rx != 5F) data.putFloat("rx", this.rx);
         if (this.ry != 0F) data.putFloat("ry", this.ry);
 
-        /* Only the components that were customised are written. */
         if (this.hasComponentHandles())
         {
             MapType handles = new MapType();
@@ -455,7 +421,6 @@ public class Keyframe <T> extends BaseValue
         }
         else
         {
-            /* Restoring a state (undo) that had none: the live ones must go too. */
             this.componentHandles = null;
         }
     }

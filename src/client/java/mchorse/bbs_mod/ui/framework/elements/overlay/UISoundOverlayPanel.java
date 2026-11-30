@@ -33,10 +33,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 
-/**
- * Overlay panel for picking sounds, importing vanilla sounds, and browsing liked sounds.
- * Split into three tabs represented by left-hand side buttons.
- */
 public class UISoundOverlayPanel extends UIStringOverlayPanel
 {
     private static final int PLAYER_HEIGHT = 24;
@@ -73,7 +69,6 @@ public class UISoundOverlayPanel extends UIStringOverlayPanel
         this.originalCallback = callback;
         this.likeManager = new SoundLikeManager();
 
-        /* Replace the default list with the like-aware list */
         this.content.remove(this.strings);
 
         UILikeableStringList likeableList = new UILikeableStringList((list) ->
@@ -201,7 +196,6 @@ public class UISoundOverlayPanel extends UIStringOverlayPanel
         this.switchToMode(ViewMode.FOLDER);
     }
 
-    /** Every sound file the picker offers; the audio editor's landing screen goes by the same list. */
     public static Set<String> getSoundEvents()
     {
         Set<String> locations = new HashSet<>();

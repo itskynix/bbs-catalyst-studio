@@ -47,7 +47,6 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 {
     private final MatrixCache bones = new MatrixCache();
 
-    /** The vanilla entity this form renders through, kept in step with the form's actor — see {@link MobStandIn}. */
     private final MobStandIn standIn = new MobStandIn();
 
     private Entity entity;
@@ -82,10 +81,6 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         return this.getRig();
     }
 
-    /**
-     * The skeleton of the vanilla model this form renders through, or null while there is no
-     * entity yet or the entity does not render through a living entity renderer.
-     */
     public MobRig getRig()
     {
         this.ensureEntity();
@@ -98,12 +93,6 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         return null;
     }
 
-    /**
-     * Claims one pick id for the form and one per bone, in the order the parts drew with (see
-     * {@code MobRenderContext.partLight}). Same contract as the model form's
-     * {@code ModelInstance.fillStencilMap}: the shader adds the part's offset to the form's base
-     * id, so the registration order here IS the decoding table.
-     */
     @Override
     protected void updateStencilMap(FormRenderingContext context)
     {
@@ -133,11 +122,6 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         return false;
     }
 
-    /**
-     * Body parts bound to a bone ride that bone's frame; the rest stay exactly where they were,
-     * in the form's own space. Only parts that name a bone the model actually has move, so nothing
-     * that was authored before mob bones existed shifts underfoot.
-     */
     @Override
     public void renderBodyParts(FormRenderingContext context)
     {
@@ -176,11 +160,6 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         this.bones.clear();
     }
 
-    /**
-     * The same bones, asked for outside a render - what the gizmo, the anchor system, trackers and
-     * the motion path read. Body parts recurse through their bone's frame, so a form anchored to a
-     * mob's head resolves under {@code <path>/head} the way a model form's bones do.
-     */
     @Override
     public void collectMatrices(IEntity entity, MatrixStack stack, MatrixCache matrices, String prefix, float transition)
     {
@@ -259,7 +238,6 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         }
     }
 
-    /** The entity the bones are read from, made if need be; null while there is no world. */
     public Entity standInEntity()
     {
         this.ensureEntity();
@@ -346,13 +324,6 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
         if (this.entity != null)
         {
-            /* The vanilla entity pipeline below leaves its own value in the
-             * global model-view matrix, so the non-UI cleanup used to wipe it
-             * to identity. That identity leaked out of any render that is NOT
-             * the film viewport: a placed model block with a mob form nuked
-             * the matrix every world frame and the whole UI over it fell
-             * apart. Snapshot and restore instead - the film viewport enters
-             * here with identity anyway, so its old contract holds. */
             Matrix4f modelView = new Matrix4f(RenderSystem.getModelViewMatrix());
 
             CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
@@ -370,21 +341,10 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                         first.bool = true;
                     }
 
-                    /* The picker shader must be (re)applied for every layer, not just the
-                     * first one. Entities like the piglin render held items (e.g. the golden
-                     * sword) through Minecraft's own item rendering, which adds extra render
-                     * layers. If those layers aren't forced onto the picker shader, they get
-                     * drawn with vanilla item shaders, leaking GL/shader state that breaks the
-                     * picking of any subsequent entity rendered into the stencil framebuffer. */
                     this.setupTarget(context, BBSShaders.getPickerModelsProgram());
                     RenderSystem.setShader(BBSShaders::getPickerModelsProgram);
                 });
 
-                /* Sodium's entity fast path cancels ModelPart.render and draws the whole subtree
-                 * itself with ONE light value, which is precisely the channel the per-bone ids
-                 * ride. It steps aside for a consumer it cannot convert, so the pick pass - one
-                 * entity, off the hot path - hands it a plain wrapper and gets vanilla's
-                 * part-by-part recursion back. */
                 consumers.setSubstitute(MobPickerVertexConsumer::new);
 
                 light = 0;
@@ -425,8 +385,6 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                 entity.hurtTime = v != 10 ? 100 : 0;
             }
 
-            /* Publishing the form's camera-space origin opts its translucent layers (slime
-             * bodies, ghost textures) into the deferred sorted pass. */
             if (!context.isPicking())
             {
                 Vector3f origin = context.stack.peek().getPositionMatrix().getTranslation(new Vector3f());
@@ -436,11 +394,6 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
             this.bones.clear();
 
-            /* Where the bones are, for the body parts riding them. The same evaluation the gizmo
-             * and the anchors read, rather than a capture taken during the render: with Sodium
-             * installed vanilla's part recursion does not run at all in a normal frame, and
-             * sharing the one evaluation also means the gizmo and the part it moves cannot
-             * disagree. */
             if (this.hasBoundBodyParts())
             {
                 MobRigMatrices.evaluate(this.entity, this.getRig(), this.getCombinedPose(), null, context.getTransition(), this.bones);
@@ -469,13 +422,6 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                 context.world.pop();
             }
 
-            /* When this MobForm is a body part rendered inside a 2D list/preview (context.ui),
-             * it reaches here through the 3D path. The viewport cleanup below would leak into
-             * the ongoing 2D batch: resetting the shared model-view matrix to identity drops
-             * the GUI transform, so every UI element drawn afterwards lands off-screen — the
-             * "half the UI disappears" bug when a MobForm is nested under a ModelForm. In the
-             * UI, match the known-good top-level renderInUI path (just fix the depth func,
-             * leave the model-view matrix untouched). The 3D viewport keeps its cleanup. */
             if (context.ui)
             {
                 RenderSystem.depthFunc(GL11.GL_ALWAYS);

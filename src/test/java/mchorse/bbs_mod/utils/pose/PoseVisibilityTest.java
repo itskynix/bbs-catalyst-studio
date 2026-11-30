@@ -5,7 +5,6 @@ import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.utils.interps.Interpolations;
 
-/** Standalone sanity checks; run main with the test runtime classpath. */
 public class PoseVisibilityTest
 {
     public static void main(String[] args)

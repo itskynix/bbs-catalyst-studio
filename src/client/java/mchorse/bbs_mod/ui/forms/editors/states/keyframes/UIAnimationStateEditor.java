@@ -103,7 +103,6 @@ public class UIAnimationStateEditor extends UIElement
     private int poseOverlayCount;
     private int transformOverlayCount;
 
-    /** Track rows the user has unfolded right now; handed to the dope sheet, which folds them in place. */
     private final FoldState<String> expandedTabs = new FoldState<>();
 
     public UIAnimationStateEditor(UIFormEditor editor)
@@ -152,7 +151,6 @@ public class UIAnimationStateEditor extends UIElement
 
         this.editArea = new UIElement();
         this.editArea.relative(this.sidebar).w(1F).hTo(this.bodyPartsSection.area);
-        /* The section's natural height determines how much space remains for properties. */
         this.sidebar.add(this.bodyPartsSection, this.editArea);
 
         UIDraggable draggable = new UIDraggable((context) ->
@@ -251,8 +249,6 @@ public class UIAnimationStateEditor extends UIElement
 
         List<UIKeyframeSheet> sheets = new ArrayList<>();
 
-        /* A state lays a form's own values over it; the solver tracks only mean anything inside a
-         * film, where something clears them again every frame. */
         List<TrackDescriptor> catalog = new ArrayList<>();
 
         for (TrackDescriptor track : TrackCatalog.forPart(this.root, this.state.properties, this.selectedPart))
@@ -290,7 +286,6 @@ public class UIAnimationStateEditor extends UIElement
 
         sheets.removeIf(sheet -> !this.allMode && UIReplaysEditor.categoryOf(sheet) != this.category);
 
-        /* The state isn't empty by itself - so if the filter empties it, the timeline has to stay (see below). */
         boolean hadTracks = !sheets.isEmpty();
 
         sheets.removeIf((v) ->
@@ -319,11 +314,6 @@ public class UIAnimationStateEditor extends UIElement
 
         UIReplaysEditorUtils.pruneTree(sheets);
 
-        /*
-         * Filtering every track off used to drop the timeline itself, and the track filter lives in its
-         * context menu - so «disable all» locked the user out of the only way back. Keep the (empty)
-         * timeline whenever the state had tracks before the filter ran; the dope sheet says why it's blank.
-         */
         if (!sheets.isEmpty() || hadTracks || !this.allMode)
         {
             this.keyframeEditor = new UIKeyframeEditor((consumer) -> new UIAnimationStateKeyframes(this.editor, consumer)).target(this.editArea);
@@ -331,7 +321,6 @@ public class UIAnimationStateEditor extends UIElement
             this.keyframeEditor.setUndoId("form_animation_state_keyframe_editor");
             this.keyframeEditor.view.getDopeSheet().setEmptyState(UIKeys.KEYFRAMES_EMPTY_FILTERED, UIKeys.KEYFRAMES_EMPTY_FILTERED_HINT);
 
-            /* Reset */
             if (lastEditor != null)
             {
                 this.keyframeEditor.view.copyViewport(lastEditor);
@@ -413,8 +402,6 @@ public class UIAnimationStateEditor extends UIElement
                 this.keyframeEditor.view.addSheet(sheet);
             }
 
-            /* The tracks that fold under another one fold here too: a model form contributes dozens of
-             * bone and material rows, and unfolded they bury the form's own properties. */
             this.keyframeEditor.view.getDopeSheet().setExpanded(this.expandedTabs);
 
             this.timelineArea.add(this.keyframeEditor);
@@ -541,10 +528,6 @@ public class UIAnimationStateEditor extends UIElement
         UIReplaysEditorUtils.pickForm(this.keyframeEditor, this.editor, form, bone, insert);
     }
 
-    /**
-     * Bone selection for the renderer's deferred sphere pick (a click that didn't turn into a
-     * trackball drag). Mirrors the left-click branch of {@link #clickViewport}.
-     */
     public void pickFormFromRenderer(Pair<Form, String> pair)
     {
         if (Window.isCtrlPressed()) UIReplaysEditorUtils.offerAdjacent(this.getContext(), pair.a, pair.b, (bone) -> this.pickForm(pair.a, bone));
@@ -565,16 +548,8 @@ public class UIAnimationStateEditor extends UIElement
         {
             float tick = this.editor.getSamplingTick();
 
-            /* The frame GLOBAL is drawn in — the preview's scene axes (see
-             * UIPickableFormRenderer#renderAxes); identity unless the form is
-             * being edited inside a rotated model block. */
             drag.setGlobalAxes(this.editor.renderer.getSceneAxes());
 
-            /* The bone matrices come from the previewed form, which only reflects a keyframe edit
-             * once the animation state is re-applied. computeRotateAxes / computeTranslateJacobian
-             * perturb the keyframe transform, so re-pose the form before each sample (mirroring the
-             * film's buildFilmGizmoDrag); otherwise the perturbation leaves no trace and the gizmo
-             * axes collapse to identity, breaking the trackball and view rotation. */
             drag.setJacobian(GizmoDrag.computeTranslateJacobian(
                 transform.getTransform(),
                 () ->
@@ -583,9 +558,6 @@ public class UIAnimationStateEditor extends UIElement
 
                     Matrix4f origin = this.getOrigin(transition);
 
-                    /* Into the frame the preview is drawn in, like UIFormEditor's
-                     * drag: the gizmo's own origin/axes come from the render
-                     * matrix and already carry the renderer's transform. */
                     return origin == null ? new Vector3f() : this.editor.renderer.toSceneMatrix(origin).getTranslation(new Vector3f());
                 }
             ));
@@ -595,20 +567,12 @@ public class UIAnimationStateEditor extends UIElement
                 {
                     this.editor.applyStateForSampling(tick);
 
-                    /* Always sample the rotation-bearing matrix; the GLOBAL
-                     * keyframe variant would otherwise return an origin
-                     * matrix without rotation and the axis sampling would
-                     * collapse to identity. */
                     Matrix4f origin = this.getOriginMatrix(transition);
 
                     return origin == null ? new Matrix4f() : MatrixStackUtils.stripScale(this.editor.renderer.toSceneMatrix(origin));
                 }
             ));
 
-            /* Both bone frames, so a gesture walked into the other one mid-edit gets its
-             * real axes instead of the ones the handles were drawn on. Sampled after the
-             * pose is restored below? No — the compute* helpers have already reverted the
-             * perturbed transform, so re-posing once here is enough for both reads. */
             this.editor.applyStateForSampling(tick);
 
             drag.setFrameAxes(
@@ -616,8 +580,6 @@ public class UIAnimationStateEditor extends UIElement
                 this.editor.renderer.toSceneMatrix(this.getParentOriginMatrix(transition))
             );
 
-            /* Restore the previewed form to the unperturbed pose: the compute* helpers above have
-             * already reverted the transform, so re-applying now poses it with the original values. */
             this.editor.applyStateForSampling(tick);
         }
 
@@ -629,30 +591,16 @@ public class UIAnimationStateEditor extends UIElement
         return this.getOriginInternal(transition, false);
     }
 
-    /** The frame the states gizmo is drawn in: the active keyframe transform's own, like
-     *  the film and the form editor's pose panel read it. 🔴 Never hardcode LOCAL here —
-     *  the gizmo would be drawn on the bone's axes while the drag ran in the picked frame. */
     public TransformSpace getGizmoSpace()
     {
         return this.keyframeEditor == null ? TransformSpace.LOCAL : this.keyframeEditor.getBoneSpace();
     }
 
-    /**
-     * Same as {@link #getOrigin(float)} but always returns the rotation-bearing
-     * matrix regardless of the keyframe's GLOBAL flag. Required for the
-     * sampling-based rotation-axis helper in {@link GizmoDrag}.
-     */
     public Matrix4f getOriginMatrix(float transition)
     {
         return this.getOriginInternal(transition, true);
     }
 
-    /**
-     * The twin of {@link #getOriginMatrix}: always the origin flavour — the frame
-     * before the bone's own rotation, i.e. its parent's. The pair feeds the drag
-     * snapshot's two bone frames ({@code GizmoDrag#setFrameAxes}), which is what lets
-     * a gesture be walked from LOCAL into PARENT (or back) mid-edit.
-     */
     public Matrix4f getParentOriginMatrix(float transition)
     {
         return this.getOriginFlavour(transition, TransformSpace.PARENT.placesOnOwnFrame());
@@ -672,17 +620,9 @@ public class UIAnimationStateEditor extends UIElement
             return Matrices.EMPTY_4F;
         }
 
-        /* Placement flavour, THE shared convention (film's renderAxes, the form
-         * editor's pose and body-part paths): LOCAL sits on the bone's own frame
-         * (its full matrix), every other space on the origin flavour — the frame
-         * BEFORE the bone's own rotation, i.e. the parent frame, which PARENT
-         * keeps as-is and GLOBAL/VIEW reorient away from. This editor had the two
-         * swapped, so its LOCAL gizmo drew the parent's axes. forceMatrix keeps
-         * the rotation-bearing matrix for the axis sampler regardless. */
         return this.getOriginFlavour(transition, forceMatrix || bone.b.placesOnOwnFrame());
     }
 
-    /** One of the bone's two frames: its own ({@code ownFrame}) or its parent's. */
     private Matrix4f getOriginFlavour(float transition, boolean ownFrame)
     {
         if (this.keyframeEditor == null)
@@ -707,7 +647,6 @@ public class UIAnimationStateEditor extends UIElement
     @Override
     public void render(UIContext context)
     {
-        /* Settings can change while this timeline remains open behind another panel. */
         if (this.state != null && (this.poseOverlayCount != BBSSettings.recordingPoseOverlays.get()
             || this.transformOverlayCount != BBSSettings.recordingTransformOverlays.get()))
         {

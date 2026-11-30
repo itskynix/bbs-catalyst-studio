@@ -12,25 +12,6 @@ import org.joml.Vector3f;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * A body's transform on the render side, in the two ticks the current frame sits between.
- *
- * <p>Physics steps at the film's 20 Hz while the game draws at whatever the monitor does, so a
- * body drawn straight from Jolt would visibly stutter. Keeping the previous tick's transform next
- * to the current one lets the frame be drawn between them — the same trick Minecraft plays on its
- * own entities with {@code tickDelta}.</p>
- *
- * <p>Both transforms come out of {@link PhysicsCache} rather than out of Jolt: the world is a
- * recorder now, not a source of pictures, and it may be hundreds of ticks ahead of the cursor. The
- * body writes itself into the recording as each tick is simulated and reads itself back out as each
- * frame is drawn.</p>
- *
- * <p>The debug overlay draws each of the body's {@link Shape}s in the body's frame — a compound
- * collider is several of them, a plain body is one. What is drawn is exactly what the simulation
- * collides with, down to the shape being round when it is round, because an overlay that prettied
- * things up would be useless for the one thing it exists for: seeing where the engine thinks the
- * shapes are.</p>
- */
 public class SceneBody
 {
     public final int id;
@@ -39,30 +20,20 @@ public class SceneBody
     public final float green;
     public final float blue;
 
-    /**
-     * The actor this body belongs to, for the editor's hand tools (BBS CS): set by the scene while
-     * the actor is being built, null for the floor and the world around the scene.
-     */
     public mchorse.bbs_mod.forms.entities.IEntity owner;
 
-    /** Where the form that owns this body sits in the actor's form tree; empty for the root. */
     public String path = "";
 
-    /** The bone this body stands for, when it is a ragdoll part or a strand; null otherwise. */
     public String bone;
 
-    /** Whether physics can move this body at all; the bones the animation keeps are only obstacles. */
     public boolean movable;
 
     private final List<Shape> shapes = new ArrayList<>(1);
 
-    /** This body's slot in the recording, handed out when the scene registers it. */
     private int channel = -1;
 
-    /** Whether the frame being drawn has a recorded transform at all — see {@link #isKnown()}. */
     private boolean known;
 
-    /** Whether the last tick recorded put this body nowhere at all — see {@link #record}. */
     private boolean lost;
 
     private final Vector3f previousPosition = new Vector3f();
@@ -74,20 +45,9 @@ public class SceneBody
     private final RVec3 scratchPosition = new RVec3();
     private final Quat scratchRotation = new Quat();
 
-    /**
-     * Where the tick being recorded put the body. Its own pair rather than the drawn one, which is
-     * the whole point: recording runs ahead of the cursor, so writing a simulated tick into the
-     * transform the overlay reads left {@link #readCache} carrying a <em>later</em> tick forward as
-     * "the previous frame" — and the overlay shook its way between the future and the present for
-     * as long as the background catch-up was running.
-     */
     private final Vector3f recorded = new Vector3f();
     private final Quaternionf recordedRotation = new Quaternionf();
 
-    /**
-     * One shape inside the body: what it is, how big, and where it sits in the body's frame.
-     * {@code surface} is carried for the overlay alone — see {@code CollisionShapes.SubShape}.
-     */
     public record Shape(CollisionKind kind, Vector3f half, Vector3f offset, Quaternionf rotation, float surface)
     {
         public Shape(CollisionKind kind, Vector3f half, Vector3f offset, Quaternionf rotation)
@@ -104,7 +64,6 @@ public class SceneBody
         this.blue = blue;
     }
 
-    /** A body that is a single centred box — the floor fallback. */
     public SceneBody(int id, float halfX, float halfY, float halfZ, float red, float green, float blue)
     {
         this(id, red, green, blue);
@@ -117,7 +76,6 @@ public class SceneBody
         this.shapes.add(shape);
     }
 
-    /** Everything one collider is made of, in the order the engine has it. */
     public void addShapes(List<CollisionShapes.SubShape> subs)
     {
         for (CollisionShapes.SubShape sub : subs)
@@ -131,7 +89,6 @@ public class SceneBody
         return this.shapes;
     }
 
-    /** Swaps in a new set of shapes — the collider of a body that has just been rebuilt. */
     public void setShapes(List<CollisionShapes.SubShape> subs)
     {
         this.shapes.clear();
@@ -143,29 +100,11 @@ public class SceneBody
         this.channel = channel;
     }
 
-    /**
-     * Whether this body has a transform for the frame being drawn. False on a frame the recording
-     * has not reached, where the debug overlay draws nothing for it rather than a shape sitting at
-     * a stale place — an overlay exists to say where the engine thinks things are, and a shape left
-     * over from another tick would say something untrue.
-     */
     public boolean isKnown()
     {
         return this.known;
     }
 
-    /**
-     * Writes where the body stands into the recording, for the tick that has just been simulated.
-     *
-     * <p>Unless it stands nowhere. A body the solver has lost — an impossible impulse takes a few
-     * ticks of doubling to reach infinity, and one more to reach "not a number" — is recorded as
-     * silence, exactly like a frame the recording has not reached, so the overlay draws nothing for
-     * it rather than a shape at a place that does not exist.</p>
-     *
-     * <p>Which was the whole problem with drawing it anyway: the shape simply vanished, and a
-     * vanished shape is indistinguishable from a shape that was never there. Counted here, it
-     * becomes a number the readout can say out loud — see {@link SceneStatus#lost()}.</p>
-     */
     public void record(BodyInterface bodies, PhysicsCache cache, int tick)
     {
         bodies.getPositionAndRotation(this.id, this.scratchPosition, this.scratchRotation);
@@ -179,31 +118,16 @@ public class SceneBody
         cache.write(tick, this.channel, this.recorded, this.recordedRotation, this.lost ? PhysicsCache.SILENT : 1F);
     }
 
-    /**
-     * Whether the simulation lost this body on the tick it last recorded. Clears itself: a body put
-     * back where the animation has it — a restart, an edit — records a place again.
-     */
     public boolean isLost()
     {
         return this.lost;
     }
 
-    /** Whether a coordinate is a place at all — not infinite, not the result of dividing by zero. */
     private static boolean finite(float value)
     {
         return !Float.isNaN(value) && !Float.isInfinite(value);
     }
 
-    /**
-     * Takes the body's transform for {@code tick} out of the recording.
-     *
-     * <p>A paused film needs nothing special from this. Reading the same tick again lands the same
-     * numbers in both slots, so the interpolation collapses on its own — the old {@code freeze()},
-     * and the shaking-while-frozen bug it was written for, are gone with the checkpoint design.</p>
-     *
-     * @param teleport whether the film jumped rather than advanced one tick, in which case there is
-     *                 no meaningful previous transform to be drawn sliding out of
-     */
     public void readCache(PhysicsCache cache, int tick, boolean teleport)
     {
         this.previousPosition.set(this.position);

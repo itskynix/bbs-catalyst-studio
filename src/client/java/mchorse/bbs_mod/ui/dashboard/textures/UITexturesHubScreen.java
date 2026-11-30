@@ -51,13 +51,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Modern Texture Manager & Media Library Creative Hub Screen.
- * Features an atmospheric background with soft accent lights and sparks,
- * dynamic safe area centering, quick import via native OS file dialog,
- * category filter pills (All, Skins, VFX, UI, Animated),
- * symmetric card grid with checkerboard pattern preview, and rich context menu actions.
- */
 public class UITexturesHubScreen extends UILandingScreen
 {
     public enum TextureCategory
@@ -144,19 +137,15 @@ public class UITexturesHubScreen extends UILandingScreen
         this.texturePanel = texturePanel;
         this.removeAll();
 
-        /* Background atmospheric canvas */
         this.add(new UIRenderable((context) -> this.backdrop.render(context, this.area)));
 
-        /* Main centered card container */
         this.card = new UIElement();
         this.card.relative(this).xy(0.5F, 0.5F).anchor(0.5F);
 
-        /* 1. Header: Blockbuster Catalyst Studio & version c1.4 */
         UIElement header = new UIElement();
         header.relative(this.card).x(0).y(6).w(1F).h(28);
         header.add(new UIRenderable((context) -> this.renderHeader(context, header.area)));
 
-        /* 2. Search Container with embedded + (Import) button */
         this.searchContainer = new UIElement();
         this.searchContainer.relative(this.card).x(0.5F).y(38).w(360).h(24).anchor(0.5F, 0F);
 
@@ -182,12 +171,10 @@ public class UITexturesHubScreen extends UILandingScreen
 
         this.searchContainer.add(this.searchBox, importBtn);
 
-        /* 3. Subtitle / Badge: Texture Library */
         UILabel badge = UI.label(UIKeys.TEXTURES_HUB_BADGE).color(Colors.setA(Colors.WHITE, 0.45F));
         badge.labelAnchor(0.5F, 0.5F);
         badge.relative(this.card).x(0.5F).y(66).w(1F).h(10).anchor(0.5F, 0F);
 
-        /* 4. Category Filter Pills */
         this.pillsRow = new UIElement();
         this.pillsRow.relative(this.card).x(0.5F).y(80).h(18).anchor(0.5F, 0F);
 
@@ -205,7 +192,6 @@ public class UITexturesHubScreen extends UILandingScreen
             this.pillsRow.add(pill);
         }
 
-        /* 5. Projects / Textures Card Grid Panel */
         this.projectsPanel = new UIElement()
         {
             @Override
@@ -493,8 +479,6 @@ public class UITexturesHubScreen extends UILandingScreen
         return super.subKeyPressed(context);
     }
 
-    /* Rendering */
-
     private void renderHeader(UIContext context, Area area)
     {
         FontRenderer font = context.batcher.getFont();
@@ -531,8 +515,6 @@ public class UITexturesHubScreen extends UILandingScreen
             context.batcher.text(msg, a.mx() - w / 2, a.my() - 4, Colors.setA(Colors.WHITE, 0.45F));
         }
     }
-
-    /* Operations & Dialogs */
 
     public void promptImport()
     {
@@ -621,8 +603,6 @@ public class UITexturesHubScreen extends UILandingScreen
             this.refresh();
         }
     }
-
-    /* Sub-components */
 
     public static class UICategoryPill extends UIClickable<UICategoryPill>
     {
@@ -748,7 +728,6 @@ public class UITexturesHubScreen extends UILandingScreen
             context.batcher.box(a.x, a.y, a.ex(), a.ey(), bg);
             context.batcher.outline(a.x, a.y, a.ex(), a.ey(), border);
 
-            /* Preview box */
             int pad = 5;
             int px = a.x + pad;
             int py = a.y + pad;
@@ -778,7 +757,6 @@ public class UITexturesHubScreen extends UILandingScreen
                 context.batcher.icon(Icons.IMAGE, Colors.GRAY, px + pw / 2, py + ph / 2, 0.5F, 0.5F);
             }
 
-            /* Labels below preview box */
             FontRenderer font = context.batcher.getFont();
             String name = font.limitToWidth(this.displayName, pw);
             context.batcher.text(name, a.x + pad + 2, py + ph + 4, Colors.WHITE, false);

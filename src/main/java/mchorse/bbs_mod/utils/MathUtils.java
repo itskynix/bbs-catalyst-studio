@@ -58,25 +58,16 @@ public class MathUtils
         return x < min ? max : (x > max ? min : x);
     }
 
-    /**
-     * Converts given value to chunk coordinate (helps with negative values)
-     */
     public static int toChunk(float x, int chunkSize)
     {
         return (int) ((x < 0 ? x - (chunkSize - 1) : x) / chunkSize);
     }
 
-    /**
-     * Converts given value to chunk coordinate (helps with negative values)
-     */
     public static int toChunk(double x, int chunkSize)
     {
         return (int) ((x < 0 ? x - (chunkSize - 1) : x) / chunkSize);
     }
 
-    /**
-     * Converts given index into a 3D block coordinate
-     */
     public static Vector3i toBlock(int i, int w, int h, Vector3i vector)
     {
         int c = i % (w * h);
@@ -87,17 +78,11 @@ public class MathUtils
         return vector.set(x, y, z);
     }
 
-    /**
-     * Normalize given angle (in degrees) to be in -180 to 180 number range
-     */
     public static float normalizeDegrees(float angle)
     {
         return normalizeAngle(angle, 180);
     }
 
-    /**
-     * Normalize given angle (in radians) to be in -pi to pi number range
-     */
     public static float normalizeRadians(float angle)
     {
         return normalizeAngle(angle, PI);
@@ -120,9 +105,6 @@ public class MathUtils
         return halfCircle + (angle + halfCircle);
     }
 
-    /**
-     * Wrap/normalize given radian angle to 0..2PI.
-     */
     public static float wrapToCircle(float rad)
     {
         float circle = PI * 2;
@@ -137,19 +119,6 @@ public class MathUtils
         return rad + circle * times;
     }
 
-    /**
-     * Whether segments a and b are intersecting.
-     *
-     *     an          ax
-     *     [ ---------- ]
-     *               bn            bx
-     *               [ ------------ ]
-     *
-     *               an            ax
-     *               [ ------------ ]
-     *     bn          bx
-     *     [ ---------- ]
-     */
     public static boolean isInside(double an, double ax, double bn, double bx)
     {
         return an < bx && bn < ax;

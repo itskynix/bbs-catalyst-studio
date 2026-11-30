@@ -24,12 +24,6 @@ public class UserFormSection extends FormSection
 {
     public List<UserFormCategory> categories = new ArrayList<>();
 
-    /**
-     * Categories changed since the last {@link #flush()}. Every edit used to serialise and
-     * write its whole category on the spot, so dropping a handful of forms froze the game
-     * for as many full writes; now edits only mark, and the tick writes each dirty category
-     * once, off the render thread.
-     */
     private final Set<UserFormCategory> dirty = new LinkedHashSet<>();
     private final ExecutorService writer = Executors.newSingleThreadExecutor((runnable) ->
     {
@@ -65,7 +59,6 @@ public class UserFormSection extends FormSection
 
     private void loadNewCategories()
     {
-        /* Just in case 420 categories, because it's blazing */
         for (int i = 0; i < 420; i++)
         {
             File file = getUserCategoriesFile(i);
@@ -105,13 +98,11 @@ public class UserFormSection extends FormSection
         return categoryList;
     }
 
-    /** Mark every category for saving. Written on the next {@link #flush()}. */
     public void writeUserCategories()
     {
         this.dirty.addAll(this.categories);
     }
 
-    /** Mark a category for saving. Written on the next {@link #flush()}. */
     public void writeUserCategories(UserFormCategory formCategory)
     {
         if (formCategory != null)
@@ -120,10 +111,6 @@ public class UserFormSection extends FormSection
         }
     }
 
-    /**
-     * Save what changed. Serialising happens here, on the game thread, where the forms are
-     * safe to read; only the disk write goes to the writer thread.
-     */
     public void flush()
     {
         if (this.dirty.isEmpty())
@@ -183,10 +170,6 @@ public class UserFormSection extends FormSection
         this.writeUserCategories();
     }
 
-    /**
-     * Put a category at a new index, {@code to} being a position in the list as it is now.
-     * Files are named by index, so the whole set is rewritten.
-     */
     public void moveUserCategory(UserFormCategory category, int to)
     {
         int from = this.categories.indexOf(category);

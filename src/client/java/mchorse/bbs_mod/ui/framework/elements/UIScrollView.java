@@ -7,11 +7,6 @@ import mchorse.bbs_mod.ui.utils.ScrollDirection;
 
 import java.util.function.Consumer;
 
-/**
- * Scroll area GUI class
- * 
- * This bad boy allows to scroll stuff
- */
 public class UIScrollView extends UIElement implements IViewport
 {
     public Scroll scroll;
@@ -99,7 +94,6 @@ public class UIScrollView extends UIElement implements IViewport
         IUIElement result = super.childrenMouseClicked(context);
         this.unapply(context);
 
-        /* A middle click nobody inside wanted scrolls the view */
         if (result == null && this.scroll.startAutoscroll(context))
         {
             return this;
@@ -186,7 +180,6 @@ public class UIScrollView extends UIElement implements IViewport
 
         context.batcher.unclip(context);
 
-        /* Clear tooltip in case if it was set outside of scroll area within the scroll */
         if (!this.area.isInside(context) && context.tooltip.element != lastTooltip)
         {
             context.tooltip.set(context, null);

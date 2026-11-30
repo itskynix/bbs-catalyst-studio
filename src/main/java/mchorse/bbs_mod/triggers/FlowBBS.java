@@ -18,19 +18,8 @@ import net.minecraft.util.math.Vec3d;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * The BBS side of a trigger flow: films, cameras, forms and model blocks, called straight on the
- * server the way BBS's own /bbs commands do it. The flow runtime calls it, and the Java the code
- * view writes calls the very same methods, so that code is real: it compiles against the mod and
- * does what the nodes do.
- *
- * <p>Every method takes the entity that set the flow off ({@code source}) and the target as any of:
- * an entity, "@entity" (the source itself), a selector such as @a, a player's name, or an entity
- * UUID, resolved by {@link FlowEntities} as everywhere else in a flow.</p>
- */
 public final class FlowBBS
 {
-    /** The server of the last flow run, for targets named while no entity is at hand. */
     private static MinecraftServer server;
 
     private FlowBBS()
@@ -42,9 +31,6 @@ public final class FlowBBS
         FlowEntities.use(server);
     }
 
-    /* Films */
-
-    /** Plays a film to a player (or every player a selector names), its camera on their view when {@code camera} is true. */
     public static void playFilm(Entity source, Object player, Object film, Object camera)
     {
         String filmId = text(film);
@@ -60,7 +46,6 @@ public final class FlowBBS
         }
     }
 
-    /** Stops a film for a player; the server stops acting it too, so its actors do not go on unseen. */
     public static void stopFilm(Entity source, Object player, Object film)
     {
         String filmId = text(film);
@@ -78,15 +63,11 @@ public final class FlowBBS
         }
     }
 
-    /** Puts the player's view on the film's camera clips: the film played with its camera. */
     public static void setCameraClip(Entity source, Object player, Object film)
     {
         playFilm(source, player, film, true);
     }
 
-    /* Forms */
-
-    /** Morphs a player into a form, given as BBS form data (as the form editor copies it). */
     public static void setForm(Entity source, Object player, Object formData)
     {
         List<ServerPlayerEntity> targets = players(source, player);
@@ -116,7 +97,6 @@ public final class FlowBBS
         }
     }
 
-    /** Turns a player back into themselves. */
     public static void clearForm(Entity source, Object player)
     {
         for (ServerPlayerEntity target : players(source, player))
@@ -126,7 +106,6 @@ public final class FlowBBS
         }
     }
 
-    /** The id of the entity's current form, empty when it has none. */
     public static String formId(Entity source, Object entity)
     {
         Form form = form(resolve(source, entity));
@@ -134,7 +113,6 @@ public final class FlowBBS
         return form == null ? "" : form.getFormId();
     }
 
-    /** All of the entity's current form, as BBS form data, empty when it has none. */
     public static String formData(Entity source, Object entity)
     {
         Form form = form(resolve(source, entity));
@@ -149,14 +127,6 @@ public final class FlowBBS
         return morph == null ? null : morph.getForm();
     }
 
-    /* Active physics: the live ragdoll controller of the films a player is watching */
-
-    /**
-     * Sets the active physics strength of every active ragdoll in a film playing for the player
-     * (every playing film when {@code film} is empty), from the tick it arrives on: 0 is the passive
-     * ragdoll, 1 the full live response. The player's game pins it to that film tick and simulates
-     * on from there, so the film plays it out the same each time it passes it.
-     */
     public static void setActivePhysics(Entity source, Object player, Object film, Object strength)
     {
         float value = (float) Math.max(0D, Math.min(1D, FlowValues.parse(text(strength), 1D)));
@@ -167,7 +137,6 @@ public final class FlowBBS
         }
     }
 
-    /** Gives the film's active ragdolls back their own strength, as their forms and keyframes have it. */
     public static void resetActivePhysics(Entity source, Object player, Object film)
     {
         for (ServerPlayerEntity target : players(source, player))
@@ -176,7 +145,6 @@ public final class FlowBBS
         }
     }
 
-    /** Staggers the film's active ragdolls by {@code amount} (0 to 1) on the tick it arrives on, and knocks them down when {@code knockdown} is true. */
     public static void physicsStagger(Entity source, Object player, Object film, Object amount, Object knockdown)
     {
         float value = (float) Math.max(0D, Math.min(1D, FlowValues.parse(text(amount), 0.6D)));
@@ -188,9 +156,6 @@ public final class FlowBBS
         }
     }
 
-    /* Model blocks */
-
-    /** Plays an animation state on the model block at a position, for every player within 64 blocks. */
     public static void modelBlockState(Entity source, Object position, Object state)
     {
         ServerWorld world = source != null && source.getWorld() instanceof ServerWorld w ? w : server == null ? null : server.getOverworld();
@@ -216,14 +181,11 @@ public final class FlowBBS
         }
     }
 
-    /* Reading the arguments */
-
     private static String text(Object value)
     {
         return value == null ? "" : String.valueOf(value).trim();
     }
 
-    /** A position: a Vec3d, or "x y z" where ~ counts from the source. */
     public static Vec3d position(Entity source, Object value)
     {
         if (value instanceof Vec3d vec)
@@ -250,13 +212,11 @@ public final class FlowBBS
         return new Vec3d(xyz[0], xyz[1], xyz[2]);
     }
 
-    /** An entity: itself, "@entity" or nothing for the source, a selector, a player's name, or a UUID. */
     public static Entity resolve(Entity source, Object value)
     {
         return FlowEntities.resolveEntity(source, value);
     }
 
-    /** Every player the value names: the source, a name, a UUID, or all a selector finds. */
     private static List<ServerPlayerEntity> players(Entity source, Object value)
     {
         List<ServerPlayerEntity> players = new ArrayList<>();

@@ -21,11 +21,6 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 
-/**
- * The players of a recap, the one who recorded and everyone seen around them, on a server as in
- * single player: going to one, looking out of their eyes, taking them off the stage and bringing
- * them back, one at a time or all at once.
- */
 public class UIRecapPlayersPanel extends UIOverlayPanel
 {
     private final UIRecapEditor editor;
@@ -67,7 +62,6 @@ public class UIRecapPlayersPanel extends UIOverlayPanel
         this.fill();
     }
 
-    /** The recorded players, id to name, the one who recorded first. */
     private Map<String, String> players()
     {
         Map<String, String> players = new LinkedHashMap<>();

@@ -17,16 +17,11 @@ import java.util.function.Consumer;
 
 public class UIPointsModule extends UIAbstractModule
 {
-    /* Input */
     public PathClip path;
     public Consumer<Integer> picker;
 
-    /* GUI */
     public Scroll scroll = new Scroll(this.area, 20);
 
-    /**
-     * Currently selected button (shouldn't be deselected, i.e. can't be -1)
-     */
     public int index = 0;
 
     public UIPointsModule(IUIClipsDelegate editor, Consumer<Integer> picker)
@@ -37,8 +32,6 @@ public class UIPointsModule extends UIAbstractModule
 
         this.scroll.direction = ScrollDirection.HORIZONTAL;
         this.scroll.cancelScrolling();
-        /* The strip is all buttons, so a handle has nowhere to sit: the edge
-         * shadows tell that there's more to either side */
         this.scroll.noScrollbar();
 
         this.context((menu) ->
@@ -114,10 +107,6 @@ public class UIPointsModule extends UIAbstractModule
         }
     }
 
-    /**
-     * Setup the path clip and also fill or reset this module's fields based
-     * on the path clip.
-     */
     public void fill(PathClip path)
     {
         this.path = path;
@@ -126,12 +115,6 @@ public class UIPointsModule extends UIAbstractModule
         this.scroll.clamp();
     }
 
-    /**
-     * Mouse was clicked
-     *
-     * This method responsible for adding and removing points in the path
-     * clip and initiating scrolling.
-     */
     @Override
     public boolean subMouseClicked(UIContext context)
     {
@@ -153,7 +136,6 @@ public class UIPointsModule extends UIAbstractModule
 
                 if (index >= 0 && index < size)
                 {
-                    /* Pick a point */
                     this.index = index;
 
                     if (this.picker != null)
@@ -175,13 +157,6 @@ public class UIPointsModule extends UIAbstractModule
         return this.scroll.mouseScroll(context);
     }
 
-    /**
-     * Mouse button was released
-     *
-     * If scrolling was initiated on click, this method will be responsible for
-     * selecting a point in the path or shifting the playback timeline to the
-     * location of the of current path point.
-     */
     @Override
     public boolean subMouseReleased(UIContext context)
     {
@@ -190,12 +165,6 @@ public class UIPointsModule extends UIAbstractModule
         return super.subMouseReleased(context);
     }
 
-    /**
-     * Draw the module
-     *
-     * This method will draw the background, button labels (+/-) and also alls
-     * the buttons. It also responsible for scrolling.
-     */
     @Override
     public void render(UIContext context)
     {
@@ -204,14 +173,12 @@ public class UIPointsModule extends UIAbstractModule
             return;
         }
 
-        /* Scroll this view */
         this.scroll.drag(context);
 
         int x = this.area.x;
         int y = this.area.y;
         int c = this.path.size();
 
-        /* Draw background and buttons */
         context.batcher.box(x, y, x + this.area.w, y + this.area.h, Colors.A50);
         context.batcher.clip(this.area, context);
 

@@ -15,17 +15,6 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStream;
 
-/**
- * Owns the lifecycle of a single video export: the optional warm-up delay,
- * starting and stopping the shared {@link VideoRecorder}, and firing a
- * finished listener once teardown completes.
- *
- * <p>Subclasses fill in the differences between exporting the live world
- * ({@link WorldVideoExportSession}) and exporting the film panel's preview
- * ({@link mchorse.bbs_mod.ui.film.PanelVideoExportSession}) through the
- * template hooks. The common state machine lives here so neither path
- * reimplements the warm-up timer.
- */
 public abstract class VideoExportSession
 {
     public enum State
@@ -43,13 +32,9 @@ public abstract class VideoExportSession
     protected int width;
     protected int height;
 
-    /** Name (no extension) the recorder writes to; kept for the captured-sounds post pass. */
     private String movieName;
-    /** Film audio rendered by prepare() whose muxing is deferred to the post pass (Minecraft sounds capture). */
     private File deferredAudioFile;
-    /** Frame rate the frames are actually recorded at (motion blur included), for the audio timeline. */
     private double recordingFrameRate;
-    /** When the recorder was started - the post pass ignores files older than this. */
     protected long recordingStartedAtMs;
 
     protected mchorse.bbs_mod.camera.export.VideoExportProfile profile;
@@ -126,20 +111,11 @@ public abstract class VideoExportSession
         return Math.max(0L, this.warmupEndsAtMs - System.currentTimeMillis());
     }
 
-    /**
-     * Sets a one-shot listener invoked once when the current export finishes,
-     * receiving whether the teardown was user-initiated. Cleared after it fires.
-     */
     public void setFinishedListener(FinishedListener listener)
     {
         this.finishedListener = listener;
     }
 
-    /**
-     * Begin an export against the given capture target. Runs {@link #prepare()}
-     * (which may abort or set {@link #audioFile}); on success either records
-     * immediately or enters the warm-up delay.
-     */
     protected final boolean begin(int textureId, int width, int height, long delayMs)
     {
         if (this.isExporting() || this.getRecorder().isRecording())
@@ -216,15 +192,12 @@ public abstract class VideoExportSession
     {
         VideoRecorder recorder = this.getRecorder();
 
-        /* Optimistically enter RECORDING before the start attempt so a failure
-         * still routes through teardown and restores whatever prepare() applied. */
         this.state = State.RECORDING;
 
         String movieName = this.getMovieName();
 
         if (movieName == null || movieName.isEmpty())
         {
-            /* Mirror the recorder's own fallback - the post pass must know the real name */
             movieName = StringUtils.createTimestampFilename();
         }
 
@@ -233,9 +206,6 @@ public abstract class VideoExportSession
 
         if (captureSounds)
         {
-            /* Minecraft sounds are only known once the recording ends, so the whole
-             * audio track (film audio + captured sounds) is muxed in a post pass
-             * instead of being handed to the recording ffmpeg process. */
             this.deferredAudioFile = this.audioFile;
             muxAudioFile = null;
         }
@@ -280,20 +250,11 @@ public abstract class VideoExportSession
         this.onRecordingStarted();
     }
 
-    /**
-     * Stop the export naturally (its footage is complete). Fires the finished
-     * listener with {@code cancelled == false}.
-     */
     public final void stop()
     {
         this.finish(false);
     }
 
-    /**
-     * Abort the export (user pressed the key/ESC, an error occurred). Fires the
-     * finished listener with {@code cancelled == true} so callers can tell an
-     * abort from a natural finish.
-     */
     public final void cancel()
     {
         this.finish(true);
@@ -315,8 +276,6 @@ public abstract class VideoExportSession
         {
             try
             {
-                /* With a post pass ahead the file isn't final yet - the completion
-                 * sound and the folder opening wait until the audio is merged */
                 recorder.stopRecording(!postPass);
             }
             catch (Exception e)
@@ -330,8 +289,6 @@ public abstract class VideoExportSession
         }
         else if (this.deferredAudioFile != null)
         {
-            /* The recording never started after prepare() had rendered the film
-             * audio for the post pass - there is no video to merge it into */
             this.deferredAudioFile.delete();
         }
 
@@ -359,12 +316,6 @@ public abstract class VideoExportSession
         }
     }
 
-    /**
-     * Post pass of the Minecraft sounds capture: mix the captured sounds with the
-     * deferred film audio into a stereo WAV and merge it into the recorded video.
-     * Best effort - a failure logs and leaves the recorded video without audio (and
-     * keeps the deferred film audio WAV on disk for manual recovery).
-     */
     private void finishCapturedSounds(MinecraftSoundCapture capture, int recordedFrames)
     {
         capture.end();
@@ -377,7 +328,6 @@ public abstract class VideoExportSession
         {
             if (recordedFrames <= 0)
             {
-                /* Nothing was recorded - there is no video to merge into */
                 if (deferred != null)
                 {
                     deferred.delete();
@@ -398,22 +348,15 @@ public abstract class VideoExportSession
 
             if (video != null && VideoMuxer.mux(video, audio, this.movieName) != null && deferred != null)
             {
-                /* Only a successful merge makes the deferred film track redundant */
                 deferred.delete();
             }
         }
         catch (Throwable e)
         {
-            /* Best effort - even an OutOfMemoryError of a huge mix must not take
-             * down the game after a completed recording */
             e.printStackTrace();
         }
     }
 
-    /**
-     * Read back the film audio track that prepare() rendered but that wasn't handed
-     * to the recorder because the whole track is muxed in the post pass.
-     */
     private static Wave readWave(File file)
     {
         if (file == null || !file.isFile())
@@ -433,10 +376,6 @@ public abstract class VideoExportSession
         }
     }
 
-    /**
-     * The video file this session's recording produced: its base name is known, but the
-     * extension is up to the user's encoder arguments.
-     */
     private File findRecordedVideo(File folder)
     {
         File[] files = folder.listFiles();
@@ -447,7 +386,6 @@ public abstract class VideoExportSession
         }
 
         String prefix = this.movieName + ".";
-        /* Slack for coarse file system timestamps (e.g. FAT's 2 second resolution) */
         long notBefore = this.recordingStartedAtMs - 10_000L;
         File found = null;
 
@@ -463,7 +401,6 @@ public abstract class VideoExportSession
                 continue;
             }
 
-            /* A same-named file from an older export must never be picked up */
             if (file.lastModified() < notBefore)
             {
                 continue;
@@ -478,12 +415,6 @@ public abstract class VideoExportSession
         return found;
     }
 
-    /**
-     * Whether a file named {@code <movie name>.<rest>} is a side product of an export -
-     * the audio track, an encoder log or the leftover of a failed merge - rather than the
-     * video itself. Shared so picking the recorded video and allocating a free movie name
-     * agree on what counts as an export's video.
-     */
     protected static boolean isExportArtifact(String rest)
     {
         rest = rest.toLowerCase();
@@ -505,61 +436,33 @@ public abstract class VideoExportSession
         this.recordingStartedAtMs = 0L;
     }
 
-    /* Hooks */
-
-    /**
-     * The base filename (no extension) the recorder should write to. Defaults to a timestamp;
-     * the film-panel export overrides this to honour the user's filename format setting.
-     */
     protected String getMovieName()
     {
         return StringUtils.createTimestampFilename();
     }
 
-    /**
-     * Gather everything needed to record (size already stored, plus audio,
-     * cursor, entities, UI). May set {@link #audioFile}. Return {@code false}
-     * to abort before anything is applied.
-     */
     protected abstract boolean prepare();
 
-    /**
-     * Apply the capture target (e.g. switch the renderer to the export size).
-     * Called for both the immediate and the delayed path.
-     */
     protected void applyExportTarget()
     {}
 
-    /** Invoked when the warm-up delay begins (e.g. pause the editor). */
     protected void onWarmupStarted()
     {}
 
-    /**
-     * Whether the warm-up should be aborted before it ever records (e.g. the
-     * film we were about to record vanished). Distinct from a natural finish.
-     */
     protected boolean shouldAbortWarmup()
     {
         return false;
     }
 
-    /**
-     * Whether the warm-up may complete once its timer elapses. Lets a subclass
-     * hold the warm-up open until an external condition is met (e.g. the film
-     * has produced its first tick).
-     */
     protected boolean isWarmupReady()
     {
         return true;
     }
 
-    /** Invoked right after the recorder starts (e.g. resume playback). */
     protected abstract void onRecordingStarted();
 
-    /** Whether the recording has reached its natural end. */
     protected abstract boolean isFinished();
 
-    /** Restore whatever {@link #prepare()}/{@link #applyExportTarget()} changed. */
     protected abstract void teardown(boolean cancelled);
 
     @FunctionalInterface

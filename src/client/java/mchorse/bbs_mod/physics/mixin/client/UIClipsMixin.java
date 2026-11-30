@@ -12,14 +12,12 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArgs;
 import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 
-/** Seeds the world point of a newly inserted impulse before BBS records its first undo state. */
 @Mixin(UIClips.class)
 public abstract class UIClipsMixin
 {
     @Shadow
     private IUIClipsDelegate delegate;
 
-    /** Seed only freshly created clips, before insertion records their data for undo/redo. */
     @ModifyArgs(
         method = "addClip(Lmchorse/bbs_mod/resources/Link;III)V",
         at = @At(value = "INVOKE", target = "Lmchorse/bbs_mod/ui/film/UIClips;addClip(Lmchorse/bbs_mod/utils/clips/Clip;III)V")

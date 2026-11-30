@@ -15,22 +15,10 @@ import java.util.Map;
 import java.util.HashSet;
 import java.util.Set;
 
-/**
- * The form-fragment half of the stable-id migration: gives every body part of a <em>raw</em> form
- * a {@link StableIds stable id} and rewrites the form's own animation-state track keys from legacy
- * part indices to those ids.
- *
- * <p>It is separate from the film migration because a form is not a film's private property — the
- * same fragment lives in model blocks, morphs, items and presets, none of which pass the document
- * version gate. Those containers call {@link #ensure(MapType)} from the form factory instead, where
- * "a part without an id" is itself the legacy marker. The operation is idempotent: parts that
- * already carry stable ids and keys that already start with them are left untouched.
- */
 public class FormStableIds
 {
     private static final Logger LOGGER = LogUtils.getLogger();
 
-    /** A replay preset also owns tracks outside its form, but has no film version gate. */
     public static Map<String, String> ensureReplay(MapType replay)
     {
         Map<String, String> mapping = ensure(replay.has("form") ? replay.getMap("form") : null);
@@ -48,13 +36,6 @@ public class FormStableIds
         return mapping;
     }
 
-    /**
-     * Ensure ids and rewrite state track keys, recursively through nested body parts.
-     *
-     * @return the mapping from every legacy index path (relative to this form, e.g. {@code "0/2"})
-     *         to the corresponding stable-id path — what the caller needs to rewrite track keys it
-     *         keeps <em>outside</em> the form (a replay's property tracks).
-     */
     public static Map<String, String> ensure(MapType form)
     {
         Map<String, String> mapping = new LinkedHashMap<>();
@@ -66,8 +47,6 @@ public class FormStableIds
 
         ListType parts = getParts(form);
 
-        /* Ids that survived from an earlier run (or a partially converted source) are taken, not
-         * regenerated — regenerating would orphan every track key already written against them. */
         List<String> taken = new ArrayList<>();
 
         for (BaseType type : parts)
@@ -127,10 +106,6 @@ public class FormStableIds
         return mapping;
     }
 
-    /**
-     * The raw form's body part list: {@code parts}, or the pre-1.x {@code bodyParts.parts} nest
-     * (the same legacy shape {@code Form.fromData} unwraps — but this runs before it).
-     */
     static ListType getParts(MapType form)
     {
         if (form.has("bodyParts") && form.getMap("bodyParts").has("parts"))
@@ -146,17 +121,8 @@ public class FormStableIds
         return new ListType();
     }
 
-    /** Key the track list is stored under since the track refactor; its absence means the older map shape. */
     public static final String TRACKS = "tracks";
 
-    /**
-     * The form path every track in a properties map is authored against, rewritten from body part
-     * indices to stable ids.
-     *
-     * <p>Two shapes are in the wild and neither carries a format version, so both are handled: the
-     * track list written since the track refactor, where the path is an entry's {@code "form"}
-     * field, and the older map whose very key started with the index path.</p>
-     */
     public static void rewriteFormPaths(MapType properties, Map<String, String> mapping)
     {
         if (!isTrackList(properties))
@@ -188,11 +154,6 @@ public class FormStableIds
         return properties.has(TRACKS) && properties.get(TRACKS).isList();
     }
 
-    /**
-     * Rewrite every track key's leading index segments ({@code "0/2/pose"}) into stable-id
-     * segments. A key whose index path no longer resolves is an orphan already and is left as it
-     * is — a track with a missing target sits idle rather than disappearing.
-     */
     public static void rewriteTrackKeys(MapType tracks, Map<String, String> mapping)
     {
         Map<String, String> renames = new LinkedHashMap<>();
@@ -223,7 +184,6 @@ public class FormStableIds
         }
     }
 
-    /** Rewrite one key's leading index segments; also used for anchor attachment paths. */
     public static String rewriteTrackKey(String key, Map<String, String> mapping)
     {
         if (key == null || key.trim().isEmpty())

@@ -21,19 +21,10 @@ import java.util.Arrays;
 
 public class VideoFormRenderer extends BillboardFormRenderer<VideoForm>
 {
-    /**
-     * The UI preview (a frozen frame) and the world (the carrier's running clock)
-     * ask for DIFFERENT timestamps every frame. They must not share a decoder:
-     * two alternating targets never settle, and the async seek would starve both.
-     * The preview runs on its own player keyed by this object.
-     */
     private final Object uiPlayerKey = new Object();
 
-    /** The long side of the grid the alpha is sampled on for the walls: past it, they
-     * would cost more than they show */
     private static final int MASK_SIZE = 256;
 
-    /* Wall runs: which side of the opaque cells they close */
     private static final int LEFT = 0;
     private static final int RIGHT = 1;
     private static final int TOP = 2;
@@ -42,10 +33,8 @@ public class VideoFormRenderer extends BillboardFormRenderer<VideoForm>
     private float seconds;
     private boolean still;
 
-    /** The player the texture of this draw came from, for its alpha mask */
     private VideoPlayer player;
 
-    /* One per player, so the preview and the world don't rebuild each other's walls every frame */
     private final Walls worldWalls = new Walls();
     private final Walls uiWalls = new Walls();
 
@@ -69,7 +58,6 @@ public class VideoFormRenderer extends BillboardFormRenderer<VideoForm>
     @Override
     public void renderInUI(UIContext context, int x1, int y1, int x2, int y2)
     {
-        /* Previews show a frozen frame - no decoder runs for list icons */
         this.seconds = this.form.videoOffset.get();
         this.still = true;
 
@@ -77,7 +65,6 @@ public class VideoFormRenderer extends BillboardFormRenderer<VideoForm>
 
         if (this.getTexture() == null)
         {
-            /* No file picked, or the first frame is still decoding - show SOMETHING */
             int size = 32;
 
             context.batcher.scaledIcon(Icons.VIDEO_CAMERA, Colors.WHITE, (x1 + x2 - size) / 2, (y1 + y2 - size) / 2, size);
@@ -122,9 +109,6 @@ public class VideoFormRenderer extends BillboardFormRenderer<VideoForm>
 
         if (texture != null && this.still)
         {
-            /* The frame IS on the texture - the preview's ffmpeg process has nothing
-             * left to do. Stopping before the frame arrived would kill the decode
-             * mid-flight and the preview would never load. */
             player.stop();
         }
 
@@ -137,12 +121,6 @@ public class VideoFormRenderer extends BillboardFormRenderer<VideoForm>
         return this.form.extrude.get() ? Math.max(this.form.depth.get(), 0.001F) / 2F : 0F;
     }
 
-    /**
-     * The walls of the extrusion: along every edge between an opaque cell of the alpha
-     * mask and a clear one (or the border of the shown part of the frame), from the
-     * back face to the front. Each wall wears the colour of the edge pixels it closes,
-     * stretched over the depth, the way an extruded item's sides do.
-     */
     @Override
     protected void fillSides(VertexFormat format, BufferBuilder builder, Matrix4f matrix, Color color, int overlay, int light, Matrix3f normal, Quad quad, Quad uvQuad, float halfThickness)
     {
@@ -184,7 +162,6 @@ public class VideoFormRenderer extends BillboardFormRenderer<VideoForm>
             int start = walls.runs[k * 4 + 2];
             int end = walls.runs[k * 4 + 3];
             boolean vertical = type == LEFT || type == RIGHT;
-            /* The cell the wall closes, and the one past it */
             int cell = type == LEFT || type == TOP ? line : line - 1;
             int past = type == LEFT || type == TOP ? line - 1 : line + 1;
             float ua, va, ub, vb;
@@ -215,7 +192,6 @@ public class VideoFormRenderer extends BillboardFormRenderer<VideoForm>
             float ex = b.x - a.x;
             float ey = b.y - a.y;
 
-            /* Wound so the wall faces away from the opaque cell: (b - a) x z points out */
             if (ey * out.x - ex * out.y < 0F)
             {
                 float t;
@@ -243,7 +219,6 @@ public class VideoFormRenderer extends BillboardFormRenderer<VideoForm>
             float bl = color.b * factor;
             float h = halfThickness;
 
-            /* a back, b back, b front, then a back, b front, a front */
             this.vertex(format, builder, matrix, a.x, a.y, -h, r, g, bl, color.a, ua, va, overlay, light, normal, nx, ny, 0F)/*$ nx*/.next()/**/;
             this.vertex(format, builder, matrix, b.x, b.y, -h, r, g, bl, color.a, ub, vb, overlay, light, normal, nx, ny, 0F)/*$ nx*/.next()/**/;
             this.vertex(format, builder, matrix, b.x, b.y, h, r, g, bl, color.a, ub, vb, overlay, light, normal, nx, ny, 0F)/*$ nx*/.next()/**/;
@@ -254,11 +229,6 @@ public class VideoFormRenderer extends BillboardFormRenderer<VideoForm>
         }
     }
 
-    /**
-     * Texture coordinates to positions on the faces: both quads are parallelograms
-     * (the crop is a rectangle, offset and rotation move it whole), so one affine map
-     * through their top left, top right and bottom left corners covers them.
-     */
     private static class FaceMap
     {
         private float u1, v1, ax, ay, bx, by, det;
@@ -266,7 +236,6 @@ public class VideoFormRenderer extends BillboardFormRenderer<VideoForm>
         private final Vector3f pa = new Vector3f();
         private final Vector3f pb = new Vector3f();
 
-        /** False when the texture coordinates have collapsed and there is no map. */
         public boolean set(Quad quad, Quad uvQuad)
         {
             this.u1 = uvQuad.p1.x;
@@ -284,7 +253,6 @@ public class VideoFormRenderer extends BillboardFormRenderer<VideoForm>
             return Math.abs(this.det) > 1.0E-9F;
         }
 
-        /** Where (u, v) is across the faces: s from left to right, t from top to bottom. */
         public float s(float u, float v)
         {
             return ((u - this.u1) * this.by - (v - this.v1) * this.bx) / this.det;
@@ -304,16 +272,9 @@ public class VideoFormRenderer extends BillboardFormRenderer<VideoForm>
         }
     }
 
-    /**
-     * The edges of the opaque part of a frame, as runs of cell edges along the grid
-     * lines: rebuilt only when a new frame, another threshold or another shown part
-     * of the frame comes, so a still or held frame costs nothing to keep walled.
-     * Each run is four ints: side, grid line, first and past-the-last cell along it.
-     */
     private static class Walls
     {
         public final FaceMap map = new FaceMap();
-        /* Scratch points for drawing the walls */
         public final Vector3f a = new Vector3f();
         public final Vector3f b = new Vector3f();
         public final Vector3f in = new Vector3f();
@@ -369,7 +330,6 @@ public class VideoFormRenderer extends BillboardFormRenderer<VideoForm>
                 this.solid = new boolean[w * h];
             }
 
-            /* Opaque enough, and inside the part of the frame the faces show */
             int cutoff = Math.round(MathUtils.clamp(this.threshold, 0F, 1F) * 255F);
 
             for (int j = 0; j < h; j++)
@@ -399,7 +359,6 @@ public class VideoFormRenderer extends BillboardFormRenderer<VideoForm>
             }
         }
 
-        /** The runs along one grid line where the cells on one side are opaque and the ones past it are not. */
         private void scan(int type, int line, int length, boolean vertical, int cell, int step)
         {
             int start = -1;

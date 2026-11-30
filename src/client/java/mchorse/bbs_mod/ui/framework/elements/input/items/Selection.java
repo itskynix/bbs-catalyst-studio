@@ -8,19 +8,6 @@ import java.util.Objects;
 import java.util.function.BiPredicate;
 import java.util.function.Predicate;
 
-/**
- * The items a user has picked to act on together — drag them, copy or move them, remove
- * them. One selection serves rows of a list, cells of a grid and nodes of a tree alike:
- * it only knows items and the order they were picked in.
- *
- * <p>Shift-click extends from an anchor, but only within the anchor's {@code scope} (a form
- * category, say) — across scopes the orders aren't comparable, so it's a plain add.</p>
- *
- * <p>What "the same item" means is pluggable: by default {@link Object#equals}, or a
- * predicate handed to the constructor (identity for forms, which may look alike).</p>
- *
- * @param <T> what's picked
- */
 public class Selection<T>
 {
     private final List<T> items = new ArrayList<>();
@@ -39,13 +26,11 @@ public class Selection<T>
         this.sameness = same;
     }
 
-    /** Whether two items are the same pick. */
     protected boolean same(T a, T b)
     {
         return this.sameness == null ? Objects.equals(a, b) : this.sameness.test(a, b);
     }
 
-    /** Called after every change made through this class' own methods. */
     public Selection<T> onChange(Runnable listener)
     {
         this.onChange = listener;
@@ -71,7 +56,6 @@ public class Selection<T>
         return this.items.isEmpty();
     }
 
-    /** More than one item — the state in which cell actions and menus act on the whole pick. */
     public boolean isGroup()
     {
         return this.items.size() > 1;
@@ -87,7 +71,6 @@ public class Selection<T>
         return Collections.unmodifiableList(this.items);
     }
 
-    /** The first picked item, or null — what single-selection hosts act on. */
     public T getFirst()
     {
         return this.items.isEmpty() ? null : this.items.get(0);
@@ -183,10 +166,6 @@ public class Selection<T>
         }
     }
 
-    /**
-     * Pick every item between the anchor and {@code item} in {@code order} (inclusive), the
-     * way Shift-click extends a selection. Without an anchor in that order it's a plain add.
-     */
     public void range(T item, Object scope, List<T> order)
     {
         int from = this.anchorScope == scope || (this.anchorScope != null && this.anchorScope.equals(scope)) ? this.indexOf(order, this.anchor) : -1;
@@ -212,7 +191,6 @@ public class Selection<T>
         this.changed();
     }
 
-    /** Forget items that no longer exist. */
     public void retain(Predicate<T> exists)
     {
         boolean removed = this.items.removeIf((item) -> !exists.test(item));

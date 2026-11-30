@@ -15,27 +15,10 @@ import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 
-/**
- * Shared GL half of a {@code GL_TEXTURE_2D_ARRAY} of grayscale gobo/cookie masks —
- * one layer per loaded image — bound into every Iris program as {@code irl_cookieArray}
- * (see the per-mod {@code ProgramSamplersBuilderMixin} + {@code SamplerBindingCubeArrayMixin}).
- *
- * <p>The spot shader projects a fragment into the light's frustum and multiplies
- * the light by the sampled luminance (white = pass, black = block) — a projected
- * mask, NOT a shadow: no depth, no bake, one texture tap.</p>
- *
- * <p>This base owns only the crash-prone, source-agnostic parts: the array texture
- * (allocated lazily at {@link #RES} square, single channel R8, {@code CLAMP_TO_BORDER}
- * black), the guarded per-layer upload, and the pure STB decode/resample. Where the
- * bytes come from and how layers are cached/evicted is the subclass's business —
- * it decides the array depth via the constructor and drives {@link #uploadLayer}.</p>
- */
 public abstract class CookieArrayBase
 {
-    /** Per-layer square resolution; loaded images are resampled to this. */
     public static final int RES = 512;
 
-    /** Array depth: distinct cookie layers the texture is allocated with. */
     private final int layerCount;
 
     private int glTextureId = 0;
@@ -46,16 +29,11 @@ public abstract class CookieArrayBase
         this.layerCount = layerCount;
     }
 
-    /** Lazy — 0 until the first cookie is uploaded (no VRAM if unused). */
     protected final int textureId()
     {
         return glTextureId;
     }
 
-    /** Decode + resample a raw image byte array to a RES*RES single-channel buffer.
-     *  Returns null on decode failure; the caller owns/frees the returned buffer and,
-     *  on null, may read {@link STBImage#stbi_failure_reason()} for the log message
-     *  (still valid until the next STB call). Force 1 channel (grayscale). */
     public static ByteBuffer decode(byte[] raw)
     {
         ByteBuffer rawBuf = MemoryUtil.memAlloc(raw.length);
@@ -68,7 +46,7 @@ public abstract class CookieArrayBase
             IntBuffer h = stack.mallocInt(1);
             IntBuffer c = stack.mallocInt(1);
 
-            img = STBImage.stbi_load_from_memory(rawBuf, w, h, c, 1);   // force 1 channel (grayscale)
+            img = STBImage.stbi_load_from_memory(rawBuf, w, h, c, 1);
             if (img == null)
             {
                 return null;
@@ -76,7 +54,7 @@ public abstract class CookieArrayBase
 
             ByteBuffer resized = MemoryUtil.memAlloc(RES * RES);
             STBImageResize.stbir_resize_uint8(img, w.get(0), h.get(0), 0, resized, RES, RES, 0, 1);
-            flipHorizontal(resized);   // see flipHorizontal: cancels the left-handed X of the spot projection so the gobo isn't mirrored
+            flipHorizontal(resized);
             return resized;
         }
         finally
@@ -89,15 +67,6 @@ public abstract class CookieArrayBase
         }
     }
 
-    /** Mirror a RES*RES single-channel buffer left-to-right, in place.
-     *
-     *  <p>The spot cookie projection ({@code irlite_cookie} in {@code irlite_lights.glsl})
-     *  builds a left-handed frustum basis ({@code s = cross(ld, up)}, {@code u = cross(s, ld)}
-     *  give {@code s x u = -ld}), so the projected X is mirrored and a raw gobo would land
-     *  flipped versus its source image. We correct it once on the stored texture — every pack
-     *  and both mods sample the same {@code irl_cookieArray} — instead of negating the
-     *  projected X in each pack's GLSL. Absolute get/put only, so the buffer's position/limit
-     *  stay put for {@link #uploadLayer}.</p> */
     private static void flipHorizontal(ByteBuffer buf)
     {
         for (int y = 0; y < RES; y++)
@@ -114,17 +83,6 @@ public abstract class CookieArrayBase
         }
     }
 
-    /** Upload one RES*RES grayscale buffer into the given layer, allocating the
-     *  array on first use. Saves and restores the GL state it touches.
-     *
-     *  <p>We run inside Minecraft / Sodium, which routinely leave a
-     *  {@code GL_PIXEL_UNPACK_BUFFER} (PBO) bound and the pixel-store unpack params
-     *  non-default. With a PBO bound, our client {@link ByteBuffer} pointer is
-     *  reinterpreted by the driver as an offset INTO that PBO and it reads out of
-     *  bounds — a native {@code EXCEPTION_ACCESS_VIOLATION} crash; a stale
-     *  {@code UNPACK_ROW_LENGTH}/{@code SKIP_*} skews the image instead. So force a
-     *  clean, tightly-packed client-memory upload (no PBO, alignment 1, no row/skip),
-     *  then restore the prior state.</p> */
     protected final void uploadLayer(ByteBuffer pixels, int layer)
     {
         int prevTex = GL11.glGetInteger(GL30.GL_TEXTURE_BINDING_2D_ARRAY);
@@ -178,7 +136,7 @@ public abstract class CookieArrayBase
         GL11.glTexParameteri(GL30.GL_TEXTURE_2D_ARRAY, GL11.GL_TEXTURE_WRAP_T, GL13.GL_CLAMP_TO_BORDER);
         try (MemoryStack stack = MemoryStack.stackPush())
         {
-            FloatBuffer border = stack.floats(0f, 0f, 0f, 0f);   // outside the image = black = blocked
+            FloatBuffer border = stack.floats(0f, 0f, 0f, 0f);
             GL11.glTexParameterfv(GL30.GL_TEXTURE_2D_ARRAY, GL11.GL_TEXTURE_BORDER_COLOR, border);
         }
 
@@ -186,8 +144,6 @@ public abstract class CookieArrayBase
         initialized = true;
     }
 
-    /** Free the GL texture, so a next {@link #uploadLayer} re-allocates the array.
-     *  Subclasses that keep a resolve cache should clear it around this. */
     protected final void deleteTexture()
     {
         if (initialized)

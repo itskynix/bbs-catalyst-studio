@@ -26,23 +26,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 
-/**
- * The flow board: a grid that pans and zooms with its origin axes drawn bold, round cornered node
- * cards in the colours of BBS's theme, and live wires that glow and pulse from an output to an input.
- *
- * <p>A card lays its pins out in two columns: execution inputs then data inputs on the left,
- * execution outputs then data outputs on the right. A variable read is a small pill with no header,
- * a variable write a card headed SET. Growable cards have a row of + and - buttons, for inputs on the
- * left and for outputs on the right.</p>
- *
- * <p>Left click on a card picks it (Shift or Ctrl adds or takes it away) and dragging moves every
- * picked card. Left click on the empty board clears the picks, dragging there draws a selection box.
- * Dragging an output pulls a wire: dropped on a card it goes into the pin under the cursor or the
- * first fitting one, dropped on the empty board it opens the add menu and wires the new node in; a
- * wired input picks its wire up again. Middle, or Alt with the left, pans; the wheel zooms round the
- * cursor; right click opens the add menu; Delete removes the picked cards. A variable dragged in from
- * the left panel becomes a Get or a Set node, see {@link #dropVariable}.</p>
- */
 public class UIFlowGraph extends UIElement
 {
     public static final int NODE_W = 160;
@@ -51,10 +34,8 @@ public class UIFlowGraph extends UIElement
     public static final int ROW = 12;
     private static final int GRID = 16;
 
-    /** Where a pin sits on a card: its name, whether it carries the run, and its row. */
     public record Spot(String pin, boolean exec, int row) {}
 
-    /** A card's shape. */
     public static class Layout
     {
         public final List<Spot> left = new ArrayList<>();
@@ -67,9 +48,7 @@ public class UIFlowGraph extends UIElement
     }
 
     public FlowGraph graph;
-    /** The card Details shows: the last one picked. */
     public FlowNode selected;
-    /** Every picked card. */
     public final Set<FlowNode> picked = new LinkedHashSet<>();
 
     public final UIFlowSearch search = new UIFlowSearch();
@@ -81,7 +60,6 @@ public class UIFlowGraph extends UIElement
     private float panY = 60;
     private float zoom = 1F;
 
-    /* Gestures */
     private boolean panning;
     private int lastMouseX;
     private int lastMouseY;
@@ -147,8 +125,6 @@ public class UIFlowGraph extends UIElement
         this.panY = this.area.h / 2F - (node.y + height(node) / 2F) * this.zoom;
         this.select(node);
     }
-
-    /* Layout */
 
     public Layout layout(FlowNode node)
     {
@@ -279,7 +255,6 @@ public class UIFlowGraph extends UIElement
         return null;
     }
 
-    /** The pin under a point on a card's edge, or null. */
     private Spot pinAt(FlowNode node, float gx, float gy, boolean right, float reach)
     {
         Layout layout = layout(node);
@@ -301,7 +276,6 @@ public class UIFlowGraph extends UIElement
         return null;
     }
 
-    /** -1 or +1 on an input grow button, -2 or +2 on an output one, 0 elsewhere. */
     private int growButtonAt(FlowNode node, float gx, float gy)
     {
         Layout layout = layout(node);
@@ -328,8 +302,6 @@ public class UIFlowGraph extends UIElement
 
         return 0;
     }
-
-    /* Add menu */
 
     public void openSearch(int mouseX, int mouseY)
     {
@@ -362,12 +334,6 @@ public class UIFlowGraph extends UIElement
         });
     }
 
-    /* Variables dragged in from the left panel */
-
-    /**
-     * A variable dropped on the board. On a data input it becomes a Get wired straight into it; with
-     * Ctrl a Get, with Alt a Set, right where it was dropped; otherwise a small menu asks which.
-     */
     public void dropVariable(FlowVariable variable, int mouseX, int mouseY, boolean ctrl, boolean alt)
     {
         if (this.graph == null || !this.area.isInside(mouseX, mouseY))
@@ -433,8 +399,6 @@ public class UIFlowGraph extends UIElement
         return node;
     }
 
-    /* Input */
-
     @Override
     protected boolean subMouseClicked(UIContext context)
     {
@@ -495,7 +459,6 @@ public class UIFlowGraph extends UIElement
             return false;
         }
 
-        /* Pins and grow buttons first: they sit on and past the card's edges */
         for (int i = this.graph.nodes.size() - 1; i >= 0; i--)
         {
             FlowNode candidate = this.graph.nodes.get(i);
@@ -596,7 +559,6 @@ public class UIFlowGraph extends UIElement
         this.wireY = gy;
     }
 
-    /** A wired input picks its wire up again, to be dropped elsewhere. */
     private boolean pickUp(FlowNode node, Spot in, float gx, float gy)
     {
         for (FlowLink link : this.graph.links)
@@ -627,7 +589,6 @@ public class UIFlowGraph extends UIElement
 
             if (target == null)
             {
-                /* Just past a card's left edge, on its pins, still counts */
                 for (FlowNode node : this.graph.nodes)
                 {
                     if (this.pinAt(node, gx, gy, false, 10) != null)
@@ -669,7 +630,6 @@ public class UIFlowGraph extends UIElement
         return super.subMouseReleased(context);
     }
 
-    /** A wire dropped on a card: the fitting pin under the cursor, else the first fitting free one. */
     private void drop(FlowNode target, float gx, float gy)
     {
         Spot under = this.pinAt(target, gx, gy, false, layout(target).width);
@@ -780,7 +740,6 @@ public class UIFlowGraph extends UIElement
         return false;
     }
 
-    /** Copies the picked cards, with the wires that run between two of them, a little down and right; the copies are picked. */
     public void duplicatePicked()
     {
         if (this.picked.isEmpty())
@@ -844,9 +803,6 @@ public class UIFlowGraph extends UIElement
         this.duplicatePicked();
     }
 
-    /* Labels */
-
-    /** What a pin is called on its card. */
     private String pinLabel(FlowNode node, String pin, boolean exec)
     {
         FlowNodeType type = node.getType();
@@ -918,9 +874,6 @@ public class UIFlowGraph extends UIElement
         return UIFlowSearch.name(type);
     }
 
-    /* Drawing */
-
-    /** The wires' clock: the world's game time plus the frame's share of the next tick. */
     private static float time()
     {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -1052,7 +1005,6 @@ public class UIFlowGraph extends UIElement
             context.batcher.endBatch();
         }
 
-        /* The origin: X = 0 and Y = 0, bold, so (0, 0) is never lost */
         int accent = (FlowTheme.accent() & 0xffffff) | 0xb0000000;
         float ox = x1 + this.panX;
         float oy = y1 + this.panY;
@@ -1161,7 +1113,6 @@ public class UIFlowGraph extends UIElement
         FlowTheme.rounded(batcher, ex - kw - 10, y + 3, ex - 3, y + HEADER - 3, 3, 0x40000000, true, true);
         batcher.text(kind, ex - kw - 6, y + 4, 0xd0ffffff);
 
-        /* Left column: run inputs, then data inputs with what they read while unwired */
         for (Spot spot : layout.left)
         {
             float py = rowY(node, spot.row());
@@ -1190,7 +1141,6 @@ public class UIFlowGraph extends UIElement
             batcher.text(batcher.getFont().limitToWidth(label, (int) layout.width / 2 + 10), x + 8, py - 4, wired ? FlowTheme.text() : FlowTheme.dim());
         }
 
-        /* Right column: run outputs, then data outputs */
         for (Spot spot : layout.right)
         {
             float py = rowY(node, spot.row());
@@ -1230,7 +1180,6 @@ public class UIFlowGraph extends UIElement
             }
         }
 
-        /* Settings, read only on the card: they are edited in Details */
         float py = y + HEADER + 4 + (layout.rows + (layout.grow ? 1 : 0)) * ROW;
 
         if (layout.settings > 0)
@@ -1255,7 +1204,6 @@ public class UIFlowGraph extends UIElement
         }
     }
 
-    /** A variable read: a small pill, its variable's colour dot and name, a data pin of its type. */
     private void renderPill(Batcher2D batcher, FlowNode node, Layout layout)
     {
         float x = node.x;
@@ -1355,7 +1303,6 @@ public class UIFlowGraph extends UIElement
         batcher.text(sign, x + 6 - batcher.getFont().getWidth(sign) / 2F, cy - 4, enabled ? Colors.WHITE : FlowTheme.dim());
     }
 
-    /** A run pin: a round socket with an arrow head pointing the way the flow goes, lit when wired. */
     private void renderPin(Batcher2D batcher, float cx, float cy, boolean wired, int color)
     {
         int rim = FlowTheme.border();

@@ -46,7 +46,6 @@ public class ContextAction
         return this;
     }
 
-    /** The shortcut shown on the right of the row: only a real, registered one, not the numbers a menu hands out. */
     public String getShortcut()
     {
         if (this.keyCategory == null || this.keys == null || this.keys.length == 0)
@@ -75,7 +74,6 @@ public class ContextAction
     {
         this.renderBackground(context, x, y, w, h, hover, selected);
 
-        /* Icon, label, then the shortcut faint on the right: the row of a Windows 11 menu */
         context.batcher.icon(this.icon, Colors.WHITE, x + 14, y + h / 2F, 0.5F, 0.5F);
         context.batcher.text(this.label.get(), x + 28, y + (h - font.getHeight()) / 2 + 1, Colors.WHITE, false);
 
@@ -87,7 +85,6 @@ public class ContextAction
         }
     }
 
-    /** A soft rounded pill under the row the mouse is on. */
     protected void renderBackground(UIContext context, int x, int y, int w, int h, boolean hover, boolean selected)
     {
         if (hover)

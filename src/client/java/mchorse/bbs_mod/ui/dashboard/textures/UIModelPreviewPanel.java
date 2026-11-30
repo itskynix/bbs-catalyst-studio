@@ -31,7 +31,6 @@ public class UIModelPreviewPanel extends UIElement
     private ModelForm form;
     private Link fakeLink;
 
-    /* For an animated texture: its images cut from the strip the way the game cuts them, rebuilt when the document changes */
     private AnimatedTexture animated;
     private int animatedRevision = -1;
 
@@ -60,7 +59,6 @@ public class UIModelPreviewPanel extends UIElement
         this.form.model.set(model);
     }
 
-    /** The model on show, so the picker can open at it. */
     public String getModel()
     {
         return this.form.model.get();
@@ -75,8 +73,6 @@ public class UIModelPreviewPanel extends UIElement
         Document document = editor == null ? null : editor.getDocument();
         TextureManager textures = BBSModClient.getTextures();
 
-        /* The model shows the frame the canvas shows — the editor's clock, not the game's: click
-         * a frame and the model wears it; play, and the two run together */
         Texture frame = document != null && document.animation != null && this.updateAnimated(editor, document)
             ? this.frameOnShow(editor, document)
             : null;
@@ -104,7 +100,6 @@ public class UIModelPreviewPanel extends UIElement
         super.render(context);
     }
 
-    /** The image of the frame on show, out of those cut from the strip; null for a frame pointing past it. */
     private Texture frameOnShow(UITextureEditor editor, Document document)
     {
         List<TextureAnimation.Frame> frames = document.animation.frames;
@@ -120,12 +115,6 @@ public class UIModelPreviewPanel extends UIElement
         return image >= 0 && image < this.animated.textures.size() ? this.animated.textures.get(image) : null;
     }
 
-    /**
-     * Keep the images in step with the document: cut from the flattened strip the way the game
-     * cuts them, by the same {@code .mcmeta}, and rebuilt only when the document changed (or the
-     * textures were thrown away under us by a resource reload). False when they can't be made
-     * (a strip shorter than a frame), so the still texture shows.
-     */
     private boolean updateAnimated(UITextureEditor editor, Document document)
     {
         if (this.animated != null && this.animatedRevision == document.revision && !this.animated.textures.isEmpty() && this.animated.textures.get(0).isValid())
@@ -165,7 +154,6 @@ public class UIModelPreviewPanel extends UIElement
     {
         if (this.animated != null)
         {
-            /* The manager may hold one of the images as the fake link's texture: not after this */
             BBSModClient.getTextures().textures.remove(this.fakeLink);
             this.animated.delete();
             this.animated = null;

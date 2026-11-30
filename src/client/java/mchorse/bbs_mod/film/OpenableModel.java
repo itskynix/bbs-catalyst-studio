@@ -33,16 +33,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Draws a door, trapdoor, fence gate or chest swung open a share of the way - what a block form with
- * an openness shows. A door, a trapdoor and a gate are their closed model turned about the hinge: the
- * hinge is the edge the closed and the open shapes of the block share, and the way open is the turn
- * that takes the one onto the other. A gate's two leaves turn each on its own post. A chest is its own
- * block entity with the lid raised.
- *
- * <p>With the pair, the other half of a door is drawn a block above (its hinge is on the same line, so
- * one turn serves both) and the other side of a double chest is drawn beside it.</p>
- */
 public final class OpenableModel
 {
     public enum Kind
@@ -52,10 +42,8 @@ public final class OpenableModel
 
     private static final Random RANDOM = Random.create();
 
-    /** The hinge of each closed state, worked out once */
     private static final Map<BlockState, float[]> HINGES = new HashMap<>();
 
-    /** Block entities for drawing chests, per state */
     private static final Map<BlockState, ChestBlockEntity> CHESTS = new HashMap<>();
 
     private OpenableModel()
@@ -86,7 +74,6 @@ public final class OpenableModel
         return null;
     }
 
-    /** Where the other half of a door or the other side of a double chest is from this block, or null */
     public static BlockPos partnerOffset(BlockState state)
     {
         Kind kind = kindOf(state);
@@ -104,10 +91,6 @@ public final class OpenableModel
         return null;
     }
 
-    /**
-     * Draws the block at {@code openness} of the way open, by {@code degrees} at full. Returns false when
-     * the state is not an openable, and the caller draws it as it would any block.
-     */
     public static boolean render(BlockState state, float openness, float degrees, boolean pair, MatrixStack stack, VertexConsumerProvider consumers, int light, int overlay)
     {
         Kind kind = kindOf(state);
@@ -174,7 +157,6 @@ public final class OpenableModel
             BlockPos offset = partnerOffset(closed);
             BlockState other = closed.with(DoorBlock.HALF, closed.get(DoorBlock.HALF) == DoubleBlockHalf.LOWER ? DoubleBlockHalf.UPPER : DoubleBlockHalf.LOWER);
 
-            /* The hinge is a vertical line through both halves, so the same turn carries the other one */
             stack.translate(offset.getX(), offset.getY(), offset.getZ());
             emit(other, consumer, stack, light, overlay, false, -1);
         }
@@ -215,10 +197,6 @@ public final class OpenableModel
         mc.getBlockEntityRenderDispatcher().renderEntity(chest, stack, consumers, light, overlay);
     }
 
-    /**
-     * The hinge of a door or trapdoor: x, y, z of a point on it in block units, the axis (0 x, 1 y, 2 z)
-     * and the turn's sign.
-     */
     private static float[] hinge(BlockState closed, Kind kind)
     {
         float[] cached = HINGES.get(closed);
@@ -237,8 +215,6 @@ public final class OpenableModel
         double[] omax = {o.maxX, o.maxY, o.maxZ};
         float[] pivot = new float[3];
 
-        /* The leaf's thickness - its thinnest side across the turn - so the hinge sits half of it in from
-         * the corner: turned about the corner itself, the leaf would end up outside the block, in the next one */
         double thickness = Double.MAX_VALUE;
 
         for (int i = 0; i < 3; i++)
@@ -280,7 +256,6 @@ public final class OpenableModel
         return cached;
     }
 
-    /** The model's quads, or for a gate one half of them by where they are along it */
     private static void emit(BlockState state, VertexConsumer consumer, MatrixStack stack, int light, int overlay, boolean alongX, int half)
     {
         BakedModel model = MinecraftClient.getInstance().getBlockRenderManager().getModel(state);

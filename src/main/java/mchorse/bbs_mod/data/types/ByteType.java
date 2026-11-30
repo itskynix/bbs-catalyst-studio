@@ -21,8 +21,6 @@ public class ByteType extends NumericType
         this.value = value;
     }
 
-    /* Numeric type implementation */
-
     @Override
     public byte byteValue()
     {
@@ -52,8 +50,6 @@ public class ByteType extends NumericType
     {
         return this.value;
     }
-
-    /* BaseType implementation */
 
     @Override
     public byte getTypeId()

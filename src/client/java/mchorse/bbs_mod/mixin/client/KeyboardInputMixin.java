@@ -27,14 +27,6 @@ public class KeyboardInputMixin
         return positive == negative ? 0F : (positive ? 1F : -1F);
     }
 
-    /**
-     * Whether the key this binding is bound to is down right now.
-     *
-     * <p>Asked of the window rather than of the binding, because a screen is open the whole time
-     * an actor is puppeteered (the film editor is one) and vanilla stops updating its bindings
-     * while a screen holds the keyboard. That is why this used to read W/A/S/D straight from GLFW
-     * &mdash; which also meant a rebound layout steered nothing at all.
-     */
     private static boolean isBoundKeyDown(KeyBinding binding)
     {
         InputUtil.Key key = KeyBindingHelper.getBoundKeyOf(binding);
@@ -57,8 +49,6 @@ public class KeyboardInputMixin
     {
         if (WorldFreeCam.isActive() || VehicleRide.isActive())
         {
-            /* The player stands still while the free camera flies, and sits still in a vehicle (the
-             * vehicle reads the keys itself) */
             KeyboardInput idle = (KeyboardInput) (Object) this;
 
             idle.pressingForward = idle.pressingBack = idle.pressingLeft = idle.pressingRight = false;
@@ -75,9 +65,6 @@ public class KeyboardInputMixin
             return;
         }
 
-        /* canControl, not isControlling: an overlay over the preview takes the input for itself,
-         * and the actor used to keep walking on the last keys it saw while its author was busy in
-         * a popup. The mouse already stood down for an overlay; the keyboard did not. */
         if (!filmPanel.getController().canControl())
         {
             return;
@@ -95,9 +82,6 @@ public class KeyboardInputMixin
         input.jumping = isBoundKeyDown(options.jumpKey);
         input.sneaking = isBoundKeyDown(options.sneakKey);
 
-        /* Sprinting is not part of the input vanilla reads here - the player's own tick asks the
-         * binding itself - so the binding is what has to be told, or a take could never record a
-         * sprint at all. */
         options.sprintKey.setPressed(isBoundKeyDown(options.sprintKey));
 
         if (slowDown)

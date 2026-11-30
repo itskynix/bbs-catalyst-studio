@@ -57,22 +57,13 @@ public class UIPixelsEditor extends UICanvasEditor
     private Texture temporary;
     private Pixels pixels;
 
-    /*
-     * The window: the part of the document the canvas shows and paints — the image of the frame
-     * on show, or the whole document when it isn't animated. The canvas's own w/h are the window's
-     * size; these are its top-left corner in document coordinates. The tools work in document
-     * coordinates throughout (see getHoverPixel), so they don't know about the window at all.
-     */
     private int frameX;
     private int frameY;
 
-    /** Which frame of the animation's order is on show. */
     private int frame;
 
-    /** Show the frame before the one on show faintly under it — the trace an animator draws against. */
     private boolean onionSkin;
 
-    /** Who flips the frames when the canvas asks (Ctrl + wheel): the owner's strip, so it keeps up; the canvas itself by default. */
     private Consumer<Integer> frameStepper = this::stepFrame;
 
     private boolean editing;
@@ -116,10 +107,8 @@ public class UIPixelsEditor extends UICanvasEditor
     protected UndoManager<Document> undoManager;
     private PixelsUndo pixelsUndo;
 
-    /** Notified after an undo/redo rebuilds or reorders layers, so the owning UI can refresh. */
     private Runnable layersChangedCallback = () -> {};
 
-    /** Document snapshot captured at the start of a move-tool drag (one undo per move gesture). */
     private MapType moveUndoBefore;
 
     private Supplier<Float> backgroundSupplier = () -> 0.7F;
@@ -135,10 +124,8 @@ public class UIPixelsEditor extends UICanvasEditor
 
     private Consumer<Boolean> secondaryEraserToggle = (engage) -> {};
 
-    /** True while the current stroke is the right-mouse-button temporary eraser. */
     private boolean secondaryEraser;
 
-    /** Active layer's pixel offset captured at the start of a move-tool drag. */
     private int moveStartOffsetX;
     private int moveStartOffsetY;
 
@@ -169,18 +156,11 @@ public class UIPixelsEditor extends UICanvasEditor
         this.setEditing(false);
     }
 
-    /* Macros */
-
-    /** A macro over the selection's part of the frame on show, or the whole frame without one. */
     public void applyMacroToWindow(PixelMacro macro)
     {
         this.applyMacro(macro, Collections.singletonList(new int[] {this.frameX, this.frameY, this.w, this.h}), true);
     }
 
-    /**
-     * A macro over rectangles of the document ({@code x, y, w, h} each) on the active layer — down
-     * to the selection's part of them when asked and there is one. One undo step for the lot.
-     */
     public void applyMacro(PixelMacro macro, List<int[]> rects, boolean withinSelection)
     {
         TextureLayer layer = this.document == null ? null : this.document.getActiveLayer();
@@ -230,7 +210,6 @@ public class UIPixelsEditor extends UICanvasEditor
         this.wasChanged();
     }
 
-    /** The bounds of the selection within a rectangle (document coordinates, exclusive ends), or null when none of it is there. */
     private int[] selectionBounds(int x1, int y1, int x2, int y2)
     {
         int bx1 = Integer.MAX_VALUE;
@@ -283,8 +262,6 @@ public class UIPixelsEditor extends UICanvasEditor
             return;
         }
 
-        /* A flip swaps pixels across the middle: take the originals first, then put each back
-         * where its mirror image was. What's off the layer's buffer counts as transparent. */
         int w = x2 - x1;
         int h = y2 - y1;
         int[] before = new int[w * h];
@@ -334,17 +311,11 @@ public class UIPixelsEditor extends UICanvasEditor
         }
     }
 
-    /** Whether there is a non-empty pixel selection (a real region, not the implicit whole-canvas). */
     public boolean hasSelection()
     {
         return this.hasSelection && !this.selections.isEmpty();
     }
 
-    /**
-     * Cuts the current selection out of the active layer and moves it onto a new layer above it.
-     * The new layer is document-sized with a zero offset, so the lifted pixels keep their on-canvas
-     * position. Recorded as a single undo step (the cut and the new layer are captured together).
-     */
     public void createLayerFromSelection()
     {
         TextureLayer source = this.document == null ? null : this.document.getActiveLayer();
@@ -444,9 +415,6 @@ public class UIPixelsEditor extends UICanvasEditor
             return;
         }
 
-        /* The selection mask lives in document space, but the layer's pixels are shifted by its
-         * move-tool offset, so map each opaque pixel to document coordinates (and skip anything the
-         * offset pushed off-canvas). */
         int ox = this.getActiveOffsetX();
         int oy = this.getActiveOffsetY();
 
@@ -498,11 +466,6 @@ public class UIPixelsEditor extends UICanvasEditor
         return this.document;
     }
 
-    /**
-     * Colour at a document pixel composited across all layers (offsets and
-     * opacity included) — the colour the user actually sees. {@code null} when
-     * there's no document.
-     */
     public Color getMergedColor(int x, int y)
     {
         return this.document == null ? null : this.document.getColorAt(x, y);
@@ -528,8 +491,6 @@ public class UIPixelsEditor extends UICanvasEditor
         Pixels flat = this.flattenLayers();
         if (flat != null)
         {
-            /* Taller than the card takes one texture: the canvas and the frame strip draw such a
-             * picture in bands, but this is one texture and would come out black — better nothing */
             if (flat.height > TextureLayer.maxBandHeight())
             {
                 flat.delete();
@@ -556,9 +517,6 @@ public class UIPixelsEditor extends UICanvasEditor
         return this.pixels;
     }
 
-    /* The window */
-
-    /** Width of the whole document; the canvas's own w is the window's. */
     protected int docW()
     {
         return this.document != null ? this.document.width : this.w;
@@ -569,25 +527,21 @@ public class UIPixelsEditor extends UICanvasEditor
         return this.document != null ? this.document.height : this.h;
     }
 
-    /** Document X of the window's left edge. */
     public int getFrameX()
     {
         return this.frameX;
     }
 
-    /** Document Y of the window's top edge. */
     public int getFrameY()
     {
         return this.frameY;
     }
 
-    /** Which frame of the animation's order is on show; 0 when the texture isn't animated. */
     public int getFrame()
     {
         return this.frame;
     }
 
-    /** Show a frame of the animation's order (wrapping around at either end), moving the window to its image. */
     public void setFrame(int position)
     {
         int count = this.document == null || this.document.animation == null ? 0 : this.document.animation.frames.size();
@@ -613,11 +567,6 @@ public class UIPixelsEditor extends UICanvasEditor
         this.onionSkin = onionSkin;
     }
 
-    /**
-     * Put the window on the frame on show — the whole document when it isn't animated — and size
-     * the canvas to it. The view is refitted only when the window's size changed (or when asked),
-     * so flipping through the frames keeps the zoom and the scroll.
-     */
     protected void updateWindow(boolean refit)
     {
         if (this.document == null)
@@ -641,8 +590,6 @@ public class UIPixelsEditor extends UICanvasEditor
             this.frame = 0;
         }
 
-        /* The selection is in document coordinates, so it would stay behind on the old frame's
-         * rows — invisible, yet still keeping the brush out. It goes along with the window. */
         this.shiftSelection(-this.frameX, y - this.frameY);
 
         this.frameX = 0;
@@ -680,7 +627,6 @@ public class UIPixelsEditor extends UICanvasEditor
         this.invalidateSelectionMask();
     }
 
-    /** Ctrl + wheel flips through the frames; the wheel alone zooms, as on any canvas. */
     @Override
     public boolean subMouseScrolled(UIContext context)
     {
@@ -694,7 +640,6 @@ public class UIPixelsEditor extends UICanvasEditor
         return super.subMouseScrolled(context);
     }
 
-    /** The document pixel under the mouse: the canvas maps to the window, the window sits in the document. */
     @Override
     public Vector2i getHoverPixel(int x, int y)
     {
@@ -755,11 +700,6 @@ public class UIPixelsEditor extends UICanvasEditor
         return this;
     }
 
-    /**
-     * Sets the hook used to engage ({@code true}) or disengage ({@code false}) the temporary
-     * right-mouse-button eraser. The owner ({@link UITexturePainter}) flips the active tool in
-     * response. See {@link #subMouseClicked(UIContext)}.
-     */
     public UIPixelsEditor secondaryEraserToggle(Consumer<Boolean> consumer)
     {
         this.secondaryEraserToggle = consumer != null ? consumer : (engage) -> {};
@@ -796,10 +736,6 @@ public class UIPixelsEditor extends UICanvasEditor
         return MathUtils.clamp(this.brushSoftnessSupplier.get(), 0F, 1F);
     }
 
-    /**
-     * Invoked for the flood-fill tool on LMB down. Default does nothing;
-     * {@link UITextureEditor} performs {@link UITextureEditor#fillColor}.
-     */
     protected void onFillAt(Vector2i pixel)
     {}
 
@@ -810,11 +746,6 @@ public class UIPixelsEditor extends UICanvasEditor
         return t == TexturePaintTool.BRUSH || t == TexturePaintTool.ERASER;
     }
 
-    /**
-     * Move-tool offset of the active layer. Tools work in document/canvas coordinates, but the
-     * layer's pixel buffer is indexed in layer-local space &mdash; subtract this offset to convert
-     * a document coordinate into the active layer's buffer coordinate.
-     */
     protected int getActiveOffsetX()
     {
         TextureLayer layer = this.document == null ? null : this.document.getActiveLayer();
@@ -856,8 +787,6 @@ public class UIPixelsEditor extends UICanvasEditor
             return;
         }
 
-        /* x,y are document coordinates: the selection is checked in document space, while the
-         * active layer's buffer is indexed in layer-local space (shifted by the move-tool offset). */
         if (!this.isInsideSelection(x, y))
         {
             return;
@@ -1282,24 +1211,17 @@ public class UIPixelsEditor extends UICanvasEditor
         this.invalidateSelectionMask();
     }
 
-    /** Mark the GPU selection mask stale so it's rebuilt before the next render. */
     private void invalidateSelectionMask()
     {
         this.selectionMaskDirty = true;
     }
 
-    /**
-     * Rebuild the GPU selection mask from the current selection (committed rects plus the in-progress
-     * drag rectangle): white where selected, transparent elsewhere. Runs only on selection change (or
-     * each frame during an active drag); the per-frame render just samples this texture in a shader.
-     */
     private void updateSelectionMaskTexture()
     {
         boolean[][] mask = this.buildSelectionMask();
 
         this.fillSelectionMask(mask, this.currentSelection, !this.currentSelectionSubtract);
 
-        /* The mask covers the whole document, not just the window: a selection may span frames */
         int w = this.docW();
         int h = this.docH();
 
@@ -1339,12 +1261,6 @@ public class UIPixelsEditor extends UICanvasEditor
         this.selectionMaskTexture.updateTexture(this.selectionMaskPixels);
     }
 
-    /**
-     * Draw the selection outline by sampling the mask texture in the {@code selection} shader, which
-     * marks border texels (selected texels adjacent to an unselected one) with an animated
-     * marching-ants pattern, placed on the selected (inner) side. One textured quad over the document
-     * area &mdash; no per-pixel CPU work.
-     */
     private void renderSelection(UIContext context)
     {
         if (this.selectionMaskDirty || this.currentSelection != null)
@@ -1360,10 +1276,6 @@ public class UIPixelsEditor extends UICanvasEditor
             return;
         }
 
-        /* Re-derive the document area right here: calculate() returns a shared Area instance that the
-         * layer loop in renderCanvasFrame overwrites with each layer's offset, so a document area
-         * computed earlier is stale by now. Copy the values into locals immediately (the only call
-         * after this is texturedBox, which doesn't touch the shared Area). */
         int x = -this.w / 2;
         int y = -this.h / 2;
         Area area = this.calculate(x, y, x + this.w, y + this.h);
@@ -1376,8 +1288,6 @@ public class UIPixelsEditor extends UICanvasEditor
 
         if (phase != null)
         {
-            /* Only the parity matters for the marching ants, so toggle 0/1 (avoids float precision
-             * loss from feeding a huge millisecond count into the shader). */
             phase.set((float) ((System.currentTimeMillis() / 150L) % 2L));
         }
 
@@ -1385,8 +1295,6 @@ public class UIPixelsEditor extends UICanvasEditor
 
         if (scale != null)
         {
-            /* Screen pixels per document pixel, so the shader can keep the outline a constant
-             * on-screen size regardless of canvas size / zoom. */
             scale.set(aw / (float) this.w);
         }
 
@@ -1398,7 +1306,6 @@ public class UIPixelsEditor extends UICanvasEditor
         );
     }
 
-    /** Something in the document changed; an override has to call this too. */
     protected void wasChanged()
     {
         if (this.document != null)
@@ -1443,8 +1350,6 @@ public class UIPixelsEditor extends UICanvasEditor
             return;
         }
 
-        /* A structural undo (LayerStateUndo) may have rebuilt the layer list, invalidating the
-         * cached active layer; re-sync it, refresh every layer's GPU texture and notify the UI. */
         if (this.document.layers.isEmpty())
         {
             this.pixels = null;
@@ -1460,7 +1365,6 @@ public class UIPixelsEditor extends UICanvasEditor
             layer.updateTexture();
         }
 
-        /* Frames may have come or gone with the snapshot */
         this.updateWindow(false);
         this.wasChanged();
         this.layersChangedCallback.run();
@@ -1473,11 +1377,6 @@ public class UIPixelsEditor extends UICanvasEditor
         return this;
     }
 
-    /**
-     * Runs a layer-management mutation and records it as a single undoable step by snapshotting the
-     * document before and after. {@code mergeTag} (nullable) lets consecutive changes of the same
-     * kind &mdash; e.g. an opacity drag &mdash; collapse into one undo entry.
-     */
     public void recordLayerChange(String mergeTag, Runnable mutation)
     {
         if (this.undoManager == null || this.document == null)
@@ -1494,12 +1393,6 @@ public class UIPixelsEditor extends UICanvasEditor
         this.undoManager.pushUndo(new LayerStateUndo(before, this.document.snapshot(), mergeTag));
     }
 
-    /**
-     * Ctrl+C: copy the active layer's pixels to the clipboard as an image. With a selection, only the
-     * selected region is copied (cropped to its bounding box, unselected pixels left transparent).
-     * Falls back to the displayed pixels in viewer mode (no document). Hex-pixel copy lives on
-     * Ctrl+Shift+C ({@link #copyPixel()}). Returns {@code false} when there is nothing to copy.
-     */
     private boolean copyImage()
     {
         TextureLayer layer = this.document == null ? null : this.document.getActiveLayer();
@@ -1531,7 +1424,6 @@ public class UIPixelsEditor extends UICanvasEditor
         else
         {
             copy = source.createCopy(0, 0, source.width, source.height);
-            /* The layer's pixel buffer top-left sits at its move offset in document space. */
             originX = layer != null ? layer.offsetX : 0;
             originY = layer != null ? layer.offsetY : 0;
         }
@@ -1543,11 +1435,6 @@ public class UIPixelsEditor extends UICanvasEditor
         return true;
     }
 
-    /**
-     * Ctrl+X / layers "cut": copy the selection (or the whole active layer when nothing is selected) to
-     * the clipboard, then erase that region from the active layer (set transparent). The layer itself
-     * stays. Recorded as one undo step.
-     */
     public void cut()
     {
         TextureLayer layer = this.document == null ? null : this.document.getActiveLayer();
@@ -1581,11 +1468,6 @@ public class UIPixelsEditor extends UICanvasEditor
         });
     }
 
-    /**
-     * Copy the merged (flattened) visible layers to the clipboard as an image, respecting the current
-     * selection (only the selected region, cropped to its bounding box). No-op when there's nothing to
-     * flatten.
-     */
     public void copyMerged()
     {
         Pixels flat = this.flattenLayers();
@@ -1616,14 +1498,6 @@ public class UIPixelsEditor extends UICanvasEditor
         flat.delete();
     }
 
-    /**
-     * Extract the current selection from a document-space {@code source} into a new Pixels cropped to
-     * the selection's bounding box (unselected pixels left transparent). {@code offsetX/Y} map document
-     * coordinates into the source (0 for a document-sized image; the layer's offset for a layer). When
-     * non-null, {@code outOrigin} receives the document-space top-left of the cropped region so the
-     * caller can preserve its on-canvas position on paste. Returns {@code null} when the selection is
-     * empty.
-     */
     private Pixels extractSelection(Pixels source, int offsetX, int offsetY, Vector2i outOrigin)
     {
         int w = this.document != null ? this.document.width : source.width;
@@ -1685,12 +1559,6 @@ public class UIPixelsEditor extends UICanvasEditor
         return copy;
     }
 
-    /**
-     * Ctrl+V (and the layers panel's "paste as layer"): paste a clipboard image as a new layer above
-     * the active one. When the clipboard remembers where the image was copied from, it is placed back
-     * at that on-canvas position; otherwise it is centered. Clipped to the canvas. No-op when the
-     * clipboard holds no image. Recorded as a single undo step; refreshes the layers list.
-     */
     public void pasteImage()
     {
         if (this.document == null)
@@ -1711,7 +1579,6 @@ public class UIPixelsEditor extends UICanvasEditor
             int h = this.document.height;
             Pixels layerPixels = Pixels.fromSize(w, h);
 
-            /* Without a remembered origin, land in the middle of the frame on show */
             int px = ImageClipboard.hasOrigin() ? ImageClipboard.getOriginX() : this.frameX + (this.w - pasted.width) / 2;
             int py = ImageClipboard.hasOrigin() ? ImageClipboard.getOriginY() : this.frameY + (this.h - pasted.height) / 2;
 
@@ -1808,10 +1675,6 @@ public class UIPixelsEditor extends UICanvasEditor
         this.selectionMaskDirty = true;
     }
 
-    /**
-     * Adopt {@code document} as the edited model, disposing whatever was open before. The active
-     * layer's pixels/texture are cached for the painting hot-path and the canvas is sized to it.
-     */
     public void setDocument(Document document)
     {
         this.lastPixel = null;
@@ -1829,7 +1692,6 @@ public class UIPixelsEditor extends UICanvasEditor
         }
     }
 
-    /** Resize the document — the whole strip, not just the frame on show — and refit the view to the window. */
     @Override
     public void setSize(int w, int h)
     {
@@ -1859,9 +1721,6 @@ public class UIPixelsEditor extends UICanvasEditor
         if (this.editing && context.mouseButton == 1 && this.area.isInside(context)
             && this.getActivePaintTool() == TexturePaintTool.BRUSH)
         {
-            /* While the brush is selected, the right mouse button temporarily acts as the
-             * eraser: engage the secondary eraser (which switches the active tool) and run
-             * the stroke as a regular left-button drag, reverting on release. */
             this.secondaryEraser = true;
             this.secondaryEraserToggle.accept(true);
 
@@ -1943,8 +1802,6 @@ public class UIPixelsEditor extends UICanvasEditor
         if (tool == TexturePaintTool.PIPETTE)
         {
             Vector2i pixel = this.getHoverPixel(context.mouseX, context.mouseY);
-            /* Pick the merged colour across all layers (the colour the user sees),
-             * not just the active layer. */
             Color color = this.getMergedColor(pixel.x, pixel.y);
 
             if (color != null)
@@ -1961,13 +1818,9 @@ public class UIPixelsEditor extends UICanvasEditor
 
             if (layer != null)
             {
-                /* Anchor the drag to the layer's current offset and the press position; the offset
-                 * is recomputed as startOffset + (currentPixel - startPixel) each frame so slow
-                 * sub-pixel drags accumulate correctly without drift. */
                 this.moveStartOffsetX = layer.offsetX;
                 this.moveStartOffsetY = layer.offsetY;
 
-                /* Snapshot the document so the whole move gesture becomes one undo entry on release. */
                 this.moveUndoBefore = this.document.snapshot();
             }
 
@@ -2033,15 +1886,12 @@ public class UIPixelsEditor extends UICanvasEditor
             this.lastPixel = hoverPixel;
         }
 
-        /* Restore the brush once the right-mouse-button eraser stroke is finalized (the undo
-         * entry has already been pushed above, so reverting the tool does not affect it). */
         if (this.secondaryEraser)
         {
             this.secondaryEraser = false;
             this.secondaryEraserToggle.accept(false);
         }
 
-        /* Commit the move gesture as a single undo entry if the layer offset actually changed. */
         if (this.moveUndoBefore != null)
         {
             TextureLayer layer = this.document == null ? null : this.document.getActiveLayer();
@@ -2084,7 +1934,6 @@ public class UIPixelsEditor extends UICanvasEditor
             this.renderLayers(context, this.frameX, this.frameY, 1F);
         }
 
-        /* Draw brush preview for stroke tools */
         if (this.isStrokePaintTool())
         {
             int pixelX = (int) Math.floor(this.scaleX.from(context.mouseX));
@@ -2120,7 +1969,6 @@ public class UIPixelsEditor extends UICanvasEditor
 
                 if (layer != null)
                 {
-                    /* lastX/lastY stay pinned to the drag origin so the offset tracks the total drag. */
                     Vector2i start = this.getHoverPixel(this.lastX, this.lastY);
                     Vector2i current = this.getHoverPixel(context.mouseX, context.mouseY);
                     int newX = this.moveStartOffsetX + (current.x - start.x);
@@ -2134,10 +1982,6 @@ public class UIPixelsEditor extends UICanvasEditor
                     }
                 }
             }
-            /* Only an actually started stroke can be continued: the undo record is created in
-             * startDragging() and holds the pre-stroke pixels that blending, the eraser and alpha
-             * lock read back. Switching to a stroke tool (or enabling the editor) while the button
-             * is already held leaves the drag without one &mdash; such a drag paints nothing. */
             else if (this.isStrokePaintTool() && this.pixelsUndo != null)
             {
                 Vector2i last = this.getHoverPixel(this.lastX, this.lastY);
@@ -2164,7 +2008,6 @@ public class UIPixelsEditor extends UICanvasEditor
 
     private static final float ONION_ALPHA = 0.35F;
 
-    /** The frame before the one on show, faint, under it. */
     private void renderOnionSkin(UIContext context)
     {
         TextureAnimation animation = this.document.animation;
@@ -2183,13 +2026,6 @@ public class UIPixelsEditor extends UICanvasEditor
         }
     }
 
-    /**
-     * The visible layers, but only the window's worth of each: the part of the layer (shifted by
-     * its move offset) that falls into the canvas-sized window at {@code frameX}/{@code frameY}.
-     * Only that part — a layer's texture wraps, so a quad reaching past its edge would show the
-     * neighbouring frames. Painted over the canvas's window area with {@code alpha} on top of the
-     * layers' own opacity, so the same call draws another frame as an onion skin.
-     */
     protected void renderLayers(UIContext context, int frameX, int frameY, float alpha)
     {
         int vx = -this.w / 2;
@@ -2202,7 +2038,6 @@ public class UIPixelsEditor extends UICanvasEditor
                 continue;
             }
 
-            /* Window ∩ layer, in document coordinates */
             int x1 = Math.max(frameX, layer.offsetX);
             int y1 = Math.max(frameY, layer.offsetY);
             int x2 = Math.min(frameX + this.w, layer.offsetX + layer.width());
@@ -2220,7 +2055,6 @@ public class UIPixelsEditor extends UICanvasEditor
         }
     }
 
-    /** The window's part of a document-sized texture over the window's area; a texture of another size is shown whole. */
     private void renderWindowOf(UIContext context, Texture texture, int ax, int ay, int aw, int ah)
     {
         if (texture.width == this.docW() && texture.height == this.docH())
@@ -2240,8 +2074,6 @@ public class UIPixelsEditor extends UICanvasEditor
 
     private Texture temporaryFlat;
 
-    /** GPU mask of the current selection (white = selected); the outline shader reads it. Rebuilt only
-     * when the selection changes (or every frame during an active drag), not on every render. */
     private Texture selectionMaskTexture;
     private Pixels selectionMaskPixels;
     private boolean selectionMaskDirty = true;
@@ -2256,7 +2088,6 @@ public class UIPixelsEditor extends UICanvasEditor
         return this.getTemporaryTexture();
     }
 
-    /** The checkerboard's grey for a brightness of 0..1 — the canvas's, and whatever shows the same pixels beside it. */
     public static int checkerboardColor(float brightness)
     {
         int value = (int) (MathUtils.clamp(brightness, 0F, 1F) * 255);

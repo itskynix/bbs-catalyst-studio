@@ -7,10 +7,6 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * Basic implementation of factory based on a map of
- * String key and Class value
- */
 public class MapFactory <T, D> implements IFactory<T, D>
 {
     protected Map<Link, Class<? extends T>> factory = new LinkedHashMap<>();
@@ -56,8 +52,6 @@ public class MapFactory <T, D> implements IFactory<T, D>
 
     public Link getTypeSilent(T object)
     {
-        /* A stand-in answers for the type it stands in for, so saving one writes back the type
-         * the data named rather than failing over a class this factory never registered. */
         if (object instanceof IUnknownType unknown)
         {
             return unknown.getUnknownType();

@@ -12,11 +12,6 @@ import mchorse.bbs_mod.ui.particles.utils.UIMolangExpression;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-/**
- * Position motion: linear acceleration/drag (dynamic) or relative position (parametric), plus the
- * initial speed. The dynamic/parametric toggle here only affects position — see
- * {@link UIParticleSchemeRotationSection} for the independent rotation axis.
- */
 public class UIParticleSchemeMotionSection extends UIParticleSchemeMotionAxisSection
 {
     public UIMolangExpression speed;
@@ -122,7 +117,6 @@ public class UIParticleSchemeMotionSection extends UIParticleSchemeMotionAxisSec
 
         if (this.isParametric())
         {
-            /* Parametric sets position directly — initial speed and drag don't apply. */
             this.fields.add(this.x, this.y, this.z);
         }
         else

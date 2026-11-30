@@ -14,9 +14,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-/**
- * Manages loading, saving, and deletion of Catalyst Editor project files.
- */
 public class CatalystProjectManager
 {
     private static final Set<String> DAMAGED_PROJECTS = new HashSet<>();
@@ -157,7 +154,6 @@ public class CatalystProjectManager
             parent.mkdirs();
         }
 
-        /* If the target file previously failed to load as damaged, ensure it was backed up before overwrite */
         if (file.exists() && isProjectDamaged(file.getName()))
         {
             File backup = new File(file.getParentFile(), file.getName() + ".corrupt-" + System.currentTimeMillis());
@@ -181,7 +177,6 @@ public class CatalystProjectManager
             DAMAGED_PROJECTS.remove(file.getName());
         }
 
-        /* If the project was renamed or migrated to the hashed filename, clean up the previous file */
         if (project.file != null && !project.file.equals(file) && project.file.exists())
         {
             DAMAGED_PROJECTS.remove(project.file.getName());

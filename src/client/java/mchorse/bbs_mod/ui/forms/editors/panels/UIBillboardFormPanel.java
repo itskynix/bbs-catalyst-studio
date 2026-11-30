@@ -12,14 +12,8 @@ import mchorse.bbs_mod.ui.utils.values.UIValues;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.utils.Direction;
 
-/**
- * The first panel built entirely out of bound fields: every control here reads the property it
- * edits by itself, so there is no {@code startEdit} pouring values in and no field of this class
- * to pour them into. A control is written once, where it is placed.
- */
 public class UIBillboardFormPanel extends UIFormPanel<BillboardForm>
 {
-    /** Kept as a field because the form editor's pick-texture key presses this button. */
     public UIButton pick;
 
     public UIBillboardFormPanel(UIForm editor)

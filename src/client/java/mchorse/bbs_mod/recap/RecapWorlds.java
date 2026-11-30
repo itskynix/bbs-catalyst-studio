@@ -14,24 +14,17 @@ import net.minecraft.client.network.ServerInfo;
 import net.minecraft.text.Text;
 import net.minecraft.util.WorldSavePath;
 
-/**
- * Which world the client is in, and getting into the world a recap was recorded in: staying when it
- * is the current one, otherwise leaving and loading it, then opening the recap's editor once in.
- */
 public final class RecapWorlds
 {
-    /** A world: its key (compared against a recap's), the name shown, and what loads it. */
     public record Info(String key, String name, String target, boolean singleplayer)
     {}
 
-    /** How long, in client ticks, a requested recap waits for its world before it is forgotten. */
     private static final int PENDING_TIMEOUT = 20 * 120;
 
     private static RecapRecord pending;
     private static int pendingTicks;
     private static int readyTicks;
 
-    /** How long the joined world is given to settle before a requested recap opens in it. */
     private static final int READY_TICKS = 10;
 
     private RecapWorlds()
@@ -70,7 +63,6 @@ public final class RecapWorlds
         return info != null && info.key().equals(record.worldKey);
     }
 
-    /** Whether the recap's world can be reached from here: a local world must still exist. */
     public static boolean canReach(RecapRecord record)
     {
         if (record.worldTarget.isEmpty())
@@ -81,10 +73,6 @@ public final class RecapWorlds
         return !record.singleplayer || MinecraftClient.getInstance().getLevelStorage().levelExists(record.worldTarget);
     }
 
-    /**
-     * Leaves the current world, if any, and loads the recap's; its editor opens once the world is
-     * ready. Only called after the author agreed, when a world is being left.
-     */
     public static void travel(RecapRecord record)
     {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -93,9 +81,6 @@ public final class RecapWorlds
         pendingTicks = 0;
         readyTicks = 0;
 
-        /* In steps, each on its own game thread task: the click that asked for this comes from the
-         * very screen that goes away, and the next world is only started once the last one is fully
-         * let go (the leave cleanup the disconnect queues runs before the start queued after it) */
         mc.send(() ->
         {
             try
@@ -131,14 +116,12 @@ public final class RecapWorlds
         });
     }
 
-    /** The second step: loads the recap's world, with nothing of the last one left. */
     private static void start(MinecraftClient mc, RecapRecord record)
     {
         try
         {
             if (mc.world != null)
             {
-                /* Still in a world: something else took over in between, so nothing is started */
                 pending = null;
 
                 return;
@@ -167,7 +150,6 @@ public final class RecapWorlds
         }
     }
 
-    /** Once a client tick: opens a recap waiting for its world, once the player is in it. */
     public static void tick(MinecraftClient mc)
     {
         if (pending == null)
@@ -182,8 +164,6 @@ public final class RecapWorlds
             return;
         }
 
-        /* Only once the world has joined for real and settled a moment: the handler has its world,
-         * the player is in it and no loading screen is up */
         if (mc.world == null || mc.player == null || mc.getNetworkHandler() == null || mc.getNetworkHandler().getWorld() == null || mc.currentScreen != null)
         {
             readyTicks = 0;

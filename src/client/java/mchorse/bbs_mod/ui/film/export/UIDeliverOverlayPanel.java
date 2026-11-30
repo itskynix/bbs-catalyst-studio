@@ -32,42 +32,31 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * DaVinci Resolve inspired "Deliver" Overlay Panel.
- * Provides complete render settings (Format, Codec, GPU Acceleration, Quality, Audio, Output)
- * alongside a live Render Queue for individual or batch exports.
- */
 public class UIDeliverOverlayPanel extends UIOverlayPanel
 {
     private final UIFilmPanel filmPanel;
     private final UICatalystPanel catalystPanel;
-    /** Neither a film nor a composition: something rendering itself, such as a recap. */
     private final IDeliverTarget target;
     private VideoExportProfile currentProfile;
 
-    /* Top Presets bar */
     public UIButton presetButton;
     public UIIcon savePreset;
 
-    /* Tabs */
     public UIButton tabVideo;
     public UIButton tabAudio;
     public UIButton tabFile;
-    private int currentTab = 0; // 0 = Video, 1 = Audio, 2 = File
+    private int currentTab = 0;
 
-    /* Left Settings Views */
     public UIElement settingsContainer;
     public UIElement videoTabContent;
     public UIElement audioTabContent;
     public UIElement fileTabContent;
 
-    /* Render Range controls */
     public UIButton renderRangeButton;
     public UIElement rangeInputsRow;
     public UITextbox rangeStartTextbox;
     public UITextbox rangeEndTextbox;
 
-    /* Video controls */
     public UICirculate formatCirculate;
     public UICirculate codecCirculate;
     public UICirculate hwEncoderCirculate;
@@ -80,28 +69,23 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
     public UITrackpad bitrateTrackpad;
     public UICirculate presetCirculate;
 
-    /* GIF controls */
     public UIElement gifControls;
     public UITrackpad gifFpsTrackpad;
     public UICirculate gifDitherCirculate;
     public UITrackpad gifColorsTrackpad;
 
-    /* Stream toggles */
     public UIToggle exportVideoToggle;
     public UIToggle exportAudioToggle;
 
-    /* Audio controls */
     public final List<AudioCodec> availableAudioCodecs = new ArrayList<>();
     public UICirculate audioCodecCirculate;
     public UICirculate audioBitrateCirculate;
     public UIToggle captureMinecraftSoundsToggle;
 
-    /* File controls */
     public UITextbox filenameTextbox;
     public UITextbox outputFolderTextbox;
     public UIButton browseFolderButton;
 
-    /* Right Queue panel */
     public UIElement queueContainer;
     public UIElement topQueueRow;
     public UIRenderJobList jobList;
@@ -110,7 +94,6 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
     public UIButton renderAllButton;
     public UIButton renderNowButton;
 
-    /* Render engine settings that belong to the delivery, not to the studio */
     public UITrackpad motionBlurTrackpad;
     public UITrackpad heldFramesTrackpad;
     public UIToggle limitFrameRateToggle;
@@ -126,7 +109,6 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
         this(null, catalystPanel);
     }
 
-    /** For anything else that renders itself, such as a recap: see {@link IDeliverTarget}. */
     public UIDeliverOverlayPanel(IDeliverTarget target)
     {
         this(null, null, target);
@@ -146,7 +128,6 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
         this.target = target;
         this.currentProfile = ExportProfiles.getSelectedProfile().copy();
 
-        /* A target has no in and out points of a film's timeline */
         if (this.target != null && this.currentProfile.getRangeType() == VideoExportProfile.RangeType.IN_OUT)
         {
             this.currentProfile.setRangeType(VideoExportProfile.RangeType.ENTIRE);
@@ -189,7 +170,6 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
         RenderQueue.addListener(this::onQueueUpdated);
     }
 
-    /** A label of this panel in the current language. */
     private static IKey key(String id)
     {
         return L10n.lang("bbs.ui.deliver." + id);
@@ -259,7 +239,6 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
 
     private void setupVideoTab()
     {
-        // 0. Render Range controls
         boolean hasInOut = this.filmPanel != null ? this.filmPanel.cameraEditor.clips.hasInOut() : this.target != null && this.target.getDeliverRange() != null;
         if (hasInOut)
         {
@@ -334,7 +313,6 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
             UI.column(UI.label(key("range_end").format(unitLabel)), this.rangeEndTextbox)
         );
 
-        // 1. Format circulate
         this.formatCirculate = new UICirculate((c) ->
         {
             ExportFormat format = ExportFormat.values()[c.getValue()];
@@ -347,7 +325,6 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
             this.formatCirculate.addLabel(f.getLabel());
         }
 
-        // 2. Codec circulate
         this.codecCirculate = new UICirculate((c) ->
         {
             List<VideoCodec> supported = this.currentProfile.getFormat().getSupportedCodecs();
@@ -358,7 +335,6 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
         });
         this.refreshCodecCirculate();
 
-        // 3. Hardware Encoder circulate
         this.hwEncoderCirculate = new UICirculate((c) ->
         {
             HardwareEncoder enc = HardwareEncoder.values()[c.getValue()];
@@ -371,7 +347,6 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
 
         this.gpuDetectedLabel = UI.label(key("gpu").format(HardwareEncoder.getDetectedGpuName())).color(Colors.LIGHTER_GRAY);
 
-        // 4. Resolution & FPS
         int curW = BBSRendering.getVideoWidth();
         int curH = BBSRendering.getVideoHeight();
         double curFps = BBSRendering.getVideoFrameRate();
@@ -385,7 +360,6 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
         this.fpsTrackpad = new UITrackpad((val) -> this.currentProfile.setFrameRate(val)).limit(1, 1000).integer();
         this.fpsTrackpad.setValue(this.currentProfile.getFrameRate() > 0 ? this.currentProfile.getFrameRate() : curFps);
 
-        // 5. Rate Control & Quality
         this.rateControlCirculate = new UICirculate((c) ->
         {
             RateControl rc = RateControl.values()[c.getValue()];
@@ -419,7 +393,6 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
             this.presetCirculate.addLabel(p.getLabel());
         }
 
-        // GIF options
         this.gifControls = new UIElement();
         this.gifFpsTrackpad = new UITrackpad((val) -> this.currentProfile.setGifFps(val.intValue())).limit(1, 60).integer();
         this.gifFpsTrackpad.setValue(this.currentProfile.getGifFps());
@@ -454,14 +427,12 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
         this.limitFrameRateToggle = new UIToggle(key("limit_frame_rate"), BBSSettings.videoLimitFrameRate.get(), (t) -> BBSSettings.videoLimitFrameRate.set(t.getValue()));
         this.limitFrameRateToggle.tooltip(key("limit_frame_rate_tooltip"));
 
-        // Layout video tab
         UIElement resRow = UI.row(
             UI.column(UI.label(key("width")), this.widthTrackpad),
             UI.column(UI.label(key("height")), this.heightTrackpad),
             UI.column(UI.label(key("fps")), this.fpsTrackpad)
         );
 
-        /* The rate control takes a line of its own; the quality and the bit rate share the one under it, with room for their numbers */
         UIElement rateRow = UI.column(
             4, 0,
             UI.column(UI.label(key("rate_control")), this.rateControlCirculate),
@@ -750,7 +721,6 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
             return;
         }
 
-        // Bitrate sync
         try
         {
             String bTxt = this.bitrateTrackpad.textbox.getText().trim();
@@ -768,7 +738,6 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
             this.currentProfile.setBitrate((int) this.bitrateTrackpad.getValue());
         }
 
-        // Resolution & FPS sync
         try
         {
             String wTxt = this.widthTrackpad.textbox.getText().trim();
@@ -981,9 +950,6 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
         this.jobList.updateList();
     }
 
-    /**
-     * Starts rendering the full queue sequentially.
-     */
     private void startQueueRender()
     {
         this.syncUIToProfile();
@@ -1070,7 +1036,6 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
         RenderQueue.setActiveJob(job);
         this.filmPanel.recorder.setJob(job);
 
-        // Apply profile settings
         VideoExportProfile prof = job.getProfile();
         int width = prof.getWidth() > 0 ? prof.getWidth() : BBSRendering.getVideoWidth();
         int height = prof.getHeight() > 0 ? prof.getHeight() : BBSRendering.getVideoHeight();
@@ -1151,10 +1116,6 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
         return safe.isEmpty() ? "export" : safe;
     }
 
-    /**
-     * Hands a render to the panel's own target, at the profile's size, the queue told how it went
-     * as the film path tells it.
-     */
     private void deliverToTarget(VideoExportProfile profile, String filename, RenderJob job, mchorse.bbs_mod.film.VideoExportSession.FinishedListener after)
     {
         int width = profile.getWidth() > 0 ? profile.getWidth() : BBSRendering.getVideoWidth();
@@ -1219,9 +1180,6 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
         }
     }
 
-    /**
-     * Immediately renders the current film/composition with currently selected profile.
-     */
     private void startImmediateRender()
     {
         this.syncUIToProfile();
@@ -1423,31 +1381,26 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
         int w = this.content.area.w;
         int h = this.content.area.h;
 
-        // Top preset bar
         int topH = 22;
         int presetW = Math.min(280, Math.max(160, w - 40));
         this.presetButton.relative(this.content).xy(6, 4).w(presetW).h(topH);
         this.savePreset.relative(this.content).xy(presetW + 10, 4).w(topH).h(topH);
 
-        // Split Left (Settings) and Right (Queue)
         int leftW = Math.max(260, (int) (w * 0.55F));
         int rightW = w - leftW - 18;
         int mainY = topH + 12;
         int mainH = h - mainY - 6;
 
-        // Tab buttons
         int tabW = 75;
         this.tabVideo.relative(this.content).xy(6, mainY).w(tabW).h(20);
         this.tabAudio.relative(this.content).xy(6 + tabW + 2, mainY).w(tabW).h(20);
         this.tabFile.relative(this.content).xy(6 + (tabW + 2) * 2, mainY).w(tabW).h(20);
 
-        // Settings Container and its tab scrollviews
         this.settingsContainer.relative(this.content).xy(6, mainY + 24).w(leftW).h(mainH - 24);
         this.videoTabContent.relative(this.settingsContainer).w(1F).h(1F);
         this.audioTabContent.relative(this.settingsContainer).w(1F).h(1F);
         this.fileTabContent.relative(this.settingsContainer).w(1F).h(1F);
 
-        // Queue Container and its children
         this.queueContainer.relative(this.content).xy(leftW + 12, mainY).w(rightW).h(mainH);
         this.topQueueRow.relative(this.queueContainer).xy(0, 0).w(1F).h(20);
         this.addToQueueButton.relative(this.queueContainer).xy(0, 24).w(1F).h(22);
@@ -1461,14 +1414,12 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
     @Override
     public void render(UIContext context)
     {
-        // Highlight active sub-tab button
         int activeCol = BBSSettings.primaryColor.get();
         int normCol = Colors.LIGHTEST_GRAY;
         this.tabVideo.textColor = this.currentTab == 0 ? activeCol : normCol;
         this.tabAudio.textColor = this.currentTab == 1 ? activeCol : normCol;
         this.tabFile.textColor = this.currentTab == 2 ? activeCol : normCol;
 
-        // Draw vertical hairline divider between settings and queue
         int divX = this.settingsContainer.area.ex() + 4;
         context.batcher.box(divX, this.settingsContainer.area.y, divX + 1, this.settingsContainer.area.ey(), Colors.A25 | Colors.GRAY);
 

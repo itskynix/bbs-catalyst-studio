@@ -1,11 +1,5 @@
 package mchorse.bbs_mod.ui.utils;
 
-/**
- * Tells a second click on the same thing from a first one. Feed every click; it answers
- * whether this one came quickly enough after a click on the same item to count as a double.
- *
- * @param <T> what's being clicked
- */
 public class DoubleClick<T>
 {
     public static final long INTERVAL = 300;
@@ -14,7 +8,6 @@ public class DoubleClick<T>
     private T last;
     private long time;
 
-    /** @param identity match items by reference rather than {@link Object#equals} */
     public DoubleClick(boolean identity)
     {
         this.identity = identity;

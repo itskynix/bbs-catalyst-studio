@@ -47,15 +47,6 @@ import java.util.zip.DeflaterOutputStream;
 import java.util.zip.Inflater;
 import java.util.zip.InflaterInputStream;
 
-/**
- * Deduplicated local section baseline for cross-dimension playback in multiplayer and altered worlds.
- *
- * <p>When the recorded player enters a dimension, nearby {@code 16x16x16} sections are sampled
- * incrementally ({@code 8} sections per tick so recording never stutters) and stored in a
- * {@link RecapPool}. When Recap Studio views a stretch whose dimension differs from the live
- * multiplayer world, {@link #renderIsolated} bakes and draws the recorded stage through
- * {@link BakedStructure} with zero server travel required.</p>
- */
 public class RecapBaseline
 {
     private static final int MAGIC = 0x52434231;
@@ -70,12 +61,10 @@ public class RecapBaseline
     private final Object2IntOpenHashMap<BlockState> paletteIndex = new Object2IntOpenHashMap<>();
     private final Map<String, Long2IntOpenHashMap> byDimension = new HashMap<>();
 
-    /* Incremental capture queue on the game thread */
     private String pendingDimension;
     private final LongArrayList pendingSections = new LongArrayList();
     private int pendingCursor;
 
-    /* Cached isolated stage mesh for playback */
     private transient String cachedDimension;
     private transient int cachedEventState = Integer.MIN_VALUE;
     private transient BlockPos cachedOrigin = BlockPos.ORIGIN;
@@ -130,7 +119,6 @@ public class RecapBaseline
         this.cachedBaked = null;
     }
 
-    /** Queues nearby sections around {@code around} the first time {@code dimension} is visited, draining a few per tick. */
     public void recordStep(ClientWorld world, Entity around, String dimension)
     {
         if (world == null || around == null || dimension == null || dimension.isEmpty())
@@ -345,7 +333,6 @@ public class RecapBaseline
         }
     }
 
-    /** Atmosphere fog color for an isolated cross-dimension stage. */
     public static int atmosphereColor(String dimension)
     {
         if (dimension == null)
@@ -361,7 +348,6 @@ public class RecapBaseline
         };
     }
 
-    /** Draws the isolated cross-dimension terrain stage when the client is in another dimension on a server. */
     public void renderIsolated(WorldRenderContext context, RecapEvents events, String dimension, int sourceTick)
     {
         Long2IntOpenHashMap sections = dimension == null ? null : this.byDimension.get(dimension);

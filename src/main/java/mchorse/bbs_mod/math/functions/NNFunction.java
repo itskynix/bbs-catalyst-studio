@@ -4,9 +4,6 @@ import mchorse.bbs_mod.math.IExpression;
 import mchorse.bbs_mod.math.MathBuilder;
 import mchorse.bbs_mod.math.Operation;
 
-/**
- * Function that expects number input arguments and outputs a number
- */
 public abstract class NNFunction extends Function
 {
     public NNFunction(MathBuilder builder, IExpression[] expressions, String name) throws Exception

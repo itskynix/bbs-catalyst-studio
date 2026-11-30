@@ -26,12 +26,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.ArrayList;
 
-/**
- * What the navigation wand shows in the world while it is held, half see-through and over
- * everything: the box being selected with the face the wheel would push, the boxes already saved,
- * the blocks of the path as flat markers with a line to each neighbour they join to - and a bigger
- * marker where three or more ways meet, which is where an actor will have a choice to make.
- */
 public final class NavigationWandRenderer
 {
     private static final float[] PAINT = {0.22F, 0.82F, 1F};
@@ -40,7 +34,6 @@ public final class NavigationWandRenderer
     private static final float FACE_HOVER = 0.28F;
     private static final double RANGE = 96D;
 
-    /** The saved network, read now and then and not every frame */
     private static NavigationNetwork saved = new NavigationNetwork();
     private static long refreshed = 0L;
 
@@ -49,7 +42,6 @@ public final class NavigationWandRenderer
     private NavigationWandRenderer()
     {}
 
-    /** Reads the saved network again at the next frame, after it changed */
     public static void refresh()
     {
         refreshed = 0L;
@@ -83,7 +75,6 @@ public final class NavigationWandRenderer
 
         if (!holding)
         {
-            /* The preview key alone: what is saved, and the volumes, nothing of the wand's own */
             NavigationWandController.setView(null, null);
             beginOverlay();
             renderSaved(mc.world, context.matrixStack(), context.camera().getPos(), saved());
@@ -153,10 +144,6 @@ public final class NavigationWandRenderer
         RenderSystem.disableBlend();
     }
 
-    /**
-     * What is saved for the scene: each box as a clear emerald frame with a faint fill, the saved path
-     * with its lines, and the box of the navigation volume of the film, in its own colour.
-     */
     private static void renderSaved(ClientWorld world, MatrixStack stack, Vec3d camera, NavigationNetwork network)
     {
         for (NavigationNetwork.Box saved : network.boxes)
@@ -256,7 +243,6 @@ public final class NavigationWandRenderer
         stack.pop();
     }
 
-    /** The ray's first face of a box, or the one it leaves by from inside it; null when it misses */
     private static Direction findFace(Vec3d origin, Vec3d direction, Box box)
     {
         double tNear = Double.NEGATIVE_INFINITY;
@@ -309,18 +295,10 @@ public final class NavigationWandRenderer
         return tNear > 0 ? near : far;
     }
 
-    /** The height the marks of a path are drawn at over the block it is: just over its top face */
     private static final double TOP = 1.03D;
 
-    /** The four ways a path joins: north, south, east, west */
     private static final int[][] SIDES = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
 
-    /**
-     * The blocks of a path as flat markers on their top face, and a line from each to the neighbours it
-     * joins in the four directions, a step up or down at most; drawn from the top middle of the one
-     * block, (x + 0.5, y + 1.03, z + 0.5), to the top middle of the other. A block that joins three
-     * ways or four is a junction and gets a bigger, yellow marker.
-     */
     private static void renderPath(ClientWorld world, MatrixStack stack, Vec3d camera, Set<BlockPos> blocks, float[] color, float alpha)
     {
         if (blocks.isEmpty())
@@ -364,7 +342,6 @@ public final class NavigationWandRenderer
 
                 ways++;
 
-                /* each pair once: from the one to the east or south of the other */
                 if (side[0] > 0 || side[1] > 0)
                 {
                     line(builder, stack, pos, other, color, alpha * 0.85F);
@@ -390,7 +367,6 @@ public final class NavigationWandRenderer
         return ((long) x << 32) ^ (z & 0xffffffffL);
     }
 
-    /** The block of the path next to one the given way that it joins: in the next column, a block higher or lower at most */
     private static BlockPos joined(Map<Long, List<BlockPos>> columns, BlockPos pos, int dx, int dz)
     {
         List<BlockPos> column = columns.get(column(pos.getX() + dx, pos.getZ() + dz));
@@ -415,10 +391,6 @@ public final class NavigationWandRenderer
         return best;
     }
 
-    /**
-     * A line from the top middle of one block to the top middle of another, as two thin ribbons crossed
-     * along it - one lying flat, one standing - so it reads from above and from the side alike.
-     */
     private static void line(BufferBuilder builder, MatrixStack stack, BlockPos from, BlockPos to, float[] color, float alpha)
     {
         float x1 = from.getX() + 0.5F;
@@ -436,7 +408,6 @@ public final class NavigationWandRenderer
             return;
         }
 
-        /* Across the line, flat on the ground */
         float px = -dz / length * 0.05F;
         float pz = dx / length * 0.05F;
         float h = 0.05F;

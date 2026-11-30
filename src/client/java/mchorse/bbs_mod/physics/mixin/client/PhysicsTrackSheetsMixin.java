@@ -11,7 +11,6 @@ import mchorse.bbs_mod.physics.client.forms.PhysicsTracks;
 
 import java.util.List;
 
-/** Groups the physics tracks of the dope sheet once BBS CS has built its sheets. */
 @Mixin(value = UIReplaysEditorUtils.class, remap = false)
 public class PhysicsTrackSheetsMixin
 {

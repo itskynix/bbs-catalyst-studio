@@ -17,12 +17,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * The grid of a texture browser: the entries of the current folder (or the search hits) as
- * square cells, zoomed with Ctrl + wheel. The picking, the band, the drag and the keyboard
- * come from {@link UIItemGrid}; what a choice means — entering a folder, the picker's current
- * texture, a drop into a folder — is handed to the {@link UITextureBrowser browser}.
- */
 public class UITextureGrid extends UIItemGrid<TextureEntry>
 {
     public static final int ZOOM_STEP = 8;
@@ -31,15 +25,12 @@ public class UITextureGrid extends UIItemGrid<TextureEntry>
 
     private final UITextureBrowser browser;
 
-    /* A folder pressed but not yet released: a release without a drag enters it */
     private Link pendingFolder;
 
-    /* The entry a Shift-press landed on: a band that goes nowhere extends the pick to it */
     private TextureEntry marqueeEntry;
 
     public UITextureGrid(UITextureBrowser browser)
     {
-        /* Links are values: the same link is the same pick, whatever the caption says */
         super(null, (a, b) -> a.link().equals(b.link()), new GridLayout(0, 6, 3, 6, 6, 1F));
 
         this.browser = browser;
@@ -54,15 +45,11 @@ public class UITextureGrid extends UIItemGrid<TextureEntry>
         this.scrollIntoView(index);
     }
 
-    /* Geometry */
-
     @Override
     protected List<TextureEntry> visible()
     {
         return this.browser.getEntries();
     }
-
-    /* Hooks */
 
     @Override
     protected String caption(TextureEntry item)
@@ -70,7 +57,6 @@ public class UITextureGrid extends UIItemGrid<TextureEntry>
         return item.caption();
     }
 
-    /** Zoomed out past the name strip (or with a name longer than it), the cell says its name by the cursor. */
     @Override
     protected boolean showsCaption(UIContext context, TextureEntry item, int cellWidth)
     {
@@ -100,11 +86,6 @@ public class UITextureGrid extends UIItemGrid<TextureEntry>
         return true;
     }
 
-    /**
-     * A hovered folder is where the drop goes; anywhere else on the grid it's the folder on
-     * show — where Ctrl makes a copy beside the originals. Search hits come from many folders,
-     * so between them there is nowhere to drop.
-     */
     @Override
     protected Object dropTargetAt(int x, int y)
     {
@@ -124,7 +105,6 @@ public class UITextureGrid extends UIItemGrid<TextureEntry>
     {
         Object target = this.dropTargetAt(x, y);
 
-        /* Nothing is ever put between cells here — the listing is sorted, not ordered by hand */
         if (target != null)
         {
             this.drag.setTarget(target);
@@ -136,8 +116,6 @@ public class UITextureGrid extends UIItemGrid<TextureEntry>
     {
         this.browser.drop((Link) target, items);
     }
-
-    /* Input */
 
     @Override
     public boolean subMouseClicked(UIContext context)
@@ -192,7 +170,6 @@ public class UITextureGrid extends UIItemGrid<TextureEntry>
     {
         if (Window.isShiftPressed())
         {
-            /* Shift + drag stretches a band even from a cell; a Shift-click that goes nowhere still extends the pick */
             this.marqueeEntry = this.visible().get(index);
 
             return this.pressEmpty(context);
@@ -201,7 +178,6 @@ public class UITextureGrid extends UIItemGrid<TextureEntry>
         return super.pressItem(index, context);
     }
 
-    /** A plain press also tells the picker: a file becomes the current one, a folder is entered on release. */
     @Override
     protected void applySelectionOnClick(TextureEntry item, int index)
     {
@@ -214,7 +190,6 @@ public class UITextureGrid extends UIItemGrid<TextureEntry>
 
         if (item.folder())
         {
-            /* Entered on release, so a press can also begin dragging the folder */
             this.pendingFolder = item.link();
         }
         else
@@ -223,7 +198,6 @@ public class UITextureGrid extends UIItemGrid<TextureEntry>
         }
     }
 
-    /** Any cell can be carried: the whole pick when it's one of the picked, itself alone otherwise. */
     @Override
     protected List<TextureEntry> dragPayload(TextureEntry item)
     {
@@ -261,7 +235,6 @@ public class UITextureGrid extends UIItemGrid<TextureEntry>
         int before = this.cursor;
         boolean handled = super.subKeyPressed(context);
 
-        /* The keyboard walked to another cell: that cell is what the browser shows now, the way a click would */
         if (handled && this.cursor != before && this.cursor >= 0 && this.cursor < this.visible().size())
         {
             this.browser.show(this.visible().get(this.cursor));
@@ -270,12 +243,9 @@ public class UITextureGrid extends UIItemGrid<TextureEntry>
         return handled;
     }
 
-    /* Rendering */
-
     @Override
     protected void renderCell(UIContext context, TextureEntry item, int x, int y, int w, int h, CellState state)
     {
-        /* The chosen cell is the picker's current texture (or the folder on show), not the last picked */
         state.selected = item.link().equals(this.browser.getCurrent()) || (item.folder() && this.browser.isCurrentFolder(item.link()));
         state.dropTarget = item.folder() && this.drag.isTarget(item.link());
 
@@ -296,7 +266,6 @@ public class UITextureGrid extends UIItemGrid<TextureEntry>
         }
     }
 
-    /** The ghost is the browser's: drawn over the folder tree too, which is painted after this grid. */
     @Override
     protected void renderDragGhost(UIContext context)
     {}

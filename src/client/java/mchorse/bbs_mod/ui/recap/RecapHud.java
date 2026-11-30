@@ -27,14 +27,6 @@ import org.lwjgl.opengl.GL11;
 
 import java.util.List;
 
-/**
- * The recorded messages over a recap's frame while it shows the recorded player's point of view,
- * drawn into the frame itself, so the viewport and a video show them alike: the chat, the boss bars,
- * the title, the scoreboard and the action bar, as the view settings let them through.
- *
- * <p>The hotbar, the bars, the crosshair, the screens opened, the status effects and the toasts are
- * the film studio's point of view ({@code PovHud}), which plays the recorded one.</p>
- */
 public final class RecapHud
 {
     private static final RecapOption[] PIECES = {RecapOption.CHAT, RecapOption.BOSS_BAR, RecapOption.TITLE, RecapOption.SCOREBOARD, RecapOption.ACTION_BAR};
@@ -42,7 +34,6 @@ public final class RecapHud
     private RecapHud()
     {}
 
-    /** A frame overlay: only while a recap is shown through a point of view clip. */
     public static void render(MatrixStack stack, Batcher2D unused, ClipContext context)
     {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -74,7 +65,6 @@ public final class RecapHud
         RecapInGameHudAccessor access = (RecapInGameHudAccessor) mc.inGameHud;
         float tickDelta = RecapScene.subTick();
 
-        /* The interface's own space over the frame; the world's depth is done with */
         RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, MinecraftClient.IS_SYSTEM_MAC);
         RenderSystem.setProjectionMatrix(new Matrix4f().ortho(0, w, h, 0, -10000F, 10000F), VertexSorter.BY_Z);
         RenderSystem.enableBlend();
@@ -91,7 +81,6 @@ public final class RecapHud
         }
         catch (RuntimeException e)
         {
-            /* An interface that cannot be drawn is left out of this frame, nothing else */
         }
         finally
         {
@@ -100,7 +89,6 @@ public final class RecapHud
         }
     }
 
-    /** The interface scale the game would pick for a window of the frame's size. */
     private static int scaleFor(MinecraftClient mc, int width, int height)
     {
         int chosen = mc.options.getGuiScale().getValue();
@@ -114,7 +102,6 @@ public final class RecapHud
         return scale;
     }
 
-    /** The chat, the boss bars, the title, the scoreboard and the action bar, from the recorded HUD stream when present. */
     private static void renderPieces(MinecraftClient mc, DrawContext draw, RecapInGameHudAccessor access, int sw, int sh, float tickDelta)
     {
         InGameHud hud = mc.inGameHud;
@@ -350,7 +337,6 @@ public final class RecapHud
         }
     }
 
-    /** The big title and its subtitle in the middle, with the game's fade in, stay and fade out. */
     private static void renderTitle(DrawContext draw, TextRenderer font, RecapInGameHudAccessor access, int sw, int sh, float tickDelta)
     {
         Text title = access.bbs$getTitle();
@@ -407,7 +393,6 @@ public final class RecapHud
         matrices.pop();
     }
 
-    /** The line above the hotbar, fading over its last second as the game does. */
     private static void renderActionBar(DrawContext draw, TextRenderer font, RecapInGameHudAccessor access, int sw, int sh, float tickDelta)
     {
         Text message = access.bbs$getOverlayMessage();

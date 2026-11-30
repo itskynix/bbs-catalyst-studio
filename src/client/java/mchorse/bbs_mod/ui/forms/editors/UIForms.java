@@ -16,18 +16,10 @@ import java.util.Objects;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
-/**
- * The form being edited and its body parts, as a tree of rows. A part can be carried to a new
- * place among its own siblings - the caret says where it would land. It stays with its parent:
- * a part is addressed by the path of the parts it hangs under, and the tracks of a film hold
- * those paths, so re-hanging one somewhere else is not a drag away.
- */
 public class UIForms extends UIList<UIForms.FormEntry>
 {
-    /** How far a row is pushed right per level of the tree. */
     public static final int INDENT = 10;
 
-    /** Where a carried part was let go: the part and its new place among its siblings. */
     public BiConsumer<BodyPart, Integer> onReorder;
 
     public UIForms(Consumer<List<FormEntry>> callback)
@@ -69,7 +61,6 @@ public class UIForms extends UIList<UIForms.FormEntry>
         }
     }
 
-    /** Restore a stable selection after a refresh; a removed part returns to the root. */
     public String setCurrentPath(String path)
     {
         if (this.list.isEmpty())
@@ -152,23 +143,12 @@ public class UIForms extends UIList<UIForms.FormEntry>
         return element.toString();
     }
 
-    /* Dragging a body part among its siblings */
-
-    /** The form itself is the root of the tree: it has nowhere to go. */
     @Override
     protected List<FormEntry> dragPayload(FormEntry item)
     {
-        /* One part at a time: a body part's slot is worked out from its own siblings, so a group
-         * dragged at once would need a slot each, and parts of different parents have none in common. */
         return this.onReorder == null || item.part == null || super.dragPayload(item) == null ? null : Collections.singletonList(item);
     }
 
-    /**
-     * The slots a carried part may land in: before each of its siblings, and after the last of
-     * them. A sibling's own children sit between those slots, so the raw slot under the cursor
-     * is pulled to the nearest one - the caret then always stands where the part can actually
-     * go, instead of somewhere inside a subtree it would silently skip out of.
-     */
     private List<Integer> siblingSlots(Form parent)
     {
         List<Integer> slots = new ArrayList<>();
@@ -193,7 +173,6 @@ public class UIForms extends UIList<UIForms.FormEntry>
             return slots;
         }
 
-        /* The slot after the last sibling sits past its children, not between them */
         int end = last + 1;
 
         while (end < this.list.size() && this.list.get(end).depth > depth)

@@ -13,9 +13,6 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import java.util.Map;
 
-/** An independently cached piece of a structure. Uses the normal block, block-entity,
- * shader and picking paths; never mutates the owner's renderer or the shared structure cache.
- * Client-thread only. Recreate when source data/biome changes; resource rebakes are automatic. */
 public final class StructureRenderPart
 {
     private final PartRenderer renderer;
@@ -25,7 +22,6 @@ public final class StructureRenderPart
         this.renderer = new PartRenderer(owner, data, biome, offset);
     }
 
-    /** Defensive copies, including block entity NBT and mutable block positions. */
     public static StructureRenderData createData(String id, Vec3i size, Map<BlockPos, BlockState> blocks, Map<BlockPos, NbtCompound> entities)
     {
         return StructureRenderData.create(id, size, blocks, entities);

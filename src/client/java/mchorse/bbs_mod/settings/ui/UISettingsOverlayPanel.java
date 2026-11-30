@@ -46,32 +46,21 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * The settings window. A bar of module tabs in the title - the core settings, the keybinds and the
- * addons - picks what the sidebar lists: the categories of the chosen module (or, for addons, of
- * every addon, each under its own name). The page on the right is the chosen category, headed by
- * its title and what it is for.
- */
 public class UISettingsOverlayPanel extends UIOverlayPanel
 {
     private static final int SIDE_WIDTH = 200;
 
-    /** The size it opens at, as long as the screen is big enough and the user has not sized it */
     private static final int PREFERRED_WIDTH = 780;
     private static final int PREFERRED_HEIGHT = 520;
 
-    /** Below this the sidebar, the module tabs and a row of options no longer fit side by side */
     private static final int MIN_WIDTH = 580;
     private static final int MIN_HEIGHT = 400;
 
-    /** What the window keeps clear around itself when it opens at a share of a small screen */
     private static final int SCREEN_MARGIN = 20;
     private static final int BRAND_HEIGHT = 22;
 
-    /** The corner kept clear of the page's scroll bar, for the resize grip */
     private static final int GRIP_CLEARANCE = 10;
 
-    /** How long a page takes to fade and slide in when the tab changes, in nanoseconds */
     private static final long SWITCH_TIME = 120_000_000L;
     private static final float SWITCH_SLIDE = 10F;
 
@@ -87,19 +76,16 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
     public UIModuleTabs tabs;
     public UIIcon sortToggle;
 
-    /** Compatibility fields for addons and mixins (IRLights etc.) expecting BBS 2.7.0 structure */
     public Settings settings;
     public ValueGroup category;
     public UIIcon currentModule;
     public final Map<String, UIIcon> moduleButtons = new HashMap<>();
 
-    /** The entries of every group, by group */
     private final List<List<Entry>> groups = new ArrayList<>();
     private int group = GROUP_CORE;
     private Entry current;
     private String filter = "";
 
-    /** A category in the sidebar. */
     public static class Entry
     {
         public final int group;
@@ -124,8 +110,6 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
     {
         super(UIKeys.CONFIG_TITLE);
 
-        /* The strip down the right edge is gone: the close button sits alone in the corner, the
-         * module tabs share the title bar with the title, and the page takes the whole width */
         this.icons.relative(this).x(1F, -20).y(0).w(20).h(20);
         this.content.relative(this).xy(0, 20).w(1F).h(1F, -20);
         this.title.w(SIDE_WIDTH - 12);
@@ -141,7 +125,6 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
         this.search.placeholder(UIKeys.SETTINGS_SEARCH);
         this.search.relative(this.content).x(8).y(8).w(SIDE_WIDTH - 38).h(20);
 
-        /* The order of the sidebar: the categories' own, or alphabetical */
         this.sortToggle = new UIIcon(Icons.FILTER, (b) ->
         {
             BBSSettings.settingsSidebarAlphabetical.set(!BBSSettings.settingsSidebarAlphabetical.get());
@@ -183,11 +166,6 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
         return MIN_HEIGHT;
     }
 
-    /**
-     * Until the grip has been used the window takes its preferred size, or what the screen has
-     * room for when that is less. The sidebar keeps its width either way and the page takes the
-     * rest, its scroll view following the new size.
-     */
     @Override
     public void resize()
     {
@@ -258,7 +236,6 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
         return this.group;
     }
 
-    /** Switches the module tab: the sidebar lists the group's categories and the first is shown. */
     public void selectGroup(int group, boolean animate)
     {
         this.group = group;
@@ -279,7 +256,6 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
 
         if (alphabetical)
         {
-            /* By title, but an addon's categories stay together under its name */
             List<Entry> original = entries;
             List<Entry> sorted = new ArrayList<>(entries);
 
@@ -299,7 +275,6 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
 
         for (Entry entry : entries)
         {
-            /* Addons are many modules in one tab: each one's categories go under its own name */
             if (entry.group == GROUP_ADDONS && entry.settings != module)
             {
                 module = entry.settings;
@@ -476,7 +451,6 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
         this.options.resize();
     }
 
-    /** A row lights up faintly under the cursor; headers and the page title do not. */
     private void renderRowHover(UIContext context)
     {
         for (IUIElement child : this.options.getChildren())
@@ -491,10 +465,6 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
         }
     }
 
-    /**
-     * Presets only promise a resolution and 60 FPS (see their labels) - the encoder
-     * arguments are the user's own and must survive.
-     */
     public void applyVideoPreset(int width, int height)
     {
         BBSSettings.videoWidth.set(width);
@@ -601,7 +571,6 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
             return false;
         }
 
-        /* Recap Studio's moment settings only where they have something to say */
         if (value == BBSSettings.recapSmartBefore || value == BBSSettings.recapSmartAfter)
         {
             return BBSSettings.recapSmart.get();
@@ -623,10 +592,8 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
         return true;
     }
 
-    /* Which of the switches other rows depend on were on when the list was built */
     private int dependencies = -1;
 
-    /** Builds the list again when a switch that shows or hides other rows has been flipped. */
     private void followDependencies()
     {
         int now = (BBSSettings.recapSmart.get() ? 1 : 0) | (BBSSettings.recapAutoMarkers.get() ? 2 : 0);
@@ -658,7 +625,6 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
         context.batcher.box(x, y, x + SIDE_WIDTH, ey, BBSSettings.chromeSurface());
         context.batcher.box(x + SIDE_WIDTH - 1, y, x + SIDE_WIDTH, ey, BBSSettings.dividerColor());
 
-        /* The mod's name under the search box */
         FontRenderer font = context.batcher.getFont();
         String brand = UIKeys.SETTINGS_BRAND.get();
 
@@ -666,7 +632,6 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
         context.batcher.text(font.limitToWidth(brand, SIDE_WIDTH - 40), x + 32, y + 34 + (BRAND_HEIGHT - font.getHeight()) / 2 - 1, Colors.WHITE, true);
     }
 
-    /** A filled rectangle with its corners cut round, for the pill behind the chosen tab. */
     private static void pill(Batcher2D batcher, int x1, int y1, int x2, int y2, int radius, int color)
     {
         int r = Math.min(radius, Math.min(x2 - x1, y2 - y1) / 2);
@@ -687,10 +652,6 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
         }
     }
 
-    /**
-     * The page's scroll view. When the tab changes it restarts a short clock, and until the clock
-     * runs out the page is drawn a little low and a little faint, rising to rest.
-     */
     public static class UISettingsOptions extends UIScrollView
     {
         private long switchStart = Long.MIN_VALUE / 2;
@@ -738,10 +699,6 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
         }
     }
 
-    /**
-     * The module tabs in the title bar: the core settings, the keybinds and the addons, side by
-     * side as pills - the chosen one filled, the one under the cursor faintly lit.
-     */
     public static class UIModuleTabs extends UIElement
     {
         private static final int PADDING = 10;
@@ -750,7 +707,6 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
         private static final IKey[] LABELS = {UIKeys.SETTINGS_TAB_CORE, UIKeys.SETTINGS_TAB_KEYBINDS, UIKeys.SETTINGS_TAB_LIGHTING, UIKeys.SETTINGS_ADDONS, UIKeys.SETTINGS_TAB_DEVELOPER};
         private static final Icon[] ICONS = {Icons.SETTINGS, Icons.KEY_CAP, Icons.LIGHT, Icons.MORE, Icons.CODE};
 
-        /** The developer tab is the last one and exists only behind the developer gate */
         private static int count()
         {
             return DevAccessGuard.hasAccess() ? LABELS.length : LABELS.length - 1;
@@ -763,7 +719,6 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
             this.panel = panel;
         }
 
-        /** Where tab {@code i} sits: x and width, or null when the tabs ran out of room */
         private int[] tab(FontRenderer font, int i)
         {
             int x = this.area.x;
@@ -847,10 +802,6 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
         }
     }
 
-    /**
-     * A tab of the sidebar: icon and the whole of its title, and when it is the chosen one, a
-     * rounded pill behind it.
-     */
     public static class UISectionButton extends UIClickable<UISectionButton>
     {
         private final UISettingsOverlayPanel panel;
@@ -895,13 +846,10 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
 
             FontRenderer font = context.batcher.getFont();
 
-            /* The title is shown whole: the sidebar is wide enough, and a title that still does not
-             * fit is cut at the last word that does */
             context.batcher.text(font.limitToWidth(this.entry.title.get(), this.area.w - 38), this.area.x + 30, this.area.my(font.getHeight()), RowStyle.textColor(lit), true);
         }
     }
 
-    /** The small heading and thin line that set the addons apart from the main settings. */
     public static class UISidebarHeading extends UIElement
     {
         private final IKey label;
@@ -925,9 +873,6 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
         }
     }
 
-    /**
-     * The top of a page: the title large, and under it a line on what the page is for.
-     */
     public static class UIPageHeader extends UIElement
     {
         private static final float TITLE_SCALE = 1.5F;
@@ -959,7 +904,6 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
             context.batcher.flush();
             stack.pop();
 
-            /* One line, cut with an ellipsis only when the page is too narrow for the sentence */
             String line = font.limitToWidth(this.description.get(), this.area.w);
 
             context.batcher.text(line, this.area.x, this.area.y + 26, Colors.GRAY, false);
@@ -969,9 +913,6 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
         }
     }
 
-    /**
-     * Card displaying creator, contributor and third-party credits in the General settings page.
-     */
     public static class UICreditsBanner extends UIElement
     {
         private static final int PAD = 10;
@@ -983,7 +924,6 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
             this.marginBottom(8);
         }
 
-        /* A click on the card opens the credits as the end of a film */
         @Override
         public boolean subMouseClicked(UIContext context)
         {
@@ -1027,11 +967,6 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
         }
     }
 
-    /**
-     * The card at the top of the render engine page: what a render looks like is set where a film
-     * is delivered, and the button goes there - the Deliver panel of the film editor, when a film
-     * is open in it.
-     */
     public static class UIDeliverBanner extends UIElement
     {
         private static final int PAD = 10;
@@ -1039,7 +974,6 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
 
         private final IKey text = UIKeys.SETTINGS_DELIVER_BANNER;
         public final UIButton open;
-        /** What the button was last set up for; null before the first frame */
         private Boolean available;
 
         public UIDeliverBanner(UISettingsOverlayPanel panel)
@@ -1062,7 +996,6 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
             this.marginBottom(8);
         }
 
-        /** The film editor, when it is the panel on screen with a film open in it */
         private static UIFilmPanel filmPanel()
         {
             UIDashboard dashboard = BBSModClient.getDashboardIfCreated();
@@ -1080,7 +1013,6 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
         {
             boolean available = filmPanel() != null;
 
-            /* Only when it changes: a tooltip is an object, and this runs every frame */
             if (this.available == null || available != this.available)
             {
                 this.available = available;
@@ -1114,10 +1046,6 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
         }
     }
 
-    /**
-     * The heading over a group of options on a page that holds several (a module's categories, or
-     * the search results) - icon, title and a divider underline.
-     */
     public static class UISectionHeader extends UIElement
     {
         private static final Area HEADER = new Area();
@@ -1137,7 +1065,6 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
         @Override
         public void render(UIContext context)
         {
-            /* Icon and title sit one row above the centre of the 18px, clear of the divider */
             HEADER.set(this.area.x, this.area.y - 1, this.area.w, this.area.h);
             UISection.renderHeader(context, HEADER, this.label, this.category.icon, null, Colors.WHITE);
 

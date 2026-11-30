@@ -3,9 +3,6 @@ package mchorse.bbs_mod.camera.export;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
 
-/**
- * Audio codecs supported during video rendering.
- */
 public enum AudioCodec
 {
     AAC("aac", IKey.raw("AAC (Standard)")),
@@ -29,7 +26,6 @@ public enum AudioCodec
         return this.ffmpegCodec;
     }
 
-    /** The label in the current language; the English one written above is the fallback. */
     public IKey getLabel()
     {
         return L10n.lang("bbs.ui.deliver.audio_codec." + this.name().toLowerCase(java.util.Locale.ROOT), this.label.get());

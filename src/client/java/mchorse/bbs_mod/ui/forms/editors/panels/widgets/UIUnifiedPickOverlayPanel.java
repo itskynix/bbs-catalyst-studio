@@ -68,10 +68,8 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
     private static final Map<String, String> BLOCK_LABEL_CACHE = new HashMap<>();
     private static final Map<String, String> MOB_LABEL_CACHE = new HashMap<>();
 
-    /** Row height: two text lines + vertical padding (see {@link RegistryIdList}). */
     private static final int LIST_ROW_HEIGHT = 32;
 
-    /** Slot behind list icon; item drawn at +1 px inset (16×16). */
     private static final int LIST_ICON_SLOT = 18;
     private static final int LIST_ICON_GAP = 4;
 
@@ -99,10 +97,6 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
         MOB_IDS.sort(String::compareToIgnoreCase);
     }
 
-    /**
-     * Vanilla Minecraft UI language ({@code options.language}, e.g. {@code ru_ru}).
-     * Label caches are keyed with this so names update when the player changes language.
-     */
     private static String minecraftLanguageKey()
     {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -153,7 +147,6 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
         });
     }
 
-    /** The entity type's own translated name, the same one a spawn egg or a name tag shows. */
     public static String mobLabel(String id)
     {
         String cacheKey = minecraftLanguageKey() + "\0" + id;
@@ -186,8 +179,6 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
 
                 if (mode == PickerMode.MOB)
                 {
-                    /* Only the spawnable ones have an egg; arrows, boats and the player fall back
-                     * to the morph icon in the list (see RegistryIdList). */
                     SpawnEggItem egg = SpawnEggItem.forEntity(Registries.ENTITY_TYPE.get(rid));
 
                     return egg == null ? ItemStack.EMPTY : new ItemStack(egg);
@@ -254,11 +245,6 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
         return new UIUnifiedPickOverlayPanel(PickerMode.BLOCK, null, callback, null, ItemStack.EMPTY, current == null ? Blocks.AIR.getDefaultState() : current, "", "");
     }
 
-    /**
-     * Mob picker: the entity type on the left, its spawn NBT on the right. Unlike an item's,
-     * that NBT is authored by hand rather than derived from the pick, so it survives switching
-     * between types.
-     */
     public static UIUnifiedPickOverlayPanel forMob(BiConsumer<String, String> callback, String mobID, String mobNBT)
     {
         return new UIUnifiedPickOverlayPanel(PickerMode.MOB, null, null, callback, ItemStack.EMPTY, Blocks.AIR.getDefaultState(), mobID == null ? "" : mobID, mobNBT == null ? "" : mobNBT);
@@ -566,7 +552,6 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
             }
         }
 
-        /* Only the property list changed; its own flex is fixed, so the whole screen needn't relayout */
         this.blockProperties.invalidateLayout();
     }
 
@@ -719,10 +704,6 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
         }
     }
 
-    /**
-     * Registry id list with display name on the first line and id on the second (muted).
-     * {@link UIList#filter(String)} matches both label and id via {@link #elementToString}.
-     */
     private static final class RegistryIdList extends UIStringList
     {
         private final PickerMode mode;

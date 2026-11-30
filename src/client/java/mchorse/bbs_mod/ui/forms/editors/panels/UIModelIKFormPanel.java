@@ -43,7 +43,6 @@ import java.util.function.Predicate;
 
 public class UIModelIKFormPanel extends UIBoneListFormPanel
 {
-    /* Bone list role dots — the same yellow the film's IK sheet uses for a chain. */
     private static final int MARKER_CHAIN = Colors.A100 | Colors.YELLOW;
     private static final int MARKER_TARGET = Colors.A100 | Colors.CYAN;
     private static final int MARKER_POLE = Colors.A100 | Colors.MAGENTA;
@@ -84,17 +83,11 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
     public UIToggle fkFollow;
     public UIToggle groundClamping;
 
-    /* The chain's own parameters, hidden until the chain is switched on: with IK
-     * off they describe nothing, and an empty panel says "tick this" far better
-     * than a wall of dimmed controls. The joint section below is NOT among them —
-     * it belongs to the BONE, and the bones that need limits (a knee) usually
-     * carry no chain of their own, the chain being on the foot. */
     private UIElement poleRow;
     private UIElement chainLengthRow;
     private UIElement weightRow;
     private UISection advancedSection;
 
-    /** The angle pairs, shown only for the axes whose limit switch is on. */
     private UIElement limitRowX;
     private UIElement limitRowY;
     private UIElement limitRowZ;
@@ -132,8 +125,6 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
                 return;
             }
 
-            /* The eyedropper bypasses the popup's graying, so the cycle gate sits
-             * on the shared callback — a cyclic pick is refused outright. */
             if (this.isCyclic(bone))
             {
                 return;
@@ -143,8 +134,6 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
             this.updateFields();
         });
 
-        /* A target the chain itself drives never compiles — gray it out in the
-         * picker instead of letting the pick happen and flagging it after. */
         this.target.menu((picker) ->
         {
             if (this.selectedBone.isEmpty())
@@ -167,9 +156,6 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
         this.chainLength.tooltip(UIKeys.FORMS_EDITORS_MODEL_IK_CHAIN_LENGTH);
         this.resetBone(this.chainLength, (bone) -> bone.ikChainLength);
 
-        /* The live meaning of the chain length number: the bones the chain
-         * actually spans, root to tip — so "0 = up to the root" stops being
-         * folklore and the animator sees exactly what the solve will move. */
         this.chainPreview = UI.label(IKey.EMPTY, UIConstants.LIST_ITEM_HEIGHT, Colors.LIGHTER_GRAY);
         this.chainPreview.labelAnchor(0F, 0.5F);
 
@@ -191,8 +177,6 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
             this.updateFields();
         });
 
-        /* A pole on a chain bone is not fatal (the compiler falls back to the
-         * auto pole), so nothing is grayed out here. */
         this.poleTarget.menu((picker) ->
         {
             if (this.selectedBone.isEmpty())
@@ -251,12 +235,6 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
 
         UISection settings = this.section(UIKeys.FORMS_EDITORS_MODEL_IK_SETTINGS, "ik.chain", true);
 
-        /* The base covers 90% of chain authoring: target, pole, chain span.
-         * enabled+target and pole+poleTarget each pair into one labelRow — the
-         * toggle names itself in the label slot, the bone picker pins to the
-         * shared value column (same grid as the pose editor's lighting+colour
-         * row). Everything the animator touches rarely lives in the collapsed
-         * "Advanced" section below, so the panel reads in one glance. */
         this.poleRow = UI.labelRow(this.pole, this.poleTarget);
         this.chainLengthRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODEL_IK_CHAIN_LENGTH, this.chainLength);
         this.weightRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODEL_IK_WEIGHT, this.weight);
@@ -283,8 +261,6 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
             this.classic
         );
 
-        /* The selected bone's JOINT freedom — per axis: lock, limit (degrees), stiffness.
-         * Per BONE, not per chain: a bone shared by several chains has one set of joints. */
         this.lockX = this.jointLock(UIKeys.FORMS_EDITORS_MODEL_IK_JOINT_LOCK.format("X"), (j) -> j.lockX, (j, v) -> j.lockX = v);
         this.lockY = this.jointLock(UIKeys.FORMS_EDITORS_MODEL_IK_JOINT_LOCK.format("Y"), (j) -> j.lockY, (j, v) -> j.lockY = v);
         this.lockZ = this.jointLock(UIKeys.FORMS_EDITORS_MODEL_IK_JOINT_LOCK.format("Z"), (j) -> j.lockZ, (j, v) -> j.lockZ = v);
@@ -306,11 +282,6 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
 
         UISection joint = this.section(UIKeys.FORMS_EDITORS_MODEL_IK_JOINT, "ik.joint", false);
 
-        /* Per axis: a named header carrying the lock and the limit switch, then the
-         * pair of angles under it — the same shape the bone constraints panel uses,
-         * so the two limit editors read as one idea. Stiffness has no per-axis
-         * switch, so it sits as its own X/Y/Z row at the bottom rather than
-         * widening every axis row by a column that answers a different question. */
         this.limitRowX = UI.row(this.limitMinX, this.limitMaxX);
         this.limitRowY = UI.row(this.limitMinY, this.limitMaxY);
         this.limitRowZ = UI.row(this.limitMinZ, this.limitMaxZ);
@@ -335,12 +306,6 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
         );
     }
 
-    /**
-     * One joint axis' header: its name on the left, the lock icon and the limit
-     * switch pinned right, with the axis' two angles in the row below. The axis
-     * letter is named here rather than left to the value colors alone, because the
-     * pair under it carries no letter of its own.
-     */
     private UIElement jointAxisHeader(IKey label, UIIcon lock, UIToggle limit)
     {
         UIElement row = new UIElement();
@@ -351,12 +316,6 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
         return row;
     }
 
-    /**
-     * The per-axis lock as a padlock icon: open when the axis solves freely,
-     * closed when it is frozen at its FK value. The glyph IS the state, read
-     * live from the selected bone's joint property — no value syncing; a locked
-     * axis additionally gets the standard selection highlight behind the icon.
-     */
     private UIIcon jointLock(IKey tooltip, Predicate<JointDoF> getter, BiConsumer<JointDoF, Boolean> setter)
     {
         UIIcon icon = new UIIcon(() -> getter.test(this.currentJoint()) ? Icons.LOCKED : Icons.UNLOCKED, (b) ->
@@ -421,8 +380,6 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
     @Override
     protected float getDefaultOptionsWidth()
     {
-        /* The per-axis joint rows and the chain preview want more air than the
-         * generic 20% column; the divider drag still overrides per session. */
         return 0.3F;
     }
 
@@ -486,10 +443,6 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
         picker.bones(this.modelInstance.model, this.modelInstance.getDisabledBones()).none().disabled(disabled).set(current);
     }
 
-    /* Value access: the panel holds no data of its own — every read and write
-     * goes to the form's bone properties, and undo picks the writes up itself. */
-
-    /** The selected bone's properties, or null when it was never touched. */
     private IKControl currentControl()
     {
         FormBone bone = this.selectedFormBone();
@@ -511,7 +464,6 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
         this.updateMarkers();
     }
 
-    /** Edits the selected bone's IK scalars as one value change (one undo entry). */
     private void editControl(Consumer<IKControl> edit)
     {
         this.editBone((bone) ->
@@ -523,7 +475,6 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
         });
     }
 
-    /** Edits the selected bone's joint freedom as one value change (one undo entry). */
     private void editJoint(Consumer<JointDoF> edit)
     {
         this.editBone((bone) ->
@@ -535,13 +486,6 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
         });
     }
 
-    /**
-     * Rebuilds the bone list's role dots, so the rig's IK reads off the list
-     * itself instead of one click per bone. Three fixed slots, right to left:
-     * chain (big = the chain lives on this bone, small = the chain drives it),
-     * controller (its target, or the pole the bend aims at), joint freedom.
-     * A disabled chain fades to gray everywhere — it drives nothing this tick.
-     */
     private void updateMarkers()
     {
         this.boneMarkers.clear();
@@ -661,19 +605,11 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
         boolean canEdit = !this.selectedBone.isEmpty() && this.bones.isEnabled() && active;
         int chainLength = formBone == null ? 0 : formBone.ikChainLength.get();
 
-        /* Cycle validation, but the two cases differ. A TARGET the chain itself drives
-         * closes a feedback loop and the chain does NOT compile — loud "(CYCLE!)".
-         * A POLE on a chain bone is not fatal: the compiler quietly drops it and the
-         * chain solves with the rest-side auto pole instead, so it gets a softer
-         * "on chain → auto pole" hint, not the does-not-compile marker. */
         boolean cyclicTarget = this.isCyclic(targetLabel);
         boolean cyclicPole = formBone != null && this.isCyclic(formBone.ikPoleTarget.get());
 
         String chain = hasChain ? this.chainPreviewText(chainLength) : "";
 
-        /* The pickers show the bare bone name (what they hold), not a
-         * prefixed sentence — the row label and tooltip already say what
-         * the picker means. */
         this.target.setLabel(IKey.constant(this.formatBone(targetLabel) + (cyclicTarget ? UIKeys.FORMS_EDITORS_MODEL_IK_CYCLE.get() : "")));
         this.chainLength.setValue(chainLength);
         this.chainPreview.label = chain.isEmpty() ? UIKeys.FORMS_EDITORS_MODEL_IK_CHAIN_EMPTY : IKey.constant(chain);
@@ -690,10 +626,6 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
         this.groundClamping.setValue(formBone != null && formBone.ikGroundClamping.get());
         this.classic.setValue(formBone != null && formBone.ikClassic.get());
 
-        /* The classic toggle is loud about its fallback: a classic chain that
-         * is not exactly two bones, or shares a bone with another enabled
-         * chain, solves on the core instead — the label says so right where
-         * the box was ticked, no runtime surprise. */
         boolean classicFallsBack = formBone != null && formBone.ikClassic.get() && this.classicFallsBack(formBone);
 
         this.classic.label = classicFallsBack ? UIKeys.FORMS_EDITORS_MODEL_IK_CLASSIC_FALLBACK : UIKeys.FORMS_EDITORS_MODEL_IK_CLASSIC;
@@ -713,12 +645,8 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
         this.stiffnessY.setValue(joint.stiffnessY);
         this.stiffnessZ.setValue(joint.stiffnessZ);
 
-        /* The joint is a property of the BONE, editable regardless of whether a chain
-         * ends here — it affects every chain running through this bone. */
         boolean canEditJoint = !this.selectedBone.isEmpty() && this.bones.isEnabled();
 
-        /* An axis with no limit has no angles to show — the switch above is the
-         * whole story until it is flipped. */
         this.limitRowX.setVisible(joint.limitX);
         this.limitRowY.setVisible(joint.limitY);
         this.limitRowZ.setVisible(joint.limitZ);
@@ -731,7 +659,6 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
         this.limitMinZ.setEnabled(canEditJoint && joint.limitZ);
         this.limitMaxZ.setEnabled(canEditJoint && joint.limitZ);
 
-        /* Off means gone, not dimmed: only the switch is left standing. */
         this.target.setVisible(active);
         this.poleRow.setVisible(active);
         this.chainLengthRow.setVisible(active);
@@ -756,11 +683,6 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
         this.classic.setEnabled(canEdit);
     }
 
-    /**
-     * The bones the selected bone's chain spans, root to tip, as a readable
-     * arrow path — the live meaning of the chain length number. Empty when the
-     * bone has no chain (no target) or the model is missing.
-     */
     private String chainPreviewText(int chainLength)
     {
         IModel model = this.modelInstance == null ? null : this.modelInstance.model;
@@ -773,12 +695,6 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
         return String.join(" → ", ModelIKRuntime.chainBones(model, this.selectedBone, chainLength));
     }
 
-    /**
-     * Whether the selected bone's classic-marked chain would actually solve on
-     * the core: wrong shape (not exactly two directed bones) or a bone shared
-     * with another enabled chain (overlapping chains merge into one core tree).
-     * Mirrors the applier's routing, computed statically from the form.
-     */
     private boolean classicFallsBack(FormBone formBone)
     {
         IModel model = this.modelInstance == null ? null : this.modelInstance.model;
@@ -824,7 +740,6 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
         return bone == null || bone.isEmpty() ? "-" : bone;
     }
 
-    /** Whether pointing the selected bone's chain at {@code bone} would close a feedback loop. */
     private boolean isCyclic(String bone)
     {
         if (bone == null || bone.isEmpty() || this.modelInstance == null || this.modelInstance.model == null)

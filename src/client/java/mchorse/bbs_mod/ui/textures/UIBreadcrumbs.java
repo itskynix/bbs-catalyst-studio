@@ -11,11 +11,6 @@ import org.lwjgl.glfw.GLFW;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * The path of the folder on show as clickable segments — {@code assets › models › steve} —
- * with a home icon for the root where the sources are listed. A click on the blank part of
- * the strip hands the path over to the browser's text field for typing.
- */
 public class UIBreadcrumbs extends UIElement
 {
     private static final int GAP = 6;
@@ -27,7 +22,6 @@ public class UIBreadcrumbs extends UIElement
     private final UITextureBrowser browser;
     private final List<Crumb> crumbs = new ArrayList<>();
 
-    /* Laid out during render, so a click can find what's under it */
     private final List<Integer> starts = new ArrayList<>();
     private final List<Integer> ends = new ArrayList<>();
     private int hovered = -1;
@@ -132,7 +126,6 @@ public class UIBreadcrumbs extends UIElement
             x += w + GAP;
         }
 
-        /* A read-only place (the mod's own textures) wears a lock at the end of the strip */
         if (TextureFiles.isReadOnly(this.browser.getPath()))
         {
             context.batcher.icon(Icons.GEAR, Colors.LIGHTER_GRAY, this.area.ex() - 20, this.area.my() - 8);

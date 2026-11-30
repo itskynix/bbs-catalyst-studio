@@ -85,7 +85,6 @@ public class BBSNetworking
         return id;
     }
 
-    /** Declares a client -> server channel and returns its id. */
     public static Identifier c2s(Identifier id)
     {
         //? if >=1.21 {

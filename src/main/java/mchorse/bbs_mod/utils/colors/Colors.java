@@ -8,7 +8,6 @@ public class Colors
 {
     public static final int RGB = 0xffffff;
 
-    /* Alpha */
     public static final int A100 = 0xff000000;
     public static final int A90 = 0xee000000;
     public static final int A75 = 0xbb000000;
@@ -37,7 +36,6 @@ public class Colors
     public static final int PINK = 0xff9da1;
     public static final int ORANGE = 0xff8822;
 
-    /* General purpose colors */
     public static final int CONTROL_BAR = 0xff141417;
     public static final int ACTIVE = 0x0088ff;
     public static final int POSITIVE = GREEN;
@@ -171,11 +169,6 @@ public class Colors
         throw new Exception("Given color \"" + color + "\" can't be parsed!");
     }
 
-    /**
-     * A colour to tell one thing from another by — a marker on the ruler, a folder in a list. The
-     * hue is random while saturation and value are pinned high, so whatever it lands on reads on
-     * the dark surfaces everything here is drawn on.
-     */
     public static int randomBright()
     {
         return HSVtoRGB((float) Math.random(), 0.75F, 1F).getRGBColor();
@@ -186,11 +179,6 @@ public class Colors
         return HSVtoRGB(new Color(), h, s, v);
     }
 
-    /**
-     * Convert HSV to RGB. All input values are expected to be 0..1.
-     *
-     * @link https://www.rapidtables.com/convert/color/hsv-to-rgb.html
-     */
     public static Color HSVtoRGB(Color color, float h, float s, float v)
     {
         h *= 360;
@@ -237,20 +225,12 @@ public class Colors
         return RGBtoHSV(new Color(), r, g, b);
     }
 
-    /**
-     * Convert RGB to HSV. All input values are expected to be 0..1.
-     * The given color will be populated with HSV to red, green and blue
-     * respectively in 0..1 value range.
-     *
-     * @link https://www.rapidtables.com/convert/color/rgb-to-hsv.html
-     */
     public static Color RGBtoHSV(Color color, float r, float g, float b)
     {
         float max = Math.max(r, Math.max(g, b));
         float min = Math.min(r, Math.min(g, b));
         float delta = max - min;
 
-        /* Hue */
         if (delta == 0)
         {
             color.r = 0;
@@ -275,10 +255,8 @@ public class Colors
             color.r += 1F;
         }
 
-        /* Saturation */
         color.g = max == 0 ? 0 : delta / max;
 
-        /* Value */
         color.b = max;
 
         return color;

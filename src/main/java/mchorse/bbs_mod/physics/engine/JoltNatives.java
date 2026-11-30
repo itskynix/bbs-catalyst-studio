@@ -13,27 +13,11 @@ import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.Locale;
 
-/**
- * Puts jolt-jni's native library where the JVM can load it, and loads it.
- *
- * <p>The library ships inside the mod jar, one copy per platform, and a nested jar is not a file
- * the operating system can open — so the right one has to be written to disk first. It lands in
- * {@code <game>/bbs_cs/natives} under a name carrying a hash of its content, which makes the
- * write a one-off: the same build finds its file already there on every later launch, and a new
- * build of Jolt simply gets a new name instead of overwriting one that another copy of the game
- * may have open.</p>
- */
 final class JoltNatives
 {
     private JoltNatives()
     {}
 
-    /**
-     * Loads the native library for the platform the game is running on.
-     *
-     * @throws IOException                   if the library cannot be read out of the jar or written to disk
-     * @throws UnsupportedOperationException if the addon carries no library for this platform
-     */
     static void load() throws IOException
     {
         String directory = directory();
@@ -48,13 +32,6 @@ final class JoltNatives
         BBSPhysics.LOGGER.info("Loaded the Jolt native library for {} from {}.", directory, file);
     }
 
-    /**
-     * The directory jolt-jni keeps this platform's library under, as {@code <system>/<architecture>}.
-     *
-     * <p>Unknown systems and architectures are refused rather than guessed at: loading a library
-     * built for something else fails inside the JVM's linker, where the reason is far less obvious
-     * than it is here.</p>
-     */
     private static String directory()
     {
         String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
@@ -102,8 +79,6 @@ final class JoltNatives
 
     private static byte[] read(String resource) throws IOException
     {
-        /* The addon's own class loader rather than the system one: under Fabric the library
-         * arrives in a jar nested inside the mod jar, which only the mod's loader can see. */
         try (InputStream stream = JoltNatives.class.getClassLoader().getResourceAsStream(resource))
         {
             if (stream == null)
@@ -127,9 +102,6 @@ final class JoltNatives
 
         Files.createDirectories(directory);
 
-        /* Written beside the target and then moved onto it, so a half-written library is never
-         * there to be loaded: two copies of the game starting at once is an ordinary thing, and
-         * one of them reading what the other is still writing is not a race worth taking. */
         Path partial = Files.createTempFile(directory, name, ".part");
 
         try
@@ -139,9 +111,6 @@ final class JoltNatives
         }
         catch (IOException e)
         {
-            /* Another copy of the game has this library open and the system won't let it be
-             * replaced — Windows locks a loaded one. That is not a problem: the name carries a
-             * hash of the content, so a file of the right size under this name IS this library. */
             if (!Files.isRegularFile(file) || Files.size(file) != library.length)
             {
                 throw e;

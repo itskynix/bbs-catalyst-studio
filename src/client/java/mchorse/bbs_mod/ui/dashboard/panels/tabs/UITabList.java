@@ -10,13 +10,6 @@ import java.util.function.IntPredicate;
 import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 
-/**
- * The open documents of an editor panel: which ones are open, which one is showing, and all the
- * bookkeeping of opening, switching, closing and renaming them.
- *
- * <p>None of it knows what a document is — that is the {@link IUITabsHost}'s business — so every
- * editor panel can have tabs, not just the ones backed by a data repository.</p>
- */
 public class UITabList implements IUITabs, Iterable<DataTab>
 {
     private final IUITabsHost host;
@@ -34,7 +27,6 @@ public class UITabList implements IUITabs, Iterable<DataTab>
         this.current = 0;
     }
 
-    /** Bind the strip that draws these tabs. */
     public void setBar(UIDataTabs bar)
     {
         this.bar = bar;
@@ -42,7 +34,6 @@ public class UITabList implements IUITabs, Iterable<DataTab>
         this.sync();
     }
 
-    /** Told whenever the tabs or what they hold changed: the global strip keeps itself up to date through it. */
     public void setListener(Runnable listener)
     {
         this.listener = listener;
@@ -66,10 +57,6 @@ public class UITabList implements IUITabs, Iterable<DataTab>
         return this.tabs.contains(tab);
     }
 
-    /**
-     * An empty tab nobody else claims — or a fresh one when there is none. Does not switch to it.
-     * The first tab is never removed, so there always is one to start from.
-     */
     public DataTab takeEmptyTab(Predicate<DataTab> free)
     {
         for (DataTab tab : this.tabs)
@@ -120,7 +107,6 @@ public class UITabList implements IUITabs, Iterable<DataTab>
         return tab == null ? null : tab.dataId;
     }
 
-    /** Record what the panel ended up showing, after a load finished or the tab was cleared. */
     public void setOpenId(String id)
     {
         DataTab tab = this.getCurrent();
@@ -133,7 +119,6 @@ public class UITabList implements IUITabs, Iterable<DataTab>
         this.sync();
     }
 
-    /** Open something in the current tab, replacing whatever was in it. */
     public void pick(String id)
     {
         if (this.tabs.isEmpty())
@@ -146,8 +131,6 @@ public class UITabList implements IUITabs, Iterable<DataTab>
             this.current = 0;
         }
 
-        /* Swapping the document inside a tab drops the old one just like switching tabs does, so it
-         * has to flush it first — otherwise edits made since the last periodic save never reach disk. */
         this.host.saveOpen();
 
         this.tabs.get(this.current).dataId = id;
@@ -156,7 +139,6 @@ public class UITabList implements IUITabs, Iterable<DataTab>
         this.sync();
     }
 
-    /** Index of the first tab with nothing open in it, or -1. */
     public int findEmptyTab()
     {
         for (int i = 0; i < this.tabs.size(); i++)
@@ -169,8 +151,6 @@ public class UITabList implements IUITabs, Iterable<DataTab>
 
         return -1;
     }
-
-    /* IUITabs — index based, for the strip */
 
     @Override
     public boolean areTabsEnabled()
@@ -295,7 +275,6 @@ public class UITabList implements IUITabs, Iterable<DataTab>
             return;
         }
 
-        /* The last tab is never removed, it is emptied — a panel always has a tab to open into. */
         if (this.tabs.size() <= 1)
         {
             this.host.saveOpen();
@@ -395,8 +374,6 @@ public class UITabList implements IUITabs, Iterable<DataTab>
         this.switchTab(newIndex, true);
     }
 
-    /* Mirroring what the data manager did to the documents behind the tabs */
-
     public boolean renameId(String from, String to)
     {
         return this.rewrite((id) -> id.equals(from) ? to : id);
@@ -412,7 +389,6 @@ public class UITabList implements IUITabs, Iterable<DataTab>
         return this.rewrite((id) -> id.startsWith(oldPrefix) ? newPrefix + id.substring(oldPrefix.length()) : id);
     }
 
-    /** The document is gone: the tabs that held it stay open, but empty. */
     public boolean forgetId(String id)
     {
         return this.rewrite((tabId) -> tabId.equals(id) ? null : tabId);

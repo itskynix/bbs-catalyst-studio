@@ -13,11 +13,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Dynamic addon provider and operation registry for the World Timeline.
- * Scans and exposes MTR operations when MTR is present and allows future mods/addons
- * to register their own World Timeline event blocks dynamically.
- */
 public final class WorldTimelineAddonRegistry
 {
     public static final String ADDON_MTR = "mtr";

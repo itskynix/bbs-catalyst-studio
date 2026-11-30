@@ -9,7 +9,6 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
-/** The developer screen's choices, in {@code bbs/dev_state.json}. Local only; it is git-ignored. */
 public final class DevConfig
 {
     public static final int METRIC_FPS = 0;
@@ -18,7 +17,6 @@ public final class DevConfig
     public static final int METRIC_MEMORY = 3;
     public static final int METRICS = 4;
 
-    /** 0 off, 1 text only, 2 graph only, 3 graph and text */
     public static final int OFF = 0;
     public static final int TEXT = 1;
     public static final int GRAPH = 2;
@@ -31,7 +29,6 @@ public final class DevConfig
 
     private static boolean loaded;
     private static DevStage stage = DevStage.TESTER;
-    /** Whether bbs/dev_state.json carries the stage (read from it, or chosen on the developer screen) */
     private static boolean stageOverridden;
     private static final int[] modes = new int[METRICS];
 
@@ -52,7 +49,6 @@ public final class DevConfig
 
         loaded = true;
 
-        /* 1. the local file, below; 2. the jar's build_info.json; 3. TESTER */
         stage = DevStage.fromBuildInfo();
 
         try

@@ -19,14 +19,11 @@ public abstract class EditorLayoutNode
     public static final String DIR_V = "v";
     public static final String DIR_H = "h";
 
-    /** A split never collapses a side entirely, so every panel keeps a grabbable sliver. */
     public static final float MIN_RATIO = 0.05F;
     public static final float MAX_RATIO = 0.95F;
 
-    /** Share a panel takes when it is split off against another panel. */
     public static final float SPLIT_RATIO = 0.5F;
 
-    /** Drop zone edges for split (left/right = vertical split, top/bottom = horizontal). */
     public static final int EDGE_LEFT = 0;
     public static final int EDGE_RIGHT = 1;
     public static final int EDGE_TOP = 2;
@@ -34,11 +31,6 @@ public abstract class EditorLayoutNode
 
     public abstract BaseType toData();
 
-    /**
-     * Reads a tree, returning {@code null} when the data is missing or malformed. Callers decide what
-     * an unreadable layout falls back to &mdash; a shared default here would splice one editor's
-     * panel ids into another's layout.
-     */
     public static EditorLayoutNode fromData(BaseType data)
     {
         if (data == null || !data.isMap())
@@ -56,7 +48,6 @@ public abstract class EditorLayoutNode
             EditorLayoutNode first = fromData(map.get("first"));
             EditorLayoutNode second = fromData(map.get("second"));
 
-            /* A broken side collapses to the good one rather than discarding the whole tree. */
             if (first == null || second == null)
             {
                 return first == null ? second : first;
@@ -121,12 +112,6 @@ public abstract class EditorLayoutNode
         return null;
     }
 
-    /**
-     * What a fresh install opens the film editor in. The welcome screen offers the very same tree
-     * as its "default" card, so {@code assets/presets/layouts/default.json} has to move with this
-     * one: the record's properties over the record list down the left, the preview over the
-     * timeline in the middle, and the edit area as a column of its own on the right.
-     */
     public static EditorLayoutNode defaultFilmLayout()
     {
         return new SplitterNode(
@@ -152,10 +137,6 @@ public abstract class EditorLayoutNode
         );
     }
 
-    /**
-     * Default particle layout: the section-group tabs in a column on the right,
-     * with the preview above the MoLang editor on the left.
-     */
     public static EditorLayoutNode defaultParticleLayout()
     {
         List<String> tabs = new ArrayList<>();
@@ -177,7 +158,6 @@ public abstract class EditorLayoutNode
         );
     }
 
-    /** Returns a new tree with panelId removed; parent splitter is collapsed to its other child. */
     public static EditorLayoutNode copyWithRemovedPanel(EditorLayoutNode root, String panelId)
     {
         if (root == null)
@@ -190,7 +170,6 @@ public abstract class EditorLayoutNode
         return result.changed ? result.node : root;
     }
 
-    /** Returns a new tree with droppedPanel moved to split at edge of targetPanel. */
     public static EditorLayoutNode copyWithInsertSplitAt(EditorLayoutNode root, String targetPanelId, String droppedPanelId, int edge)
     {
         EditorLayoutNode root2 = copyWithRemovedPanel(root, droppedPanelId);
@@ -206,10 +185,6 @@ public abstract class EditorLayoutNode
         return copyWithInsertedSplitAroundTarget(root2, targetPanelId, droppedPanelId, horizontal, droppedFirst);
     }
 
-    /**
-     * Returns a new tree with droppedPanel split off against the layout as a whole, so it spans the
-     * full width or height of that edge instead of only the panel it was dropped on.
-     */
     public static EditorLayoutNode copyWithInsertSplitAtRoot(EditorLayoutNode root, String droppedPanelId, int edge, float ratio)
     {
         EditorLayoutNode rest = copyWithRemovedPanel(root, droppedPanelId);
@@ -228,7 +203,6 @@ public abstract class EditorLayoutNode
             : new SplitterNode(horizontal, 1F - ratio, rest, dropped);
     }
 
-    /** Returns a new tree with droppedPanel added into target panel's stack (center drop behavior). */
     public static EditorLayoutNode copyWithInsertStackAt(EditorLayoutNode root, String targetPanelId, String droppedPanelId)
     {
         EditorLayoutNode root2 = copyWithRemovedPanel(root, droppedPanelId);
@@ -241,7 +215,6 @@ public abstract class EditorLayoutNode
         return copyWithInsertedIntoStack(root2, targetPanelId, droppedPanelId);
     }
 
-    /** Returns a new tree with active tab changed in stack that contains panelId. */
     public static EditorLayoutNode copyWithStackActivePanel(EditorLayoutNode root, String panelId, String activePanelId)
     {
         if (root == null || panelId == null || activePanelId == null)
@@ -299,12 +272,6 @@ public abstract class EditorLayoutNode
         return root;
     }
 
-    /**
-     * Returns a new tree where each splitter present in {@code ratios} takes its new ratio. Targets
-     * are matched by node identity against {@code root}, so all of them must be applied in this one
-     * call &mdash; rebuilding the path to one target replaces the nodes along it, which would make
-     * the remaining targets unreachable.
-     */
     public static EditorLayoutNode copyWithSplitterRatios(EditorLayoutNode root, Map<SplitterNode, Float> ratios)
     {
         if (root == null || ratios == null || ratios.isEmpty())
@@ -331,7 +298,6 @@ public abstract class EditorLayoutNode
         return new SplitterNode(splitter.horizontal, newRatio, first, second);
     }
 
-    /** Returns a new tree with the two panel ids exchanged, wherever they sit (splits or stacks). */
     public static EditorLayoutNode copyWithSwappedPanels(EditorLayoutNode root, String id1, String id2)
     {
         if (root == null || id1 == null || id2 == null || id1.equals(id2))
@@ -393,7 +359,6 @@ public abstract class EditorLayoutNode
         return id.equals(id1) ? id2 : id.equals(id2) ? id1 : id;
     }
 
-    /** Collect the ids of every panel the tree places, including the inactive tabs of stacks. */
     public static void collectPanelIds(EditorLayoutNode node, Set<String> out)
     {
         if (node instanceof PanelNode)
@@ -671,7 +636,6 @@ public abstract class EditorLayoutNode
 
     public static class SplitterNode extends EditorLayoutNode
     {
-        /** true = horizontal (split by height), false = vertical (split by width). */
         private final boolean horizontal;
         private final float ratio;
         private final EditorLayoutNode first;

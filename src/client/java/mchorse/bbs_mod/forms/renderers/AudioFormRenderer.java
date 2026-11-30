@@ -60,16 +60,8 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
     private static final Set<AudioFormRenderer> ACTIVE_RENDERERS = Collections.newSetFromMap(new ConcurrentHashMap<>());
     private static final Map<String, AudioFormRenderer> ENTITY_SLOT_OWNERS = new ConcurrentHashMap<>();
 
-    /**
-     * Maximum idle time (ms) without tick/render for Film Editor playback
-     * so timeline pause stops audio immediately.
-     */
     private static final long FILM_MAX_IDLE_MS = 150L;
 
-    /**
-     * Maximum physical speed (m/s) allowed for audio velocity derivation
-     * to eliminate division spikes, mouse jumps, and runaway Doppler distortion.
-     */
     private static final float MAX_AUDIO_SPEED = 40.0F;
 
     private SoundPlayer activeSoundInstance;
@@ -85,7 +77,6 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
     private long lastActiveTimeMs;
     private boolean lastLoopState;
 
-    /* Kinematic tracking state for 3D Doppler effect and velocity derivation */
     private double prevWorldX = Double.NaN;
     private double prevWorldY = Double.NaN;
     private double prevWorldZ = Double.NaN;
@@ -101,9 +92,6 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
     private float camVelocityY = 0.0F;
     private float camVelocityZ = 0.0F;
 
-    /* Occlusion: the voxel raymarch runs at most every OCCLUSION_TICKS world ticks, or sooner once the
-     * listener or the source has moved further than OCCLUSION_MOVE blocks (never twice in one tick);
-     * frames in between ease toward the last result instead of jumping to it. */
     private static final int OCCLUSION_TICKS = 4;
     private static final double OCCLUSION_MOVE_SQ = 0.25D * 0.25D;
 
@@ -114,13 +102,6 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
     private Vec3d occlusionListener;
     private Vec3d occlusionSource;
 
-    /**
-     * The diagnostic log (switched on from the audio form panel, never saved): once a second, per
-     * sound, what the playback actually did - how often it was drawn and ticked, how many draws a
-     * single frame had, how far the source jumped between draws, seeks, restarts, stops and who
-     * stopped it, the muffle and the filter writes - so a stutter can be read off the log instead
-     * of guessed at.
-     */
     public static class Diagnostics {
         public static boolean enabled;
         static long frame;
@@ -220,28 +201,18 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
 
     private final Diagnostics diag = new Diagnostics();
 
-    /* The frame this source was last placed in (see render3D); one placement per frame */
     private long audioFrame = -1;
 
-    /* The source in camera space as of the last frame it was drawn (see render3D) */
     private final Vector3f lastViewPos = new Vector3f();
-    /* The source from the form's world matrix (see render3D), null when the pass has none */
     private Vec3d occlusionWorldPos;
-    /* The source relative to its entity at the last draw, so the undrawn path keeps it in the same place */
     private Vec3d drawnOffset;
     private boolean hasViewPos;
 
-    /* The direction OpenAL is given, eased so no single frame can make it jump */
     private final Vector3f smoothedSpatial = new Vector3f(0F, 0F, -1F);
     private long spatialSmoothNs;
 
-    /* How long without a draw before tick() takes the spatial update over: long enough that a
-     * slow frame does not hand it back and forth between the two every other tick */
     private static final long RENDER_STALE_MS = 250L;
 
-    /* Keeping the sound on the film's time. A small drift is pulled back by playing a hair faster or
-     * slower (SYNC_RATE of the drift per second, at most SYNC_MAX); only a real jump - a scrub, a
-     * loop, a drift past SYNC_SEEK - seeks, because every seek is an audible skip. */
     private static final float SYNC_SEEK = 0.75F;
     private static final float SYNC_JUMP = 0.15F;
     private static final float SYNC_RATE = 0.5F;
@@ -251,10 +222,8 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
     private float lastTimelineSec = Float.NaN;
     private long lastTimelineMs;
 
-    /* The source the one-off spatial setup (relative, rolloff, spatialize) was written for */
     private int configuredSource = -1;
 
-    /* Last values sent to the low-pass filter, so it is only rewritten when it really changes */
     private float filterGain = Float.NaN;
     private float filterGainHf = Float.NaN;
     private boolean filterAttached;
@@ -268,12 +237,6 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
         super(form);
     }
 
-    /**
-     * Global lifecycle watchdog invoked every client tick from
-     * SoundManager.update().
-     * Guarantees that paused timelines, hidden forms, replaced forms, or stopped
-     * scenes stop their OpenAL source cleanly without leaking hardware channels.
-     */
     public static void updateActiveRenderers() {
         MinecraftClient mc = MinecraftClient.getInstance();
         long now = System.currentTimeMillis();
@@ -299,7 +262,6 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
                 continue;
             }
 
-            /* Fast 150ms watchdog for instant timeline pause / menu close */
             if (now - renderer.lastActiveTimeMs > FILM_MAX_IDLE_MS) {
                 renderer.stop();
                 continue;
@@ -313,9 +275,6 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
         }
     }
 
-    /**
-     * Immediately stops and releases all active AudioForm OpenAL sources.
-     */
     public static void stopAll() {
         for (AudioFormRenderer renderer : ACTIVE_RENDERERS) {
             renderer.stopInternal(false);
@@ -325,9 +284,6 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
         ENTITY_SLOT_OWNERS.clear();
     }
 
-    /**
-     * Stops playback and frees the OpenAL hardware source channel immediately.
-     */
     public void stop() {
         if (Diagnostics.enabled) {
             StackTraceElement caller = Thread.currentThread().getStackTrace()[2];
@@ -394,7 +350,6 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
         this.camVelocityY = 0.0F;
         this.camVelocityZ = 0.0F;
 
-        /* The next source starts from scratch: its setup is written again and the muffle is measured anew */
         this.configuredSource = -1;
         this.filterAttached = false;
         this.filterGain = Float.NaN;
@@ -409,11 +364,6 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
         }
     }
 
-    /**
-     * Once per frame, before the world draws: a source whose block was broken or whose chunk
-     * unloaded (the block entity drops its world on removal), or whose film has stopped or paused,
-     * is stopped and deleted right away instead of waiting for the next client tick.
-     */
     public static void reapOrphans() {
         Diagnostics.frame++;
         if (ACTIVE_RENDERERS.isEmpty()) {
@@ -457,8 +407,6 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
         }
 
         if (context.modelRenderer) {
-            /* Form Editor 3D viewport: the visual helper only. Nothing here keeps the source alive, so the
-             * idle watchdog lets go of it - render3D itself never starts or stops hardware. */
             if (!context.isPicking() && !BBSRendering.isIrisShadowPass()) {
                 this.renderEditorVisuals(context.stack, (float) this.form.getRadius(context.getTransition()));
             }
@@ -466,21 +414,14 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
             return;
         }
 
-        /* Ignore hand/inventory/ground item renders (ModelBlockItemRenderer) */
         if (context.type != FormRenderType.MODEL_BLOCK && context.type != FormRenderType.ENTITY) {
             return;
         }
 
-        /* A portal window draws the scene a second time from the portal's own camera: in that pass
-         * the source was ~125 blocks off, the last draw of the frame won, and the sound was thrown
-         * past its radius and back every frame a portal was on screen - the stutter (and the ears
-         * flipping) that only happened looking in some directions, and only in the world. */
         if (context.isPicking() || BBSRendering.isIrisShadowPass() || mchorse.bbs_mod.forms.FormPortals.isPassActive()) {
             return;
         }
 
-        /* And whatever else may draw it again in the same frame: the first draw of the frame is the
-         * view the listener is in, the rest only get to show it */
         if (this.audioFrame == Diagnostics.frame) {
             return;
         }
@@ -489,24 +430,14 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
 
         this.lastEntity = context.entity;
 
-        /*
-         * Extract exact 3D world position from camera-relative render matrix (supports
-         * ModelBlock, Replay, Anchors & Bones)
-         */
         Matrix3f invView = InverseViewRotation.get();
         Matrix4f worldRelMatrix = new Matrix4f(invView).mul(context.stack.peek().getPositionMatrix());
         Vector3f relOffset = worldRelMatrix.getTranslation(new Vector3f());
 
-        /* Where the source is in the very frame being drawn, in the camera's own axes (+X right,
-         * +Y up, -Z ahead - OpenAL's listener axes too). The ear direction is taken from this
-         * alone: mixing a world offset with the camera's direction vectors agreed only near the
-         * middle of the screen, and drifted apart toward its edges. */
         context.stack.peek().getPositionMatrix().getTranslation(this.lastViewPos);
         this.diag.render(this.lastViewPos);
         this.hasViewPos = Float.isFinite(this.lastViewPos.x) && Float.isFinite(this.lastViewPos.y) && Float.isFinite(this.lastViewPos.z);
 
-        /* The same place, straight from the form's world matrix: no camera math in it, so it does not
-         * move by a hair as the head turns. The muffle raymarch goes to this one. */
         if (context.world != null) {
             Vector3f world = context.world.peek().getPositionMatrix().getTranslation(new Vector3f());
 
@@ -533,21 +464,14 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
         this.lastWorldRenderTimeMs = System.currentTimeMillis();
         this.lastActiveTimeMs = this.lastWorldRenderTimeMs;
 
-        /*
-         * render3D only steers: sub-tick listener orientation and the source's spatial position. It
-         * never starts, stops or raycasts - play/pause/stop/loop belong to tick(), and stopping a
-         * paused or removed source belongs to reapOrphans(), which runs once per frame.
-         */
         if (this.activeSoundInstance != null && this.lastPlaybackState == PlaybackState.PLAYING && this.activeSoundInstance.isPlaying()) {
             this.updateSpatialOnly(context.entity, context.getTransition());
         }
 
-        /* Part of the picture, not of the editor: drawn in F1, while the film plays and in exports */
         this.renderWaves(context);
 
         MinecraftClient mc = MinecraftClient.getInstance();
 
-        /* Hide visual gizmo in F1 mode or during active film playback */
         if (mc.options.hudHidden || isAnyFilmPlaying()) {
             return;
         }
@@ -561,12 +485,10 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableCull();
 
-        /* Center audio source representative box */
         float boxSize = 0.22F;
         Draw.renderBox(stack, -boxSize / 2, -boxSize / 2, -boxSize / 2, boxSize, boxSize, boxSize, 1.0F, 0.78F, 0.15F,
                 0.85F);
 
-        /* Wireframe radius sphere (only if showWireframe toggle is enabled) */
         if (this.form.showWireframe.get()) {
             RenderSystem.lineWidth(1.5F);
             this.renderWireframeSphere(stack, Math.max(0.2F, radius), 1.0F, 0.78F, 0.15F, 0.65F);
@@ -592,7 +514,6 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
             return;
         }
 
-        /* Ignore dummy item entities at origin (0, 0, 0) from ModelBlockItemRenderer */
         if (entity.getX() == 0D && entity.getY() == 0D && entity.getZ() == 0D && this.lastWorldRenderTimeMs == 0L) {
             return;
         }
@@ -601,18 +522,10 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
         this.lastEntity = entity;
         this.lastActiveTimeMs = now;
 
-        /*
-         * If the block is NOT being rendered in 3D right now (e.g. player looking away,
-         * frustum culling, distance > render distance, or behind camera), update world and camera positions
-         * from entity coords and camera.
-         */
         boolean isRenderCulled = (now - this.lastWorldRenderTimeMs >= RENDER_STALE_MS);
 
         if (isRenderCulled || this.lastWorldPos == null || this.lastCameraPos == null) {
             if (this.drawnOffset != null) {
-                /* Where the last draw put the source relative to its entity, carried along with the
-                 * entity: the form's place on a bone, an anchor or a parent is not lost, so the
-                 * sound does not leap to another spot the moment it stops being drawn */
                 this.lastWorldPos = new Vec3d(entity.getX(), entity.getY(), entity.getZ()).add(this.drawnOffset);
             } else {
                 Transform transform = this.createTransform();
@@ -662,7 +575,6 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
             this.lastLoopState = loop;
         }
 
-        /* If sound link changed, reset active source */
         if (this.currentSound != null && !sound.equals(this.currentSound)) {
             this.stop();
         }
@@ -673,10 +585,6 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
         double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
         float radius = Math.max(0.1F, this.form.radius.get());
 
-        /*
-         * Claim slot for this (entity, formPath) so cloned forms on the same entity
-         * stop their predecessor immediately. Guarantees no ghost/duplicate instances!
-         */
         String slotKey = (entity != null ? System.identityHashCode(entity) : 0) + ":" + FormUtils.getPath(this.form);
         AudioFormRenderer previous = ENTITY_SLOT_OWNERS.put(slotKey, this);
 
@@ -699,8 +607,6 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
             return;
         }
 
-        /* A sound pitched up runs through its samples faster than the film runs: the place it
-         * should be at is the film's time scaled by the pitch, or it falls out of sync by itself */
         float timelineSec = filmSec * MathUtils.clamp(this.form.pitch.get(), 0.5F, 2.0F);
 
         if (duration > 0.0F) {
@@ -724,7 +630,6 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
 
         long nowMs = System.currentTimeMillis();
 
-        /* Did the film's clock jump (a scrub, a seek, a loop of the film) rather than run? */
         boolean jumped = Float.isNaN(this.lastTimelineSec);
 
         if (!jumped) {
@@ -744,7 +649,6 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
             this.syncPitch = 1F;
         } else {
             float currentPos = this.activeSoundInstance.getPlaybackPosition();
-            /* Positive: the sound is behind where it should be */
             float drift = timelineSec - currentPos;
 
             if (loop && duration > 0.0F) {
@@ -769,10 +673,6 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
             }
         }
 
-        /*
-         * Apply 3D spatial positioning if culled from rendering (e.g. looking away).
-         * If rendered in 3D (< 100ms ago), render3D handles sub-tick spatial updates!
-         */
         if (applySpatial) {
             this.diag.undrawn++;
             this.updateVelocity(System.currentTimeMillis());
@@ -783,7 +683,6 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
     private void updateSpatialOnly(IEntity entity, float transition) {
         Link sound = this.form.sound.get();
 
-        /* tick() takes it from here on its next run; the render pass does not stop hardware */
         if (sound == null || !this.isFormHierarchyVisible()) {
             return;
         }
@@ -815,7 +714,6 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
                 return true;
             }
 
-            /* Invalid or dead OpenAL hardware source: dispose stale instance immediately! */
             this.stopInternal(false);
         }
 
@@ -865,7 +763,6 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
             if (!Double.isNaN(this.prevWorldX) && this.prevTimeMs > 0L) {
                 long dtMs = now - this.prevTimeMs;
                 if (dtMs < 5L) {
-                    /* Skip velocity update on sub-5ms delta to prevent division spikes / NaN / audio glitches */
                     return;
                 }
                 if (dtMs < 500L) {
@@ -915,7 +812,6 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
                 this.camVelocityZ += (cvz - this.camVelocityZ) * alpha;
             }
 
-            /* Extra safety clamp on smoothed velocities */
             float speedSq = this.velocityX * this.velocityX + this.velocityY * this.velocityY + this.velocityZ * this.velocityZ;
             if (speedSq > MAX_AUDIO_SPEED * MAX_AUDIO_SPEED) {
                 float scale = MAX_AUDIO_SPEED / (float) Math.sqrt(speedSq);
@@ -955,14 +851,9 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
 
         int source = this.activeSoundInstance.getSource();
 
-        /* 1. Distance attenuation over [0, radius] */
         float normDist = MathUtils.clamp((float) (distance / radius), 0.0F, 1.0F);
         float distanceGain = distance >= radius ? 0.0F : (1.0F - normDist) * (1.0F - normDist * 0.45F);
 
-        /*
-         * 2. Compute camera listener axes directly from camera orientation.
-         * Pure dot products - immune to gimbal lock, quadrant flip, and matrix transposition sign flips!
-         */
         MinecraftClient mc = MinecraftClient.getInstance();
         Vector3f camRight = new Vector3f(1.0F, 0.0F, 0.0F);
         Vector3f camUp = new Vector3f(0.0F, 1.0F, 0.0F);
@@ -986,13 +877,11 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
         float viewLength = this.lastViewPos.length();
 
         if (fromView && viewLength > 0.001F) {
-            /* The frame's own camera space: no world offset, no camera vectors, nothing to disagree */
             localX = this.lastViewPos.x / viewLength;
             localY = this.lastViewPos.y / viewLength;
             localZForward = -this.lastViewPos.z / viewLength;
         } else if (distance > 0.001D) {
             float invDist = 1.0F / (float) distance;
-            /* Invert dot product polarity so +localX is strictly right ear and -localX is strictly left ear */
             localX = -(float) (dx * camRight.x + dy * camRight.y + dz * camRight.z) * invDist;
             localY = (float) (dx * camUp.x + dy * camUp.y + dz * camUp.z) * invDist;
             localZForward = (float) (dx * camForward.x + dy * camForward.y + dz * camForward.z) * invDist;
@@ -1004,13 +893,6 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
 
         float panBias = MathUtils.clamp(this.form.pan.get(), -1.0F, 1.0F);
 
-        /*
-         * 360-Degree OpenAL 3D Spatial Position:
-         * Vanilla Minecraft / playsound compatible full spherical coordinates in listener space.
-         * localX: +Right, -Left
-         * localY: +Up, -Down
-         * localZ: +Behind, -Forward
-         */
         float localZ = -localZForward;
         float nearBlend = MathUtils.clamp((float) (distance / 0.5D), 0.0F, 1.0F);
 
@@ -1030,8 +912,6 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
             spatialZ = -1.0F;
         }
 
-        /* Eased over ~30 ms and kept on the unit sphere: a turn of the head still follows at once,
-         * but whatever one odd frame says can no longer snap the sound across the ears */
         long spatialNow = System.nanoTime();
         float spatialDt = this.spatialSmoothNs == 0L ? 1F : MathUtils.clamp((spatialNow - this.spatialSmoothNs) / 1.0E9F, 0F, 0.25F);
         float spatialAlpha = MathUtils.clamp(spatialDt / 0.03F, 0F, 1F);
@@ -1049,10 +929,8 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
         spatialY = this.smoothedSpatial.y;
         spatialZ = this.smoothedSpatial.z;
 
-        /* 3. Base Volume & Pitch + Acoustic Muffle (Low-Pass) + Doppler Pitch */
         float effectiveVolume = this.form.volume.get() * distanceGain;
 
-        /* Apply Minecraft Sound Options (Master Volume and Records/Blocks Category Volume) */
         float masterVolume = mc.options != null ? mc.options.getSoundVolume(SoundCategory.MASTER) : 1.0F;
         float categoryVolume = mc.options != null ? mc.options.getSoundVolume(SoundCategory.RECORDS) : 1.0F;
         effectiveVolume *= (masterVolume * categoryVolume);
@@ -1075,10 +953,6 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
                 float ry = (float) dy * invDist;
                 float rz = (float) dz * invDist;
 
-                /* Relative radial velocity along line-of-sight:
-                 * vRel > 0: source moving away from listener -> frequency/pitch drops (< 1.0)
-                 * vRel < 0: source moving towards listener -> frequency/pitch rises (> 1.0)
-                 */
                 float vRel = relVx * rx + relVy * ry + relVz * rz;
                 float dopplerScale = (float) this.form.getDopplerScale();
                 float speedOfSound = 340.0F;
@@ -1090,7 +964,6 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
 
         float muffled = 0.0F;
 
-        /* If sound is behind listener (localZForward < 0), apply subtle natural rear-shadow muffle & attenuation */
         if (localZForward < 0.0F) {
             float behindFactor = MathUtils.clamp(-localZForward, 0.0F, 1.0F);
             effectiveVolume *= (1.0F - behindFactor * 0.18F);
@@ -1103,11 +976,8 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
             muffled = MathUtils.clamp(muffled + occlusion * factor, 0.0F, 1.0F);
 
             effectiveVolume *= (1.0F - Math.min(1.0F, occlusion * factor) * 0.65F);
-            /* No pitch drop for a muffled sound: a wall dulls a sound, it does not slow it down - and any
-             * pitch away from the film's own makes the playback drift off the timeline. */
         }
 
-        /* 4. Report to MinecraftSoundCapture for offline video export mix */
         MinecraftSoundCapture capture = BBSModClient.getMinecraftSoundCapture();
 
         if (capture != null && capture.isActive() && sound != null) {
@@ -1120,8 +990,6 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
             capture.reportExternal(this, sound, sourceSec, gainL, gainR, effectivePitch, lowPassFactor, loop);
         }
 
-        /* 5. Live OpenAL hardware playback. What a source is (listener relative, no rolloff,
-         * spatialized) is written once per source; only position and velocity move every frame. */
         if (this.configuredSource != source) {
             AL10.alSourcei(source, AL10.AL_SOURCE_RELATIVE, AL10.AL_TRUE);
             AL10.alSourcef(source, AL10.AL_ROLLOFF_FACTOR, 0.0F);
@@ -1155,7 +1023,6 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
             this.activeSoundInstance.setVolume(Math.max(0.0F, effectiveVolume));
             this.activeSoundInstance.setPitch(MathUtils.clamp(effectivePitch * this.syncPitch, 0.25F, 2.5F));
 
-            /* Revive hardware playback if sound was paused or stopped due to zero volume / reload */
             if (!this.activeSoundInstance.isPlaying()) {
                 this.activeSoundInstance.play();
                 this.diag.revives++;
@@ -1163,17 +1030,11 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
         }
     }
 
-    /**
-     * The muffle, cached: the raymarch through the blocks runs every few ticks or after real movement,
-     * and the frames between ease toward its result, so a wall coming between does not click in.
-     */
     private float getOcclusion() {
         MinecraftClient mc = MinecraftClient.getInstance();
         long tick = mc.world == null ? 0L : mc.world.getTime();
         Vec3d listener = this.lastCameraPos;
         boolean drawn = System.currentTimeMillis() - this.lastWorldRenderTimeMs < RENDER_STALE_MS;
-        /* Trusted only where it agrees with the drawn place: a pass with an empty world matrix would
-         * aim the ray at the world origin */
         boolean agrees = this.occlusionWorldPos != null && this.occlusionWorldPos.squaredDistanceTo(this.lastWorldPos) < 4.0D;
         Vec3d source = drawn && agrees ? this.occlusionWorldPos : this.lastWorldPos;
         boolean stale = this.occlusionTick == Long.MIN_VALUE || tick - this.occlusionTick >= OCCLUSION_TICKS || tick < this.occlusionTick;
@@ -1196,7 +1057,6 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
         float dt = this.occlusionSmoothNs == 0L ? 1F : MathUtils.clamp((now - this.occlusionSmoothNs) / 1.0E9F, 0F, 0.25F);
 
         this.occlusionSmoothNs = now;
-        /* About a fifth of a second to settle: as long as the raymarch interval itself */
         this.smoothedOcclusion += (this.cachedOcclusion - this.smoothedOcclusion) * MathUtils.clamp(dt * 10F, 0F, 1F);
 
         return this.smoothedOcclusion;
@@ -1204,7 +1064,6 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
 
     private void applyLowPassFilter(int source, float muffled) {
         try {
-            /* Hysteresis: a muffle hovering at the edge must not switch the filter in and out every frame */
             if (this.filterAttached ? muffled <= 0.005F : muffled <= 0.02F) {
                 if (this.lowPassFilterId > 0 && this.filterAttached) {
                     AL10.alSourcei(source, EXTEfx.AL_DIRECT_FILTER, EXTEfx.AL_FILTER_NULL);
@@ -1235,7 +1094,6 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
             float gain = MathUtils.clamp(1.0F - muffled * 0.45F, 0.15F, 1.0F);
             float gainHf = MathUtils.clamp((float) Math.pow(1.0F - muffled, 2.2D), 0.02F, 1.0F);
 
-            /* A filter's settings reach the source only when it is (re)attached, so a change means both */
             if (!this.filterAttached || !(Math.abs(gain - this.filterGain) < 0.001F) || !(Math.abs(gainHf - this.filterGainHf) < 0.001F)) {
                 EXTEfx.alFilterf(this.lowPassFilterId, EXTEfx.AL_LOWPASS_GAIN, gain);
                 EXTEfx.alFilterf(this.lowPassFilterId, EXTEfx.AL_LOWPASS_GAINHF, gainHf);
@@ -1277,7 +1135,6 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
 
         Form root = FormUtils.getRoot(this.form);
 
-        /* 1. Check Film / Replay Editor (UIFilmPanel -> FilmEditorController) */
         UIDashboard dashboard = BBSModClient.getDashboardIfCreated();
 
         if (dashboard != null && dashboard.getPanels() != null) {
@@ -1291,12 +1148,10 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
                             && dashboard.getPanels().panel == filmPanel;
 
                     if (inDashboardScreen) {
-                        /* When in Film Editor screen, pause state strictly controls all sounds */
                         if (!filmPanel.isRunning() || editorController.paused) {
                             return PlaybackState.STOPPED;
                         }
 
-                        /* Film Editor is actively playing: both controller entities and scene ModelBlocks play in sync */
                         return PlaybackState.PLAYING;
                     }
 
@@ -1311,7 +1166,6 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
             }
         }
 
-        /* 2. Check active in-world Film / Replay Controllers */
         if (BBSModClient.getFilms() != null) {
             for (BaseFilmController controller : BBSModClient.getFilms().getControllers()) {
                 if (controller instanceof FrozenFilmController || controller.paused) {
@@ -1323,7 +1177,6 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
                 }
             }
 
-            /* Also allow world ModelBlocks to play if an in-world film is actively playing */
             for (BaseFilmController controller : BBSModClient.getFilms().getControllers()) {
                 if (!(controller instanceof FrozenFilmController) && !controller.paused) {
                     return PlaybackState.PLAYING;
@@ -1331,8 +1184,6 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
             }
         }
 
-        /* 3. Not in an active film/replay context -> STOPPED!
-         * ModelBlock in the world NEVER plays automatically on its own. */
         return PlaybackState.STOPPED;
     }
 
@@ -1441,12 +1292,8 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
         return false;
     }
 
-    /* Sound vibration waves */
-
-    /** The air bending of this frame's waves, one screen-space pass each, drawn once the world is done */
     private static final java.util.List<mchorse.bbs_mod.camera.clips.fx.FxOverlay> RIPPLES = new java.util.ArrayList<>();
 
-    /** Called when the world has been drawn and before the hand: bends the air of every wave queued this frame. */
     public static void flushRipples() {
         if (!RIPPLES.isEmpty()) {
             mchorse.bbs_mod.ui.film.PostFxRenderer.renderRipples(RIPPLES);
@@ -1454,16 +1301,10 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
         }
     }
 
-    /** At the start of a frame: what a frame that never got to its end queued is not carried over. */
     public static void clearRipples() {
         RIPPLES.clear();
     }
 
-    /**
-     * The rings as the screen sees them: the source's center and every ring's radius projected with
-     * the frame's own projection, in frame heights, with the same phases and tremble as the drawn
-     * rings, so the bend sits on them.
-     */
     private void queueRipple(float time, float reach, float strength) {
         float distortion = MathUtils.clamp(this.form.waveDistortion.get(), 0F, 4F);
 
@@ -1481,7 +1322,6 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
 
         float cx = center.x / center.w * 0.5F + 0.5F;
         float cy = center.y / center.w * 0.5F + 0.5F;
-        /* One block at the source's distance, in frame heights */
         float perBlock = Math.abs(up.y / up.w - center.y / center.w) * 0.5F;
 
         if (!Float.isFinite(perBlock) || perBlock <= 0.0001F || cx < -1F || cx > 2F || cy < -1F || cy > 2F) {
@@ -1492,7 +1332,6 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
         float width = (0.025F + 0.04F * Math.min(strength, 1.5F)) * 1.6F;
 
         ripple.set(0, cx).set(1, cy);
-        /* The largest shift: a fraction of the band's own width, so a far source bends as little as it looks */
         ripple.set(2, width * perBlock * 0.45F * distortion * Math.min(strength, 1.5F));
         ripple.set(3, width * perBlock);
 
@@ -1512,18 +1351,11 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
 
     private static final int WAVE_RINGS = 4;
     private static final int WAVE_SEGMENTS = 56;
-    /** Seconds for one ring to travel from the source out to its widest */
     private static final float WAVE_PERIOD = 0.9F;
 
-    /** How loud the sound is right now, eased: quick to rise with a hit, slow to let go of it */
     private float waveEnvelope;
     private long waveEnvelopeNs;
 
-    /**
-     * The loudness (RMS, 0..1) of the sound around a moment of it, read straight from the samples.
-     * Taken from the film's time rather than from OpenAL, so an exported frame shows exactly what
-     * the frame before it on screen did. Every 8th frame of a 40 ms window is plenty for a ripple.
-     */
     private static float sampleLoudness(SoundBuffer buffer, float seconds) {
         mchorse.bbs_mod.audio.Wave wave = buffer == null ? null : buffer.getWave();
 
@@ -1547,7 +1379,6 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
 
         for (int frame = from; frame < to; frame += 8) {
             int at = frame * frameBytes;
-            /* Little endian 16 bit, the channels averaged */
             double sample = 0D;
 
             for (int c = 0; c < wave.numChannels; c++) {
@@ -1565,11 +1396,6 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
         return count == 0 ? 0F : MathUtils.clamp((float) Math.sqrt(sum / count), 0F, 1F);
     }
 
-    /**
-     * Rings that ripple out of the source, faint and camera facing, as wide and as bright as the
-     * sound is loud this moment, with a tremble along their rims that grows with it. Drawn additively
-     * and without depth writes, so they read as a disturbance in the air rather than an object.
-     */
     private void renderWaves(FormRenderingContext context) {
         if (!this.form.waves.get() || context.isPicking() || BBSRendering.isIrisShadowPass() || !this.hasViewPos) {
             return;
@@ -1589,7 +1415,6 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
             }
 
             if (duration <= 0F || soundSec < duration) {
-                /* Loudness heard in a quiet mix still makes a ripple: RMS of speech sits near 0.1 */
                 target = MathUtils.clamp(sampleLoudness(buffer, soundSec) * 3.5F * this.form.volume.get(), 0F, 1.5F);
             }
         }
@@ -1617,7 +1442,6 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
             float p = phase - (float) Math.floor(phase);
             float radius = 0.08F + p * reach;
             float width = (0.025F + 0.04F * Math.min(strength, 1.5F)) * (1F - p * 0.5F);
-            /* Fades in as it leaves the source and out as it spreads */
             float alpha = MathUtils.clamp(strength * 0.32F * (float) Math.sin(p * Math.PI) * (1F - p), 0F, 0.6F);
 
             if (alpha <= 0.002F) {
@@ -1634,25 +1458,24 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
                 float c1 = (float) Math.cos(a1);
                 float s1 = (float) Math.sin(a1);
 
-                /* A soft band: transparent at both rims, brightest along the middle */
                 float in0 = r0 - width;
                 float in1 = r1 - width;
                 float out0 = r0 + width;
                 float out1 = r1 + width;
 
-                builder.vertex(matrix, c0 * in0, s0 * in0, 0F).color(color.r, color.g, color.b, 0F)/* $ nx */.next()/**/;
-                builder.vertex(matrix, c0 * r0, s0 * r0, 0F).color(color.r, color.g, color.b, alpha)/* $ nx */.next()/**/;
-                builder.vertex(matrix, c1 * r1, s1 * r1, 0F).color(color.r, color.g, color.b, alpha)/* $ nx */.next()/**/;
-                builder.vertex(matrix, c0 * in0, s0 * in0, 0F).color(color.r, color.g, color.b, 0F)/* $ nx */.next()/**/;
-                builder.vertex(matrix, c1 * r1, s1 * r1, 0F).color(color.r, color.g, color.b, alpha)/* $ nx */.next()/**/;
-                builder.vertex(matrix, c1 * in1, s1 * in1, 0F).color(color.r, color.g, color.b, 0F)/* $ nx */.next()/**/;
+                builder.vertex(matrix, c0 * in0, s0 * in0, 0F).color(color.r, color.g, color.b, 0F).next()/**/;
+                builder.vertex(matrix, c0 * r0, s0 * r0, 0F).color(color.r, color.g, color.b, alpha).next()/**/;
+                builder.vertex(matrix, c1 * r1, s1 * r1, 0F).color(color.r, color.g, color.b, alpha).next()/**/;
+                builder.vertex(matrix, c0 * in0, s0 * in0, 0F).color(color.r, color.g, color.b, 0F).next()/**/;
+                builder.vertex(matrix, c1 * r1, s1 * r1, 0F).color(color.r, color.g, color.b, alpha).next()/**/;
+                builder.vertex(matrix, c1 * in1, s1 * in1, 0F).color(color.r, color.g, color.b, 0F).next()/**/;
 
-                builder.vertex(matrix, c0 * r0, s0 * r0, 0F).color(color.r, color.g, color.b, alpha)/* $ nx */.next()/**/;
-                builder.vertex(matrix, c0 * out0, s0 * out0, 0F).color(color.r, color.g, color.b, 0F)/* $ nx */.next()/**/;
-                builder.vertex(matrix, c1 * out1, s1 * out1, 0F).color(color.r, color.g, color.b, 0F)/* $ nx */.next()/**/;
-                builder.vertex(matrix, c0 * r0, s0 * r0, 0F).color(color.r, color.g, color.b, alpha)/* $ nx */.next()/**/;
-                builder.vertex(matrix, c1 * out1, s1 * out1, 0F).color(color.r, color.g, color.b, 0F)/* $ nx */.next()/**/;
-                builder.vertex(matrix, c1 * r1, s1 * r1, 0F).color(color.r, color.g, color.b, alpha)/* $ nx */.next()/**/;
+                builder.vertex(matrix, c0 * r0, s0 * r0, 0F).color(color.r, color.g, color.b, alpha).next()/**/;
+                builder.vertex(matrix, c0 * out0, s0 * out0, 0F).color(color.r, color.g, color.b, 0F).next()/**/;
+                builder.vertex(matrix, c1 * out1, s1 * out1, 0F).color(color.r, color.g, color.b, 0F).next()/**/;
+                builder.vertex(matrix, c0 * r0, s0 * r0, 0F).color(color.r, color.g, color.b, alpha).next()/**/;
+                builder.vertex(matrix, c1 * out1, s1 * out1, 0F).color(color.r, color.g, color.b, 0F).next()/**/;
+                builder.vertex(matrix, c1 * r1, s1 * r1, 0F).color(color.r, color.g, color.b, alpha).next()/**/;
             }
         }
 
@@ -1677,16 +1500,12 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
 
         int segments = 32;
 
-        /* X-Z Circle (Equator, Y=0) */
         drawCircle(builder, matrix, 1, 0F, radius, r, g, b, a, segments);
 
-        /* X-Y Circle (Z=0) */
         drawCircle(builder, matrix, 2, 0F, radius, r, g, b, a, segments);
 
-        /* Y-Z Circle (X=0) */
         drawCircle(builder, matrix, 0, 0F, radius, r, g, b, a, segments);
 
-        /* Upper and lower latitude circles */
         float latOffset = radius * 0.7071F;
         float latRadius = radius * 0.7071F;
         drawCircle(builder, matrix, 1, latOffset, latRadius, r, g, b, a * 0.6F, segments);
@@ -1706,14 +1525,14 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
             float s1 = (float) Math.sin(a1) * radius;
 
             if (axis == 0) {
-                builder.vertex(m, off, c0, s0).color(r, g, b, a)/* $ nx */.next()/**/;
-                builder.vertex(m, off, c1, s1).color(r, g, b, a)/* $ nx */.next()/**/;
+                builder.vertex(m, off, c0, s0).color(r, g, b, a).next()/**/;
+                builder.vertex(m, off, c1, s1).color(r, g, b, a).next()/**/;
             } else if (axis == 1) {
-                builder.vertex(m, c0, off, s0).color(r, g, b, a)/* $ nx */.next()/**/;
-                builder.vertex(m, c1, off, s1).color(r, g, b, a)/* $ nx */.next()/**/;
+                builder.vertex(m, c0, off, s0).color(r, g, b, a).next()/**/;
+                builder.vertex(m, c1, off, s1).color(r, g, b, a).next()/**/;
             } else {
-                builder.vertex(m, c0, s0, off).color(r, g, b, a)/* $ nx */.next()/**/;
-                builder.vertex(m, c1, s1, off).color(r, g, b, a)/* $ nx */.next()/**/;
+                builder.vertex(m, c0, s0, off).color(r, g, b, a).next()/**/;
+                builder.vertex(m, c1, s1, off).color(r, g, b, a).next()/**/;
             }
         }
     }

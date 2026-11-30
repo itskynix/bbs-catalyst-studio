@@ -29,7 +29,6 @@ public class GunItem extends Item
         ItemStack stack = user.getStackInHand(hand);
         GunProperties properties = this.getProperties(stack);
 
-        /* Launch the player */
         if (properties.launch)
         {
             Vec3d rotationVector = owner.getRotationVector().multiply(properties.launchPower);
@@ -48,7 +47,6 @@ public class GunItem extends Item
 
         if (!world.isClient)
         {
-            /* Shoot projectiles */
             int projectiles = Math.max(properties.projectiles, 1);
 
             for (int i = 0; i < projectiles; i++)

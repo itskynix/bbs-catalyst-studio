@@ -100,15 +100,6 @@ import org.lwjgl.openal.AL10;
 import org.lwjgl.system.MemoryUtil;
 import mchorse.bbs_mod.audio.Wave;
 
-/**
- * UICatalystPanel — Catalyst Studio / Editor Dashboard Panel.
- *
- * Stage 34 changes:
- *  - Projects view now renders an opaque background; no bleed-through from editor views.
- *  - CatalystLayer uses LayerType enum. Add-layer button shows SOLID / SCENE quick options.
- *  - Timeline supports click-to-scrub and drag-scrub (mouseDown + mouseScroll mapped).
- *  - Play/Pause advances currentFrame at ~60 FPS via render-tick counter; playhead updates live.
- */
 import mchorse.bbs_mod.ui.dashboard.panels.catalyst.CatalystAiTools;
 import mchorse.bbs_mod.ui.dashboard.panels.catalyst.CatalystDock;
 import mchorse.bbs_mod.ui.dashboard.panels.catalyst.UIAudioGainOverlayPanel;
@@ -140,7 +131,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         menu.action(Icons.REDO, UIKeys.MENU_EDIT_REDO, this::redo).key(org.lwjgl.glfw.GLFW.GLFW_KEY_Y, org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_CONTROL);
     }
 
-    /** The Window and Layout menu is the edit page's own while it is up: panels, templates, reset and lock */
     @Override
     public boolean hasWindowMenu()
     {
@@ -153,7 +143,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         this.catalystDock.fillWindowMenu(menu);
     }
 
-    /** The menu bar's tools menu is the smart tools while the edit page is up */
     @Override
     public boolean hasToolsMenu()
     {
@@ -178,7 +167,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         menu.action(Icons.SPARKLES, UIKeys.CATALYST_NLE_AI_CLOSE_GAPS, this.aiTools::closeAllGaps);
     }
 
-    /** Whether the studio is playing or exporting, which is when its music steps aside */
     public boolean isStudioBusy()
     {
         return this.isPlaying || this.isExporting || this.exportLayout;
@@ -189,7 +177,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         return this.aiBusy;
     }
 
-    /** A tool starts: the timeline is locked and the playhead will sweep from one frame to the other as the work goes */
     public void beginAi(mchorse.bbs_mod.l10n.keys.IKey name, int from, int to)
     {
         this.isPlaying = false;
@@ -207,7 +194,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         return this.aiCancelled;
     }
 
-    /** Stops the tool: its reading ends, and nothing it found is put on the timeline */
     public void cancelAi()
     {
         this.aiCancelled = true;
@@ -218,7 +204,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         this.aiProgress = Math.max(0D, Math.min(1D, progress));
     }
 
-    /** The tool is done: the timeline is free again and the playhead is back at the start */
     public void endAi()
     {
         CatalystComposition comp = this.getActiveComposition();
@@ -232,7 +217,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         }
     }
 
-    /** A glass badge over the monitor: the name of the tool and its progress */
     private void renderAiBadge(UIContext context, Area area)
     {
         if (!this.aiBusy)
@@ -250,7 +234,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
 
         RoundedDraw.fill(context.batcher, x, y, x + w, y + 38, 8, RoundedDraw.ALL, 0xd911161f);
         RoundedDraw.outline(context.batcher, x, y, x + w, y + 38, 8, RoundedDraw.ALL, 0x40ffffff);
-        /* The stop button at the right corner */
         this.aiStop[0] = x + w - 26;
         this.aiStop[1] = y + 4;
         this.aiStop[2] = x + w - 8;
@@ -267,13 +250,11 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         context.batcher.box(x + 12, y + 24, x + 12 + (int) Math.round((w - 24) * this.aiProgress), y + 28, accent);
     }
 
-    /** Work for the render thread, from a thread that read a file */
     public void runLater(Runnable task)
     {
         this.mainQueue.add(task);
     }
 
-    /** The tools are done with their changes: the length follows the clips, the project is saved */
     public void toolsDone()
     {
         this.ensureDuration();
@@ -281,7 +262,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         this.updateInspectorForm();
     }
 
-    /** G: the gain window for the picked sound clips */
     public void openGainDialog()
     {
         List<CatalystLayer> sounds = new ArrayList<>();
@@ -307,11 +287,9 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
 
     public enum CatalystTab { PROJECTS, EDITOR }
 
-    /* ── State ── */
     public CatalystTab    currentTab    = CatalystTab.PROJECTS;
     public CatalystProject activeProject = null;
 
-    /* Playback state (frame-level) */
     private boolean isPlaying     = false;
     private int     currentFrame  = 0;
     private long    lastTickMs    = 0;
@@ -319,7 +297,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
 
     private boolean isFullscreen = false;
 
-    /* ── Top bar & tabs ── */
     public UIElement       topBar;
     public UICatalystTab   tabProjects;
     public UICatalystTab   tabEditor;
@@ -333,7 +310,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
     public CatalystMediaAsset draggedAsset = null;
     private org.lwjgl.glfw.GLFWDropCallback prevDropCallback = null;
 
-    /* ── View 1: Projects ── */
     public UICatalystHubScreen    hub;
     public UIElement              projectsView;
     public UIElement              projectListColumn;
@@ -355,15 +331,12 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
     public UIButton      deleteProjectButton;
     public UIButton      clearFormButton;
 
-    /* ── View 2: Editor (the edit page) ── */
     public UIElement     previewArea;
 
-    /* The composition tab strip of the layer stack days: kept off screen, the monitor's timeline menu replaced it */
     public UIElement     compTabStrip;
     public UIScrollView  compTabScroll;
     public UIIcon        addCompButton;
 
-    /** Library (left), inspector (right, full height), the strip over the timeline, the timeline and the page bar */
     public UINleLibrary  library;
     public UINleInspector inspector;
     public UINleToolbar  nleToolbar;
@@ -371,48 +344,34 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
     public UIElement     monitorBar;
     public UIElement     transportBar;
 
-    /* The dockable edit page: its host, the monitor and the timeline panel (each made of several parts), and the dock */
     public UIElement     editor;
     public UIElement     monitorPanel;
     public UIElement     timelinePanel;
     public CatalystDock  catalystDock;
 
-    /* The keyframe and curve editor under the timeline: whether it is open, and for which clip it was last filled */
     public UIKeyframeEditor keyEditor;
     private boolean      keysOpen = false;
     private CatalystLayer keysShown;
     private int          keysSignature;
     private double       syncZoom = -1D;
-    /** Which headings of the curve editor are folded: they start open, and stay as the user left them */
     private final mchorse.bbs_mod.ui.framework.elements.input.items.FoldState<String> keyFolds = new mchorse.bbs_mod.ui.framework.elements.input.items.FoldState<>(true);
     private double       syncShift = -1D;
     private boolean      exportLayout = false;
 
-    /* The smart tools at work: the page shows what is running, the timeline is locked and the playhead sweeps the clips */
     private volatile boolean aiBusy = false;
     private volatile boolean aiCancelled = false;
-    /** Where the stop button of the badge was drawn last: x, y, to x, to y */
     private final int[] aiStop = new int[4];
     private volatile double  aiProgress = 0D;
     private mchorse.bbs_mod.l10n.keys.IKey aiName = mchorse.bbs_mod.l10n.keys.IKey.EMPTY;
     private int              aiFrom;
     private int              aiTo;
 
-    /* One player per file for the pieces of a cut: the stream goes on from one piece to the next */
     private static final Map<String, Object> PATH_OWNERS = new HashMap<>();
 
-    /* The smart tools, and the work they hand back to the render thread when a thread of theirs is done reading */
     private final CatalystAiTools aiTools = new CatalystAiTools(this);
     private final java.util.concurrent.ConcurrentLinkedQueue<Runnable> mainQueue = new java.util.concurrent.ConcurrentLinkedQueue<>();
-    /** The project and timeline shown in the top bar, as the bar cuts it to fit */
     private String       projectPath = "";
 
-    /* Nested timelines: how deep the monitor is inside them, the opacity they hand down, and the stand-ins for the sounds inside */
-    /**
-     * What owns the video player of a clip. The pieces a file was cut into all share one player, so the
-     * ffmpeg stream that is decoding carries on from piece to piece instead of one being started for each.
-     * A clip that overlaps another piece of the same file in time, or that sits in a nested timeline, keeps a player of its own.
-     */
     private Object videoOwner(CatalystLayer layer)
     {
         CatalystComposition comp = this.getActiveComposition();
@@ -447,13 +406,11 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
     private final Map<CatalystLayer, Integer> nestedAudioShift = new HashMap<>();
     private boolean      safeAreasBeforeFullscreen = true;
 
-    /** The program monitor's zoom: 0 fits the frame, otherwise a percentage of its pixels */
     public static int    monitorZoom = 0;
     public boolean       loopPlayback = true;
     public float         masterVolume = 1F;
 
 
-    /* Saving after edits, a moment after the last one, and one undo step per run of edits to one thing */
     private long         dirtyAt = 0L;
     private String       lastUndoKey = null;
     public UIElement     fullscreenBar;
@@ -461,9 +418,7 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
     private int          lastMouseY = -1;
     private long         lastMouseMoveAt = 0L;
     private float        volumeBeforeMute = 1F;
-    /** The fullscreen bar goes away this long after the mouse last moved */
     private static final long FULLSCREEN_BAR_MS = 3000L;
-    /** When Ctrl+S last saved, for the badge that says so */
     private long         savedAt = 0L;
     private long         lastUndoAt = 0L;
 
@@ -472,7 +427,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
 
     private boolean isUpdatingLayout = false;
 
-    /* ── Preview Quality / Resolution (Stage 84) ── */
     public enum PreviewResolution
     {
         FULL("Full", 1.0F, "1/1"),
@@ -505,13 +459,11 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
     private Framebuffer previewFbo = null;
     private Texture previewFboTexture = null;
 
-    /* ── Undo / Redo Stacks (Snapshots of active project) ── */
     private final List<mchorse.bbs_mod.data.types.MapType> undoStack = new java.util.ArrayList<>();
     private final List<mchorse.bbs_mod.data.types.MapType> redoStack = new java.util.ArrayList<>();
     private boolean isUndoingOrRedoing = false;
 
-    /* ── Viewport Bounding Box Drag State ── */
-    private int viewportDragMode = 0; // 0 = none, 1 = move, 2 = resize corner
+    private int viewportDragMode = 0;
     private int viewportDragStartX;
     private int viewportDragStartY;
     private float initialLayerPosX;
@@ -519,26 +471,20 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
     private float initialLayerScaleX;
     private float initialLayerScaleY;
 
-    /* ── Multi-Track Audio Playback State (Stage 48.3) ── */
     private final Map<CatalystLayer, SoundPlayer> activeAudioPlayers = new HashMap<>();
     private final Map<CatalystLayer, Link> layerAudioLinks = new HashMap<>();
     private SoundPlayer masterClockPlayer = null;
     private boolean isScrubbing = false;
     private double lastCompRenderMs = 0.0;
 
-    /* ── Live Audio Scrub Preview State ── */
     private int scrubSource = -1;
     private int scrubBuffer = -1;
     private ByteBuffer scrubByteBuffer = null;
     private long lastScrubPlayMs = 0L;
 
-    /* ── SCENE Layer Camera State ── */
-    /** Drives the BBS world-render camera to the film's position for SCENE layers. */
     private final CatalystSceneCameraController sceneCamera = new CatalystSceneCameraController();
-    /** ID of the film currently bound to sceneCamera; used to detect film switching. */
     private String lastSceneFilmId = null;
 
-    /* ── Offline Export State (Stage 48) ── */
     private boolean isExporting = false;
     private int exportCurrentFrame = 0;
     private int exportTotalFrames = 0;
@@ -563,8 +509,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
     private Runnable onExportFinishedCallback = null;
     private VideoExportProfile activeExportProfile = null;
 
-    /* ── Constructor ── */
-
     public UICatalystPanel(UIDashboard dashboard)
     {
         super(dashboard);
@@ -573,7 +517,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         this.setupProjectsView();
         this.setupEditorView();
 
-        /* Order matters: projectsView on top of editor elements so no bleed */
         this.add(this.topBar, this.editor, this.fullscreenBar, this.projectsView);
 
         this.onAppear(() ->
@@ -589,10 +532,8 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
                 this.setTab(this.currentTab);
             }
 
-            /* Register our scene-layer camera controller so the BBS world render picks it up */
             BBSModClient.getCameraController().add(this.sceneCamera);
 
-            /* Register GLFW window drop callback for desktop drag-and-drop */
             long win = Window.getWindow();
             this.prevDropCallback = org.lwjgl.glfw.GLFW.glfwSetDropCallback(win, (window, count, names) ->
             {
@@ -628,9 +569,7 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
                 org.lwjgl.glfw.GLFW.glfwSetDropCallback(Window.getWindow(), this.prevDropCallback);
                 this.prevDropCallback = null;
             }
-            /* Release off-screen FBO; UIFilmPanel.enterEditing() will re-enable it if needed */
             BBSRendering.setCustomSize(false);
-            /* Deactivate scene camera and clean up frozen film state */
             this.sceneCamera.setFilmCamera(null);
             BBSModClient.getCameraController().remove(CatalystSceneCameraController.class);
             if (this.lastSceneFilmId != null)
@@ -701,10 +640,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         return true;
     }
 
-    /* ════════════════════════════════════════════════════════
-     *  Tab Switcher
-     * ════════════════════════════════════════════════════════ */
-
     public void setTab(CatalystTab tab)
     {
         if (tab == CatalystTab.EDITOR && this.activeProject == null)
@@ -747,10 +682,8 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
     {
         boolean isEditor = (this.currentTab == CatalystTab.EDITOR && this.activeProject != null);
 
-        /* Projects view renders its own full opaque background; hide it in editor mode */
         this.projectsView.setVisible(!isEditor);
 
-        /* The edit page's panels live in the dock; its host shows and hides them all together */
         if (this.editor != null)
         {
             this.layoutPreview(this.isFullscreen && isEditor);
@@ -799,7 +732,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         {
             project.ensureCompositions();
 
-            /* Every timeline is as long as its last clip */
             for (CatalystComposition timeline : project.compositions)
             {
                 timeline.refreshDuration();
@@ -829,7 +761,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         this.updateTitleLabel();
     }
 
-    /** As a project opens: every file it uses is looked for, and what is missing is put to the user to relink or leave offline */
     private void scanMissingMedia(CatalystProject project)
     {
         mchorse.bbs_mod.ui.dashboard.panels.catalyst.CatalystMedia.refresh();
@@ -886,15 +817,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         }
     }
 
-    /* ════════════════════════════════════════════════════════
-     *  Playback helpers
-     * ════════════════════════════════════════════════════════ */
-
-    /* ════════════════════════════════════════════════════════
-     *  Playback helpers (Audio-Driven Master Clock, Multi-Track Mixing & A/V Sync)
-     * ════════════════════════════════════════════════════════ */
-
-    /** Returns all active AUDIO and VIDEO layers at the given frame that have audio content. */
     private List<CatalystLayer> getActiveAudioLayers(CatalystComposition comp, int frame)
     {
         List<CatalystLayer> list = new ArrayList<>();
@@ -938,7 +860,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
                 list.add(layer);
             }
         }
-        /* The sound of nested timelines: a stand-in clip for each sound inside, placed on this timeline */
         for (CatalystLayer layer : comp.layers)
         {
             if (layer.layerType == CatalystLayer.LayerType.NESTED_AUDIO && !layer.muted && !(hasSolo && !layer.solo)
@@ -951,7 +872,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         return list;
     }
 
-    /** Synchronizes all active audio streams (both AUDIO layers and VIDEO audio tracks) concurrently with 2D stereo and Pan. */
     private void syncAudioPlayback(CatalystComposition comp, boolean forceSeek)
     {
         if (comp == null) return;
@@ -959,7 +879,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         int fps = comp.fps > 0 ? comp.fps : 60;
         List<CatalystLayer> activeLayers = this.getActiveAudioLayers(comp, this.currentFrame);
 
-        /* 1. Stop and remove audio players for layers that are no longer active */
         Iterator<Map.Entry<CatalystLayer, SoundPlayer>> it = this.activeAudioPlayers.entrySet().iterator();
         while (it.hasNext())
         {
@@ -987,7 +906,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
             }
         }
 
-        /* 2. For each active layer, play / update its dedicated SoundPlayer */
         for (CatalystLayer layer : activeLayers)
         {
             try
@@ -1035,7 +953,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
                     }
                     else
                     {
-                        /* Resource link changed, reload buffer */
                         if (player == this.masterClockPlayer)
                         {
                             this.masterClockPlayer = null;
@@ -1051,8 +968,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
                 if (buffer != null)
                 {
                     SoundPlayer newPlayer = new SoundPlayer(buffer);
-                    /* 2D stereo: source relative to listener at origin with 0 velocity and 0 rolloff —
-                     * prevents 3D distance attenuation and spatial mono downmixing, preserving AL_FORMAT_STEREO16. */
                     newPlayer.configure2DStereo();
                     float effOpacity = layer.computeEffective(this.currentFrame)[5];
                     newPlayer.setPan(layer.computeEffectivePan(this.currentFrame));
@@ -1074,7 +989,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         }
     }
 
-    /** Called from editor render every frame; advances playhead according to Audio Master Clock or high-precision wall clock. */
     private void tickPlayback(CatalystComposition comp)
     {
         if (!this.isPlaying || comp == null)
@@ -1084,16 +998,13 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         }
 
         int fps = comp.fps > 0 ? comp.fps : 60;
-        /* The end is where the last clip ends: a stale length must not keep the clock running past it */
         int endFrame = Math.max(1, comp.endFrame() > 0 ? comp.endFrame() : comp.duration);
         this.syncAudioPlayback(comp, false);
         this.prewarmUpcoming(comp, fps);
 
-        /* 1. Follow primary audio master clock if any active stream is playing */
         CatalystLayer masterLayer = null;
         SoundPlayer masterPlayer = null;
 
-        /* Prefer dedicated AUDIO layers as master clock first */
         for (Map.Entry<CatalystLayer, SoundPlayer> entry : this.activeAudioPlayers.entrySet())
         {
             if (entry.getKey().layerType == CatalystLayer.LayerType.AUDIO && entry.getValue() != null && entry.getValue().isPlaying())
@@ -1103,7 +1014,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
                 break;
             }
         }
-        /* Otherwise, fall back to active VIDEO audio player */
         if (masterLayer == null)
         {
             for (Map.Entry<CatalystLayer, SoundPlayer> entry : this.activeAudioPlayers.entrySet())
@@ -1117,7 +1027,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
             }
         }
 
-        /* A clock that reads a place outside its own clip is not telling the time of the timeline */
         if (masterLayer != null && masterPlayer != null)
         {
             int probe = (masterLayer.startFrame - masterLayer.mediaOffset) + (int) Math.round(masterPlayer.getPlaybackPosition() * fps) - masterLayer.audioOffset;
@@ -1136,14 +1045,12 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
             int mediaRelFrame = (int) Math.round(audioSec * fps) - masterLayer.audioOffset;
             int syncedFrame = Math.max(0, (masterLayer.startFrame - masterLayer.mediaOffset) + mediaRelFrame);
 
-            /* Audio stream drives the master timeline playhead smoothly */
             if (syncedFrame >= this.currentFrame)
             {
                 this.currentFrame = syncedFrame;
             }
             else if (this.currentFrame - syncedFrame > 4)
             {
-                /* Large drift fallback: synchronize without stuttering */
                 this.currentFrame = syncedFrame;
             }
 
@@ -1171,7 +1078,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
 
         this.masterClockPlayer = null;
 
-        /* 2. Fallback to monotonic time clock when no audio is driving */
         long now = System.currentTimeMillis();
         if (this.lastTickMs == 0)
         {
@@ -1199,7 +1105,7 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
                     return;
                 }
 
-                this.currentFrame = 0; /* loop */
+                this.currentFrame = 0;
                 this.stopAllAudio();
             }
 
@@ -1208,9 +1114,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         }
     }
 
-    /* ── Keyframe and curve editor ── */
-
-    /** Opens or closes the keyframe editor over the lower half of the timeline panel */
     public void toggleKeys()
     {
         this.keysOpen = !this.keysOpen;
@@ -1222,7 +1125,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         this.refreshKeyEditor();
     }
 
-    /** Fills the editor with the channels of the picked clip, and of the effects on it, when either has changed */
     private void refreshKeyEditor()
     {
         if (!this.keysOpen || this.keyEditor == null)
@@ -1290,7 +1192,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
                     continue;
                 }
 
-                /* Each effect is a heading of its own, named for it, under the effects */
                 String name = UIKeys.CATALYST_NLE_KEY_SECTION_EFFECTS.get() + " \u203a " + mchorse.bbs_mod.ui.film.clips.UIPostEffectPicker.effectName(definition).get();
                 UIKeyframeSheet.Section section = new UIKeyframeSheet.Section("cat_fx_" + number, IKey.raw(name), Icons.SPARKLES, 0xc77dff);
 
@@ -1311,7 +1212,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
             sheet.section = sections.get(sheet.channel);
         }
 
-        /* The headings are in: the dope sheet counts its rows again, with them open, and the view is laid out afresh */
         this.keyEditor.view.getDopeSheet().setExpanded(this.keyFolds);
         this.keyEditor.view.resetView();
         this.keyEditor.resize();
@@ -1324,10 +1224,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         sections.put(channel, section);
     }
 
-    /**
-     * The curve editor and the timeline share one horizontal view: the zoom and the first visible
-     * frame follow whichever of the two was moved. The timeline leads when the editor opens.
-     */
     private void syncKeyAxis()
     {
         mchorse.bbs_mod.ui.utils.Scale axis = this.keyEditor.view.getXAxis();
@@ -1353,7 +1249,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         this.syncShift = axis.getShift();
     }
 
-    /** Keys made, moved or taken away in the editor: a channel with keys animates its property from here on */
     private void keysEdited()
     {
         if (this.keysShown != null)
@@ -1364,15 +1259,11 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         this.markDirty();
     }
 
-    /** The jump arrows of the inspector's fields: the playhead goes to a frame and the clips stop */
     public void jumpToFrame(int frame)
     {
         this.seekAndStop(frame);
     }
 
-    /* ── Nested timelines ── */
-
-    /** The frame of the nested timeline that the host's playhead falls on, at the nested timeline's own rate */
     private int nestedFrame(CatalystLayer layer, CatalystComposition child, int playhead, int hostFps)
     {
         int childFps = child.fps > 0 ? child.fps : Math.max(1, hostFps);
@@ -1381,7 +1272,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         return Math.max(0, Math.round(rel * (float) childFps / Math.max(1, hostFps)));
     }
 
-    /** The timeline inside a nested clip, drawn into the clip's frame: its layers, its effects, its own nested timelines */
     private void renderNested(UIContext context, CatalystLayer layer, float lx, float ly, float layerW, float layerH, int compW, int compH, int playhead, int fps, float alpha)
     {
         CatalystComposition child = this.activeProject == null ? null : this.activeProject.getComposition(layer.resourcePath);
@@ -1412,7 +1302,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         }
     }
 
-    /** Whether a timeline has a sound in it: a sound clip, a video with its own, or a nested timeline with one */
     private boolean timelineHasSound(CatalystComposition timeline, int depth)
     {
         for (CatalystLayer layer : timeline.layers)
@@ -1441,7 +1330,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         return clip;
     }
 
-    /** The timeline's clip on a video track, and its sound, if it has any, linked to it on an audio track */
     public void addNestedClip(CatalystComposition child, int start)
     {
         CatalystComposition comp = this.getActiveComposition();
@@ -1484,7 +1372,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         this.updateInspectorForm();
     }
 
-    /** The selected clips move into a new timeline of their own, and one nested clip takes their place */
     public void nestSelection(java.util.Set<CatalystLayer> selected)
     {
         CatalystComposition comp = this.getActiveComposition();
@@ -1562,7 +1449,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         this.updateInspectorForm();
     }
 
-    /** A double click on a nested clip: the timeline inside it opens for editing */
     public void openNested(CatalystLayer layer)
     {
         if (this.activeProject == null)
@@ -1586,11 +1472,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         this.updateInspectorForm();
     }
 
-    /**
-     * The sounds inside a nested clip as stand-in clips placed on the host timeline: each keeps one
-     * stand-in between frames, so its player lives on. {@code shift} turns a frame of the nested timeline into
-     * the host's, {@code lo} and {@code hi} are what the clip covers, {@code onlyAt} (-1 for none) the frame wanted.
-     */
     private void collectNestedAudio(CatalystLayer nested, int shift, int lo, int hi, int depth, String path, float gain, int onlyAt, List<CatalystLayer> out)
     {
         CatalystComposition inner = this.activeProject == null ? null : this.activeProject.getComposition(nested.resourcePath);
@@ -1655,7 +1536,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
             stand.volume = l.volume * l.gainFactor() * gain;
             stand.pan = l.pan;
 
-            /* Its keys count in the nested timeline's frames: they ride along to the host's */
             int placed = this.nestedAudioShift.getOrDefault(stand, 0);
 
             if (placed != shift)
@@ -1668,7 +1548,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         }
     }
 
-    /** What the export mixes: the timeline's clips, and the sounds inside its nested clips as stand-ins */
     private List<CatalystLayer> exportAudioSources(CatalystComposition comp)
     {
         List<CatalystLayer> list = new ArrayList<>(comp.layers);
@@ -1684,20 +1563,12 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         return list;
     }
 
-    /* ── Loading and pre-buffering ── */
-
-    /**
-     * A video clip about to start under the playhead, within a second and a half, is asked for ahead of
-     * time: its player begins decoding at its first frame, so the cut finds the picture waiting
-     * instead of holding the last one while the decoder starts.
-     */
     private void prewarmUpcoming(CatalystComposition comp, int fps)
     {
         int window = Math.max(1, Math.round(fps * 1.5F));
         int compW = comp.width > 0 ? comp.width : 1920;
         int compH = comp.height > 0 ? comp.height : 1080;
 
-        /* The players of the clips that are playing now: a shared one is not to be sent ahead to another place */
         java.util.Set<Object> playing = new java.util.HashSet<>();
 
         for (CatalystLayer other : comp.layers)
@@ -1739,7 +1610,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         }
     }
 
-    /** Whether a clip's picture or sound is still being made ready, for the throbber on its edge in the timeline */
     private boolean isClipLoading(CatalystLayer layer)
     {
         if (layer.resourcePath == null || layer.resourcePath.trim().isEmpty())
@@ -1765,7 +1635,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         return false;
     }
 
-    /** Whether a video clip has a frame on hand, for the render strip over the ruler */
     private boolean isClipBuffered(CatalystLayer layer)
     {
         VideoPlayer player = BBSModClient.getVideos().peekPlayer(this.videoOwner(layer));
@@ -1773,7 +1642,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         return player != null && !player.isInvalid() && player.isWarm();
     }
 
-    /** What the monitor is waiting for right now: the picture of a video clip, the sound of a clip */
     private List<String> loadingNow(CatalystComposition comp)
     {
         List<String> now = new ArrayList<>();
@@ -1819,7 +1687,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         return now;
     }
 
-    /** A slim badge in the corner of the monitor for each thing it is waiting on, with a light running along its foot */
     private void renderLoadingBadge(UIContext context, Area area, CatalystComposition comp)
     {
         List<String> now = this.loadingNow(comp);
@@ -1850,7 +1717,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         }
     }
 
-    /** Scrubbing (manual timeline slide): moves the playhead and seeks the audio; the video follows when the monitor draws */
     public void seekToFrame(int frame)
     {
         CatalystComposition comp = this.activeProject != null ? this.activeProject.getActiveComposition() : null;
@@ -1861,24 +1727,14 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
 
         int fps = comp.fps > 0 ? comp.fps : 60;
 
-        /* The video clips need nothing here: the monitor asks each player for the playhead's frame
-         * as it draws, and the player's prefetch worker jumps there off the render thread. Decoding
-         * here, once per mouse move and for every clip, was what made scrubbing stall. */
-
-        /* Seek all active audio layers */
         this.syncAudioPlayback(comp, true);
 
-        /* Scrub Audio Feedback when paused/scrubbing */
         if (!this.isPlaying)
         {
             this.playScrubAudio(comp, this.currentFrame);
         }
     }
 
-    /**
-     * Plays a high-fidelity 32-bit float stereo audio preview burst when scrubbing the playhead.
-     * Features dynamic headroom protection, stereo panning, and analog tanh soft-clipping.
-     */
     private void playScrubAudio(CatalystComposition comp, int frame)
     {
         if (comp == null)
@@ -1887,7 +1743,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         }
 
         long now = System.currentTimeMillis();
-        /* Throttle scrub bursts slightly to prevent audio driver queue clogging (min 30ms interval) */
         if (now - this.lastScrubPlayMs < 30L)
         {
             return;
@@ -1968,7 +1823,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
             return;
         }
 
-        /* Peak amplitude scan */
         float peak = 0.0F;
         for (int i = 0; i < scrubSamples; i++)
         {
@@ -2038,10 +1892,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
 
 
 
-    /* ════════════════════════════════════════════════════════
-     *  TOP BAR
-     * ════════════════════════════════════════════════════════ */
-
     private void setupTopBar()
     {
         this.topBar = new UIElement();
@@ -2053,14 +1903,12 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
             context.batcher.box(a.x, a.y, a.ex(), a.ey(), BBSSettings.chromeSurface());
             context.batcher.box(a.x, a.ey() - 1, a.ex(), a.ey(), BBSSettings.dividerColor());
 
-            /* The name of the studio, in the middle of the bar */
             FontRenderer titleFont = context.batcher.getFont();
             String title = "Catalyst Studio";
 
             context.batcher.text(title, a.mx() - titleFont.getWidth(title) / 2, a.my() - titleFont.getHeight() / 2, 0xffe8edf5, false);
         }));
 
-        /* Tab buttons */
         this.tabProjects = new UICatalystTab(Icons.FOLDER, UIKeys.CATALYST_TAB_PROJECTS,
             () -> this.currentTab == CatalystTab.PROJECTS,
             (b) -> this.setTab(CatalystTab.PROJECTS));
@@ -2076,7 +1924,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
             (b) -> this.setTab(CatalystTab.EDITOR));
         this.tabEditor.relative(this.topBar).x(4 + projectsW + 4).y(2).w(editorW).h(20);
 
-        /* The path of the project and its timeline, cut to the room between the tabs and the studio's name */
         this.activeProjectLabel = new UILabel(IKey.raw(""))
         {
             @Override
@@ -2089,7 +1936,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         this.activeProjectLabel.labelAnchor(0F, 0.5F);
         this.activeProjectLabel.relative(this.topBar).x(pathX).y(0).w(0.5F, -(pathX + 76)).h(24);
 
-        /* Action buttons — editor-only group */
         this.editorActions = new UIElement();
         this.editorActions.relative(this.topBar).x(1F, -50).y(2).w(46).h(20);
 
@@ -2115,14 +1961,8 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         {
             this.stopAllAudio();
         }
-        /* When starting playback, tickPlayback() will call ensureAudioPlaying() on the next render frame */
     }
 
-    /**
-     * The edit page: the dock holds the library, the monitor, the inspector and the timeline. Here it is
-     * shown or hidden as a whole, and the monitor's picture is lifted out of it for fullscreen and for
-     * an export, where it fills the page.
-     */
     public void updateEditorLayout()
     {
         boolean isEditor = (this.currentTab == CatalystTab.EDITOR && this.activeProject != null);
@@ -2148,7 +1988,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
 
             if (full)
             {
-                /* The monitor alone, edge to edge; its controls are the bar that comes with the mouse */
                 this.fullscreenBar.relative(this).x(0.5F).y(1F, -52).w(0.7F).h(42).anchorX(0.5F);
             }
             else
@@ -2164,10 +2003,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         }
     }
 
-    /**
-     * The monitor's picture sits in the monitor panel; lifted out it is a child of the page itself,
-     * under the fullscreen bar, and fills it.
-     */
     private void layoutPreview(boolean lifted)
     {
         UIElement parent = this.previewArea.getParent();
@@ -2209,7 +2044,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         this.isFullscreen = !this.isFullscreen;
         this.lastMouseMoveAt = System.currentTimeMillis();
 
-        /* The guides are off while the monitor is fullscreen, and come back as they were */
         if (this.isFullscreen)
         {
             this.safeAreasBeforeFullscreen = showSafeAreas;
@@ -2223,7 +2057,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         this.updateEditorLayout();
     }
 
-    /** Mute: the master volume goes to nothing and comes back to what it was */
     public void toggleMute()
     {
         if (this.masterVolume > 0.0001F)
@@ -2237,11 +2070,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         }
     }
 
-    /**
-     * The fullscreen player's bar: a scrubber across it, play, loop, mute and the volume, the
-     * timecode and the way out. It is only there while the monitor is fullscreen and the mouse has
-     * moved in the last ten seconds.
-     */
     private void setupFullscreenBar()
     {
         this.fullscreenBar = new UIElement()
@@ -2291,7 +2119,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         right.relative(this.fullscreenBar).x(1F, -34).y(20).w(24).h(18);
         this.transportButton(right, 0, () -> Icons.MINIMIZE, UIKeys.CATALYST_NLE_EXIT_FULLSCREEN, this::toggleFullscreen, () -> false);
 
-        /* The preview quality, which is not on the picture while it is fullscreen */
         UIButton quality = new UIButton(IKey.EMPTY, (b) -> this.cyclePreviewResolution())
         {
             @Override
@@ -2375,17 +2202,12 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         return this.previewFbo;
     }
 
-    /* ════════════════════════════════════════════════════════
-     *  PROJECTS VIEW
-     * ════════════════════════════════════════════════════════ */
-
     private void setupProjectsView()
     {
         this.hub = new UICatalystHubScreen(this);
         this.projectsView = this.hub;
         this.projectsView.relative(this).y(24).w(1F).h(1F, -24);
 
-        /* Initialize legacy form fields in background to ensure non-null references */
         this.projectList = new UICatalystProjectList((selected) ->
         {
             if (!selected.isEmpty()) this.setActiveProject(selected.get(0));
@@ -2522,7 +2344,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
                 }
                 catch (Throwable t)
                 {
-                    /* Silent ignore */
                 }
             }, "BBS-Catalyst-Thumbnail-Saver");
 
@@ -2531,7 +2352,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         }
         catch (Throwable t)
         {
-            /* Silent ignore */
         }
     }
 
@@ -2588,10 +2408,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         if (this.deleteProjectButton != null) this.deleteProjectButton.setVisible(false);
         this.updateTitleLabel();
     }
-
-    /* ════════════════════════════════════════════════════════
-     *  EDITOR VIEW
-     * ════════════════════════════════════════════════════════ */
 
     private void setupEditorView()
     {
@@ -2709,7 +2525,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         this.setupMonitorBars();
         this.setupFullscreenBar();
 
-        /* The monitor panel is its bar, the picture and the transport; the timeline panel is the tool strip over the tracks */
         this.monitorPanel = new UIElement();
         this.monitorBar.relative(this.monitorPanel).x(0).y(0).w(1F).h(MONITOR_BAR_H);
         this.previewArea.relative(this.monitorPanel).x(0).y(MONITOR_BAR_H).w(1F).h(1F, -MONITOR_BAR_H - TRANSPORT_H);
@@ -2721,7 +2536,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         this.catalystTimeline.relative(this.timelinePanel).x(0).y(UINleToolbar.HEIGHT).w(1F).h(1F, -UINleToolbar.HEIGHT);
         this.timelinePanel.add(this.nleToolbar, this.catalystTimeline);
 
-        /* The dope sheet and the flow graph of BBS, on the channels of the picked clip */
         this.keyEditor = new UIKeyframeEditor((consumer) -> new UIKeyframes(consumer)
         {
             @Override
@@ -2730,7 +2544,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
                 return UICatalystPanel.this.currentFrame;
             }
 
-            /* The ruler scrubs: the playhead and the monitor follow the mouse */
             @Override
             protected boolean hasCursor()
             {
@@ -2743,14 +2556,12 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
                 UICatalystPanel.this.jumpToFrame(Math.max(0, (int) Math.round(this.fromGraphX(context.mouseX))));
             }
 
-            /* The names of the channels need room: never narrower than 170 pixels */
             @Override
             public int getLabelWidth()
             {
                 return Math.max(170, super.getLabelWidth());
             }
 
-            /* The timeline's own dark palette */
             @Override
             public int baseSurface()
             {
@@ -2801,10 +2612,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         this.editor.setVisible(false);
         this.catalystDock = new CatalystDock(this.editor, this.library, this.monitorPanel, this.inspector, this.timelinePanel);
     }
-
-    /* ════════════════════════════════════════════════════════
-     *  EDIT PAGE: MONITOR, TRANSPORT, PAGE BAR
-     * ════════════════════════════════════════════════════════ */
 
     private void setupMonitorBars()
     {
@@ -2869,7 +2676,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
                 context.batcher.box(a.x, a.y, a.ex(), a.ey(), 0xff181d27);
                 context.batcher.box(a.x, a.y, a.ex(), a.y + 1, 0xff262d3a);
 
-                /* The frame's size, rate and preview quality on the left, the frame count on the right, off the picture */
                 if (comp != null && a.w > 360)
                 {
                     String info = String.format(java.util.Locale.ROOT, "%dx%d  %d FPS  %s", comp.width, comp.height, comp.fps, previewResolution.fraction);
@@ -2924,7 +2730,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         this.seekToFrame(Math.max(0, frame));
     }
 
-    /** The end of the last clip, or of the composition when it is empty */
     private int timelineEnd()
     {
         CatalystComposition comp = this.getActiveComposition();
@@ -2944,7 +2749,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         return Math.max(0, (end > 0 ? end : comp.duration) - 1);
     }
 
-    /** The composition runs at least to the end of its last clip */
     private void ensureDuration()
     {
         CatalystComposition comp = this.getActiveComposition();
@@ -2975,7 +2779,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         });
     }
 
-    /** The timelines of the project (its compositions): switch, add one, or change the picked one's settings */
     private void timelineMenu()
     {
         if (this.activeProject == null)
@@ -3012,16 +2815,11 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         });
     }
 
-    /* ════════════════════════════════════════════════════════
-     *  EDIT HELPERS
-     * ════════════════════════════════════════════════════════ */
-
     public int getCurrentFrame()
     {
         return this.currentFrame;
     }
 
-    /** Undo for a run of edits to one thing (a trackpad being dragged): one step, not one per frame */
     public void pushUndoFor(String key)
     {
         long now = System.currentTimeMillis();
@@ -3035,13 +2833,11 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         this.lastUndoAt = now;
     }
 
-    /** An edit landed: saved a moment after the last one, not on every step of a drag */
     public void markDirty()
     {
         this.dirtyAt = System.currentTimeMillis();
     }
 
-    /** A BBS film as a clip on a free video track */
     public void addFilmClip(String filmId, int frame)
     {
         CatalystComposition comp = this.getActiveComposition();
@@ -3082,7 +2878,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         this.saveAndRefresh();
     }
 
-    /** Whether a clip's track keeps it from being heard: an audio track that is muted, or not soloed while another is */
     private boolean isTrackSilent(CatalystComposition comp, CatalystLayer layer)
     {
         if (comp == null || !layer.isAudioClip())
@@ -3101,7 +2896,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         return track != null && (track.muted || (solo && !track.solo));
     }
 
-    /** Whether a clip's track keeps it from being seen: a hidden video track, or not soloed while another is */
     private boolean isTrackHidden(CatalystComposition comp, CatalystLayer layer)
     {
         if (comp == null || layer.isAudioClip())
@@ -3120,7 +2914,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         return track != null && (track.muted || (solo && !track.solo));
     }
 
-    /** How large the monitor draws the frame: fitted with a margin, or at the zoom's share of its pixels */
     public float previewScale(Area area, int compW, int compH)
     {
         if (monitorZoom > 0)
@@ -3154,7 +2947,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
             return;
         }
 
-        /* A timeline dropped from the library plays on a video track as one clip */
         if (asset.type == CatalystMediaAsset.MediaType.TIMELINE)
         {
             this.addNestedClip(this.activeProject.getComposition(asset.path), Math.max(0, startFrame));
@@ -3208,8 +3000,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         layer.track = this.catalystTimeline.freeTrack(comp, layer.isAudioClip(), layer.startFrame, layer.duration);
         comp.layers.add(layer);
 
-        /* A video with sound: the sound goes onto the first free audio track as a clip of its own,
-         * linked to the picture, and the video clip itself plays none */
         if (layer.layerType == CatalystLayer.LayerType.VIDEO && this.videoHasAudio(normPath))
         {
             CatalystLayer audio = new CatalystLayer();
@@ -3300,7 +3090,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
                         float minBy = Math.min(by, by + selH);
                         float maxBy = Math.max(by, by + selH);
 
-                        /* Check corner handles first (resize) */
                         int handleS = Math.max(6, Math.round(12 / scale));
                         int[][] corners = new int[][] {
                             {(int) minBx, (int) minBy},
@@ -3320,7 +3109,7 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
                             if (Math.abs(vMouseX - rptX) <= handleS && Math.abs(vMouseY - rptY) <= handleS)
                             {
                                 UICatalystPanel.this.pushUndo();
-                                viewportDragMode = 2; /* Resize */
+                                viewportDragMode = 2;
                                 viewportDragStartX = context.mouseX;
                                 viewportDragStartY = context.mouseY;
                                 initialLayerScaleX = sel.scaleX;
@@ -3329,13 +3118,12 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
                             }
                         }
 
-                        /* Check body (move) - test unrotated point */
                         double unRotX = pivotX + (vMouseX - pivotX) * cos + (vMouseY - pivotY) * sin;
                         double unRotY = pivotY - (vMouseX - pivotX) * sin + (vMouseY - pivotY) * cos;
                         if (unRotX >= minBx && unRotX <= maxBx && unRotY >= minBy && unRotY <= maxBy)
                         {
                             UICatalystPanel.this.pushUndo();
-                            viewportDragMode = 1; /* Move */
+                            viewportDragMode = 1;
                             viewportDragStartX = context.mouseX;
                             viewportDragStartY = context.mouseY;
                             initialLayerPosX = sel.posX;
@@ -3437,8 +3225,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
                 }
                 finally
                 {
-                    /* Whatever the film clips left in the GL state (they drive the world render), the
-                     * rest of the interface is drawn in the menu's own */
                     context.batcher.flush();
                     mchorse.bbs_mod.utils.GuiState.restoreInMenu();
                 }
@@ -3530,7 +3316,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
             {
                 int newIdx = this.activeProject.compositions.size() + 1;
                 this.activeProject.addComposition("Comp " + newIdx);
-                /* addComposition already sets activeCompositionIndex to the new comp */
                 this.currentFrame = 0;
                 CatalystProjectManager.saveProject(this.activeProject);
                 this.rebuildCompTabs();
@@ -3587,10 +3372,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
 
         this.compTabScroll.resize();
     }
-
-    /* ════════════════════════════════════════════════════════
-     *  PREVIEW CANVAS
-     * ════════════════════════════════════════════════════════ */
 
     public Texture getOrLoadImageTexture(CatalystLayer layer)
     {
@@ -3739,7 +3520,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
 
         if (this.isExporting)
         {
-            /* Fullscreen dark monitor background */
             context.batcher.box(area.x, area.y, area.ex(), area.ey(), 0xFF000000);
 
             int viewH = Math.max(1, area.h - 50);
@@ -3751,10 +3531,8 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
             float offsetX = area.x + (area.w - drawW) / 2.0F;
             float offsetY = area.y + (viewH - drawH) / 2.0F;
 
-            /* Flush monitor background before applying GL hardware scissor */
             context.batcher.flush();
 
-            /* Determine canvas area clamped strictly to preview bounds */
             int canvasX = (int) Math.floor(offsetX);
             int canvasY = (int) Math.floor(offsetY);
             int canvasW = (int) Math.ceil(drawW);
@@ -3784,14 +3562,11 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
             viewStack.translate(offsetX, offsetY, 0);
             viewStack.scale(scale, scale, 1.0F);
 
-            /* Canvas surface */
             context.batcher.box(0, 0, compW, compH, 0xFF0D0D11);
 
-            /* Render clean composition without bounding boxes or editing grid */
             this.renderCompositionLayers(context, comp, playhead, compW, compH, targetFps);
             context.batcher.outline(0, 0, compW, compH, 0xFF222228, 1);
 
-            /* Flush layers before releasing scissor so no graphics bleed outside */
             context.batcher.flush();
             viewStack.pop();
 
@@ -3901,7 +3676,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
             viewStack.translate(offsetX, offsetY, 0);
             viewStack.scale(scale, scale, 1.0F);
 
-            /* Canvas surface in virtual composition space */
             context.batcher.box(0, 0, compW, compH, 0xFF0D0D11);
 
             long compStartNano = System.nanoTime();
@@ -3912,7 +3686,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
             context.batcher.unclip(context);
         }
 
-        /* ── Overlay: Grid and Bounding Box in Virtual Composition Space ── */
         MatrixStack overlayStack = context.batcher.getContext().getMatrices();
         overlayStack.push();
         overlayStack.translate(offsetX, offsetY, 0);
@@ -3932,11 +3705,9 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
             int titleCol = 0xAA00E5FF;
             int crossCol = 0xCCFFFFFF;
 
-            /* ── Rule of Thirds grid ── */
             int thirdW = compW / 3;
             int thirdH = compH / 3;
 
-            /* Vertical lines at 1/3 and 2/3 */
             int[] vLines = new int[] {thirdW, thirdW * 2};
             for (int vx : vLines)
             {
@@ -3944,7 +3715,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
                 context.batcher.box(vx - half,          0, vx - half + lw,          compH, gridCol);
             }
 
-            /* Horizontal lines at 1/3 and 2/3 */
             int[] hLines = new int[] {thirdH, thirdH * 2};
             for (int hy : hLines)
             {
@@ -3952,7 +3722,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
                 context.batcher.box(0, hy - half,          compW, hy - half + lw,          gridCol);
             }
 
-            /* ── Action Safe Area (90% - 5% border) ── */
             int actionMarginX = (int) (compW * 0.05F);
             int actionMarginY = (int) (compH * 0.05F);
             int actionMaxX = compW - actionMarginX;
@@ -3960,7 +3729,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
             context.batcher.outline(actionMarginX - shadow, actionMarginY - shadow, actionMaxX + shadow, actionMaxY + shadow, shadowCol, lw + shadow * 2);
             context.batcher.outline(actionMarginX, actionMarginY, actionMaxX, actionMaxY, actionCol, lw);
 
-            /* ── Title Safe Area (80% - 10% border) ── */
             int titleMarginX = (int) (compW * 0.10F);
             int titleMarginY = (int) (compH * 0.10F);
             int titleMaxX = compW - titleMarginX;
@@ -3968,14 +3736,11 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
             context.batcher.outline(titleMarginX - shadow, titleMarginY - shadow, titleMaxX + shadow, titleMaxY + shadow, shadowCol, lw + shadow * 2);
             context.batcher.outline(titleMarginX, titleMarginY, titleMaxX, titleMaxY, titleCol, lw);
 
-            /* ── Center Crosshair ── */
             int cx = compW / 2;
             int cy = compH / 2;
             int arm = Math.max(10, Math.round(16 / scale));
-            /* Shadow */
             context.batcher.box(cx - arm - shadow, cy - half - shadow, cx + arm + shadow, cy - half + lw + shadow, shadowCol);
             context.batcher.box(cx - half - shadow, cy - arm - shadow, cx - half + lw + shadow, cy + arm + shadow, shadowCol);
-            /* Main cross */
             context.batcher.box(cx - arm, cy - half, cx + arm, cy - half + lw, crossCol);
             context.batcher.box(cx - half, cy - arm, cx - half + lw, cy + arm, crossCol);
         }
@@ -4008,10 +3773,8 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
             float minBy = Math.min(by, by + selH);
             float maxBy = Math.max(by, by + selH);
 
-            /* White outline */
             context.batcher.outline((int) minBx, (int) minBy, (int) maxBx, (int) maxBy, Colors.WHITE, 1);
 
-            /* 4 Corner handles */
             int handleS = Math.max(4, Math.round(8 / scale));
             int halfH = handleS / 2;
             int hCol = Colors.WHITE;
@@ -4030,7 +3793,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
                 context.batcher.box(pt[0] - halfH, pt[1] - halfH, pt[0] + halfH, pt[1] + halfH, hCol);
             }
 
-            /* Center / Anchor point crosshair */
             int ax = (int) (bx + selW * selectedLayer.anchorX);
             int ay = (int) (by + selH * selectedLayer.anchorY);
             int arm = Math.max(3, Math.round(6 / scale));
@@ -4045,13 +3807,8 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         context.batcher.box(area.x, area.ey() - 1, area.ex(), area.ey(), BBSSettings.dividerColor());
     }
 
-    /* ════════════════════════════════════════════════════════
-     *  CLIP EFFECTS, BLEND MODES, ADJUSTMENT CLIPS
-     * ════════════════════════════════════════════════════════ */
-
     private static final String[] BLEND_MODES = {"NORMAL", "ADD", "MULTIPLY", "SCREEN", "OVERLAY"};
 
-    /** Scratch buffers at the composition's size: the clip drawn alone, its effects' ping-pong, a copy of what is under it */
     private final mchorse.bbs_mod.graphics.Framebuffer[] fxFbos = new mchorse.bbs_mod.graphics.Framebuffer[3];
     private final Texture[] fxTextures = new Texture[3];
     private int fxTarget;
@@ -4077,7 +3834,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
             && (layer.flipH || layer.flipV || layer.cropLeft > 0F || layer.cropRight > 0F || layer.cropTop > 0F || layer.cropBottom > 0F);
     }
 
-    /** Whether a clip is drawn on its own and laid over: effects, a blend mode other than normal, or a cropped or flipped text */
     private static boolean needsLayerPass(CatalystLayer layer)
     {
         if (layer.layerType == CatalystLayer.LayerType.ADJUSTMENT || layer.layerType == CatalystLayer.LayerType.NULL || layer.layerType == CatalystLayer.LayerType.NESTED || layer.isAudioClip())
@@ -4088,7 +3844,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         return hasActiveEffects(layer) || !"NORMAL".equalsIgnoreCase(layer.blendMode) || isTextShaped(layer);
     }
 
-    /** Whether the frame at the playhead needs the buffers: with none of it the monitor draws straight to the screen */
     public boolean compositionNeedsFx(CatalystComposition comp, int playhead)
     {
         if (comp == null || mchorse.bbs_mod.client.BBSShaders.getPostFxLibraryProgram() == null)
@@ -4104,7 +3859,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
                 return true;
             }
 
-            /* A nested timeline needs the buffers when something inside it does */
             if (layer.layerType == CatalystLayer.LayerType.NESTED && layer.visible && this.activeProject != null && this.nestDepth < 6
                 && playhead >= layer.startFrame && playhead < layer.startFrame + layer.duration)
             {
@@ -4164,7 +3918,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         return this.fxFbos[index];
     }
 
-    /** Frees the scratch buffers (the panel going away) */
     private void deleteFxBuffers()
     {
         for (int i = 0; i < this.fxFbos.length; i++)
@@ -4177,13 +3930,11 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         }
     }
 
-    /** The buffer being drawn into and its size; false when it is the screen, which the passes don't work on */
     private boolean captureTarget()
     {
         this.fxTarget = GL11.glGetInteger(GL30.GL_FRAMEBUFFER_BINDING);
         GL11.glGetIntegerv(GL11.GL_VIEWPORT, this.fxViewport);
 
-        /* Blits and the passes are cut by the scissor test: off while they run */
         this.fxScissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
         GL11.glDisable(GL11.GL_SCISSOR_TEST);
 
@@ -4203,11 +3954,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         }
     }
 
-    /**
-     * Runs a clip's effects over a buffer, ping-ponging between the scratch buffers from
-     * {@code source}; the last one is drawn into {@code finalTarget} when given. Returns the index
-     * of the buffer holding the result, or -1 when it went into {@code finalTarget}.
-     */
     private int runEffects(CatalystLayer layer, int source, int finalTarget, float scale, int playhead, int fps)
     {
         int w = this.fxViewport[2];
@@ -4245,7 +3991,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         return current;
     }
 
-    /** An adjustment clip: its effects over a copy of what is under it, written back */
     private void applyAdjustment(UIContext context, CatalystLayer layer, float alpha, int playhead, int fps)
     {
         if (!hasActiveEffects(layer))
@@ -4279,7 +4024,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         }
     }
 
-    /** Before a clip that is drawn on its own: into a clear buffer of the composition's size */
     private boolean beginLayerPass(UIContext context, CatalystLayer layer)
     {
         if (!needsLayerPass(layer) || mchorse.bbs_mod.client.BBSShaders.getPostFxLibraryProgram() == null)
@@ -4301,14 +4045,12 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         com.mojang.blaze3d.systems.RenderSystem.clearColor(0F, 0F, 0F, 0F);
         com.mojang.blaze3d.systems.RenderSystem.clear(GL11.GL_COLOR_BUFFER_BIT, false);
 
-        /* Premultiplied: the colour times its alpha, and the alpha itself */
         com.mojang.blaze3d.systems.RenderSystem.enableBlend();
         com.mojang.blaze3d.systems.RenderSystem.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
 
         return true;
     }
 
-    /** After it: its effects, then laid over the composition with its blend mode, its crop and (text) flips */
     private void endLayerPass(UIContext context, CatalystLayer layer, float lx, float ly, float layerW, float layerH, int compW, int compH, int playhead, int fps)
     {
         context.batcher.flush();
@@ -4320,14 +4062,12 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         {
             int result = this.runEffects(layer, 0, 0, 1F, playhead, fps);
 
-            /* What is under the clip, for the blend */
             mchorse.bbs_mod.graphics.Framebuffer under = this.fxBuffer(2, w, h);
 
             GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.fxTarget);
             GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, under.id);
             GL30.glBlitFramebuffer(0, 0, w, h, 0, 0, w, h, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_NEAREST);
 
-            /* The text's crop and flips, in the buffer's uv (y up); the rest crop through their texture */
             float u1 = 0F, v1 = 0F, u2 = 1F, v2 = 1F, flipH = 0F, flipV = 0F;
             float cu = (lx + layerW / 2F) / compW;
             float cv = 1F - (ly + layerH / 2F) / compH;
@@ -4371,7 +4111,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         }
     }
 
-    /** A clip whose file is gone: a dark red frame with a warning triangle and MEDIA OFFLINE, never a crash */
     private void renderOffline(UIContext context, float lx, float ly, float layerW, float layerH, float alpha)
     {
         int x1 = (int) Math.min(lx, lx + layerW);
@@ -4386,7 +4125,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         context.batcher.box(x1, y1, x2, y2, Colors.setA(0x2a0a0e, alpha));
         context.batcher.outline(x1, y1, x2, y2, red, Math.max(2, size / 12));
 
-        /* The triangle, a row at a time, with its exclamation mark cut out in the dark */
         int top = cy - size;
 
         for (int row = 0; row < size; row += 2)
@@ -4413,10 +4151,8 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         textStack.pop();
     }
 
-    /** Whether a film clip's render failure was logged already: once a session, not every frame */
     private static boolean filmErrorLogged;
 
-    /** The clips that draw a picture, lowest video track first; on one track, later clips over earlier ones */
     private List<CatalystLayer> drawOrder(CatalystComposition comp)
     {
         List<CatalystLayer> order = new ArrayList<>();
@@ -4434,11 +4170,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         return order;
     }
 
-    /**
-     * A picture with the clip's crop and flips: the crop cuts the drawn rectangle and the texture
-     * alike, as fractions of each side, and a flip mirrors which part of the texture lands where.
-     * {@code flippedSource} is for textures stored upside down (the world's framebuffer).
-     */
     private void drawCropped(UIContext context, int texture, int texW, int texH, int color, CatalystLayer layer, float x, float y, float w, float h, boolean flippedSource)
     {
         float cl = Math.max(0F, layer.cropLeft);
@@ -4456,7 +4187,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         float y1 = y + h * ct;
         float y2 = y + h * (1F - cb);
 
-        /* Where a fraction across the drawn picture reads the texture */
         float uFrom = layer.flipH ? 1F - cl : cl;
         float uTo = layer.flipH ? cr : 1F - cr;
         boolean invertV = flippedSource != layer.flipV;
@@ -4466,15 +4196,10 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         context.batcher.texturedBox(texture, color, x1, y1, x2 - x1, y2 - y1, uFrom * texW, vFrom * texH, uTo * texW, vTo * texH, texW, texH);
     }
 
-    /**
-     * Renders all active composition layers in virtual canvas space (0,0 to compW, compH).
-     * Used by both real-time UI preview and offline export FBO renderer.
-     */
     public void renderCompositionLayers(UIContext context, CatalystComposition comp, int playhead, int compW, int compH, int targetFps)
     {
         if (comp == null || comp.layers.isEmpty()) return;
 
-        /* Unfreeze SCENE layers that are no longer in the playhead range */
         for (CatalystLayer layer : comp.layers)
         {
             if (layer.layerType == CatalystLayer.LayerType.SCENE
@@ -4485,7 +4210,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
                 try { BBSModClient.getFilms().unfreeze(outFilmId); }
                 catch (Exception ignored) {}
 
-                /* Deactivate scene camera when the film we were tracking leaves range */
                 if (outFilmId.equals(this.lastSceneFilmId))
                 {
                     this.sceneCamera.setFilmCamera(null);
@@ -4494,7 +4218,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
             }
         }
 
-        /* Check if any layer is solo */
         boolean hasSolo = false;
         for (CatalystLayer l : comp.layers)
         {
@@ -4512,7 +4235,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
             if (this.isTrackHidden(comp, layer)) continue;
             if (playhead < layer.startFrame || playhead >= layer.startFrame + layer.duration) continue;
 
-            /* Evaluate keyframe animations for current playhead frame without mutating base values */
             float[] eff = layer.computeEffective(playhead);
             float effPosX = eff[0];
             float effPosY = eff[1];
@@ -4539,7 +4261,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
 
             if (alpha <= 0.001F) continue;
 
-            /* An adjustment clip: its effects go over everything drawn under it so far */
             if (layer.layerType == CatalystLayer.LayerType.ADJUSTMENT)
             {
                 this.applyAdjustment(context, layer, alpha, playhead, targetFps);
@@ -4550,14 +4271,12 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
 
             int renderColor = Colors.setA(layer.color, alpha);
 
-            /* Calculate Layer Transform Rect with dynamic aspect ratio in virtual space */
             float[] dims = this.getLayerDimensions(layer, compW, compH, effScaleX, effScaleY);
             float layerW = dims[0];
             float layerH = dims[1];
             float lx = (compW / 2.0F + effPosX) - layerW * effAnchorX;
             float ly = (compH / 2.0F + effPosY) - layerH * effAnchorY;
 
-            /* Viewport Culling: Skip layers completely outside virtual canvas (with rotation margin) */
             float rotMargin = Math.max(Math.abs(layerW), Math.abs(layerH)) * 0.75F;
             float minLx = Math.min(lx, lx + layerW);
             float maxLx = Math.max(lx, lx + layerW);
@@ -4570,7 +4289,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
                 continue;
             }
 
-            /* Effects, a blend mode or a text crop: the clip is drawn on its own first */
             boolean layerPass = this.beginLayerPass(context, layer);
 
             MatrixStack stack = context.batcher.getContext().getMatrices();
@@ -4590,7 +4308,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
             }
             else if (layer.layerType == CatalystLayer.LayerType.ADJUSTMENT || layer.layerType == CatalystLayer.LayerType.NULL)
             {
-                /* Nothing of its own to draw */
             }
             else if (layer.layerType == CatalystLayer.LayerType.NESTED)
             {
@@ -4644,9 +4361,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
                             float playerFps = player.getFps() > 0 ? player.getFps() : 30F;
                             int videoFrameIdx = Math.max(0, (int) (relSec * playerFps));
 
-                            /* An export wants the exact frame and waits for it; the monitor never waits:
-                             * playing, paused or scrubbing, it shows the closest frame the player's
-                             * prefetch worker has decoded and lets the worker catch up or jump */
                             Texture frameTex = this.isExporting ? player.getFrame(relSec) : player.getFramePrefetched(relSec);
 
                             if (frameTex != null && frameTex.isValid())
@@ -4689,7 +4403,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
                         {
                             String filmId = layer.resourcePath.trim();
 
-                            /* ── 1. Custom FPS & sub-frame tick interpolation ── */
                             int filmFps = layer.filmFps > 0 ? layer.filmFps : 20;
                             int relFrame = (playhead - layer.startFrame) + layer.mediaOffset;
                             float targetTicks = (relFrame / (float) Math.max(1, targetFps)) * filmFps;
@@ -4703,27 +4416,21 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
                                 partialTick = 0.0F;
                             }
 
-                            /* ── 2. Film switching: rebind camera when film ID changes ── */
                             if (!filmId.equals(this.lastSceneFilmId))
                             {
-                                /* Unfreeze the old film so it doesn't ghost in the world */
                                 if (this.lastSceneFilmId != null)
                                 {
                                     BBSModClient.getFilms().unfreeze(this.lastSceneFilmId);
                                 }
                                 this.lastSceneFilmId = filmId;
-                                /* Point sceneCamera at the new film's camera track */
                                 this.sceneCamera.setFilmCamera(film.camera);
                             }
 
-                            /* ── 3. Update camera tick and sub-frame partial tick for 60 FPS smooth interpolation ── */
                             this.sceneCamera.setTick(baseTick);
                             this.sceneCamera.setPartialTick(partialTick);
 
-                            /* ── 4. Freeze replay entities with sub-frame interpolation ── */
                             BBSModClient.getFilms().freeze(film, baseTick, partialTick, false);
 
-                            /* ── 5. Ensure the off-screen FBO is active ── */
                             if (this.isExporting && this.exportWidth > 0 && this.exportHeight > 0)
                             {
                                 BBSRendering.setCustomSize(true, this.exportWidth, this.exportHeight);
@@ -4733,9 +4440,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
                                 BBSRendering.setCustomSize(true);
                             }
 
-                            /* The world as the film camera saw it: the live framebuffer, the way the film
-                             * editor's preview reads it. BBSRendering.getTexture() is only filled while a
-                             * video is exported, so outside of that it held nothing to show */
                             int filmColor = Colors.setA(0xFFFFFFFF, alpha);
                             net.minecraft.client.gl.Framebuffer world = BBSRendering.getFramebuffer();
                             Texture texture = BBSRendering.getTexture();
@@ -4754,7 +4458,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
                     }
                     catch (Throwable e)
                     {
-                        /* A film that fails to draw must not take the interface with it: once in the log, then a placeholder */
                         if (!filmErrorLogged)
                         {
                             filmErrorLogged = true;
@@ -4763,7 +4466,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
                     }
                 }
 
-                /* If no film is in range or couldn't render, deactivate scene camera */
                 if (!filmRendered)
                 {
                     this.sceneCamera.setFilmCamera(null);
@@ -4793,7 +4495,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
                     float sX = Math.abs(effScaleX) < 0.001F ? Math.copySign(0.001F, effScaleX == 0F ? 1F : effScaleX) : effScaleX;
                     float sY = Math.abs(effScaleY) < 0.001F ? Math.copySign(0.001F, effScaleY == 0F ? 1F : effScaleY) : effScaleY;
 
-                    /* Unscaled base dimensions inside textStack to avoid double scale multiplication */
                     float baseLayerW = layerW / (sX * Math.max(0.01F, fontScale));
                     float baseLayerH = layerH / (sY * Math.max(0.01F, fontScale));
                     int maxBoxW = (int) Math.abs(baseLayerW);
@@ -4835,7 +4536,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
             }
             else if (layer.layerType == CatalystLayer.LayerType.AUDIO)
             {
-                /* Audio layers don't draw canvas geometry */
             }
             else
             {
@@ -5233,7 +4933,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
             return true;
         }
 
-        /* The edit tools: V select, T trim, C blade, S snapping, M marker */
         if (context.isPressed(GLFW.GLFW_KEY_V))
         {
             this.catalystTimeline.tool = UINleTimeline.Tool.SELECT;
@@ -5266,18 +4965,15 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
 
         if (context.isPressed(GLFW.GLFW_KEY_DELETE) || context.isPressed(GLFW.GLFW_KEY_BACKSPACE))
         {
-            /* A gap between clips that is selected: closed, the clips after it glide left */
             if (this.catalystTimeline.closeSelectedGap())
             {
                 return true;
             }
 
-            /* Shift: a ripple delete, the rest of the track closes the gap */
             this.catalystTimeline.deleteSelected(Window.isShiftPressed());
             return true;
         }
 
-        /* The ripple trims at the playhead: Q cuts away what is before it, W what is after */
         if (context.isPressed(GLFW.GLFW_KEY_Q))
         {
             this.catalystTimeline.rippleTrim(true);
@@ -5385,10 +5081,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         }
     }
 
-    /* ════════════════════════════════════════════════════════
-     *  HELPERS & RENDER EXPORT
-     * ════════════════════════════════════════════════════════ */
-
     public CatalystComposition getActiveComposition()
     {
         return this.activeProject != null ? this.activeProject.getActiveComposition() : null;
@@ -5426,10 +5118,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
             this.getParent().resize();
         }
     }
-
-    /* ════════════════════════════════════════════════════════
-     *  OFFLINE EXPORT PIPELINE (Stage 48 / 48.2 Deliver Integration)
-     * ════════════════════════════════════════════════════════ */
 
     public void openExportModal()
     {
@@ -5492,7 +5180,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         CatalystComposition comp = this.activeProject.getActiveComposition();
         if (comp == null) return;
 
-        /* Stop normal live playback and audio */
         this.isPlaying = false;
         this.stopAllAudio();
 
@@ -5514,7 +5201,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         this.onExportFinishedCallback = onFinished;
         this.activeExportProfile = profile;
 
-        /* Ensure parent directory exists with fail-fast check */
         File parentDir = outputFile.getParentFile();
         if (parentDir != null && !parentDir.exists())
         {
@@ -5528,10 +5214,8 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
             }
         }
 
-        /* 1. Synchronous Video Decoding Flag for VideoPlayer */
         VideoPlayer.forcedRecording = true;
 
-        /* Pre-warm video layers for frame 0 so the first frame is guaranteed ready */
         for (CatalystLayer layer : comp.layers)
         {
             if (layer.layerType == CatalystLayer.LayerType.VIDEO && layer.resourcePath != null && !layer.resourcePath.trim().isEmpty())
@@ -5558,7 +5242,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
             }
         }
 
-        /* 2. Audio Processing */
         File audioSourceFile = null;
         if (profile.isExportAudio())
         {
@@ -5611,7 +5294,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
                 }
             }
 
-            /* Fallback to direct single file if mix wasn't created */
             if (audioSourceFile == null)
             {
                 for (CatalystLayer layer : comp.layers)
@@ -5654,7 +5336,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
             baseName = baseName.substring(0, baseName.length() - ext.length());
         }
 
-        /* 3. Audio-only Export Mode */
         if (!profile.isExportVideo() && profile.isExportAudio())
         {
             if (audioSourceFile == null)
@@ -5756,7 +5437,7 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
             .inputResolution(width, height)
             .inputFramerate(fps)
             .outputFolder(outputFile.getParentFile())
-            .audio(null); // Pure video during capture stage (two-stage mux parity)
+            .audio(null);
 
         List<String> rawArgs = cmdBuilder.buildRecordingArgs();
         List<String> cmd = new ArrayList<>();
@@ -5782,7 +5463,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
 
             this.exportProcess = pb.start();
 
-            // Give FFmpeg a brief moment to validate parameters and codec initialization
             try
             {
                 Thread.sleep(120);
@@ -5816,7 +5496,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
             os = new BufferedOutputStream(os, 256 * 1024);
             this.exportChannel = Channels.newChannel(os);
 
-            /* Allocate RGBA pixel byte buffer (width * height * 4) */
             int bufSize = width * height * 4;
             if (this.exportBuffer != null)
             {
@@ -5861,14 +5540,11 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
             return;
         }
 
-        /* Flush any pending batches before switching GL framebuffers/matrices */
         context.batcher.flush();
 
-        /* 1. Set current playhead frame for deterministic offline state */
         this.currentFrame = this.exportCurrentFrame;
         comp.playhead = this.exportCurrentFrame;
 
-        /* 2. Bind active Minecraft screen framebuffer */
         MinecraftClient mc = MinecraftClient.getInstance();
         net.minecraft.client.gl.Framebuffer screenFbo = (mc != null) ? mc.getFramebuffer() : null;
         int screenFboId = (screenFbo != null) ? screenFbo.fbo : 0;
@@ -5893,15 +5569,9 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
             GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, 0);
         }
 
-        /* Determine actual FBO texture dimensions (may differ from exportWidth/Height
-         * if the window is not pixel-perfect, e.g. windowed mode with OS title bar). */
         int fboTexW = (screenFbo != null) ? screenFbo.textureWidth  : this.exportWidth;
         int fboTexH = (screenFbo != null) ? screenFbo.textureHeight : this.exportHeight;
 
-        /* Set viewport to the FULL FBO texture so clear + render covers every pixel
-         * that glReadPixels will later read.  If we set only (0,0,exportW,exportH)
-         * and fboTexH > exportH, the rows above exportH are cleared but never written,
-         * so glReadPixels picking them up produces a black bar at the top of the video. */
         com.mojang.blaze3d.systems.RenderSystem.viewport(0, 0, fboTexW, fboTexH);
 
         GL11.glColorMask(true, true, true, true);
@@ -5914,38 +5584,16 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
             com.mojang.blaze3d.systems.RenderSystem.disableDepthTest();
         }
 
-        /*
-         * 3. Render composition into the batcher's GUI coordinate space.
-         *
-         * ROOT CAUSE A (VHS tracking): RenderSystem.setProjectionMatrix() has no
-         *   effect; the batcher re-uploads ortho(0, guiW, guiH, 0) on flush().
-         * ROOT CAUSE B (bottom-right overflow): the DrawContext matrix stack carries
-         *   accumulated scroll / translation offsets from the surrounding UI panels.
-         *   stack.peek().identity() only resets the top element AFTER any parent
-         *   transforms were composed in; we must reset the WHOLE matrix via
-         *   context.resetMatrix() (= getMatrices().loadIdentity()).
-         *
-         * FIX: reset the matrix to identity, then apply a uniform scale so that
-         *   composition coords (0..exportWidth, 0..exportHeight) map to the
-         *   batcher's GUI units (0..guiW, 0..guiH).
-         */
         net.minecraft.client.util.Window window = mc.getWindow();
         int guiW = window.getScaledWidth();
         int guiH = window.getScaledHeight();
         float scaleX = (float) guiW / (float) this.exportWidth;
         float scaleY = (float) guiH / (float) this.exportHeight;
 
-        /* Hard-scissor the draw area to [0,0,guiW,guiH] to catch any layer that
-         * would overflow the GUI-unit viewport.  We drive the scissor directly
-         * (in physical pixels) to avoid context.globalX/Y adding panel offsets. */
         GL11.glEnable(GL11.GL_SCISSOR_TEST);
-        /* OpenGL scissor Y=0 is bottom; convert from top-left GUI coords:
-         *   physY = framebufferHeight - guiH * guiScale  (= 0 here since guiH covers full screen)
-         */
         int physScissorH = (screenFbo != null) ? screenFbo.textureHeight : (guiH * (int) window.getScaleFactor());
         GL11.glScissor(0, 0, (screenFbo != null) ? screenFbo.textureWidth : (guiW * (int) window.getScaleFactor()), physScissorH);
 
-        /* Reset the WHOLE matrix (not just the top element) so no UI offsets leak in */
         context.resetMatrix();
         MatrixStack stack = context.batcher.getContext().getMatrices();
         stack.push();
@@ -5955,7 +5603,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         context.batcher.flush();
         stack.pop();
 
-        /* Restore identity after pop so the surrounding UI isn't shifted */
         context.resetMatrix();
         GL11.glDisable(GL11.GL_SCISSOR_TEST);
 
@@ -5964,15 +5611,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
             com.mojang.blaze3d.systems.RenderSystem.enableDepthTest();
         }
 
-        /* 4. Read back pixels from screen framebuffer.
-         *
-         * STRIDE FIX:
-         *   GL_PACK_ALIGNMENT = 1 — no row padding bytes inserted by the driver.
-         *   GL_PACK_ROW_LENGTH = exportWidth — destination row stride locked to
-         *     exactly exportWidth pixels, preventing VHS-tracking diagonal shift
-         *     if the FBO texture row is wider than the read rectangle.
-         *   Clamp readW/readH to FBO texture size to prevent driver out-of-bounds.
-         */
         int screenW = (screenFbo != null) ? screenFbo.textureWidth  : this.exportWidth;
         int screenH = (screenFbo != null) ? screenFbo.textureHeight : this.exportHeight;
         int offsetY = Math.max(0, screenH - this.exportHeight);
@@ -5991,8 +5629,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
 
         GL11.glReadPixels(0, offsetY, readW, readH, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, this.exportBuffer);
 
-        /* If screen framebuffer was shorter than export height (e.g. small window),
-         * stretch the read rows to fill the full export buffer so no unwritten black rows remain. */
         if (readH < this.exportHeight)
         {
             int rowBytes = this.exportWidth * 4;
@@ -6012,25 +5648,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         }
         this.exportBuffer.rewind();
 
-        /* Y-FLIP / BLACK BAR FIX:
-         * The batcher's ortho projection (0, guiW, guiH, 0) maps the composition's
-         * top-left to OpenGL's bottom-left corner of the FBO.
-         * glReadPixels(0, 0, W, H) reads from the GL bottom-left upward, which is
-         * exactly what we want — the full composition is at rows 0..readH-1.
-         *
-         * If the FBO textureHeight > readH (e.g. windowed mode with title bar
-         * consuming some pixels from the logical window), the render still fills
-         * rows 0..readH-1 correctly and the extra rows at the top of the FBO are
-         * unused, so no correction is needed.
-         *
-         * However: FFmpeg expects top-down RGBA.  OpenGL bottom-up glReadPixels
-         * means row 0 of the buffer = bottom of the image = TOP of composition
-         * (because GUI Y=0 is top, which maps to GL Y=max i.e. the bottom of the
-         * FBO rectangle — so the flip cancels out and the buffer is already
-         * top-down).  No additional vertical flip is needed.
-         */
-
-        /* Restore GL pack state to driver defaults */
         GL11.glPixelStorei(GL11.GL_PACK_ALIGNMENT,  4);
         GL11.glPixelStorei(GL12.GL_PACK_ROW_LENGTH, 0);
 
@@ -6048,7 +5665,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         }
         this.exportBuffer.rewind();
 
-        /* 5. Restore viewport, scissor, and previously bound FBO */
         GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, prevFbo);
         GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, prevDrawFbo);
         GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, prevReadFbo);
@@ -6058,14 +5674,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
             GL11.glEnable(GL11.GL_SCISSOR_TEST);
         }
 
-        /* 6. Write frame bytes to FFmpeg stdin channel.
-         *
-         * FULL-FRAME GUARANTEE: always write exactly exportWidth * exportHeight * 4
-         * bytes.  If readW or readH was clamped (FBO smaller than export size), the
-         * remaining bytes in exportBuffer are already 0 (buffer.clear() zeroed them
-         * on DirectByteBuffer allocation) and we pad with those zeros so FFmpeg
-         * never receives a partial frame, which would corrupt all subsequent frames.
-         */
         int fullFrameBytes = this.exportWidth * this.exportHeight * 4;
         try
         {
@@ -6098,7 +5706,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
             return;
         }
 
-        /* 8. Advance frame or complete export */
         this.exportCurrentFrame++;
         this.renderMonitorHud.updateProgress(this.exportCurrentFrame, this.exportCurrentFrame);
 
@@ -6177,7 +5784,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         BBSRendering.setCustomSize(false);
         BBSModClient.getVideoRecorder().setExportFboId(-1);
 
-        /* Close stdin channel so FFmpeg knows video input is finished */
         if (this.exportChannel != null)
         {
             try { this.exportChannel.close(); }
@@ -6185,7 +5791,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
             this.exportChannel = null;
         }
 
-        /* Wait for FFmpeg to finish encoding video container */
         if (this.exportProcess != null)
         {
             try
@@ -6197,7 +5802,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
             this.exportProcess = null;
         }
 
-        /* Stage 2: Fast Audio MUX pass (parity with Film Editor / VideoMuxer) */
         if (this.exportTempVideoFile != null && this.exportTempVideoFile.exists() && this.exportAudioSourceFile != null && this.exportAudioSourceFile.exists() && this.activeExportProfile != null && this.exportTargetFile != null)
         {
             String baseName = this.exportTargetFile.getName();
@@ -6243,7 +5847,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
                 else
                 {
                     this.dumpFFmpegLog(muxLog, muxProcess.isAlive() ? -1 : muxProcess.exitValue());
-                    /* Fallback: if mux failed, rename temp video so rendered footage is not lost */
                     if (this.exportTempVideoFile.exists() && !this.exportTargetFile.exists())
                     {
                         this.exportTempVideoFile.renameTo(this.exportTargetFile);
@@ -6271,7 +5874,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
             this.exportTempAudioMixFile = null;
         }
 
-        /* Cleanup buffers & FBO */
         if (this.exportBuffer != null)
         {
             MemoryUtil.memFree(this.exportBuffer);
@@ -6298,7 +5900,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
 
         this.exitExportMode();
 
-        /* Play completion audio feedback & open destination folder */
         if (BBSSettings.videoPlaySoundAfterExport.get())
         {
             if (BBSModClient.getSounds().play(Link.assets("sounds/render_complete.ogg")) == null)
@@ -6327,11 +5928,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         }
     }
 
-    /* ════════════════════════════════════════════════════════
-     *  RESIZABLE COLUMNS: library | monitor | inspector, and the monitor over the timeline
-     * ════════════════════════════════════════════════════════ */
-
-    /** "Project Saved" with a check, fading in and out over two seconds after Ctrl+S */
     private void renderSavedBadge(UIContext context)
     {
         long elapsed = System.currentTimeMillis() - this.savedAt;
@@ -6363,7 +5959,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
     @Override
     public void render(UIContext context)
     {
-        /* While a tool reads, the playhead runs over the clips it is reading */
         if (this.aiBusy)
         {
             CatalystComposition running = this.getActiveComposition();
@@ -6388,7 +5983,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
             this.syncKeyAxis();
         }
 
-        /* Edits are saved a moment after the last one */
         if (this.dirtyAt > 0L && System.currentTimeMillis() - this.dirtyAt > 600L)
         {
             this.dirtyAt = 0L;
@@ -6396,7 +5990,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
             this.saveAndRefresh();
         }
 
-        /* The fullscreen bar shows while the mouse moves, or rests on it, and for three seconds after */
         if (context.mouseX != this.lastMouseX || context.mouseY != this.lastMouseY || (this.fullscreenBar != null && this.fullscreenBar.isVisible() && this.fullscreenBar.area.isInside(context)))
         {
             this.lastMouseX = context.mouseX;
@@ -6429,7 +6022,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
 
         if (!Window.isMouseButtonPressed(0))
         {
-            /* Dropped: on the timeline at the frame under the mouse, on the monitor at the playhead */
             if (overTimeline)
             {
                 this.dropAssetToTimeline(this.draggedAsset, Math.max(0, timeline.snapTick(timeline.fromGraphTick(context.mouseX))));
@@ -6454,7 +6046,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
             context.batcher.box(x - 1, timeline.area.y, x + 1, timeline.area.ey(), Colors.setA(BBSSettings.primaryColor.get(), 0.7F));
         }
 
-        /* The card that follows the mouse */
         int w = 130;
         int h = 22;
         int px = Math.min(context.mouseX + 12, this.area.ex() - w);

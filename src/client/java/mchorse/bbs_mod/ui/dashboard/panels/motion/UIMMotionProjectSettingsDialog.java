@@ -12,10 +12,6 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.Locale;
 
-/**
- * Edit the settings of the scene that is open: frame rate, duration and render resolution.
- * Changing the frame rate keeps the duration in seconds; the frame count is recomputed.
- */
 public class UIMMotionProjectSettingsDialog extends UIOverlayPanel
 {
     public final UIMMotionPanel panel;

@@ -18,14 +18,6 @@ import mchorse.bbs_mod.utils.Direction;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Compact look editor for a model debug overlay (IK or physics), mirroring the
- * motion path's menu: a header with the overlay's toggle, the X-ray mode and
- * dashed lines, then a row per element — a shape (click cycles), an eye, its
- * colour and its size — and the overlay's opacity. Works on any
- * {@link ValueModelDebug}; element labels come from
- * {@code bbs.ui.model_debug.<element id>}.
- */
 public class UIDebugOverlayContextMenu extends UIContextMenu
 {
     public UIIcon enable;

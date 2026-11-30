@@ -3,7 +3,6 @@ package mchorse.bbs_mod.ui.recap;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
 
-/** The recap studio's strings, all under {@code bbs.recap}. */
 public final class UIRecapKeys
 {
     private UIRecapKeys()
@@ -19,7 +18,6 @@ public final class UIRecapKeys
         return key(id).get();
     }
 
-    /** A dimension's name: the three of the game by their own strings, any other by its id. */
     public static String dimensionName(String id)
     {
         if (id == null || id.isEmpty())

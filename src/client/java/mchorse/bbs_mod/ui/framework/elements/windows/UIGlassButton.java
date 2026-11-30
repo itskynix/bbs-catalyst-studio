@@ -11,11 +11,6 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.function.Consumer;
 
-/**
- * A desktop button with rounded corners and a faint glint along its top edge. The primary one is
- * filled with the accent and reads as the thing to press; the secondary one is dark glass with a
- * thin frame, so Cancel and Apply never look alike.
- */
 public class UIGlassButton extends UIButton
 {
     private static final int RADIUS = 4;
@@ -39,7 +34,6 @@ public class UIGlassButton extends UIButton
         paint(this, context, this.primary, this.hover);
     }
 
-    /** Draws any button in the glass style; plain buttons inside a glass window come through here. */
     public static void paint(UIButton button, UIContext context, boolean primary, boolean hover)
     {
         Area a = button.area;
@@ -52,7 +46,6 @@ public class UIGlassButton extends UIButton
 
         if (FrutigerAero.on())
         {
-            /* White on the turquoise gel, ocean navy on the ice glass */
             int x = a.mx(font.getWidth(label));
             int y = a.my(font.getHeight());
 
@@ -75,7 +68,6 @@ public class UIGlassButton extends UIButton
         button.renderLockedArea(context);
     }
 
-    /** A button that has a colour of its own: the same rounded body, filled with it. */
     public static void paintColored(UIButton button, UIContext context, int fill)
     {
         Area a = button.area;
@@ -90,16 +82,11 @@ public class UIGlassButton extends UIButton
         button.renderLockedArea(context);
     }
 
-    /**
-     * The body of a button without its label, for any control that wants to look like one, in the look
-     * of the interface theme (see {@link UITheme}). One batch.
-     */
     public static void paintGround(UIContext context, Area a, boolean primary, boolean hover)
     {
         UITheme.button(context.batcher, a, RADIUS, primary, hover);
     }
 
-    /** The same body filled with a colour of its own. One batch. */
     public static void paintColoredGround(UIContext context, Area a, int fill)
     {
         boolean opened = RoundedDraw.begin(context.batcher);
@@ -114,7 +101,6 @@ public class UIGlassButton extends UIButton
         RoundedDraw.end(context.batcher, opened);
     }
 
-    /** Black on a light accent, white on a dark one. */
     public static int contrast(int color)
     {
         int r = (color >> 16) & 0xff;

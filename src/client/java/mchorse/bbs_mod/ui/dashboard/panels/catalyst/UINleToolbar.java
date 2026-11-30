@@ -18,11 +18,6 @@ import java.util.function.DoubleConsumer;
 import java.util.function.DoubleSupplier;
 import java.util.function.IntSupplier;
 
-/**
- * The strip between the monitor and the timeline: the playhead's timecode, the edit tools (select,
- * trim, blade), snapping, linked selection and markers in the middle, and the timeline's zoom and
- * the master volume on the right.
- */
 public class UINleToolbar extends UIElement
 {
     public static final int HEIGHT = 22;
@@ -31,7 +26,6 @@ public class UINleToolbar extends UIElement
     private final IntSupplier frame;
     private final IntSupplier fps;
 
-    /** Set by the page: whether the keyframe and curve editor is open, and the switch that opens and closes it */
     public BooleanSupplier keysOpen = () -> false;
     public Runnable toggleKeys = () -> {};
 
@@ -40,7 +34,6 @@ public class UINleToolbar extends UIElement
     private final Slider volume;
     private final DoubleSupplier volumeValue;
 
-    /** The zoom the timeline opens at, shown as 100 percent */
     private static final double BASE_ZOOM = 3D;
 
     public UINleToolbar(UINleTimeline timeline, IntSupplier frame, IntSupplier fps, DoubleSupplier volume, DoubleConsumer setVolume, Runnable toggleMute)
@@ -72,7 +65,6 @@ public class UINleToolbar extends UIElement
         this.volume = new Slider(() -> volume.getAsDouble() / 2D, (v) -> setVolume.accept(v * 2D));
         this.volume.tooltip(UIKeys.CATALYST_NLE_MASTER_VOLUME);
 
-        /* The speaker mutes: struck through in red while the volume is off, and back to what it was on the next click */
         UIIcon speaker = new UIIcon(Icons.SOUND, (b) -> toggleMute.run())
         {
             @Override
@@ -99,7 +91,6 @@ public class UINleToolbar extends UIElement
 
         speaker.tooltip(UIKeys.CATALYST_NLE_MUTE);
 
-        /* Right to left: the volume's percent, its slider and the speaker, a divider, then the zoom's percent, + slider - */
         this.volume.relative(this).x(1F, -98).y(5).w(60).h(12);
         speaker.relative(this).x(1F, -119).y(2).wh(18, 18);
         zoomIn.relative(this).x(1F, -182).y(2).wh(18, 18);
@@ -141,14 +132,12 @@ public class UINleToolbar extends UIElement
         this.tools.add(button);
     }
 
-    /** The trim tool: an edit point (a bar) with arrows out to both sides, the way an edge is pulled */
     private static void trimGlyph(UIContext context, int cx, int cy, int color)
     {
         context.batcher.box(cx - 1, cy - 6, cx + 1, cy + 6, color);
 
         for (int i = 0; i < 3; i++)
         {
-            /* the arrowheads, a pixel column at a time */
             context.batcher.box(cx - 6 + i, cy - i, cx - 5 + i, cy + i + 1, color);
             context.batcher.box(cx + 5 - i, cy - i, cx + 6 - i, cy + i + 1, color);
         }
@@ -164,7 +153,6 @@ public class UINleToolbar extends UIElement
         context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.y + 1, 0xff262d3a);
         context.batcher.box(this.area.x, this.area.ey() - 1, this.area.ex(), this.area.ey(), 0xff0b0e13);
 
-        /* The playhead's timecode, large */
         String code = UINleTimeline.timecode(this.frame.getAsInt(), this.fps.getAsInt());
 
         context.batcher.getContext().getMatrices().push();
@@ -173,12 +161,10 @@ public class UINleToolbar extends UIElement
         context.batcher.text(code, 0, 0, 0xffe8edf5, false);
         context.batcher.getContext().getMatrices().pop();
 
-        /* A clear gap with a divider between the zoom and the volume */
         int divider = this.area.ex() - 126;
 
         context.batcher.box(divider, this.area.y + 4, divider + 1, this.area.ey() - 4, 0xff3a4252);
 
-        /* The values next to their sliders: the timeline's scale and the master volume, in percent */
         String zoomText = "%" + Math.round(this.timeline.zoom / BASE_ZOOM * 100D);
         String volumeText = "%" + Math.round(this.volumeValue.getAsDouble() * 100D);
 
@@ -188,7 +174,6 @@ public class UINleToolbar extends UIElement
         super.render(context);
     }
 
-    /** A thin glass slider, 0 to 1, dragged along */
     public static class Slider extends UIElement
     {
         private final DoubleSupplier value;

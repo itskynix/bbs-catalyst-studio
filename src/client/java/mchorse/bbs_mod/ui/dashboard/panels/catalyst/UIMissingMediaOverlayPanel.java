@@ -19,12 +19,6 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Shown when a project is opened and some of its media is not where it was: every missing file with
- * its name and old path, each with Relink (pick where it is now) and Leave Offline, and Leave All
- * Offline for the rest. What stays offline is drawn as such in the pool, on the timeline and in the
- * monitor; nothing is removed from the project, so a file that comes back is simply there again.
- */
 public class UIMissingMediaOverlayPanel extends UIOverlayPanel
 {
     private static final int FOOTER = 34;
@@ -112,7 +106,6 @@ public class UIMissingMediaOverlayPanel extends UIOverlayPanel
     {
         super.renderBackground(context);
 
-        /* The warning: a red line under the title bar */
         context.batcher.box(this.area.x + 1, this.area.y + TITLE_HEIGHT, this.area.ex() - 1, this.area.y + TITLE_HEIGHT + 2, WARNING);
     }
 
@@ -128,7 +121,6 @@ public class UIMissingMediaOverlayPanel extends UIOverlayPanel
         return 220;
     }
 
-    /** One missing file: its name, where it used to be, and what to do about it */
     private class Row extends UIElement
     {
         private final String path;

@@ -24,14 +24,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
 
-/**
- * The particle clip's picker: every particle a puff can be made of, as a cell with the particle's
- * own first sprite (from the game's particle atlas, by the particle's description in the
- * resources), its name and its id.
- */
 public class UIPovParticlePicker extends UIPovGridPicker<String>
 {
-    /** The sprite of each particle, looked up once; empty for one without a sprite (a block's or an item's crumbs) */
     private static final Map<String, Optional<Sprite>> SPRITES = new HashMap<>();
 
     private final Consumer<String> callback;
@@ -46,7 +40,6 @@ public class UIPovParticlePicker extends UIPovGridPicker<String>
         this.refresh();
     }
 
-    /** A particle's name as people say it: its id's path, its words spaced and capitalised */
     public static String name(String id)
     {
         Identifier identifier = Identifier.tryParse(id);

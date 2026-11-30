@@ -38,17 +38,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-/**
- * Hands out {@link FontRenderer}s over TrueType files the user dropped into the
- * "fonts" folder of the assets.
- *
- * <p>Minecraft's own font system is fed from resource packs and only through a full
- * resource reload - neither hot, nor addressable by a file path, nor something that
- * travels with a film. The pieces below it, however, are public: a {@link TrueTypeFont}
- * rasterizes glyphs, a {@link FontStorage} bakes them into atlases, and a
- * {@link TextRenderer} lays them out. Assembled by hand they give back a renderer that
- * every existing draw call takes as-is - no styled text, no formatting code round trip.</p>
- */
 public class FontManager implements IWatchDogListener
 {
     public static final String FOLDER = "fonts";
@@ -56,21 +45,10 @@ public class FontManager implements IWatchDogListener
     public static final int MIN_SIZE = 4;
     public static final int MAX_SIZE = 96;
 
-    /** A font nobody asked for during this long hands its glyph atlases back. */
     private static final long DELETE_MS = 30_000;
 
-    /**
-     * Glyphs are baked into 256x256 atlas pages, and a glyph that doesn't fit into a page
-     * never gets drawn at all. Its bitmap is about this tall and, for a wide letter, about
-     * as much again in width - which is where the page runs out.
-     */
     private static final int MAX_RASTER = 192;
 
-    /**
-     * For text whose on-screen size isn't knowable up front - a label standing in the
-     * world is drawn at 1/16 of a block and then scaled by whatever the camera and its
-     * transform do to it. It gets the finest raster the atlas can hold.
-     */
     public static final float MAX_DETAIL = Float.MAX_VALUE;
 
     private final Map<FontKey, FontEntry> fonts = new HashMap<>();
@@ -82,19 +60,10 @@ public class FontManager implements IWatchDogListener
         return lower.endsWith(".ttf") || lower.endsWith(".otf");
     }
 
-    /** Folders the player may keep fonts in outside the assets, relative to the game folder. */
     private static final String[] EXTERNAL_FOLDERS = {"config/bbs/fonts", "fonts"};
 
-    /** Resource pack archives already read, and when - so a picker opened again does not open them again. */
     private static final Map<String, Long> SCANNED_PACKS = new HashMap<>();
 
-    /**
-     * Bring fonts from outside the assets in, where the rest of the system finds them: every .ttf and
-     * .otf in {@link #EXTERNAL_FOLDERS}, and the ones inside resource pack archives (assets/ * /font).
-     * They are copied into the fonts folder of the assets - only when missing or newer there - so a
-     * font picked from the list is the same kind of link as any other, and the ones from a pack are
-     * named after it (pack_font.ttf) to tell them apart in the list.
-     */
     public static void importExternalFonts()
     {
         File target = getFolder();
@@ -186,7 +155,6 @@ public class FontManager implements IWatchDogListener
         }
     }
 
-    /** Every font file sitting in the assets, for the pickers. */
     public static List<Link> getFontLinks()
     {
         importExternalFonts();
@@ -209,18 +177,6 @@ public class FontManager implements IWatchDogListener
         return new File(BBSMod.getAssetsFolder(), FOLDER);
     }
 
-    /**
-     * The font at the given link, laid out at the given size, or null when there is no
-     * such file or it isn't a font - the caller then falls back to the default renderer.
-     *
-     * <p>The scale is how many screen pixels one unit of that layout is going to cover
-     * where the text is about to be drawn. Glyph atlases are point-sampled (the text
-     * render layer binds them with blur off), so a glyph only looks right while its
-     * atlas pixels land about one to one on screen pixels: rasterized too coarsely it
-     * comes out as chewed-up stair steps when it's blown up, too finely and the
-     * sampling throws most of it away. Callers that know their scale - the interface,
-     * a subtitle - pass it; the rest pass {@link #MAX_DETAIL}.</p>
-     */
     public FontRenderer get(Link link, int size, float scale)
     {
         if (link == null)
@@ -243,7 +199,6 @@ public class FontManager implements IWatchDogListener
         return entry.font;
     }
 
-    /** Drops the atlases of fonts that went unused, see {@link #DELETE_MS}. */
     public void update()
     {
         long now = System.currentTimeMillis();
@@ -261,7 +216,6 @@ public class FontManager implements IWatchDogListener
         }
     }
 
-    /** A font file that changed on disk gets rebuilt on the next request. */
     @Override
     public void accept(Path path, WatchDogEvent event)
     {
@@ -318,15 +272,12 @@ public class FontManager implements IWatchDogListener
         {
             byte[] bytes = Files.readAllBytes(file.toPath());
 
-            /* stb keeps reading out of this buffer for as long as the font lives, so it
-             * has to be off-heap - and it's TrueTypeFont that frees it when it's closed. */
             buffer = MemoryUtil.memAlloc(bytes.length);
             buffer.put(bytes);
             buffer.flip();
 
             info = STBTTFontinfo.malloc();
 
-            /* The first font of the file: 0 for a lone .ttf/.otf, past the header for a collection */
             int offset = Math.max(0, STBTruetype.stbtt_GetFontOffsetForIndex(buffer, 0));
 
             if (!STBTruetype.stbtt_InitFont(info, buffer, offset))
@@ -334,16 +285,11 @@ public class FontManager implements IWatchDogListener
                 throw new IllegalArgumentException("Not a TrueType or OpenType font: " + key.link);
             }
 
-            /* OpenType with CFF outlines (an .otf starting "OTTO"): stb measures each glyph by running
-             * its outline, so the boxes are right as they come, and the game's own font is used as it
-             * is - that path was what worked for them. */
             boolean cff = bytes.length >= offset + 4 && bytes[offset] == 'O' && bytes[offset + 1] == 'T' && bytes[offset + 2] == 'T' && bytes[offset + 3] == 'O';
 
             FontMetrics metrics = FontMetrics.read(info, key.size);
             //? if >=1.21 {
-            /*/^ Since 1.21 the game lays glyphs out with FreeType, so the face comes from there; stb stays
-             * only for the vertical metrics, and is done with once they are read. ^/
-            info.free();
+            /*info.free();
             info = null;
 
             FT_Face face;
@@ -373,15 +319,11 @@ public class FontManager implements IWatchDogListener
             //? if >=1.21 {
             /*storage.setFonts(Collections.singletonList(new Font.FontFilterPair(ttf, FontFilterType.FilterMap.NO_FILTER)), Collections.emptySet());
             *///?} else {
-            /* TrueType outlines: the game's glyphs are cut to the box the font file states, which
-             * script fonts get wrong */
             storage.setFonts(Collections.singletonList(cff ? (Font) ttf : (Font) new OutlineBoundsFont(ttf, info, key.size, key.oversample)));
             //?}
 
             FontRenderer font = new FontRenderer();
 
-            /* Every identifier resolves to the one storage: the font is picked by which
-             * renderer is drawing, not by the style of the text being drawn. */
             font.setRenderer(new TextRenderer((id) -> storage, false), metrics.height, metrics.lineHeight);
 
             return new FontEntry(font, storage);
@@ -407,7 +349,6 @@ public class FontManager implements IWatchDogListener
         }
     }
 
-    /** Names the storage's atlas pages - it has to be unique per font and per size. */
     private Identifier getStorageId(FontKey key)
     {
         StringBuilder builder = new StringBuilder("font/");
@@ -422,11 +363,6 @@ public class FontManager implements IWatchDogListener
         return Ids.of(BBSMod.MOD_ID, builder.append('_').append(key.size).append('x').append(key.oversample).toString());
     }
 
-    /**
-     * Vertical metrics of a font at a given layout size. {@link TextRenderer#fontHeight}
-     * is a constant 9 no matter which font is drawing, so nothing that lays text out can
-     * ask the renderer how tall it is.
-     */
     private static class FontMetrics
     {
         public final int height;
@@ -434,8 +370,6 @@ public class FontManager implements IWatchDogListener
 
         public static FontMetrics read(STBTTFontinfo info, int size)
         {
-            /* The same scale TrueTypeFont lays glyphs out with (it rasterizes at
-             * size * oversample and divides the advances back down). */
             float scale = STBTruetype.stbtt_ScaleForPixelHeight(info, size);
             int ascent;
             int descent;
@@ -471,11 +405,6 @@ public class FontManager implements IWatchDogListener
         public final Link link;
         public final int size;
 
-        /**
-         * How many times finer than the layout the glyphs are rasterized. Rounded to a
-         * whole number on purpose: an animated scale would otherwise build a fresh set
-         * of atlases on every frame it moved through.
-         */
         public final int oversample;
 
         public FontKey(Link link, int size, float scale)
@@ -507,7 +436,6 @@ public class FontManager implements IWatchDogListener
 
     private static class FontEntry
     {
-        /** null when the file is missing or isn't a font. */
         public final FontRenderer font;
 
         private final FontStorage storage;
@@ -521,7 +449,6 @@ public class FontManager implements IWatchDogListener
             this.lastUsed = System.currentTimeMillis();
         }
 
-        /** Closing the storage also closes the fonts that were handed to it. */
         public void delete()
         {
             if (this.storage != null)

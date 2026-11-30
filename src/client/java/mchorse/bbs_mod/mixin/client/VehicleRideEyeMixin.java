@@ -7,10 +7,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/**
- * The eyes of a player sitting in a film's vehicle: at sitting height in the seat, so the camera
- * looks out of the cabin instead of through its roof. The camera eases to it on its own.
- */
 @Mixin(Entity.class)
 public class VehicleRideEyeMixin
 {

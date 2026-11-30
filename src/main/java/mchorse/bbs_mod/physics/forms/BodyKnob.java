@@ -1,10 +1,5 @@
 package mchorse.bbs_mod.physics.forms;
 
-/**
- * The numbers of the rigid body modifier that can be keyframed — each one a {@link
- * PhysicsKnobValue} on the form, see there. What is not here (the type, the frozen axes, the sleep
- * flag) stays in the modifier's stored blob.
- */
 public enum BodyKnob
 {
     MASS("bbs_physics:body_mass", FormBody.DEFAULT_MASS, 0.01F, 10000F),

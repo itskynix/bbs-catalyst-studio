@@ -22,7 +22,6 @@ public enum OS
         }
         else
         {
-            /* Anything that isn't Windows or macOS is a Linux lmao */
             CURRENT = LINUX;
         }
     }

@@ -18,12 +18,6 @@ import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
 import org.qualet.irl.light.shadow.ShadowBakeState;
 
-/**
- * The physics field draws nothing of its own in a finished frame: the physics scene reads the form.
- * What is drawn is a guide - the sphere as three circles, the box as its edges, and a cross at the
- * centre - in the form editor, on a model block, and in the world while a BBS screen is open, unless
- * the HUD is hidden or a video is being recorded.
- */
 public class PhysicsFieldFormRenderer extends FormRenderer<PhysicsFieldForm>
 {
     private static final float R = 1F;
@@ -106,7 +100,6 @@ public class PhysicsFieldFormRenderer extends FormRenderer<PhysicsFieldForm>
         {
             float radius = Math.max(0.5F, form.radius.get());
 
-            /* Three closed rings, one in each plane through the centre: a tube round the axis, so nothing sticks out of it */
             float thickness = Math.max(0.04F, radius * 0.006F);
 
             Draw.arc3D(builder, stack, Axis.X, radius, thickness, R, G, B, 0F, 360F, 96, 6);

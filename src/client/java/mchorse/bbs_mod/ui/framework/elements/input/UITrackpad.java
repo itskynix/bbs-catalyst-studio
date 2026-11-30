@@ -21,18 +21,8 @@ import mchorse.bbs_mod.utils.Timer;
 import mchorse.bbs_mod.utils.colors.Colors;
 import net.minecraft.client.MinecraftClient;
 
-/**
- * A numeric field whose value is dragged relatively: the cursor's horizontal
- * travel is multiplied by the current step, and the cursor wraps around the
- * screen so an unbounded range stays reachable.
- *
- * The value itself, its limits and the text editing all live in
- * {@link UINumericInput}. For values with a finite range see
- * {@link UISliderTrackpad}, which positions the value along a track instead.
- */
 public class UITrackpad extends UINumericInput<UITrackpad>
 {
-    /* Value dragging fields */
     private boolean wasInside;
     private boolean dragging;
     private int shiftX;
@@ -55,21 +45,6 @@ public class UITrackpad extends UINumericInput<UITrackpad>
     {
         super(callback);
     }
-
-    /* Builders
-     *
-     * Every one of these already works through {@link UINumericInput}, and for
-     * source code the inherited version would do. They are restated here for
-     * the sake of the byte code: the self type {@code T} erases to
-     * {@code UINumericInput}, so the inherited methods carry that in their
-     * descriptor, while add-ons compiled against the older UITrackpad — where
-     * these lived directly — look up a descriptor ending in {@code UITrackpad}
-     * and die with a NoSuchMethodError. A covariant override makes javac emit
-     * exactly that old descriptor again (plus a bridge to the base one), so
-     * both the old and the new binaries resolve.
-     *
-     * Nothing may be dropped from this list without breaking somebody's jar.
-     */
 
     @Override
     public UITrackpad max(double max)
@@ -197,9 +172,6 @@ public class UITrackpad extends UINumericInput<UITrackpad>
         return this.dragging;
     }
 
-    /**
-     * Update the bounding box of this GUI field
-     */
     @Override
     public void resize()
     {
@@ -213,10 +185,6 @@ public class UITrackpad extends UINumericInput<UITrackpad>
         this.plusOne.x = this.area.ex() - w;
     }
 
-    /**
-     * Delegates mouse click to text field and initiate value dragging if the
-     * cursor inside of trackpad's bounding box.
-     */
     @Override
     public boolean subMouseClicked(UIContext context)
     {
@@ -257,7 +225,6 @@ public class UITrackpad extends UINumericInput<UITrackpad>
                 long now = System.currentTimeMillis();
                 if (now - this.lastClickTime < 300L)
                 {
-                    /* Double click directly enters text editing mode */
                     context.focus(this);
                     this.selectAll(context);
                     this.wasInside = false;
@@ -287,9 +254,6 @@ public class UITrackpad extends UINumericInput<UITrackpad>
         return context.mouseButton == 0 && this.wasInside;
     }
 
-    /**
-     * Reset value dragging
-     */
     @Override
     public boolean subMouseReleased(UIContext context)
     {
@@ -377,12 +341,6 @@ public class UITrackpad extends UINumericInput<UITrackpad>
         return super.subMouseScrolled(context);
     }
 
-    /**
-     * Draw the trackpad
-     *
-     * This method will not only render the text box, background and title label,
-     * but also dragging the numerical value based on the mouse input.
-     */
     @Override
     public void render(UIContext context)
     {
@@ -403,7 +361,6 @@ public class UITrackpad extends UINumericInput<UITrackpad>
 
         if (this.textbox.isFocused())
         {
-            /* The textbox draws the rounded ground with its accent frame itself */
             this.textbox.render(context);
         }
         else
@@ -412,7 +369,6 @@ public class UITrackpad extends UINumericInput<UITrackpad>
 
             if (dragging)
             {
-                /* Draw filling background */
                 int color = BBSSettings.primaryColor.get();
                 int fx = MathUtils.clamp(context.mouseX, this.area.x + padding, this.area.ex() - padding);
 
@@ -444,8 +400,6 @@ public class UITrackpad extends UINumericInput<UITrackpad>
             double factor = Math.ceil(ww / (double) context.menu.width);
             int mouseX = context.globalX(context.mouseX);
 
-            /* Mouse doesn't change immediately the next frame after Mouse.setCursorPosition(),
-             * so this is a hack that stops for double shifting */
             if (this.changed.isTime())
             {
                 final int border = 5;
@@ -502,7 +456,6 @@ public class UITrackpad extends UINumericInput<UITrackpad>
                 }
             }
 
-            /* Draw active element */
             context.batcher.outlineCenter(this.initialX, this.initialY, 4, Colors.WHITE);
         }
 

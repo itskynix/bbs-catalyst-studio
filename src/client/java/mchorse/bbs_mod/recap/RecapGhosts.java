@@ -35,23 +35,12 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-/**
- * The recorded entities drawn: for each look of each track a copy of the entity made from the look
- * once, in no world's list (it never ticks, is never hit, never heard), placed and posed as the
- * track has it at the moment drawn and drawn by the game's own renderer for its kind.
- *
- * <p>An entity that cannot be made or drawn (a kind gone from the game, a renderer that needs what
- * a copy does not have) is left out from then on, once noted in the log; it never stops the others
- * or the picture.</p>
- */
 public final class RecapGhosts
 {
     private static final double DRAW_RANGE = 192D;
 
     private final Map<RecapEntities.Look, Entity> made = new IdentityHashMap<>();
-    /* The copy last drawn of each recorded entity, for the studio's card of it */
     private final Map<String, Entity> shown = new java.util.HashMap<>();
-    /* The copies made of players who were spectating then */
     private final Set<Entity> spectators = Collections.newSetFromMap(new IdentityHashMap<>());
     private final Set<RecapEntities.Track> broken = Collections.newSetFromMap(new IdentityHashMap<>());
     private final RecapEntities.Frame frame = new RecapEntities.Frame();
@@ -67,10 +56,6 @@ public final class RecapGhosts
         this.world = null;
     }
 
-    /**
-     * A recorded player the client no longer knows, from a server it has left, is drawn with its
-     * account's skin all the same, unless the studio gave it another.
-     */
     private static RecapLook ownSkin(MinecraftClient mc, String uuid, RecapLook look)
     {
         java.util.UUID id = RecapDress.parse(uuid);
@@ -93,7 +78,6 @@ public final class RecapGhosts
         return this.shown.get(uuid);
     }
 
-    /** Draws every track there at {@code source}, of the client's dimension. */
     public void render(RecapEntities entities, float source, boolean players, boolean others, Vec3d camera, MatrixStack matrices, VertexConsumerProvider consumers)
     {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -106,7 +90,6 @@ public final class RecapGhosts
 
         if (current != this.world)
         {
-            /* Copies are of a world: a new one makes them anew */
             this.clear();
             this.world = current;
         }
@@ -169,8 +152,6 @@ public final class RecapGhosts
                 continue;
             }
 
-            /* The renderer moves to the entity and back on its own; a stack of its own, so one that
-             * fails half way leaves the world's as it was */
             try
             {
                 MatrixStack own = new MatrixStack();
@@ -185,7 +166,6 @@ public final class RecapGhosts
                         : net.minecraft.client.render.LightmapTextureManager.MAX_LIGHT_COORDINATE)
                     : dispatcher.getLight(ghost, subTick);
 
-                /* Arrows/tridents embedded inside solid blocks read 0 light; sample just above */
                 if (!isolated && light == 0 && ghost instanceof PersistentProjectileEntity)
                 {
                     light = WorldRenderer.getLightmapCoordinates(current, BlockPos.ofFloored(this.frame.x, this.frame.y + 0.5D, this.frame.z));
@@ -256,7 +236,6 @@ public final class RecapGhosts
                 OtherClientPlayerEntity player = new OtherClientPlayerEntity(world, new GameProfile(uuid, track.name.isEmpty() ? "Player" : track.name));
 
                 player.readNbt(nbt);
-                /* The game keeps a player's skin layers outside its NBT: a copy wears them all */
                 player.getDataTracker().set(mchorse.bbs_mod.utils.PlayerUtils.ProtectedAccess.getModelParts(), (byte) 127);
                 entity = player;
             }
@@ -297,7 +276,6 @@ public final class RecapGhosts
         }
     }
 
-    /** Puts the copy where, as turned and as moving as the frame has it, compensating LimbAnimator sub-tick offset. */
     private static void pose(Entity ghost, RecapEntities.Frame frame, int tick, float subTick)
     {
         ghost.setPos(frame.x, frame.y, frame.z);
@@ -367,7 +345,6 @@ public final class RecapGhosts
         }
     }
 
-    /** Renders a recorded fishing bobber with its line anchored to the recorded player's rod. */
     private void renderFishingBobber(MinecraftClient mc, EntityRenderDispatcher dispatcher, FishingBobberEntity bobber,
         float source, double dx, double dy, double dz, float subTick, MatrixStack matrices, VertexConsumerProvider consumers, int light)
     {

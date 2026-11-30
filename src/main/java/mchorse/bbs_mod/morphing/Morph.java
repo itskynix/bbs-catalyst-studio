@@ -39,12 +39,6 @@ public class Morph
         return null;
     }
 
-    /**
-     * Build a {@link MobForm} snapshotting the given entity's type and NBT, stripping
-     * transient world-state keys (position, motion, UUID, etc.) so the form is reusable.
-     *
-     * @return the form, or {@code null} if the entity's type isn't registered.
-     */
     public static MobForm createMobForm(Entity target)
     {
         Optional<RegistryKey<EntityType<?>>> key = Registries.ENTITY_TYPE.getKey(target.getType());

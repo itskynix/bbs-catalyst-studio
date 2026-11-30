@@ -7,31 +7,12 @@ import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.FrostedGlass;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-/**
- * The four looks of the studio's windows and controls, picked in Settings, Personalization, and
- * read every frame so switching needs no restart:
- *
- * <ul>
- *     <li><b>Glass Aero</b>, the default: deep see-through liquid glass over the blurred scene, with
- *     a crystal rim that catches the light, bright white along the top and left, a faint ice blue
- *     along the bottom and right.</li>
- *     <li><b>Frutiger Aero</b>: glossy sky blue glass and gel capsules, see {@link FrutigerAero}.</li>
- *     <li><b>Flat Aero</b>: no gradient, gloss or glow; flat matte graphite like an editing suite.</li>
- *     <li><b>Classic</b>: square and opaque dark grey like the original BBS, without glass or
- *     shadows (the square corners come from {@link RoundedDraw#radius(int)}).</li>
- * </ul>
- *
- * <p>Every window, button, switch, slider, text box and context menu draws its ground through here,
- * each in one rounded batch as before.</p>
- */
 public final class UITheme
 {
-    /* Glass Aero */
     private static final int GLASS = 0x0e131d;
     private static final int GLASS_RIM_OUT = 0x99050810;
     private static final int GLASS_ICE = 0x7cc6ff;
 
-    /* Flat Aero */
     private static final int FLAT_BODY = 0xff151922;
     private static final int FLAT_TITLE = 0xff10131a;
     private static final int FLAT_EDGE = 0xff2a3140;
@@ -39,7 +20,6 @@ public final class UITheme
     private static final int FLAT_CONTROL = 0xff1e2330;
     private static final int FLAT_CONTROL_HOVER = 0xff272d3c;
 
-    /* Classic */
     private static final int CLASSIC_BODY = 0xff181818;
     private static final int CLASSIC_TITLE = 0xff222222;
     private static final int CLASSIC_EDGE = 0xff0a0a0a;
@@ -71,7 +51,6 @@ public final class UITheme
         return get() == BBSSettings.THEME_CLASSIC;
     }
 
-    /** Whether windows cast a soft shadow: all but Classic */
     public static boolean shadows()
     {
         return !classic();
@@ -82,9 +61,6 @@ public final class UITheme
         return Colors.A100 | BBSSettings.primaryColor.get();
     }
 
-    /* Windows */
-
-    /** Everything a window draws under its content. {@code footerStart} is the row its footer begins on */
     public static void chrome(UIContext context, Area a, int titleHeight, int footerStart, boolean front)
     {
         int theme = get();
@@ -134,13 +110,11 @@ public final class UITheme
         }
         else
         {
-            /* Liquid glass: thin enough that the blurred scene behind flows through it */
             GlassChrome.shadow(context, a.x, a.y, a.ex(), a.ey(), front ? 12 : 8, front ? 0.45F : 0.3F);
             RoundedDraw.band(b, a.x, a.y, a.ex(), a.ey(), r, RoundedDraw.ALL, a.y, titleEnd, Colors.setA(GLASS, front ? 0.64F : 0.6F));
             RoundedDraw.band(b, a.x, a.y, a.ex(), a.ey(), r, RoundedDraw.ALL, titleEnd, footerStart, Colors.setA(GLASS, 0.54F));
             RoundedDraw.band(b, a.x, a.y, a.ex(), a.ey(), r, RoundedDraw.ALL, footerStart, a.ey(), Colors.setA(GLASS, 0.62F));
 
-            /* The faint light the curved glass gathers at its top */
             int sheen = Math.min(48, a.h);
 
             for (int k = 0; k < sheen; k += 2)
@@ -161,7 +135,6 @@ public final class UITheme
         RoundedDraw.end(b, opened);
     }
 
-    /** The frame over a window's content */
     public static void frame(UIContext context, Area a, boolean front)
     {
         int theme = get();
@@ -197,11 +170,6 @@ public final class UITheme
         RoundedDraw.end(b, opened);
     }
 
-    /**
-     * The edge of liquid glass: a see-through dark rim outside, and inside it light bent by the edge:
-     * bright white along the top and down the left, thinning as it goes, and a faint ice blue along the
-     * bottom and up the right.
-     */
     public static void specularRim(Batcher2D b, int x1, int y1, int x2, int y2, int r, float strength)
     {
         int ix1 = x1 + 1;
@@ -220,7 +188,6 @@ public final class UITheme
             return;
         }
 
-        /* The top light, brightest at the left and thinning to the right */
         int segments = 8;
         int span = w - ir * 2;
 
@@ -233,7 +200,6 @@ public final class UITheme
             b.box(sx1, iy1, sx2, iy1 + 1, Colors.setA(Colors.WHITE, strength * (0.45F - 0.25F * t)));
         }
 
-        /* Down the left, from the same brightness to nothing */
         int down = h - ir * 2;
 
         for (int k = 0; k < segments; k++)
@@ -245,14 +211,12 @@ public final class UITheme
             b.box(ix1, sy1, ix1 + 1, sy2, Colors.setA(Colors.WHITE, strength * 0.38F * (1F - t)));
         }
 
-        /* The corner between them, so the light turns round it */
         for (int k = 0; k < ir; k++)
         {
             b.box(ix1 + k, iy1 + ir - k - 1, ix1 + k + 1, iy1 + ir - k, Colors.setA(Colors.WHITE, strength * 0.4F));
         }
     }
 
-    /** The close button: the red crystal capsule of Frutiger Aero, a red band flush with the corner elsewhere */
     public static void close(Batcher2D batcher, Area a, boolean hover)
     {
         if (FrutigerAero.on())
@@ -272,9 +236,6 @@ public final class UITheme
         RoundedDraw.band(batcher, a.x, a.y, a.ex(), a.ey(), GlassChrome.RADIUS - 1, RoundedDraw.TR, a.y, a.ey(), color);
     }
 
-    /* Buttons */
-
-    /** A button's body. The primary one is the thing to press, the secondary one never looks like it */
     public static void button(Batcher2D b, Area a, int radius, boolean primary, boolean hover)
     {
         int theme = get();
@@ -309,7 +270,6 @@ public final class UITheme
         }
         else
         {
-            /* A capsule of liquid glass: the accent glowing through it for the primary one */
             if (primary)
             {
                 if (hover)
@@ -340,7 +300,6 @@ public final class UITheme
         RoundedDraw.end(b, opened);
     }
 
-    /** The colour of a button's label for the themes other than Frutiger Aero */
     public static int buttonText(boolean primary, int contrast)
     {
         if (glass())
@@ -351,9 +310,6 @@ public final class UITheme
         return primary ? contrast : Colors.WHITE;
     }
 
-    /* Switches */
-
-    /** A switch's well and knob; {@code slide} goes from 0, off, to 1, on */
     public static void toggle(Batcher2D b, int x, int y, int w, int h, boolean on, boolean hover, float slide)
     {
         int theme = get();
@@ -388,7 +344,6 @@ public final class UITheme
             RoundedDraw.fill(b, x, y, x + w, y + h, r, RoundedDraw.ALL, on ? Colors.setA(accent, hover ? 0.85F : 0.72F) : Colors.setA(Colors.WHITE, hover ? 0.14F : 0.08F));
             specularRim(b, x, y, x + w, y + h, r, 0.8F);
 
-            /* A lens for a knob: clear glass with a bright crescent on top and a rim of light */
             int knob = (on ? h - 4 : h - 6) + (hover ? 1 : 0);
             int kx = x + (h - knob) / 2 + Math.round((w - h) * slide);
             int ky = y + (h - knob) / 2;
@@ -403,9 +358,6 @@ public final class UITheme
         RoundedDraw.end(b, opened);
     }
 
-    /* Sliders */
-
-    /** A slider's rail, filled up to the thumb, and its thumb; {@code base} is the thumb's size */
     public static void slider(Batcher2D b, int start, int end, int cy, int thumbX, boolean lit, int base)
     {
         int theme = get();
@@ -453,7 +405,6 @@ public final class UITheme
                 RoundedDraw.band(b, start, cy - 2, thumbX, cy + 2, 2, RoundedDraw.ALL, cy - 2, cy - 1, Colors.setA(Colors.WHITE, 0.3F));
             }
 
-            /* A glass lens for a thumb */
             int size = lit ? base : base - 2;
             int x = thumbX - size / 2;
             int y = cy - size / 2;
@@ -468,8 +419,6 @@ public final class UITheme
 
         RoundedDraw.end(b, opened);
     }
-
-    /* Text boxes */
 
     public static void textbox(Batcher2D b, Area a, int radius, boolean focused)
     {
@@ -506,14 +455,11 @@ public final class UITheme
             RoundedDraw.band(b, a.x, a.y, a.ex(), a.ey(), radius, RoundedDraw.ALL, a.y, a.y + 2, 0x33000000);
             RoundedDraw.outline(b, a.x, a.y, a.ex(), a.ey(), radius, RoundedDraw.ALL, focused ? accent : Colors.setA(Colors.WHITE, 0.18F));
 
-            /* The light the glass catches along its bottom edge */
             RoundedDraw.band(b, a.x + 1, a.y + 1, a.ex() - 1, a.ey() - 1, Math.max(0, radius - 1), RoundedDraw.ALL, a.ey() - 2, a.ey() - 1, focused ? accent : Colors.setA(GLASS_ICE, 0.2F));
         }
 
         RoundedDraw.end(b, opened);
     }
-
-    /* Context menus */
 
     public static void menu(UIContext context, Area a, int radius)
     {
@@ -555,11 +501,6 @@ public final class UITheme
         RoundedDraw.end(b, opened);
     }
 
-    /**
-     * The ground of a small floating panel (tooltip, notification, picker, card) under Glass Aero:
-     * the frosted pane, its tint and its rim. False under the other themes, on light surfaces and
-     * when the pane cannot be drawn, and then the caller draws its own solid ground.
-     */
     public static boolean floating(UIContext context, int x1, int y1, int x2, int y2)
     {
         if (!glass() || BBSSettings.lightSurfaces())
@@ -614,7 +555,6 @@ public final class UITheme
         RoundedDraw.end(b, opened);
     }
 
-    /** The row under the mouse in a context menu */
     public static void pill(Batcher2D b, int x1, int y1, int x2, int y2)
     {
         int theme = get();
@@ -641,7 +581,6 @@ public final class UITheme
         RoundedDraw.end(b, opened);
     }
 
-    /** The colour of a separator line in a context menu */
     public static int separator()
     {
         int theme = get();

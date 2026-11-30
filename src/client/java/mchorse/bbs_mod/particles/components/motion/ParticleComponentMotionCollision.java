@@ -25,7 +25,6 @@ public class ParticleComponentMotionCollision extends ParticleComponentBase impl
     public float radius = 0.01F;
     public boolean expireOnImpact;
 
-    /* Runtime options */
     private Vector3d previous = new Vector3d();
     private Vector3d current = new Vector3d();
 

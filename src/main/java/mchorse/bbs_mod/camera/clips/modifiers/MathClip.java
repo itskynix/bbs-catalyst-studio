@@ -8,18 +8,6 @@ import mchorse.bbs_mod.math.Variable;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.ClipContext;
 
-/**
- * Math modifier
- * 
- * Probably the most complex modifier in Aperture. This modifier accepts 
- * a math expression (which supports basic operators, variables and 
- * functions) written by user, and calculates the value based on that 
- * expression.
- * 
- * This modifier provides all essential input variables for math 
- * expressions, such as: position, angle, progress, progress offset from 
- * fixture, current value and more!
- */
 public class MathClip extends ComponentClip
 {
     public MathBuilder builder = new MathBuilder();

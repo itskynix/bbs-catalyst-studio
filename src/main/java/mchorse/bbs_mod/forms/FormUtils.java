@@ -41,40 +41,11 @@ public class FormUtils
             || name.startsWith("shape_keys");
     }
 
-    /**
-     * The euler rotation the renderer sums UNDER one pose track's channels for
-     * {@code bone} — the contributions of every OTHER pose-valued track of the
-     * same form (the pose stack merges per-channel additively; see the model
-     * form renderer's pose merge). Feeds the gizmo's
-     * {@code GizmoDrag.additiveRotationBase}, so editing an overlay composes
-     * its drag deltas at the bone's EFFECTIVE angles instead of the overlay's
-     * own near-zero channels. The animator's action channels are not included —
-     * like the rest of the drag capture, they are treated as static for the
-     * duration of an edit.
-     *
-     * @return the summed base in radians, or {@code null} when there is no
-     *         purely additive base to speak of: {@code editedTrack} doesn't
-     *         belong to a pose-stacked form, or any involved bone transform
-     *         merges multiplicatively (a non-zero {@code fix} weight lerps, a
-     *         quaternion contributor turns the merge into a quaternion product)
-     *         — those compositions the drag's parent-frame recovery absorbs on
-     *         its own, so a zero base is exactly right for them.
-     */
     public static Vector3f additivePoseRotationBase(ValuePose editedTrack, String bone)
     {
         return additivePoseRotationBase(editedTrack, bone, null);
     }
 
-    /**
-     * The overload fed by the renderer's EVALUATED channel rotation for the bone
-     * (radians, rest + actions + pose): the base is then simply
-     * {@code evaluated − the edited track's own contribution}, which folds the
-     * animator's actions and the model's rest rotation in — the pose-track sum
-     * of the two-argument form can't see those. Falls back to the track sum when
-     * {@code evaluatedRadians} is {@code null} (no model bone entry). The
-     * additivity guards stay either way: any multiplicative contributor means
-     * the whole additive-base model doesn't apply.
-     */
     public static Vector3f additivePoseRotationBase(ValuePose editedTrack, String bone, Vector3f evaluatedRadians)
     {
         Form form = getForm(editedTrack);
@@ -151,10 +122,6 @@ public class FormUtils
         }
         catch (Exception e)
         {
-            /* A form id this build has no class for comes back as a stand-in now (see
-             * UnknownForm), so what reaches here is data that is genuinely broken. That still
-             * ends in a lost form — but it no longer ends in silence, which is how a
-             * switched-off addon used to eat a scene. */
             LOGGER.error("Failed to read a form out of {}!", data, e);
         }
 
@@ -198,20 +165,10 @@ public class FormUtils
         return null;
     }
 
-    /**
-     * Resolve a body-part path — {@code /}-separated stable part ids — starting at {@code form}.
-     * Each segment names a part of the current form and steps into that part's form.
-     */
-    /**
-     * Split cache for the two path walkers below: they run per track per frame over a small,
-     * stable set of authored paths, and {@code String.split} allocated a fresh array (plus a
-     * regex pass) for each. Concurrent map — tracks apply on the client, actions on the server.
-     */
     private static final Map<String, String[]> SPLIT_PATHS = new ConcurrentHashMap<>();
 
     private static String[] splitPath(String path)
     {
-        /* A runaway set of generated paths must not pin memory forever. */
         if (SPLIT_PATHS.size() > 4096)
         {
             SPLIT_PATHS.clear();
@@ -237,10 +194,6 @@ public class FormUtils
         return form;
     }
 
-    /**
-     * The body-part path of {@code form} from its root — the stable ids of the parts it hangs
-     * under, outermost first; empty for the root form itself.
-     */
     public static String getPath(Form form)
     {
         List<String> path = new ArrayList<>();
@@ -251,9 +204,6 @@ public class FormUtils
         return String.join(PATH_SEPARATOR, path);
     }
 
-    /* Form properties utils */
-
-    /** The property address: its owner form path with the property id as the last segment. */
     public static String getPropertyPath(BaseValue property)
     {
         List<String> path = new ArrayList<>();
@@ -265,7 +215,6 @@ public class FormUtils
         return String.join(PATH_SEPARATOR, path);
     }
 
-    /** Collect the ids of the body parts above {@code form}, innermost first, into {@code path}. */
     private static void appendPartPath(Form form, List<String> path)
     {
         BaseValue value = form;
@@ -287,7 +236,6 @@ public class FormUtils
 
         collectPropertyPaths(form, properties, "");
 
-        /* There is no need to animate body part anchor properties */
         Iterator<String> it = properties.iterator();
 
         while (it.hasNext())
@@ -324,12 +272,6 @@ public class FormUtils
         }
     }
 
-    /**
-     * Resolve a property path — the stable ids of the body parts leading to the owning form,
-     * followed by the property's id. A segment that is neither a property nor a part of the
-     * current form ends the walk: the path is orphaned (its part was removed or the channel was
-     * authored against another form) and resolves to nothing.
-     */
     public static BaseValueBasic getProperty(Form form, String path)
     {
         if (form == null)
@@ -359,13 +301,6 @@ public class FormUtils
         return null;
     }
 
-    /**
-     * Prior to 1.6, there was a mechanism called state triggers (commissioned by Checkpoint).
-     *
-     * It was a way to override form properties by pressing a key. In 1.6, they were superseded
-     * by animation states mechanism. This code converts the data from state trigger format into
-     * animation states. It's not 1-to-1, but better than nothing.
-     */
     public static void readOldStateTriggers(Form form, MapType map)
     {
         if (map.has("stateTriggers") && map.getMap("stateTriggers").has("list"))

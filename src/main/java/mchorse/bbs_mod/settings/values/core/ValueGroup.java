@@ -17,18 +17,6 @@ public class ValueGroup extends BaseValueGroup
 {
     private Map<String, BaseValue> children = new LinkedHashMap<>();
 
-    /**
-     * Namespaced keys read out of the data that no child of this group claimed, kept so they
-     * can be written back untouched.
-     *
-     * <p>They belong to an addon that is not loaded right now. Dropping them would mean that
-     * starting the game once without the addon quietly rewrites every scene that used it — so
-     * the round trip preserves them instead.</p>
-     *
-     * <p>Only keys carrying a namespace ({@code myaddon:something}) are kept. BBS's own
-     * properties never do, which is what lets a removed property still disappear on save
-     * instead of trailing after the data forever.</p>
-     */
     private Map<String, BaseType> foreign;
 
     public Icon icon;
@@ -68,7 +56,6 @@ public class ValueGroup extends BaseValueGroup
         return new ArrayList<>(this.children.values());
     }
 
-    /** One child by id, if it is a basic value — the per-lookup shape of {@link #getAllMap()}. */
     public BaseValueBasic getBasic(String id)
     {
         return this.children.get(id) instanceof BaseValueBasic<?> basic ? basic : null;
@@ -159,7 +146,6 @@ public class ValueGroup extends BaseValueGroup
         return true;
     }
 
-    /** Override only in groups whose saved property names have registered migrations. */
     protected String resolveReadKey(String key)
     {
         return key;

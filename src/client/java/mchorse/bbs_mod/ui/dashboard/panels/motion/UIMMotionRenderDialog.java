@@ -12,10 +12,6 @@ import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-/**
- * Render the open scene to PNG files at the project resolution: the current frame only, or a
- * frame range as an image sequence. Output lands in {@code motion_scenes/renders/}.
- */
 public class UIMMotionRenderDialog extends UIOverlayPanel
 {
     public final UIMMotionPanel panel;
@@ -61,7 +57,6 @@ public class UIMMotionRenderDialog extends UIOverlayPanel
         this.formatSelector.addLabel(IKey.raw("MOV (QuickTime Animation / Alpha)"));
         this.formatSelector.h(20);
 
-        /* Transparent background on: .mov (alpha channel video) is the recommended format */
         this.transparentToggle = new UIToggle(UIKeys.MMOTION_RENDER_TRANSPARENT, false, (b) ->
         {
             if (b.getValue() && this.formatSelector.getValue() == 0)

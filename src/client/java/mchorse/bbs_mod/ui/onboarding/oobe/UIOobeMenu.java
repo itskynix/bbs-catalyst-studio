@@ -52,21 +52,6 @@ import java.util.function.DoubleSupplier;
 import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
 
-/**
- * The first-run wizard, drawn the way the Windows 11 out-of-box experience is: one rounded card in
- * the middle of the Central Hub's own backdrop, an illustration on the left and the question on
- * the right, the studio's name fixed above it, and a slide-and-fade from one page to the next.
- *
- * <p>A welcome with the player's face, then seven steps - language, look, editor layout, editor
- * keys, vehicle keys (the two on a keyboard drawn key by key), the video encoder and the end. What
- * is new in the release is shown by the Central Hub once the wizard hands over to it. The pages
- * are drawn straight onto the screen and the places that can be clicked are collected as they are
- * drawn, so a page sliding away is never clickable and nothing is laid out twice.</p>
- *
- * <p>Every colour of a page goes through its alpha, the card's and the page's together, and text
- * that has faded under {@link #MIN_TEXT_ALPHA} is not drawn at all: Minecraft's text renderer takes
- * an almost transparent colour for an opaque one, which is what left words hanging on the screen.</p>
- */
 public class UIOobeMenu extends UIBaseMenu
 {
     private static final int WELCOME = 0;
@@ -78,13 +63,11 @@ public class UIOobeMenu extends UIBaseMenu
     private static final int ENCODER = 6;
     private static final int DONE = 7;
     private static final int PAGES = 8;
-    /** The steps the dots count: everything after the welcome */
     private static final int STEPS = PAGES - 1;
     private static final String[] NAMES = {"welcome", "lang", "theme", "layout", "keys", "car", "ffmpeg", "done"};
 
     private static final float SLIDE_SECONDS = 0.45F;
     private static final float CLOSE_SECONDS = 0.5F;
-    /** Below this alpha (of 255) text is not drawn: the text renderer would draw it opaque */
     private static final int MIN_TEXT_ALPHA = 10;
     private static final String DOWNLOAD_LINK = "https://ffmpeg.org/download.html";
 
@@ -94,7 +77,6 @@ public class UIOobeMenu extends UIBaseMenu
     private static final int BAD = 0xFFFF5A5A;
     private static final int[] PALETTE = {0xFF4C9CFF, 0xFF6CE08A, 0xFFFFB347, 0xFFFF7AA8, 0xFFB48CFF, 0xFF4CD7E0, 0xFFFFE066};
 
-    /* The four looks: the surface (secondary) and the accent (primary) */
     private static final int[][] THEMES = {{0x241A12, 0xE08A2A}, {0x12202A, 0x22C7D6}, {0x0B1020, 0x3B6CFF}, {0xF5F5F7, 0x0A84FF}};
     private static final String[] THEME_NAMES = {"nostalgic", "cyan", "midnight", "light"};
     private static final float[] SCALES = {0F, 1F, 1.5F, 2F, 2.5F, 3F, 3.5F, 4F};
@@ -114,7 +96,6 @@ public class UIOobeMenu extends UIBaseMenu
     private float clock;
     private float dt;
 
-    /* Drawing state: the horizontal slide and the fade of the page in hand, and where it can be clicked */
     private float ox;
     private float alpha = 1F;
     private boolean interactive;
@@ -122,7 +103,6 @@ public class UIOobeMenu extends UIBaseMenu
     private int mouseX;
     private int mouseY;
 
-    /* The card's colours, light or dark after the secondary colour, picked each frame */
     private boolean light;
     private int card;
     private int edge;
@@ -131,10 +111,8 @@ public class UIOobeMenu extends UIBaseMenu
     private int ink;
     private int muted;
 
-    /* The player */
     private volatile GameProfile profile;
 
-    /* The language list, scrolling smoothly toward where the wheel sent it */
     private List<Label<String>> languages;
     private float languageScroll;
     private float languageTarget;
@@ -143,7 +121,6 @@ public class UIOobeMenu extends UIBaseMenu
     private float listW;
     private float listH;
 
-    /* The look: the colour boxes and the sliders */
     private final HexField[] fields = {
         new HexField(6, () -> BBSSettings.primaryColor.get(), (v) -> BBSSettings.primaryColor.set(v)),
         new HexField(6, () -> BBSSettings.secondaryColor.get(), (v) -> BBSSettings.secondaryColor.set(v)),
@@ -157,11 +134,9 @@ public class UIOobeMenu extends UIBaseMenu
     };
     private int dragging = -1;
 
-    /* The layout: the user's own, kept to go back to, and the one picked */
     private final EditorLayoutNode original;
     private int layout = NleLayouts.CUSTOM;
 
-    /* The keyboards */
     private final List<Cap> caps = new ArrayList<>();
     private final float[] pressed = new float[GLFW.GLFW_KEY_LAST + 1];
     private final long[] virtualHeld = new long[GLFW.GLFW_KEY_LAST + 1];
@@ -169,7 +144,6 @@ public class UIOobeMenu extends UIBaseMenu
     private List<Bind> vehicleBinds;
     private int listening = -1;
 
-    /* The encoder */
     private volatile int encoder;
     private volatile String encoderVersion;
 
@@ -208,15 +182,12 @@ public class UIOobeMenu extends UIBaseMenu
         return 0xFF000000 | blend(BBSSettings.primaryColor.get() & 0xFFFFFF, 0xFFFFFF, 0.15F);
     }
 
-    /** How far a smoothed value goes toward its target this frame, by the studio's scroll smoothing */
     private float smoothing()
     {
         float intensity = BBSSettings.getScrollSmoothingIntensity();
 
         return intensity <= 0F ? 1F : Math.min(1F, this.dt * 20F / (2.5F * intensity));
     }
-
-    /* The player: the session's profile, then the same with its skin, asked for in the background */
 
     private void fetchProfile()
     {
@@ -255,8 +226,6 @@ public class UIOobeMenu extends UIBaseMenu
         return profile == null || profile.getName() == null ? MinecraftClient.getInstance().getSession().getUsername() : profile.getName();
     }
 
-    /* The look */
-
     private static class HexField
     {
         public final int digits;
@@ -278,7 +247,6 @@ public class UIOobeMenu extends UIBaseMenu
             this.text = "#" + (this.digits == 8 ? String.format("%08x", value) : String.format("%06x", value & 0xFFFFFF));
         }
 
-        /** Once the box reads as its whole number of digits, that is the colour */
         public void apply()
         {
             String digits = this.text.startsWith("#") ? this.text.substring(1) : this.text;
@@ -339,7 +307,6 @@ public class UIOobeMenu extends UIBaseMenu
         }
     }
 
-    /** The studio's own colour picker over a colour box: the box and the setting follow it as it is dragged */
     private void openPicker(int index, float x, float y)
     {
         HexField field = this.fields[index];
@@ -396,8 +363,6 @@ public class UIOobeMenu extends UIBaseMenu
         BBSSettings.userIntefaceScale.set(SCALES[Math.max(0, Math.min(SCALES.length - 1, at + by))]);
     }
 
-    /* The keyboard */
-
     private static class Cap
     {
         public final int code;
@@ -448,22 +413,18 @@ public class UIOobeMenu extends UIBaseMenu
         }
     }
 
-    /* What a key is for */
-
     private interface Bind
     {
         IKey name();
 
         int code();
 
-        /** The whole combination, as it reads */
         String combo();
 
         void assign(int code);
 
         int color();
 
-        /** The keys the combination holds beside its main one (shift, control), lit more softly */
         List<Integer> modifiers();
     }
 
@@ -616,7 +577,6 @@ public class UIOobeMenu extends UIBaseMenu
         return this.vehicleBinds;
     }
 
-    /** Whether another key of the list stands where this one does: the same key, with the same keys held beside it */
     private boolean conflicts(List<Bind> list, Bind bind)
     {
         for (Bind other : list)
@@ -649,8 +609,6 @@ public class UIOobeMenu extends UIBaseMenu
             keybinds.save();
         }
     }
-
-    /* The flow */
 
     private void go(int target)
     {
@@ -707,7 +665,6 @@ public class UIOobeMenu extends UIBaseMenu
         thread.start();
     }
 
-    /** One of the seven layouts into the film editor's setting (the last puts back what the user had) */
     private void chooseLayout(int index)
     {
         this.layout = index;
@@ -715,7 +672,6 @@ public class UIOobeMenu extends UIBaseMenu
         BBSSettings.editorLayoutSettings.setLayout(ValueEditorLayout.FILM, NleLayouts.tree(index, this.original));
     }
 
-    /** Written down that it was walked, then the card melts away and the studio comes up */
     private void finish()
     {
         if (this.finished)
@@ -729,8 +685,6 @@ public class UIOobeMenu extends UIBaseMenu
         WelcomeManager.setSeenWelcomeScreen(true);
     }
 
-    /* The wizard has its own music; it crossfades into the hub's when the dashboard opens next */
-
     @Override
     public void onOpen(mchorse.bbs_mod.ui.framework.UIBaseMenu oldMenu)
     {
@@ -739,7 +693,6 @@ public class UIOobeMenu extends UIBaseMenu
         mchorse.bbs_mod.audio.StudioMusicManager.get().setCategory(mchorse.bbs_mod.audio.StudioMusicManager.Category.OOBE);
     }
 
-    /* Not startRenderFrame: that one runs with the world's rendering, and the wizard opens with no world at all */
     @Override
     protected void preRenderMenu(mchorse.bbs_mod.ui.framework.UIRenderingContext context)
     {
@@ -753,19 +706,13 @@ public class UIOobeMenu extends UIBaseMenu
     {
         super.onClose(nextMenu);
 
-        /* The screen that replaces this one is not known yet (a screen is told it is removed before the next
-         * one is shown), so the stop waits a moment: if the dashboard has taken the music over by then, the
-         * wizard's track crossfades into the hub's, otherwise it is stopped */
         mchorse.bbs_mod.audio.StudioMusicManager.get().stopUnlessTaken();
     }
 
     @Override
     protected void closeMenu()
     {
-        /* Escape does not leave it: the way out is the skip link or the end */
     }
-
-    /* Input and drawing, on one element covering the screen */
 
     private class UIOobeRoot extends UIElement
     {
@@ -923,8 +870,6 @@ public class UIOobeMenu extends UIBaseMenu
         return true;
     }
 
-    /* Drawing helpers: every one adds the slide and fades by the page's own alpha */
-
     private int fade(int color)
     {
         int a = Math.round(((color >>> 24) & 0xFF) * this.alpha);
@@ -989,7 +934,6 @@ public class UIOobeMenu extends UIBaseMenu
         c.batcher.box(Math.round(left), Math.round(y + r), Math.round(left + w), Math.round(y + h - r), fill);
     }
 
-    /** A raised control: the shadow under it and the light line on it, as the studio's settings want them */
     private void raised(UIContext c, float x, float y, float w, float h, int radius, int color)
     {
         if (BBSSettings.interfaceShadows.get())
@@ -1009,7 +953,6 @@ public class UIOobeMenu extends UIBaseMenu
     {
         int faded = this.fade(color);
 
-        /* Almost gone is gone: the text renderer draws a nearly transparent colour opaque */
         if ((faded >>> 24) < MIN_TEXT_ALPHA || text.isEmpty())
         {
             return;
@@ -1036,7 +979,6 @@ public class UIOobeMenu extends UIBaseMenu
         return c.batcher.getFont().getWidth(text) * scale;
     }
 
-    /** Wrapped text; the height it took (the same whether it was drawn or had faded out) */
     private int paragraph(UIContext c, String text, float x, float y, float w, int color)
     {
         int faded = this.fade(color);
@@ -1049,7 +991,6 @@ public class UIOobeMenu extends UIBaseMenu
         return c.batcher.wallText(text, Math.round(x + this.ox), Math.round(y), faded, Math.round(w), 11);
     }
 
-    /** Wrapped text, every line centred on mx; the height it took */
     private int centred(UIContext c, String text, float mx, float y, float w, int color)
     {
         List<String> lines = c.batcher.getFont().wrap(text, Math.round(w));
@@ -1086,7 +1027,6 @@ public class UIOobeMenu extends UIBaseMenu
         this.hit(x, y, w, h, action);
     }
 
-    /** A switch with its label: on in the accent, off in grey, flipping the setting it stands for */
     private void toggle(UIContext c, float x, float y, float w, String label, ValueBoolean value)
     {
         boolean on = value.get();
@@ -1098,7 +1038,6 @@ public class UIOobeMenu extends UIBaseMenu
         this.hit(x, y, w, 18F, () -> value.set(!value.get()));
     }
 
-    /** A slider with its label and value; the knob eases toward the value at the studio's scroll smoothing */
     private void slider(UIContext c, int index, float x, float y, float w, String label)
     {
         Slider slider = this.sliders[index];
@@ -1131,7 +1070,6 @@ public class UIOobeMenu extends UIBaseMenu
         });
     }
 
-    /** A soft round light: its colour in the middle, nothing at its edge */
     private void glow(UIContext c, float x, float y, float r, int color)
     {
         int middle = this.fade(color);
@@ -1163,11 +1101,6 @@ public class UIOobeMenu extends UIBaseMenu
         Bufs.draw(builder);
     }
 
-    /**
-     * A soft light (or shadow) around a rounded rectangle: a band from its outline, in the colour,
-     * out to the same outline grown by the spread, transparent. The corners are quarter circles of
-     * the rectangle's own radius plus the spread, so the band hugs the corners instead of squaring them.
-     */
     private void halo(UIContext c, float x, float y, float w, float h, float radius, float spread, int color)
     {
         if ((color >>> 24) == 0 || w <= 0F || h <= 0F)
@@ -1206,8 +1139,6 @@ public class UIOobeMenu extends UIBaseMenu
 
         Bufs.draw(builder);
     }
-
-    /* The frame */
 
     private void palette()
     {
@@ -1257,13 +1188,11 @@ public class UIOobeMenu extends UIBaseMenu
             this.slide = Math.min(1F, this.slide + this.dt / SLIDE_SECONDS);
         }
 
-        /* The slide is over: the old page is gone that very frame, not one later */
         if (this.slide >= 1F)
         {
             this.fromPage = -1;
         }
 
-        /* A slider follows the cursor while it is held */
         if (this.dragging >= 0)
         {
             this.sliders[this.dragging].drag(this.mouseX);
@@ -1278,7 +1207,6 @@ public class UIOobeMenu extends UIBaseMenu
 
             if (this.closing >= 1F)
             {
-                /* Nothing of it is drawn again, whatever the screen does next */
                 this.gone = true;
                 this.hits.clear();
 
@@ -1299,17 +1227,14 @@ public class UIOobeMenu extends UIBaseMenu
         this.alpha = 1F;
         this.interactive = false;
 
-        /* The Central Hub's own ground: lights in the accent that drift and answer the cursor */
         this.screen.copy(area);
         this.backdrop.render(c, this.screen);
 
-        /* Then the glass and the dimming the panels get, so the settings show here as they are set */
         c.batcher.flush();
         InterfaceBlur.apply();
         c.batcher.beginBatch();
         this.rect(c, area.x, area.y, area.w, area.h, BBSSettings.overlayBackground());
 
-        /* The card: a good deal of the screen, never more than it needs */
         float cw = Math.min(780F, area.w - 40F);
         float ch = Math.min(440F, area.h - 130F);
         float cx = area.x + (area.w - cw) / 2F;
@@ -1339,7 +1264,6 @@ public class UIOobeMenu extends UIBaseMenu
         {
             float t = ease(this.slide);
 
-            /* The old page slides off and fades, the new one comes in from the other side and settles */
             this.ox = -travel * t * this.direction;
             this.alpha = closeFade * (1F - t);
             this.page(c, this.fromPage, cx, cy, cw, ch);
@@ -1405,8 +1329,6 @@ public class UIOobeMenu extends UIBaseMenu
         this.hit(cx + cw - w - 8F, cy - 14F, w + 8F, 14F, this::finish);
     }
 
-    /* A page */
-
     private void page(UIContext c, int page, float cx, float cy, float cw, float ch)
     {
         if (page == WELCOME)
@@ -1443,7 +1365,6 @@ public class UIOobeMenu extends UIBaseMenu
             default -> this.paragraph(c, key("done.detail").get(), rx, top, rw, this.ink);
         }
 
-        /* The ways on and back */
         float by = cy + ch - pad - 24F;
 
         if (page > LANGUAGE)
@@ -1454,15 +1375,12 @@ public class UIOobeMenu extends UIBaseMenu
         this.button(c, key(page == DONE ? "start" : "next").get(), cx + cw - pad - 130F, by, 130F, 24F, true, this::next);
     }
 
-    /* 0: the welcome, with the player's face */
-
     private void welcomePage(UIContext c, float cx, float cy, float cw, float ch)
     {
         float mx = cx + cw / 2F;
         float size = Math.min(72F, ch * 0.2F);
         float hy = cy + ch * 0.16F;
 
-        /* The face in a ring of the accent, a light behind it */
         this.glow(c, mx, hy + size / 2F, size * 1.3F, 0x50000000 | (BBSSettings.primaryColor.get() & 0xFFFFFF));
         this.round(c, mx - size / 2F - 4F, hy - 4F, size + 8F, size + 8F, 8, accent());
         this.round(c, mx - size / 2F - 2F, hy - 2F, size + 4F, size + 4F, 7, this.card | 0xFF000000);
@@ -1483,7 +1401,6 @@ public class UIOobeMenu extends UIBaseMenu
         this.centred(c, key("welcome.hint").get(), mx, by + bh + 10F, cw * 0.6F, this.muted);
     }
 
-    /** The player's face, straight off their skin, faded with the page */
     private void head(UIContext c, int x, int y, int size)
     {
         int a = Math.round(255 * this.alpha);
@@ -1518,8 +1435,6 @@ public class UIOobeMenu extends UIBaseMenu
         RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
     }
 
-    /* 1: the language, every one BBS has */
-
     private void languagePage(UIContext c, float x, float y, float w, float h)
     {
         if (this.languages == null)
@@ -1532,7 +1447,6 @@ public class UIOobeMenu extends UIBaseMenu
         String current = BBSSettings.language.get();
         float max = Math.max(0F, content - h);
 
-        /* The wheel moves the target; the list eases after it */
         this.languageTarget = Math.max(0F, Math.min(this.languageTarget, max));
         this.languageScroll += (this.languageTarget - this.languageScroll) * this.smoothing();
         this.languageScroll = Math.max(0F, Math.min(this.languageScroll, max));
@@ -1557,7 +1471,6 @@ public class UIOobeMenu extends UIBaseMenu
                 continue;
             }
 
-            /* Only the part of the row inside the list takes the click */
             float top = Math.max(ry, y);
             float bottom = Math.min(ry + rowH, y + h);
             boolean chosen = label.value.equals(current);
@@ -1577,7 +1490,6 @@ public class UIOobeMenu extends UIBaseMenu
             }
         }
 
-        /* The scrollbar */
         if (content > h)
         {
             float bar = Math.max(16F, h * h / content);
@@ -1589,8 +1501,6 @@ public class UIOobeMenu extends UIBaseMenu
         c.batcher.unclip(c);
     }
 
-    /* 2: the look, all of the studio's personalisation in two columns */
-
     private void themePage(UIContext c, float x, float y, float w)
     {
         float gap = 24F;
@@ -1598,7 +1508,6 @@ public class UIOobeMenu extends UIBaseMenu
         float rx = x + colW + gap;
         FontRenderer font = c.batcher.getFont();
 
-        /* The four ready looks */
         this.text(c, key("theme.presets").get(), x, y, this.muted, 1F);
 
         float tilesY = y + 13F;
@@ -1623,7 +1532,6 @@ public class UIOobeMenu extends UIBaseMenu
             this.hit(tx, tilesY, tileW, 40F, () -> this.applyTheme(index));
         }
 
-        /* The three colours, typed */
         float fy = tilesY + 52F;
         float fieldW = (colW - 2 * 6F) / 3F;
         String[] labels = {"primary_color", "secondary_color", "stencil_highlight_color"};
@@ -1650,7 +1558,6 @@ public class UIOobeMenu extends UIBaseMenu
             this.text(c, font.limitToWidth(shown, (int) fieldW - 26), fx + 22F, fy + 20F, this.ink, 1F);
             this.hit(fx, fy + 13F, fieldW, 22F, () -> this.focusField(index));
 
-            /* The swatch opens the picker; drawn after the box, it is hit before it */
             boolean overSwatch = this.hover(fx + 3F, fy + 16F, 16F, 16F);
 
             if (overSwatch)
@@ -1662,7 +1569,6 @@ public class UIOobeMenu extends UIBaseMenu
             this.hit(fx + 3F, fy + 16F, 16F, 16F, () -> this.openPicker(index, fx + this.ox, fy + 38F));
         }
 
-        /* The interface scale, a step at a time */
         float sy = fy + 48F;
         float scale = BBSSettings.userIntefaceScale.get();
         String value = scale <= 0F ? key("theme.auto").get() : (scale % 1F == 0F ? String.valueOf((int) scale) : String.valueOf(scale)) + "x";
@@ -1673,11 +1579,9 @@ public class UIOobeMenu extends UIBaseMenu
         this.text(c, value, x + colW - 55F - this.width(c, value, 1F) / 2F, sy + 6F, this.ink, 1F);
         this.button(c, "+", x + colW - 24F, sy, 24F, 20F, false, () -> this.stepScale(1));
 
-        /* Animations and smooth scrolling */
         this.toggle(c, x, sy + 32F, colW, key("theme.animations").get(), BBSSettings.popupAnimations);
         this.toggle(c, x, sy + 56F, colW, L10n.lang("bbs.config.scrollbars.smoothness").get(), BBSSettings.scrollingSmoothness);
 
-        /* The other column: the panels' dimming and glass, and the light on the controls */
         this.slider(c, 0, rx, y, colW, L10n.lang("bbs.config.personalization.overlay_background_opacity").get());
         this.toggle(c, rx, y + 34F, colW, L10n.lang("bbs.config.personalization.interface_blur").get(), BBSSettings.interfaceBlur);
         this.slider(c, 1, rx, y + 60F, colW, L10n.lang("bbs.config.personalization.interface_blur_radius").get());
@@ -1686,8 +1590,6 @@ public class UIOobeMenu extends UIBaseMenu
         this.toggle(c, rx, y + 142F, colW, L10n.lang("bbs.config.personalization.interface_glow").get(), BBSSettings.interfaceGlow);
         this.paragraph(c, key("theme.live").get(), rx, y + 170F, colW, this.muted);
     }
-
-    /* 3: the layout, seven of them as tabs, the chosen one drawn below */
 
     private void layoutPage(UIContext c, float x, float y, float w, float h)
     {
@@ -1718,8 +1620,6 @@ public class UIOobeMenu extends UIBaseMenu
         NleLayouts.schematic(c, NleLayouts.tree(this.layout, this.original), px + this.ox, py, pw, ph, this.layout == NleLayouts.REELS, this.clock, this.alpha, accent());
         this.paragraph(c, NleLayouts.description(this.layout).get(), x, py + ph + 8F, w, this.muted);
     }
-
-    /* 4 and 5: a keyboard */
 
     private void keysPage(UIContext c, int page, float x, float y, float w, float h)
     {
@@ -1768,7 +1668,6 @@ public class UIOobeMenu extends UIBaseMenu
 
         this.paragraph(c, hint, x, y + list.size() * (rowH + 4F) + 6F, listW, anyConflict ? WARN : this.muted);
 
-        /* The keyboard itself, as large as the room allows */
         float kx = x + listW + 16F;
         float kw = x + w - kx;
         float unit = Math.max(14F, Math.min(kw / 15F, (h - 4F) / 5.2F));
@@ -1820,7 +1719,6 @@ public class UIOobeMenu extends UIBaseMenu
             side = 0xFF000000 | blend(0x7A4A00, 0x7A1A1A, pulse);
         }
 
-        /* Pressed, the cap sinks onto its base */
         float depth = Math.max(2F, unit * 0.1F);
         float drop = depth * press;
 
@@ -1856,7 +1754,6 @@ public class UIOobeMenu extends UIBaseMenu
         });
     }
 
-    /** Each cap sinks while its key is held, on the real keyboard or by a click on this one */
     private void updateKeys(float dt)
     {
         long now = System.nanoTime();
@@ -1875,8 +1772,6 @@ public class UIOobeMenu extends UIBaseMenu
             }
         }
     }
-
-    /* 6: the encoder */
 
     private void encoderPage(UIContext c, float x, float y, float w)
     {
@@ -1897,8 +1792,6 @@ public class UIOobeMenu extends UIBaseMenu
         }
     }
 
-    /* The pictures on the left */
-
     private void illustration(UIContext c, int page, float x, float y, float w, float h)
     {
         float mx = x + w / 2F;
@@ -1909,7 +1802,6 @@ public class UIOobeMenu extends UIBaseMenu
         {
             case LANGUAGE ->
             {
-                /* A globe of dots, turning */
                 this.glow(c, mx, my, r * 1.2F, 0x50000000 | (BBSSettings.primaryColor.get() & 0xFFFFFF));
 
                 for (int lat = -60; lat <= 60; lat += 30)
@@ -1933,7 +1825,6 @@ public class UIOobeMenu extends UIBaseMenu
             }
             case ENCODER ->
             {
-                /* A film reel, turning */
                 this.round(c, mx - r, my - r, r * 2F, r * 2F, (int) r, this.light ? 0xFF9A9AA2 : 0xFF4A4A58);
                 this.round(c, mx - r * 0.18F, my - r * 0.18F, r * 0.36F, r * 0.36F, (int) (r * 0.18F), this.card | 0xFF000000);
 
@@ -1948,7 +1839,6 @@ public class UIOobeMenu extends UIBaseMenu
             }
             default ->
             {
-                /* A check mark in a ring */
                 this.round(c, mx - r, my - r, r * 2F, r * 2F, (int) r, accent());
                 this.round(c, mx - r * 0.92F, my - r * 0.92F, r * 1.84F, r * 1.84F, (int) (r * 0.92F), this.card | 0xFF000000);
                 this.text(c, "✓", mx - this.width(c, "✓", 4F) / 2F, my - 14F, GOOD, 4F);

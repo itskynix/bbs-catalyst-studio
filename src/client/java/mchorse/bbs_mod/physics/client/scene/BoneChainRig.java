@@ -53,44 +53,12 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * One model's hanging strands: the bones an author ticked into the chain modifier, each as a rigid
- * capsule on a springy cone joint, hanging off whatever the bone tree says they hang off.
- *
- * <p><b>The same machinery as the chain form, aimed at bones instead of at segments of its own</b>
- * (Э8's second half). A strand is worked out from the bone tree rather than stored: a claimed bone
- * whose parent is not claimed starts one, and it runs down through claimed children, so two braids
- * off one root are simply two strands sharing an anchor. What holds the top is, in order of
- * preference: the kinematic body of the parent bone when the author marked that bone up for
- * collision, and otherwise a kinematic pin of our own driven along the parent bone's frame. The
- * second case is the common one — nobody marks up a scalp — and it is what makes "add the modifier,
- * tick the hair, it swings" true without any collision setup at all.</p>
- *
- * <p><b>The pose comes back exactly the way the ragdoll's does</b>: recorded in the model's flipped
- * group space and substituted into {@code ModelGroup.orient}/{@code offset} between IK and the old
- * chain solver, through the very same applier. Which is also why the old solver has to be silenced
- * on these bones — see {@code ChainMute}: two owners for one strand is one strand doing neither
- * thing convincingly.</p>
- *
- * <p><b>What the strands collide with is the actor's own markup</b> (the author's call): the segments sit
- * in the props layer, so they land on the marked bones of the character they belong to — mark the
- * body up and the hair rests on the shoulders. The one pair that must not exist is a strand's first
- * segment against the bone it hangs from: those shapes overlap by construction at the anchor, and
- * a kinematic bone cannot give way, so the depenetration would fire the hair off the head.</p>
- */
 public class BoneChainRig implements SceneRig
 {
-    /** How far a joint lets a strand bend — wide, because the strand's shape is the spring's job. */
     private static final float TWIST_DEGREES = 45F;
 
-    /** The shortest a bone may be measured as, so a leaf with no child still gets a body. */
     private static final float MIN_LENGTH = 0.05F;
 
-    /**
-     * The thickness of the invisible stand-in an unshaped bone is weighed by. Never collides with
-     * anything — it exists so that Jolt has a shape to take inertia from, and a thin rod's inertia
-     * is what makes a strand swing like a strand rather than spin like a needle.
-     */
     private static final float INERTIA_RADIUS = 0.02F;
 
     private final ModelForm form;
@@ -100,15 +68,12 @@ public class BoneChainRig implements SceneRig
     private final List<Segment> segments = new ArrayList<>();
     private final List<Joint> joints = new ArrayList<>();
 
-    /** The pins this rig drives itself: one per strand whose anchor bone has no body of its own. */
     private final List<Pin> pins = new ArrayList<>();
 
-    /* The frame the answer is expressed against — the model's flipped group space, per tick. */
     private final Matrix4f base = new Matrix4f();
     private final Matrix4f baseInverse = new Matrix4f();
     private boolean baseValid;
 
-    /* Scratch: all of this runs per segment per tick. */
     private final Matrix4f worldMatrix = new Matrix4f();
     private final Matrix4f poseFrame = new Matrix4f();
     private final Vector3f translation = new Vector3f();
@@ -119,10 +84,8 @@ public class BoneChainRig implements SceneRig
     private final Quat currentRotation = new Quat();
     private final Vec3 linear = new Vec3();
 
-    /** The velocity blend that pulls a segment towards its pose — held, because it carries scratch. */
     private final BodyDrive drive = new BodyDrive();
 
-    /** The steer-or-place move of everything kinematic here — held, because it carries scratch. */
     private final KinematicDrive move = new KinematicDrive();
 
     private boolean kinematic;
@@ -136,7 +99,6 @@ public class BoneChainRig implements SceneRig
     private float lastFalloff = Float.NaN;
     private float lastBend = Float.NaN;
 
-    /** The sub-step count the bones' damping was converted for — part of the rate's arithmetic. */
     private int dampedSteps;
 
     private BoneChainRig(ModelForm form, String formPath)
@@ -145,13 +107,6 @@ public class BoneChainRig implements SceneRig
         this.formPath = formPath;
     }
 
-    /**
-     * Builds the strands of one chain-enabled model form, or returns null when nothing could be
-     * built — a model that has not loaded, or a modifier with no bones ticked yet.
-     *
-     * @param rig    the actor's kinematic bones, for hanging a strand off a marked-up bone; may be null
-     * @param group  the actor's collision group, shared with its bones and ragdolls
-     */
     public static BoneChainRig build(PhysicsWorld physics, ModelForm form, String formPath, List<CollisionCollector.Piece> claimed, BoneRig rig, MatrixCache matrices, Matrix4f actorWorld, FilmScene scene, ActorCollisionGroup group)
     {
         FormChain config = FormChains.get(form);
@@ -161,8 +116,6 @@ public class BoneChainRig implements SceneRig
             return null;
         }
 
-        /* What each claimed bone collides as, by the bone's name — straight from the Collision tab
-         * and nowhere else. A bone the author has not shaped is absent here and gets no collision. */
         Map<String, CollisionCollector.Piece> marked = new HashMap<>();
 
         for (CollisionCollector.Piece piece : claimed)
@@ -197,7 +150,6 @@ public class BoneChainRig implements SceneRig
         BodyInterface bodies = physics.getBodies();
         Map<String, Segment> byBone = new HashMap<>();
 
-        /* The bodies first, every claimed bone that the model actually has and the pose can place. */
         for (String bone : config.bones())
         {
             ModelGroup boneGroup = groups.get(bone);
@@ -209,17 +161,6 @@ public class BoneChainRig implements SceneRig
                 continue;
             }
 
-            /* 🔴 The strand describes no shapes of its own — the Collision tab does, exactly as it
-             * does for the ragdoll. The modifier used to build a capsule from a "thickness" knob,
-             * and an author's first live run said why that is wrong: the capsule was thicker than
-             * the hair it stood for, so the strands floated off the shoulders they were supposed to
-             * lie on, and colliders appeared on a model nobody had marked up at all (against Р6).
-             *
-             * A claimed bone the author has not shaped still hangs and swings — it simply meets
-             * nothing until it is given a shape, which is the same bargain a rigid body without a
-             * collider gets (§5.1). Its invisible stand-in exists only so Jolt can weigh the bone:
-             * a body has to have some shape, and inertia taken from a speck would make the strand
-             * spin like a compass needle. */
             CollisionCollector.Piece piece = marked.get(bone);
             List<CollisionShapes.SubShape> shapes = piece == null ? null : piece.shapes();
             boolean collides = shapes != null && !shapes.isEmpty();
@@ -259,18 +200,10 @@ public class BoneChainRig implements SceneRig
             settings.setFriction(0.4F);
             settings.setRestitution(0.05F);
             settings.setGravityFactor(config.gravity());
-            /* Both axes off the one knob, through the scale conversion — a strand's swing is its
-             * bones turning about their joints as much as it is them travelling, and damping only
-             * the travel leaves the swing to ring on. What the knob means as a rate is spelled out
-             * in {@link PhysicsMath#bodyDamping}; read raw, as it was, it bit some thirty times too
-             * softly — 0.7% of a strand's speed per tick where the knob said 20% — which is most of
-             * why hair never calmed down. */
             settings.setAngularDamping(PhysicsMath.bodyDamping(config.damping(), physics.getCollisionSteps()));
             settings.setLinearDamping(PhysicsMath.bodyDamping(config.damping(), physics.getCollisionSteps()));
             settings.setMotionQuality(EMotionQuality.LinearCast);
 
-            /* The author gives the strand's weight; Jolt would weigh a thin capsule by volume and
-             * make hair weightless. Inertia still comes from the shape, scaled to the mass. */
             MassProperties mass = new MassProperties().setMass(Math.max(config.mass(), 0.01F) / config.bones().size());
 
             settings.setMassPropertiesOverride(mass);
@@ -292,9 +225,6 @@ public class BoneChainRig implements SceneRig
             chain.segments.add(segment);
             byBone.put(bone, segment);
 
-            /* Only what really collides is drawn: the invisible stand-in of an unshaped bone is not
-             * a collider, and drawing it would be the overlay claiming a shape the author never
-             * described — which is how the thickness capsules read in the first place. */
             if (collides)
             {
                 SceneBody debug = new SceneBody(body.getId(), 0.4F, 1F, 0.75F);
@@ -311,14 +241,6 @@ public class BoneChainRig implements SceneRig
 
         chain.kinematic = PhysicsForms.isKinematic(form);
 
-        /* 🔴 The "strands collide with each other" switch, which until now was stored and never
-         * read — so strands always collided, whatever it said. Off means every pair of this
-         * modifier's segments is excused: not only the far ones, but the segments of one strand
-         * against each other, which is what a strand curling onto itself is. On, only neighbours
-         * are excused (below, where the joints are made), because those overlap by construction.
-         *
-         * Per modifier rather than per actor: the switch sits on this form and describes its own
-         * hair — two models on one character each answer for their own. */
         if (!config.selfCollision())
         {
             for (int i = 0; i < chain.segments.size(); i++)
@@ -330,11 +252,6 @@ public class BoneChainRig implements SceneRig
             }
         }
 
-        /* Where every bone sits along its own strand, and how long that strand is — what the
-         * spring's falloff towards the tip is measured on. The modifier's bones are a forest and
-         * not a list: an author ticks two pigtails and a fringe in one go, and each of those has
-         * its own root and its own tip. A bone's depth is how many ticked bones stand above it in
-         * an unbroken line; its strand is named by the topmost of them. */
         Map<String, Integer> depths = new HashMap<>();
         Map<String, String> roots = new HashMap<>();
         Map<String, Integer> lengths = new HashMap<>();
@@ -359,8 +276,6 @@ public class BoneChainRig implements SceneRig
             lengths.merge(root, depth + 1, Math::max);
         }
 
-        /* Then the joints: each segment onto its parent bone — a fellow segment, the parent's
-         * kinematic body, or a pin of our own following that bone. */
         for (Segment segment : chain.segments)
         {
             ModelGroup boneGroup = groups.get(segment.bone);
@@ -381,9 +296,6 @@ public class BoneChainRig implements SceneRig
 
                 if (made == null)
                 {
-                    /* Nothing to hang this strand from — a claimed bone whose parent the pose
-                     * cannot place. Left as a free body would look like hair falling off, so it is
-                     * simply not jointed and stays wherever the drive puts it. */
                     continue;
                 }
 
@@ -396,8 +308,6 @@ public class BoneChainRig implements SceneRig
 
             chain.joints.add(new Joint(chain.joint(physics, scene, anchorBody, segment, matrices, actorWorld, config, index, count), index, count));
 
-            /* Neighbours meet at the joint by construction, and the anchor bone especially: it
-             * cannot give way, so the overlap would shove the strand out of the head every step. */
             group.excuse(segment.sub, anchorSub);
         }
 
@@ -408,11 +318,6 @@ public class BoneChainRig implements SceneRig
         return chain;
     }
 
-    /**
-     * Where this bone's capsule points, in the bone's own frame: towards its first child's pivot.
-     * A leaf — the last bone of a strand — has nothing to point at, so it continues straight down
-     * the bone's own axis, which is where a strand of hair goes anyway.
-     */
     private static Vector3f childDirection(ModelGroup group, String formPath, MatrixCache matrices, MatrixCacheEntry entry)
     {
         Matrix4f inverse = new Matrix4f(entry.matrix()).invert();
@@ -437,15 +342,6 @@ public class BoneChainRig implements SceneRig
         return new Vector3f(0F, -0.15F, 0F);
     }
 
-    /**
-     * What a strand's top hangs from when the bone above it is not itself a strand: the marked-up
-     * bone's kinematic body if the author gave it one, and otherwise a kinematic pin built here and
-     * driven along that bone every tick.
-     *
-     * <p>The pin is what makes the modifier work with no collision setup at all. A scalp is not a
-     * thing anyone marks up, so without it the common case — tick the hair, nothing else — would
-     * leave every strand hanging from nothing.</p>
-     */
     private Anchor anchorFor(PhysicsWorld physics, ModelGroup parentGroup, String formPath, BoneRig rig, MatrixCache matrices, Matrix4f actorWorld, FilmScene scene, ActorCollisionGroup group)
     {
         if (parentGroup == null)
@@ -485,8 +381,6 @@ public class BoneChainRig implements SceneRig
 
         int sub = group.claimChain();
 
-        /* GHOST: it holds the strand through the joint and must meet nothing itself — an invisible
-         * handle, not a collider the author never described. */
         SphereShape handle = new SphereShape(0.02F);
         BodyCreationSettings settings = new BodyCreationSettings(
             handle,
@@ -512,12 +406,6 @@ public class BoneChainRig implements SceneRig
         return new Anchor(body, sub);
     }
 
-    /**
-     * One cone joint at a bone's pivot, with the stiffness spring on its motors.
-     *
-     * @param index how far down its strand this bone sits, the strand's top bone being 0 — the
-     *              spring softens towards the tip, see {@link PhysicsJoints#tune}
-     */
     private SwingTwistConstraint joint(PhysicsWorld physics, FilmScene scene, Body anchor, Segment segment, MatrixCache matrices, Matrix4f actorWorld, FormChain config, int index, int count)
     {
         MatrixCacheEntry entry = matrices.get(segment.path);
@@ -531,8 +419,6 @@ public class BoneChainRig implements SceneRig
             this.translation.y - scene.getOriginY(),
             this.translation.z - scene.getOriginZ());
 
-        /* The cone leans around the strand's own direction at rest — the bone's local down carried
-         * into the world, so a strand keeps whatever way the author combed it. */
         Vector3f axis = this.orientation.transform(new Vector3f(0F, -1F, 0F)).normalize();
         Vector3f plane = PhysicsMath.perpendicular(axis);
 
@@ -544,7 +430,6 @@ public class BoneChainRig implements SceneRig
         settings.setTwistAxis2(new Vec3(axis.x, axis.y, axis.z));
         settings.setPlaneAxis1(new Vec3(plane.x, plane.y, plane.z));
         settings.setPlaneAxis2(new Vec3(plane.x, plane.y, plane.z));
-        /* The bend is the author's: wide for hair, narrow for a braid that must not fold. */
         settings.setNormalHalfConeAngle((float) Math.toRadians(config.bend()));
         settings.setPlaneHalfConeAngle((float) Math.toRadians(config.bend()));
         settings.setTwistMinAngle((float) Math.toRadians(-TWIST_DEGREES));
@@ -572,11 +457,6 @@ public class BoneChainRig implements SceneRig
         return PoseEvaluation.Kind.CHAIN;
     }
 
-    /**
-     * Runs before the world steps: keeps the pins on the bones they follow, the segments' motion
-     * type in step with the handle, and drives them — kinematically at 1, by the velocity blend
-     * below it.
-     */
     @Override
     public void update(RigUpdate update)
     {
@@ -598,7 +478,6 @@ public class BoneChainRig implements SceneRig
         boolean wanted = authority >= 1F;
         boolean put = reset;
 
-        /* The sampled matrices already include the fallen parent pose. */
         for (Pin pin : this.pins)
         {
             MatrixCacheEntry entry = matrices == null ? null : matrices.get(pin.path);
@@ -625,7 +504,6 @@ public class BoneChainRig implements SceneRig
             }
             else
             {
-                /* Steered when the bone moved, placed when its keyframes cut — see KinematicDrive. */
                 this.move.move(bodies, pin.id, this.scratchPosition, this.scratchRotation);
             }
         }
@@ -640,8 +518,6 @@ public class BoneChainRig implements SceneRig
 
             this.kinematic = wanted;
 
-            /* Taken back by the animation after hanging free: nowhere near its keyframes, and
-             * steered there over one tick it would rake the whole set on the way. */
             put |= wanted;
         }
 
@@ -654,9 +530,6 @@ public class BoneChainRig implements SceneRig
                 continue;
             }
 
-            /* The same parent pose as the pins: the drive's target — the combed rest shape — moves with
-             * the fallen bone the strand grows from, or the strand is pulled towards a hairstyle
-             * hanging in mid-air. */
             this.worldMatrix.set(actorWorld).mul(entry.matrix());
 
             this.worldMatrix.getTranslation(this.translation);
@@ -683,11 +556,6 @@ public class BoneChainRig implements SceneRig
         }
     }
 
-    /**
-     * An impulse clip's push (Э5). A strand the animation owns outright takes nothing, the same
-     * rule every other simulated thing follows.
-     */
-    /** Whether the animation holds the strands, and whether one of them has left the world. */
     @Override
     public void remember(RigMemory memory)
     {
@@ -717,7 +585,6 @@ public class BoneChainRig implements SceneRig
 
         this.lost = memory.readBoolean();
 
-        /* Applied again on the next tick, whatever the later run left them at. */
         this.lastStiffness = Float.NaN;
         this.lastDamping = Float.NaN;
         this.lastGravity = Float.NaN;
@@ -760,7 +627,6 @@ public class BoneChainRig implements SceneRig
         }
     }
 
-    /** Pushes the knobs that can change on a live strand — an author edits them with the film open. */
     private void applySettings(PhysicsWorld physics)
     {
         FormChain config = FormChains.get(this.form);
@@ -804,10 +670,6 @@ public class BoneChainRig implements SceneRig
             this.lastBend = bend;
         }
 
-        /* The knob's larger half: what the bones themselves shed. Pushed here as well as at build
-         * time, or an author would drag the slider through a whole take and see only the springs
-         * answer. The sub-step count is part of the rate's arithmetic, so a changed quality
-         * setting re-pushes the same knob too. */
         if (damping != this.lastDamping || steps != this.dampedSteps)
         {
             float rate = PhysicsMath.bodyDamping(damping, steps);
@@ -825,7 +687,6 @@ public class BoneChainRig implements SceneRig
         this.lastDamping = damping;
     }
 
-    /** The velocity blend every driven body here uses — the reasoning lives in {@link BodyDrive}. */
     private void drive(BodyInterface bodies, Segment segment, float authority)
     {
         if (this.drive.apply(bodies, segment.id, this.scratchPosition, this.scratchRotation, authority))
@@ -843,11 +704,6 @@ public class BoneChainRig implements SceneRig
         }
     }
 
-    /**
-     * Runs right after the world stepped: reads every strand bone, expresses it in the model's own
-     * group space and writes it into the recording — the ragdoll's conversion, step for step (§10.1),
-     * because the renderer substitutes both through the same applier.
-     */
     @Override
     public void record(PhysicsWorld physics, FilmScene scene, PhysicsCache cache, int tick)
     {
@@ -898,8 +754,6 @@ public class BoneChainRig implements SceneRig
                 (float) (this.scratchPosition.zz() + scene.getOriginZ()),
                 this.orientation);
 
-            /* The cubic flip back off the right, the actor and the form off the left — what is left
-             * is the bone's pivot frame in the model's flipped group space (§10.1). */
             this.poseFrame.rotateY(MathUtils.PI);
             this.baseInverse.mul(this.poseFrame, this.poseFrame);
 
@@ -910,11 +764,6 @@ public class BoneChainRig implements SceneRig
         }
     }
 
-    /**
-     * Puts the recorded strands for {@code tick} into the model's state, as a jump, and tells the
-     * bake the model has bones to read off — the same way the ragdoll does, since the bake runs
-     * the substitution for both at once.
-     */
     @Override
     public void bake(PhysicsCache cache, int tick, PhysicsBake bake)
     {
@@ -926,7 +775,6 @@ public class BoneChainRig implements SceneRig
         }
     }
 
-    /** Hands the renderer the recorded strands for the frame being drawn. */
     @Override
     public void readCache(PhysicsCache cache, int tick, boolean teleport)
     {
@@ -953,14 +801,12 @@ public class BoneChainRig implements SceneRig
         this.state.setAuthority(authority, jumped);
     }
 
-    /** Whether the simulation lost a strand bone on the tick it last recorded. */
     @Override
     public boolean isLost()
     {
         return this.lost;
     }
 
-    /** The model frame, including physical ancestor forms, used to record the bone poses. */
     @Override
     public void captureFrame(RigUpdate update)
     {
@@ -979,24 +825,17 @@ public class BoneChainRig implements SceneRig
         this.baseValid = true;
     }
 
-    /** Lets go of the form: the strands go back to being drawn from their keyframes. */
     @Override
     public void release()
     {
         FormChains.setState(this.form, null);
 
-        /* The system holds the joints for as long as the world lasts; this was the rig's own hold. */
         for (Joint joint : this.joints)
         {
             JoltRelease.release(joint.constraint());
         }
     }
 
-    /**
-     * Which layer a segment belongs in: the props layer while it is loose and collides, the bone
-     * layer while the animation owns it, and the layer that meets nothing when the author has given
-     * it no shape — a strand with no markup swings through everything, deliberately.
-     */
     private static int layer(boolean collides, boolean kinematic)
     {
         if (!collides)
@@ -1007,23 +846,12 @@ public class BoneChainRig implements SceneRig
         return kinematic ? PhysicsLayers.BONE : PhysicsLayers.MOVING;
     }
 
-    /**
-     * One claimed bone as a strand segment. {@code collides} is whether the Collision tab gave it
-     * a shape.
-     */
     private record Segment(String bone, String path, int id, Body body, int sub, int channel, boolean collides)
     {}
 
-    /** A kinematic handle following a bone that has no body of its own — see {@link #anchorFor}. */
     private record Pin(String path, int id, Body body, int sub)
     {}
 
-    /** What a strand's top was jointed to, and its subgroup — for the collision excuse. */
-    /**
-     * One joint with where it sits along its own strand: the root of a strand is 0 and the tip is
-     * {@code count - 1}, which is what the spring's falloff is measured on. Kept rather than
-     * recomputed because an author dragging the stiffness slider re-tunes every joint per tick.
-     */
     private record Joint(SwingTwistConstraint constraint, int index, int count)
     {}
 

@@ -26,8 +26,6 @@ public class Cursor
         this.set(cursor.line, cursor.offset);
     }
 
-    /* String clipping */
-
     public String start(String line)
     {
         return this.start(line, 0);
@@ -63,9 +61,6 @@ public class Cursor
         return this.line < 0;
     }
 
-    /**
-     * Whether this cursor is less to given cursor
-     */
     public boolean isThisLessTo(Cursor cursor)
     {
         if (this.line == cursor.line)
@@ -76,9 +71,6 @@ public class Cursor
         return this.line < cursor.line;
     }
 
-    /**
-     * Whether this cursor is equal to given cursor
-     */
     public boolean isEqualTo(Cursor cursor)
     {
         return this.line == cursor.line && this.offset == cursor.offset;

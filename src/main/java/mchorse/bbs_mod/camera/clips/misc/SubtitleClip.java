@@ -21,7 +21,6 @@ import java.util.List;
 
 public class SubtitleClip extends CameraClip implements IPlaceableClip
 {
-    /** Old subtitles scaled their text 10x by default; in frame units that's 20. */
     public static final float DEFAULT_SCALE = 20F;
 
     public ValuePlacement placement = new ValuePlacement("placement", new Placement(DEFAULT_SCALE));
@@ -32,10 +31,8 @@ public class SubtitleClip extends CameraClip implements IPlaceableClip
     public ValueFloat shadow = new ValueFloat("shadow", 0F);
     public ValueBoolean shadowOpaque = new ValueBoolean("shadowOpaque", false);
     public ValueTransform transform = new ValueTransform("transform", new Transform());
-    /** 0 hands the spacing over to the font itself. */
     public ValueInt lineHeight = new ValueInt("lineHeight", 12);
     public ValueInt maxWidth = new ValueInt("maxWidth", 0);
-    /* Font: a TrueType file in the assets, empty for Minecraft's own one */
     public ValueLink font = new ValueLink("font", null);
     public ValueInt fontSize = new ValueInt("fontSize", 9);
     public ValueLink image = new ValueLink("image", null);
@@ -85,11 +82,6 @@ public class SubtitleClip extends CameraClip implements IPlaceableClip
         this.add(this.imageScale);
     }
 
-    /**
-     * Subtitles used to carry flat half-framebuffer-pixel fields; their presence marks
-     * pre-placement data that gets converted (values doubled - see {@link Placement#fromLegacy}),
-     * the transform's translation included.
-     */
     @Override
     public void fromData(BaseType data)
     {

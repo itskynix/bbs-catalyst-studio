@@ -12,7 +12,6 @@ import java.util.function.Predicate;
 
 public class CameraClipContext extends ClipContext<CameraClip, Position>
 {
-    /** The film's entities keyed by their replay's stable id, in replay-list order. */
     public Map<String, IEntity> entities = new LinkedHashMap<>();
     private Position lastPosition = new Position();
     private Map<Clip, Position> snapshots = new HashMap<>();

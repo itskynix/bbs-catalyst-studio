@@ -8,7 +8,6 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 
 import java.util.List;
 
-/** The title and the lines of a system toast, for a live take's toast clips */
 @Mixin(SystemToast.class)
 public interface PovSystemToastAccessor
 {

@@ -7,14 +7,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-/**
- * The film's markers, in no particular order — {@link #getSorted()} is what drawing and navigation
- * ask for.
- *
- * <p>Stable ids rather than positions: undo addresses a marker's own fields by path
- * ({@code markers/<id>/title}), and a positional id would point that path at a neighbour the
- * moment another marker is inserted before it.
- */
 public class FilmMarkers extends ValueStableList<FilmMarker>
 {
     public FilmMarkers(String id)
@@ -53,9 +45,6 @@ public class FilmMarkers extends ValueStableList<FilmMarker>
         return (FilmMarker) this.get(id);
     }
 
-    /**
-     * @return The marker sitting exactly on the given tick, or {@code null}.
-     */
     public FilmMarker getAt(int tick)
     {
         for (FilmMarker marker : this.list)
@@ -78,10 +67,6 @@ public class FilmMarkers extends ValueStableList<FilmMarker>
         return sorted;
     }
 
-    /**
-     * @return The nearest marker's tick after the given one, or the given one when there is none —
-     * the same "stay put at the edge" contract as {@link mchorse.bbs_mod.utils.clips.Clips#findNextTick(int)}.
-     */
     public int findNextTick(int tick)
     {
         int output = Integer.MAX_VALUE;

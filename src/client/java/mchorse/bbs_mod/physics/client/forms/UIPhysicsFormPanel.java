@@ -43,7 +43,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.UnaryOperator;
 
-/** Selects one physics type and edits its settings without changing collision markup. */
 public class UIPhysicsFormPanel extends UIFormPanel<Form>
 {
     private final UIButton physicsType;
@@ -51,7 +50,6 @@ public class UIPhysicsFormPanel extends UIFormPanel<Form>
     private final UITrackpad destructionStrength;
     private final UIElement destructionStrengthRow;
 
-    /** the classic "Bake to Keyframes": the recording becomes ordinary keys, see {@link PhysicsBake}. */
     private final UIButton bake;
 
     private final UICirculate type;
@@ -87,7 +85,6 @@ public class UIPhysicsFormPanel extends UIFormPanel<Form>
     private final UIElement musclesRow;
     public UIToggle ragdollSelfCollide;
 
-    /** Active physics: one pad per knob, in {@link ActiveKnob} order, and the section they sit in */
     private final UITrackpad[] activePads = new UITrackpad[ActiveKnob.values().length];
     private final UIElement activeSection;
 
@@ -97,7 +94,6 @@ public class UIPhysicsFormPanel extends UIFormPanel<Form>
     private final UITrackpad chainAuthority;
     private final UIElement chainAuthorityRow;
 
-    /** One per type, because the same element cannot hang under two parents. */
     private final UITrackpad bodyAuthority;
     private final UIElement bodyAuthorityRow;
     private final UITrackpad ragdollAuthority;
@@ -121,7 +117,6 @@ public class UIPhysicsFormPanel extends UIFormPanel<Form>
         this.bake = new UIButton(PhysicsKeys.BAKE, (b) -> this.confirmBake());
         this.bake.tooltip(PhysicsKeys.BAKE_TOOLTIP);
 
-        /* Type, as three-way as it needs to be: the classic Active/Passive, no more. */
         this.type = new UICirculate((b) -> this.editBody((body) -> body.withPassive(b.getValue() == 1)));
         this.type.addLabel(PhysicsKeys.BODY_TYPE_ACTIVE);
         this.type.addLabel(PhysicsKeys.BODY_TYPE_PASSIVE);
@@ -132,8 +127,6 @@ public class UIPhysicsFormPanel extends UIFormPanel<Form>
         this.mass.limit(0.01D, 10000D).increment(1D);
         this.mass.tooltip(PhysicsKeys.BODY_MASS_TOOLTIP);
 
-        /* The material estimate is a one-off calculation rather than a property, so it belongs on
-         * the number it fills in — not on a row of its own reading like a sentence. */
         UIIcon material = new UIIcon(Icons.MORE, (b) -> this.openMaterialMenu());
 
         material.tooltip(PhysicsKeys.MATERIAL_TOOLTIP);
@@ -171,8 +164,6 @@ public class UIPhysicsFormPanel extends UIFormPanel<Form>
         this.asleep = new UIToggle(PhysicsKeys.BODY_ASLEEP, (b) -> this.editBody((body) -> body.withAsleep(b.getValue())));
         this.asleep.tooltip(PhysicsKeys.BODY_ASLEEP_TOOLTIP);
 
-        /* One tick per axis, two rows: what the body may not do. A frozen axis is a door, a
-         * wheel, a swing — without a joint. */
         IKey[] axes = {IKey.constant("X"), IKey.constant("Y"), IKey.constant("Z")};
         int[] bits = {FormBody.AXIS_X, FormBody.AXIS_Y, FormBody.AXIS_Z};
 
@@ -263,8 +254,6 @@ public class UIPhysicsFormPanel extends UIFormPanel<Form>
 
     }
 
-    /* Editing */
-
     private void openTypeMenu()
     {
         if (this.form == null)
@@ -296,7 +285,6 @@ public class UIPhysicsFormPanel extends UIFormPanel<Form>
         this.sync();
     }
 
-    /** Fills the mass in from a material's density and the volume of what is marked up. */
     private void openMaterialMenu()
     {
         if (this.form == null)
@@ -353,19 +341,6 @@ public class UIPhysicsFormPanel extends UIFormPanel<Form>
         this.pushLive();
     }
 
-    /**
-     * Live physics while the form is being edited. This panel edits the form editor's working
-     * copy, which only reaches the film when the editor closes, so the knobs did nothing to the
-     * scene until then: tuning a ragdoll meant closing the editor or asking for a recalculation
-     * after every change. Now each change is also handed to the very form the physics scene
-     * simulates, the cast copy of the replay being edited, and the scene takes its recording back.
-     * The background recording then refills it from there on its own, live.
-     *
-     * <p>The film itself is left alone, as before: it gets the form when the editor closes, so the
-     * undo history keeps one entry per edit. Only what a live body can take is handed over: the
-     * numbers, the handle and the active physics. A change of the physics type, a bone's joint or the
-     * collision markup still needs the scene to be built again, which closing the editor does.</p>
-     */
     private void pushLive()
     {
         if (this.syncing || this.form == null)
@@ -412,8 +387,6 @@ public class UIPhysicsFormPanel extends UIFormPanel<Form>
         }
     }
 
-    /* Syncing the UI */
-
     @Override
     public void startEdit(Form form)
     {
@@ -424,10 +397,6 @@ public class UIPhysicsFormPanel extends UIFormPanel<Form>
         this.sync();
     }
 
-    /**
-     * A body part clicked in the viewport should land in the bone list on screen, instead of
-     * bouncing the author into the pose editor.
-     */
     @Override
     public boolean pickBoneInList(String bone)
     {
@@ -558,13 +527,6 @@ public class UIPhysicsFormPanel extends UIFormPanel<Form>
         this.options.resize();
     }
 
-    /* Baking */
-
-    /**
-     * Asks first. The bake is one step of the film's undo history, so it is not the point of no
-     * return it is in the usual 3D packages — but it overwrites every key on the tracks it touches, and an author
-     * who clicked the wrong form would rather hear that before than after.
-     */
     private void confirmBake()
     {
         if (this.form == null)
@@ -581,16 +543,6 @@ public class UIPhysicsFormPanel extends UIFormPanel<Form>
         }));
     }
 
-    /**
-     * Bakes this form's physics into the replay it is played from.
-     *
-     * <p>The form on this panel is the editor's working copy, not the replay's form and not the
-     * actor the scene simulates, so the bake is addressed by the one thing all three share — the
-     * form's path in the tree — and the replay is the one the film editor has selected, which is
-     * the replay this editor was opened for. The keys go straight into the film; the handle on
-     * this copy is set to 1 alongside, so that what the author sees here and what the film holds
-     * agree, and so that finishing the edit keeps it.</p>
-     */
     private void bake()
     {
         UIFilmPanel panel = this.getParent(UIFilmPanel.class);

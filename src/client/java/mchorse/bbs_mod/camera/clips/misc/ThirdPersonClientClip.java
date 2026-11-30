@@ -33,37 +33,20 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Places the camera at the end of a spring arm hung on a replay: the arm's pivot is the replay (or
- * one of its bones) plus the target offset, the camera sits {@code arm length} behind the pivot along
- * the arm's yaw and pitch, shifted by the socket offset in the camera's own axes.
- *
- * <p>Lag and the collision recovery are exponential dampings on the film's own time, not on frames:
- * {@code 1 - exp(-speed * dt)}, with {@code dt} read off the film's tick plus transition. A render
- * that steps the film at a fixed rate therefore lags exactly as the live playback does. What the
- * damping needs is the previous state, and the previous state only makes sense when time moved
- * forwards a little: while the film is paused, scrubbed, rewound or jumped, the state snaps to where
- * the target is, so what the user keys is what is seen.</p>
- */
 public class ThirdPersonClientClip extends ThirdPersonClip
 {
-    /** A step further than this (in seconds) is a jump of the cursor, not playback. */
     private static final double MAX_STEP = 0.5D;
 
-    /** How fast the arm grows back to its length once the wall is out of the way, per second. */
     private static final double RECOVER_SPEED = 6D;
 
-    /** A thin obstacle has to hold the view this long, 4 ticks, before it pulls the arm in. */
     private static final double THIN_DELAY = 4D / 20D;
 
-    /* The damped state, carried from one applied tick to the next */
     private final Vector3d lagPivot = new Vector3d();
     private double lagYaw;
     private double lagPitch;
     private double reach = 1D;
     private double lastTime = Double.NaN;
 
-    /** How long a thin obstacle has been in the way without a break, in seconds. */
     private double thinTime;
 
     @Override
@@ -79,8 +62,6 @@ public class ThirdPersonClientClip extends ThirdPersonClip
         float tick = context.relativeTick + context.transition;
         Vector3d pivot = this.resolvePivot(context, entity, tick);
 
-        /* The arm's direction before any smoothing: where it is aimed, plus the replay's facing
-         * as far as the clip follows it. Facing is the camera looking the way the replay looks */
         double yaw = this.yaw.get(tick);
 
         if (this.followTargetYaw.get())
@@ -90,7 +71,6 @@ public class ThirdPersonClientClip extends ThirdPersonClip
 
         double pitch = this.pitch.get(tick);
 
-        /* Where the film is, in seconds */
         double time = (context.ticks + context.transition) / 20D;
         double dt = time - this.lastTime;
         boolean snap = !context.playing || Double.isNaN(this.lastTime) || dt < 0D || dt > MAX_STEP;
@@ -106,7 +86,6 @@ public class ThirdPersonClientClip extends ThirdPersonClip
 
         this.lastTime = time;
 
-        /* Position lag: the pivot trails the target, never further than the longest lag allowed */
         double positionSpeed = this.positionLagSpeed.get(tick);
 
         if (!this.positionLag.get() || positionSpeed <= 0D)
@@ -126,7 +105,6 @@ public class ThirdPersonClientClip extends ThirdPersonClip
             }
         }
 
-        /* Rotation lag, by the short way round */
         double rotationSpeed = this.rotationLagSpeed.get(tick);
 
         if (!this.rotationLag.get() || rotationSpeed <= 0D)
@@ -142,7 +120,6 @@ public class ThirdPersonClientClip extends ThirdPersonClip
             this.lagPitch += (pitch - this.lagPitch) * k;
         }
 
-        /* The arm in the world. Yaw 0 looks along -Z of the camera's convention, see Angle.angle */
         double yawRad = Math.toRadians(this.lagYaw);
         double pitchRad = Math.toRadians(this.lagPitch);
         Vector3d forward = new Vector3d(
@@ -154,7 +131,6 @@ public class ThirdPersonClientClip extends ThirdPersonClip
 
         if (right.lengthSquared() < 1E-12D)
         {
-            /* Straight up or down: any horizontal axis will do, the yaw says which */
             right.set(Math.cos(yawRad), 0D, Math.sin(yawRad));
         }
 
@@ -166,9 +142,6 @@ public class ThirdPersonClientClip extends ThirdPersonClip
             .add(new Vector3d(up).mul(this.socketY.get(tick)))
             .add(new Vector3d(forward).mul(this.socketZ.get(tick)));
 
-        /* The wall. A solid block pulls the camera in front of it on the very frame, a thin one
-         * (leaves, fences, bars) only after it has held the view for 0.2 seconds, or not at all while
-         * it is faded out of the way. Shrinking is instant, growing back is a damped spring */
         double length = arm.length();
         double goal = 1D;
         double radius = Math.max(0D, this.probeRadius.get(tick));
@@ -213,7 +186,6 @@ public class ThirdPersonClientClip extends ThirdPersonClip
             this.reach = 1D;
         }
 
-        /* The thin blocks between the pivot and where the camera really ended up fade out of the way */
         Set<Long> faded = new HashSet<>();
 
         if (fade && probe != null)
@@ -251,7 +223,6 @@ public class ThirdPersonClientClip extends ThirdPersonClip
         return camera.entities.get(id);
     }
 
-    /** The point the arm hangs on: the bone (or the replay itself) in the world, moved by the target offset. */
     private Vector3d resolvePivot(ClipContext context, IEntity entity, float tick)
     {
         Vector3d base = null;
@@ -278,7 +249,6 @@ public class ThirdPersonClientClip extends ThirdPersonClip
         return base.add(this.targetX.get(tick), this.targetY.get(tick), this.targetZ.get(tick));
     }
 
-    /** The way the replay faces, in the game's yaw, between its last tick and this one. */
     private double facing(IEntity entity, float transition)
     {
         double previous = entity.getPrevBodyYaw();
@@ -286,25 +256,15 @@ public class ThirdPersonClientClip extends ThirdPersonClip
         return previous + wrap(entity.getBodyYaw() - previous) * transition;
     }
 
-    /** What one sweep of the arm found, in blocks along the arm from the pivot. */
     private static class Probe
     {
-        /** The nearest solid stop, the sphere's radius already taken off. The arm's length when nothing is in the way. */
         public double solid;
 
-        /** The nearest thin obstacle, as above. Double.MAX_VALUE when there is none. */
         public double thin = Double.MAX_VALUE;
 
-        /** Every thin block the sweep went through, with its distance along the arm. */
         public final Map<Long, Double> thinBlocks = new HashMap<>();
     }
 
-    /**
-     * Sweeps a sphere along the arm: the centre ray and eight more on the ring of the probe's radius
-     * round the pivot, in the camera's own right and up. A ring ray whose start is inside a solid block
-     * is dropped, a pivot hugging a wall is no reason to pull the camera onto the pivot. A ray at an
-     * offset of o touches the sphere sqrt(r^2 - o^2) before its own hit.
-     */
     private Probe probe(IEntity entity, Vector3d arm, double length, Vector3d right, Vector3d up, double radius)
     {
         World world = entity.getWorld() != null ? entity.getWorld() : MinecraftClient.getInstance().world;
@@ -328,7 +288,6 @@ public class ThirdPersonClientClip extends ThirdPersonClip
 
             if (i > 0)
             {
-                /* Right, up, left, down, then the four diagonals on the same ring */
                 double angle = i <= 4 ? (i - 1) * Math.PI / 2D : Math.PI / 4D + (i - 5) * Math.PI / 2D;
 
                 ox = Math.cos(angle) * radius;
@@ -364,7 +323,6 @@ public class ThirdPersonClientClip extends ThirdPersonClip
         return probe;
     }
 
-    /** Walks one ray: thin blocks are noted and passed, the first solid one ends it. */
     private void march(World world, Vec3d start, Vec3d direction, double length, double sphere, Probe probe)
     {
         Vec3d from = start;
@@ -399,7 +357,6 @@ public class ThirdPersonClientClip extends ThirdPersonClip
             probe.thin = Math.min(probe.thin, distance - sphere);
             probe.thinBlocks.merge(pos.asLong(), distance, Math::min);
 
-            /* Out of the thin block's cell, and on */
             double exit = Math.min(axisExit(at.x, direction.x, pos.getX()), Math.min(axisExit(at.y, direction.y, pos.getY()), axisExit(at.z, direction.z, pos.getZ())));
 
             from = at.add(direction.multiply(Math.max(0D, exit) + 0.002D));
@@ -421,11 +378,6 @@ public class ThirdPersonClientClip extends ThirdPersonClip
         return Double.MAX_VALUE;
     }
 
-    /**
-     * Thin: leaves, fences, walls, gates, bars, chains, lanterns, panes, and anything whose collision
-     * box is under half a block across in two axes or more. A full block, or a box at least half a
-     * block wide in two axes, is a wall.
-     */
     public static boolean isThin(World world, BlockPos pos)
     {
         BlockState state = world.getBlockState(pos);

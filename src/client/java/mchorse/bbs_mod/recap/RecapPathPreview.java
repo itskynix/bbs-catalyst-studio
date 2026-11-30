@@ -33,22 +33,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.TreeSet;
 
-/**
- * The camera clips drawn into the stage, for the editor only: each clip's way through the world in
- * the colour the timeline gives its kind, its keys as small boxes, and a boxed label with its name
- * and its keys' numbers. The clip under the cursor is drawn full and shows where its camera is at
- * the cursor, and a key picked in its keyframes is marked. Nothing of it is drawn into a video.
- *
- * <p>Nothing is drawn right in front of the camera, so a way the picture is taken along, or flown
- * onto, never covers the view.</p>
- */
 public final class RecapPathPreview
 {
     private static final int MAX_SEGMENTS = 240;
-    /* What lies nearer the camera than this would fill the view */
     private static final double NEAR = 1.75D;
 
-    /* The key picked in the picked clip's keyframes, as the editor says each frame */
     private static Clip markedClip;
     private static float markedTick;
 
@@ -61,7 +50,6 @@ public final class RecapPathPreview
         markedTick = tick;
     }
 
-    /** One clip's way: the points of its line, and the moments of its keys on it. */
     private static final class Way
     {
         private final List<Vec3d> line = new ArrayList<>();
@@ -100,7 +88,6 @@ public final class RecapPathPreview
 
             if (way != null)
             {
-                /* In flight the camera is the key being placed: no marker of it in its own way */
                 if (flying)
                 {
                     way.now = null;
@@ -121,7 +108,6 @@ public final class RecapPathPreview
         drawLabels(context.matrixStack(), camera, ways);
     }
 
-    /** A clip's way, or null for a clip that has none of its own, as one that follows or modifies. */
     private static Way wayOf(RecapRecord record, CameraClip clip, float time, boolean active)
     {
         int duration = Math.max(1, clip.duration.get());
@@ -130,7 +116,6 @@ public final class RecapPathPreview
 
         if (clip instanceof KeyframeClip keyframes)
         {
-            /* An additive clip has no place of its own: it moves whatever is underneath */
             if (keyframes.additive.get() || keyframes.x.isEmpty() || keyframes.y.isEmpty() || keyframes.z.isEmpty())
             {
                 return null;
@@ -275,7 +260,6 @@ public final class RecapPathPreview
         RenderSystem.enableDepthTest();
     }
 
-    /** A strip between two points, turned to face the camera, a little wider the further it is. */
     private static void ribbon(BufferBuilder builder, Matrix4f matrix, Vec3d a, Vec3d b, int color, int alpha)
     {
         if (a.length() < NEAR || b.length() < NEAR)
@@ -351,7 +335,6 @@ public final class RecapPathPreview
         consumers.draw();
     }
 
-    /** A line of text on a box of the clip's colour, facing the camera, of about one size on screen. */
     private static void label(MinecraftClient mc, MatrixStack stack, VertexConsumerProvider consumers, Vec3d at, String text, Way way, double lift)
     {
         double distance = at.length();
@@ -373,7 +356,6 @@ public final class RecapPathPreview
         stack.pop();
     }
 
-    /** Dark enough for white text to read on it. */
     private static int darker(int color)
     {
         return (color >> 16 & 255) / 2 << 16 | (color >> 8 & 255) / 2 << 8 | (color & 255) / 2;

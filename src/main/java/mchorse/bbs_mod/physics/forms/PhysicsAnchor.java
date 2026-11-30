@@ -2,7 +2,6 @@ package mchorse.bbs_mod.physics.forms;
 
 import mchorse.bbs_mod.forms.forms.utils.Anchor;
 
-/** A partial release follows the held target until physics owns the pose completely. */
 public final class PhysicsAnchor
 {
     private PhysicsAnchor() {}

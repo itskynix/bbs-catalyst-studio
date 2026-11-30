@@ -7,8 +7,6 @@ import qualet.irlite.forms.LightForm;
 
 import java.util.Map;
 
-/** Rendering limits, not the form editor's suggested ranges. Unbounded light intensity,
- * range, density and beam strength must keep their ordinary keyframe trackpads. */
 public final class LightKeyframeRanges
 {
     public record Range(double min, double max)
@@ -19,8 +17,6 @@ public final class LightKeyframeRanges
         }
     }
 
-    /* LightProfile.write clamps these before GPU upload; anisotropy is clamped in GLSL.
-     * Thickness additionally reserves zero for inheritance from the global setting. */
     private static final Map<String, Range> RANGES = Map.ofEntries(
         Map.entry("anisotropy", new Range(-.95, .95)),
         Map.entry("vl_intensity", new Range(0, 5)),

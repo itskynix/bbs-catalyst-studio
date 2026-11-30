@@ -69,16 +69,6 @@ import java.util.List;
 
 public class UIDashboard extends UIBaseMenu
 {
-    /**
-     * The parts of the dashboard that haven't been built yet — the panels, and the add-on
-     * event that follows them.
-     *
-     * <p>Building every panel takes long enough to be felt, and paying for all of it at the
-     * moment the user presses the key is what makes the first open feel stuck. So building is
-     * queued here instead, for {@link DashboardWarmup} to work through a step at a time while
-     * the player is still in the world, and for {@link #finishBuilding()} to flush at once if
-     * the user gets there first.</p>
-     */
     private final Deque<Runnable> buildSteps = new ArrayDeque<>();
 
     private UIDashboardPanels panels;
@@ -88,7 +78,6 @@ public class UIDashboard extends UIBaseMenu
     public UIIcon settings;
     public UIIcon selectors;
 
-    /* Camera data */
     public final UIOrbitCamera orbitUI = new UIOrbitCamera();
     public final UIOrbitCameraKeys orbitKeysUI = new UIOrbitCameraKeys(this);
     public final OrbitCamera orbit = this.orbitUI.orbit;
@@ -105,7 +94,6 @@ public class UIDashboard extends UIBaseMenu
 
         this.orbitUI.setControl(true);
 
-        /* Setup panels */
         this.panels = new UIDashboardPanels();
         this.globalTabs = new UIGlobalTabs(this);
         this.globalTabs.setBar(this.panels.setTabStrip(new UIDataTabs(this.globalTabs)));
@@ -141,14 +129,12 @@ public class UIDashboard extends UIBaseMenu
         this.chalkboard = new UIChalkboard();
         this.chalkboard.full(this.getRoot());
 
-        /* Pinned through the bar, not into it: the bar is what knows which way its icons point */
         this.panels.pin(this.settings, UIKeys.CONFIG_TITLE);
         this.panels.pin(this.selectors, UIKeys.SELECTORS_TITLE);
         this.getRoot().prepend(this.orbitUI);
         this.getRoot().add(this.orbitKeysUI);
         this.getRoot().add(this.chalkboard);
 
-        /* Register keys */
         IKey category = UIKeys.DASHBOARD_CATEGORY;
 
         this.main.keys().register(Keys.CYCLE_PANELS, this::cyclePanels).category(category);
@@ -198,8 +184,6 @@ public class UIDashboard extends UIBaseMenu
                 return;
             }
 
-            /* Just tall enough for the panel's own content, and never taller than the screen -
-             * an overlay only has its position bounded, so an oversized one gets cut off. */
             int height = Math.min(300, (int) (this.height * 0.9F));
 
             UIOverlay.addOverlay(this.context, new UIUtilityOverlayPanel(UIKeys.UTILITY_TITLE, null), 240, height);
@@ -207,7 +191,6 @@ public class UIDashboard extends UIBaseMenu
 
         this.showAnnoyingPopups();
 
-        /* What the tour of this screen points at; the landing card belongs to whichever panel is up */
         TourAnchors.register("dashboard.taskbar", () -> this.panels.taskBar);
         TourAnchors.register("dashboard.landing", () -> this.panels.panel instanceof UIEditorDashboardPanel panel && panel.landing != null ? panel.landing.getCard() : null);
     }
@@ -242,7 +225,6 @@ public class UIDashboard extends UIBaseMenu
         }
         else
         {
-            /* Opened from the title screen: no world, so no one to look through; the studio starts above the origin */
             camera.position.set(0D, 70D, 0D);
             camera.rotation.set(MathUtils.toRad(20F), 0F, 0F);
         }
@@ -261,7 +243,6 @@ public class UIDashboard extends UIBaseMenu
     {
         List<UIDashboardPanel> panels = new ArrayList<>(this.panels.panels);
 
-        /* Offline, the cycle goes through the panels that work without a world only */
         panels.removeIf((panel) -> UICentralHubScreen.isLocked(panel.getClass()));
 
         if (panels.isEmpty())
@@ -277,7 +258,6 @@ public class UIDashboard extends UIBaseMenu
         UIUtils.playClick();
     }
 
-    /** A card of the Central Hub was picked: the hub tab being looked at becomes that editor. */
     public void openHubTarget(Class<? extends UIDashboardPanel> target)
     {
         if (mchorse.bbs_mod.ui.dashboard.panels.landing.UICentralHubScreen.isLocked(target))
@@ -290,7 +270,6 @@ public class UIDashboard extends UIBaseMenu
         this.globalTabs.pick(target);
     }
 
-    /** File > Back to the Hub: the Central Hub, if it is not what is on screen already. */
     public void returnToHub()
     {
         UIDashboardPanel hub = this.getPanel(UICentralHubPanel.class);
@@ -301,13 +280,11 @@ public class UIDashboard extends UIBaseMenu
         }
     }
 
-    /** Help > About: the same small window from every editor. */
     public void openAbout(UIContext context)
     {
         UIOverlay.addOverlay(context, new UIAboutModal(this), UIAboutModal.WIDTH, UIAboutModal.HEIGHT);
     }
 
-    /** Help > What's New: the release notes window over whatever is on screen. */
     public void openChangelog(UIContext context)
     {
         UIChangelogView view = new UIChangelogView();
@@ -317,13 +294,11 @@ public class UIDashboard extends UIBaseMenu
         this.overlay.resize();
     }
 
-    /** + and Ctrl+N: a new "Central Hub" tab, whatever is on screen. */
     public void openCentralHubTab()
     {
         this.globalTabs.openCentralHubTab();
     }
 
-    /** The panels' tabs changed; the strip along the top follows. */
     public void syncGlobalTabs()
     {
         this.globalTabs.sync();
@@ -351,7 +326,6 @@ public class UIDashboard extends UIBaseMenu
     {
         super.onOpen(oldMenu);
 
-        /* The dashboard is back: the music of the workspace on screen starts again */
         mchorse.bbs_mod.audio.StudioMusicManager.get().setCategory(mchorse.bbs_mod.audio.StudioMusicManager.categoryOf(this.panels.panel));
 
         this.lastPerspective = MinecraftClient.getInstance().options.getPerspective();
@@ -362,8 +336,6 @@ public class UIDashboard extends UIBaseMenu
         {
             this.panels.open();
 
-            /* Which panel is up is a question about the screen being opened, not about it being
-             * built — the film panel is simply where a dashboard that has never been opened starts */
             this.setPanel(this.panels.panel == null ? this.getPanel(UICentralHubPanel.class) : this.panels.panel);
         }
 
@@ -392,8 +364,6 @@ public class UIDashboard extends UIBaseMenu
 
         this.orbit.reset();
 
-        /* The mouse goes back to being a cursor while the dashboard is away — the flight is
-         * kept, and the panel takes the mouse again on the frame it's back on screen. */
         this.orbitUI.setFreeLook(false);
 
         BBSModClient.getCameraController().remove(this.camera);
@@ -414,7 +384,6 @@ public class UIDashboard extends UIBaseMenu
 
     protected void registerPanels()
     {
-        /* The editors have no buttons of their own in the bar: the Central Hub, first in line, leads to each of them */
         this.buildStep("central hub", () -> this.panels.registerPanel(new UICentralHubPanel(this), UIKeys.CENTRAL_HUB_TAB, Icons.LAYOUT));
         this.buildStep("morphing",() -> this.panels.registerPanel(new UIMorphingPanel(this), UIKeys.MORPHING_TITLE, Icons.MORPH));
         this.buildStep("film", () -> this.panels.registerHiddenPanel(new UIFilmPanel(this)));
@@ -430,11 +399,9 @@ public class UIDashboard extends UIBaseMenu
 
         this.buildStep("ui sandbox", () -> this.panels.registerPanel(new UISandboxPanel(this), UIKeys.SANDBOX_TITLE, Icons.PLAY));
 
-        /* Add-on panels go into the bar after ours, so this waits for the last of ours */
         this.buildStep("add-ons", () -> BBSMod.events.post(new RegisterDashboardPanelsEvent(this)));
     }
 
-    /** Queue up a part of the dashboard to be built later — see {@link #buildSteps}. */
     private void buildStep(String name, Runnable step)
     {
         this.buildSteps.add(() ->
@@ -443,16 +410,10 @@ public class UIDashboard extends UIBaseMenu
 
             step.run();
 
-            /* Building is spread out now, but it is still the whole cost of the first open —
-             * the log names the part to blame instead of leaving a mystery */
             System.out.println(String.format("Dashboard panel \"%s\" built in %.1f ms", name, (System.nanoTime() - start) / 1_000_000D));
         });
     }
 
-    /**
-     * Build one queued part of the dashboard, if anything is left to build. Returns whether
-     * there is more after this one.
-     */
     public boolean buildNextStep()
     {
         Runnable step = this.buildSteps.poll();
@@ -465,13 +426,11 @@ public class UIDashboard extends UIBaseMenu
         return !this.buildSteps.isEmpty();
     }
 
-    /** Whether the dashboard is built in full, i.e. nothing is queued any more. */
     public boolean isFullyBuilt()
     {
         return this.buildSteps.isEmpty();
     }
 
-    /** Build everything that is still queued, right now — the dashboard is needed this frame. */
     public void finishBuilding()
     {
         while (this.buildNextStep());
@@ -484,7 +443,6 @@ public class UIDashboard extends UIBaseMenu
 
     public void setPanel(UIDashboardPanel panel)
     {
-        /* Without a world a panel that needs one stays shut: the hub is shown instead, with the reason */
         if (panel != null && UICentralHubScreen.isLocked(panel.getClass()))
         {
             if (this.context != null)
@@ -543,8 +501,6 @@ public class UIDashboard extends UIBaseMenu
         Link background = BBSSettings.backgroundImage.get();
         int color = BBSSettings.backgroundColor.get();
 
-        /* The world shows through the tint (and through the image, tinted) — blur it, unless
-         * the tint is solid and there is nothing to see */
         if (background != null || Colors.getA(color) < 1F)
         {
             InterfaceBlur.applyUnder();
@@ -568,7 +524,6 @@ public class UIDashboard extends UIBaseMenu
     {
         super.startRenderFrame(tickDelta);
 
-        /* The music gives way while the editor plays or records */
         UIDashboardPanel current = this.panels.panel;
         boolean busy = (current instanceof UICatalystPanel catalyst && catalyst.isStudioBusy())
             || (current instanceof UIFilmPanel film && (film.isRunning() || (film.recorder != null && (film.recorder.isRecording() || film.recorder.isExporting()))))

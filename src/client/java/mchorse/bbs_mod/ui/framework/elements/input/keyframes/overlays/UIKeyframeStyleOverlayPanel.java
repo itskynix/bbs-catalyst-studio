@@ -20,20 +20,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-/**
- * How a keyframe is drawn - its shape, its colour and whether it is filled in.
- *
- * <p>It edits a style of its own and hands a copy to whoever opened it after every change, so the
- * same panel serves the keyframes that are selected right now and the style in the settings that
- * every new keyframe is born with. Neither caller has to know what fields a style has.</p>
- */
 public class UIKeyframeStyleOverlayPanel extends UIOverlayPanel
 {
     public UIIcons shapes;
     public UIColor color;
     public UIToggle filled;
 
-    /** Which shape each slot of {@link #shapes} stands for - the strip only knows indices. */
     private final List<KeyframeShape> order = new ArrayList<>();
 
     private final KeyframeStyle style;
@@ -102,14 +94,9 @@ public class UIKeyframeStyleOverlayPanel extends UIOverlayPanel
 
         this.content.add(column);
 
-        /* The picker lives next to the overlay, not inside it, so it would outlive the panel */
         this.onClose((e) -> this.color.picker.removeFromParent());
     }
 
-    /**
-     * A style with no colour of its own follows the track, and there is no track here to show -
-     * so the swatch goes black, the same way the keyframe editor used to render "not set".
-     */
     private int styleColor()
     {
         Color color = this.style.getColor();

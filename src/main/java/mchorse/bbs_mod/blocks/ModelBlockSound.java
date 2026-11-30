@@ -3,11 +3,6 @@ package mchorse.bbs_mod.blocks;
 import net.minecraft.sound.BlockSoundGroup;
 import net.minecraft.util.StringIdentifiable;
 
-/**
- * Sound material of a model block. Lives in the block STATE (not the block
- * entity) because {@link net.minecraft.block.AbstractBlock#getSoundGroup}
- * receives only a state — there is no position to reach the block entity from.
- */
 public enum ModelBlockSound implements StringIdentifiable
 {
     STONE("stone", BlockSoundGroup.STONE),

@@ -26,34 +26,16 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Streams frames out of a video file through an ffmpeg process.
- *
- * Frames are decoded sequentially: while the timeline moves forward the next
- * frames are simply read off the pipe; a jump backward (or far forward) restarts
- * ffmpeg with a seek. While the target frame doesn't change, nothing is read at
- * all, so a paused editor costs nothing.
- */
 public class VideoPlayer
 {
     private static final Pattern SIZE_PATTERN = Pattern.compile("Video:.*?(\\d{2,5})x(\\d{2,5})");
     private static final Pattern FPS_PATTERN = Pattern.compile("(\\d+(?:\\.\\d+)?) fps");
     private static final Pattern DURATION_PATTERN = Pattern.compile("Duration: (\\d+):(\\d+):(\\d+(?:\\.\\d+)?)");
 
-    /* A forward step within this still counts as sequential playback and is decoded
-     * straight off the pipe; anything else is a jump that needs a seek */
     private static final float SEQUENTIAL_AHEAD_SECONDS = 0.5F;
 
-    /* A jump is only acted upon after the requested frame stops changing for this long.
-     * While the timeline is being scrubbed the target moves every frame, and restarting
-     * ffmpeg on each move would freeze the editor - so the last decoded frame stays up
-     * until the cursor settles. */
     private static final long JUMP_SETTLE_MS = 150;
 
-    /* At most this many frames are decoded synchronously per render frame. Real-time
-     * playback needs one or two; a forward scrub over a PLAYING film asks for a dozen
-     * at once, and decoding them all in one go stutters the editor - the catch-up gets
-     * spread over render frames instead (recording is exempt and decodes everything). */
     private static final int MAX_CATCH_UP_FRAMES = 4;
 
     private static final int STATE_UNPROBED = 0;
@@ -70,21 +52,11 @@ public class VideoPlayer
     private float duration;
     private boolean hasAudio;
 
-    /**
-     * Optional render cap set by {@link #setMaxSize}.  When non-zero, frames are decoded at
-     * this resolution (via ffmpeg scale filter) instead of native video size.
-     * {@code renderWidth} and {@code renderHeight} are the effective dimensions used for
-     * buffer allocation and texture upload after the cap has been applied.
-     */
     private int maxRenderWidth;
     private int maxRenderHeight;
-    /** Effective decode resolution (≤ native, ≤ cap). Set in probe() after cap is applied. */
     private int renderWidth;
     private int renderHeight;
 
-    /* Probing spawns ffmpeg and parses its output - too slow for the render thread,
-     * so it normally runs on the seek worker; only recording and explicit UI asks
-     * (ensureProbed) do it synchronously. */
     private volatile int state = STATE_UNPROBED;
 
     private Process process;
@@ -92,20 +64,13 @@ public class VideoPlayer
     private ByteBuffer frameBuffer;
     private Texture texture;
 
-    /* Frame index currently uploaded to the texture, and the index the next read returns.
-     * streamFrame and ended are also written by the seek thread. */
     private int currentFrame = -1;
     private volatile int streamFrame;
     private volatile boolean ended;
 
-    /* Jump settling state - see JUMP_SETTLE_MS */
     private int settlingTarget = -1;
     private long settlingSince;
 
-    /* A settled jump runs on this thread so the editor never blocks on ffmpeg: the
-     * worker restarts the process and decodes the frame into frameBuffer; the render
-     * thread only uploads the result. While seeking is true the render thread stays
-     * away from the process and the buffer. */
     private ExecutorService seekExecutor;
     private Future<?> seekFuture;
     private final AtomicInteger seekGeneration = new AtomicInteger();
@@ -113,12 +78,8 @@ public class VideoPlayer
     private volatile boolean pendingReady;
     private volatile int pendingFrame = -1;
 
-    /* Counts the frames put on the texture, so whoever derives something from a
-     * frame (the alpha mask below) can tell a new one arrived */
     private int uploadVersion;
 
-    /* The alpha of the frame on the texture, sampled down to a grid, for the video
-     * forms that extrude it; read lazily, only by the ones that ask */
     private byte[] alphaMask;
     private int alphaMaskWidth;
     private int alphaMaskHeight;
@@ -129,12 +90,6 @@ public class VideoPlayer
         this.file = file != null ? new File(file.getAbsolutePath().replace('\\', '/')) : null;
     }
 
-    /**
-     * Clamp the decoded frame resolution to at most {@code maxW x maxH}.
-     * Use this to avoid allocating a 33 MB frame buffer for a 4K source when the
-     * composition viewport is only 1920x1080.  Must be called before the first
-     * {@link #getFrame(float)}.
-     */
     public void setMaxSize(int maxW, int maxH)
     {
         int newMaxW = maxW > 0 ? maxW : 0;
@@ -166,7 +121,6 @@ public class VideoPlayer
             float scaleH = (float) capH / this.height;
             float scale = Math.min(scaleW, scaleH);
 
-            /* ffmpeg scale filter requires dimensions divisible by 2 */
             this.renderWidth = Math.max(2, ((int) (this.width * scale)) & ~1);
             this.renderHeight = Math.max(2, ((int) (this.height * scale)) & ~1);
         }
@@ -239,10 +193,6 @@ public class VideoPlayer
         return this.hasAudio;
     }
 
-    /**
-     * Probe synchronously if it hasn't happened yet - for UI code that needs the
-     * metadata (duration) right now and can afford the wait.
-     */
     public void ensureProbed()
     {
         if (this.state == STATE_UNPROBED)
@@ -256,10 +206,6 @@ public class VideoPlayer
         }
     }
 
-    /**
-     * Parse the video's size, frame rate and duration out of ffmpeg's info output
-     * ({@code ffmpeg -i} exits with an error but prints the stream data).
-     */
     private void probe()
     {
         if (this.file == null || !this.file.exists() || !this.file.isFile())
@@ -328,11 +274,6 @@ public class VideoPlayer
         }
     }
 
-    /**
-     * Get the texture holding the frame at given time, advancing or restarting
-     * the decode stream as needed. Returns null when the video can't be decoded.
-     * Must be called on the render thread.
-     */
     public Texture getFrame(float seconds)
     {
         if (this.state == STATE_INVALID)
@@ -344,8 +285,6 @@ public class VideoPlayer
 
         if (recording)
         {
-            /* Exported frames must be exact right away - wait out an in-flight
-             * seek and probe on the spot if it hasn't happened yet */
             this.finishSeek();
 
             if (this.state == STATE_UNPROBED)
@@ -355,7 +294,6 @@ public class VideoPlayer
         }
         else if (this.state == STATE_UNPROBED)
         {
-            /* First contact: the worker probes and decodes the first frame */
             if (!this.seeking)
             {
                 this.startSeek(seconds);
@@ -409,17 +347,11 @@ public class VideoPlayer
         {
             if (this.ended && this.texture != null && target >= this.streamFrame)
             {
-                /* Past the last decoded frame - keep showing it */
                 return this.texture;
             }
 
             if (!recording)
             {
-                /* A jump: keep the old frame up while the scrub is still moving, then
-                 * hand the seek to the worker thread - the editor never blocks on it.
-                 * Only a LEAP of the target re-arms the timer: during playback the
-                 * target advances a frame at a time, and that steady drift must not
-                 * keep the seek waiting forever. */
                 long now = System.currentTimeMillis();
 
                 if (this.settlingTarget < 0 || Math.abs(target - this.settlingTarget) > window)
@@ -447,7 +379,6 @@ public class VideoPlayer
             this.restart(target / this.fps, target);
         }
 
-        /* If target is already decoded or behind current stream, return existing texture without blocking */
         if (target < this.streamFrame && this.texture != null)
         {
             return this.texture;
@@ -460,7 +391,6 @@ public class VideoPlayer
         {
             if (!recording && (read++ >= MAX_CATCH_UP_FRAMES || (System.currentTimeMillis() - startDecodeMs > 16)))
             {
-                /* Keep the editor smooth - prevent locking UI thread when reading heavy frames */
                 break;
             }
 
@@ -479,7 +409,6 @@ public class VideoPlayer
             }
         }
 
-        /* If catch-up stopped before reaching target, upload the newest decoded frame so far */
         if (!recording && this.streamFrame - 1 > this.currentFrame && this.frameBuffer != null)
         {
             this.upload(this.streamFrame - 1);
@@ -488,10 +417,6 @@ public class VideoPlayer
         return this.texture;
     }
 
-    /**
-     * Synchronously seek to the requested frame timestamp, decode it and upload to texture immediately.
-     * Used for timeline scrubbing and paused playhead positioning in Catalyst Studio.
-     */
     public Texture seekFrame(float seconds)
     {
         if (this.state == STATE_INVALID)
@@ -541,8 +466,6 @@ public class VideoPlayer
         int generation = this.seekGeneration.incrementAndGet();
         Future<?> previous = this.seekFuture;
 
-        /* A newer request supersedes the one still running: it is cancelled and its ffmpeg
-         * process is killed so a worker blocked on the pipe returns at once. */
         if (previous != null && !previous.isDone())
         {
             previous.cancel(true);
@@ -612,17 +535,12 @@ public class VideoPlayer
                 }
                 else
                 {
-                    /* Nothing at the target - the stream ends THERE, not at whatever
-                     * frame the previous process stopped on. Otherwise the "past the
-                     * end, keep the last frame" branch would swallow later requests
-                     * for perfectly reachable frames. */
                     this.streamFrame = target;
                     this.ended = true;
                 }
             }
             finally
             {
-                /* Only the newest request clears the flag; a superseded one must not */
                 if (generation == this.seekGeneration.get())
                 {
                     this.seeking = false;
@@ -636,11 +554,6 @@ public class VideoPlayer
         return generation != this.seekGeneration.get() || Thread.currentThread().isInterrupted();
     }
 
-    /**
-     * Wait for the in-flight seek. Only for paths that must be exact right now (recording,
-     * seekFrame, probing from the UI, delete) - the per-frame preview path never calls it
-     * and keeps showing the last valid frame while {@link #seeking} is set.
-     */
     private void finishSeek()
     {
         Future<?> future = this.seekFuture;
@@ -675,19 +588,11 @@ public class VideoPlayer
 
         try
         {
-            /* Allocated on the first decode, not on probing: a player asked only for
-             * metadata (a clip's duration) would otherwise hold a full frame of pixels
-             * - up to 33 MB for a 4K file - without ever decoding anything.
-             * renderWidth/renderHeight are capped by setMaxSize(); for uncapped videos
-             * they equal width/height exactly. */
             if (this.frameBuffer == null)
             {
                 this.frameBuffer = MemoryUtil.memAlloc(this.renderWidth * this.renderHeight * 4);
             }
 
-            /* Build the ffmpeg command; add a scale filter when the render size is smaller
-             * than the native video resolution to let ffmpeg downscale on the fly instead of
-             * transferring a full-resolution frame across the CPU→GPU bus. */
             java.util.List<String> cmd = new java.util.ArrayList<>();
             cmd.add(FFMpegUtils.getFFMPEG());
             cmd.add("-nostdin");
@@ -774,11 +679,6 @@ public class VideoPlayer
         this.uploadVersion++;
     }
 
-    /**
-     * Puts a decoded frame on the texture. The texture's storage is made once; after that a frame
-     * of the same size is written into it in place (glTexSubImage2D) instead of the storage being
-     * made anew for every frame.
-     */
     private void uploadPixels(ByteBuffer pixels)
     {
         this.texture.bind();
@@ -800,15 +700,6 @@ public class VideoPlayer
         this.texture.unbind();
     }
 
-    /* ── Prefetch mode ──
-     *
-     * For an editor that plays and scrubs video all the time (Catalyst Studio). A worker thread owns
-     * an ffmpeg stream of its own and reads frames ahead into a small ring of buffers; the render
-     * thread never waits on the pipe - it takes the newest ready frame at or before the one asked
-     * for and uploads it. A jump (a scrub, a step back, falling too far behind) is a request the
-     * worker picks up when it is free, the latest one winning, so dragging the playhead restarts
-     * ffmpeg at the worker's pace and not once per mouse move on the render thread. */
-
     private static final class Frame
     {
         public final int index;
@@ -821,7 +712,6 @@ public class VideoPlayer
         }
     }
 
-    /** The ring holds about this many bytes of frames, between 2 and 6 of them */
     private static final long PREFETCH_BUDGET = 96L * 1024L * 1024L;
 
     private final Object ringLock = new Object();
@@ -829,20 +719,13 @@ public class VideoPlayer
     private final java.util.ArrayDeque<ByteBuffer> free = new java.util.ArrayDeque<>();
     private Thread prefetchThread;
     private volatile boolean prefetchRunning;
-    /* Guarded by ringLock: the frame the worker should restart at (-1 none), and the one it decodes next */
     private int prefetchSeek = -1;
     private volatile int prefetchNext = -1;
     private volatile boolean prefetchEnded;
     private int lastSeekRequest = -1;
     private int prefetchFrameBytes;
-    /* The worker's ffmpeg, so stopping can kill it and free a read blocked on its pipe */
     private volatile Process prefetchProcess;
 
-    /**
-     * The frame at {@code seconds} without ever blocking: the texture with the closest frame decoded
-     * so far, null before the first one. Exact frames (an export) still go through
-     * {@link #getFrame(float)}. Render thread only.
-     */
     public Texture getFramePrefetched(float seconds)
     {
         if (this.state == STATE_INVALID)
@@ -878,7 +761,6 @@ public class VideoPlayer
 
         this.startPrefetch();
 
-        /* The newest ready frame that is not past the target; the ones before it are done with */
         Frame best = null;
 
         synchronized (this.ringLock)
@@ -911,7 +793,6 @@ public class VideoPlayer
             this.uploadPixels(best.data);
             this.currentFrame = best.index;
             this.uploadVersion++;
-            /* The stream moved on: the same place may be asked for again later (a loop back to the start) */
             this.lastSeekRequest = -1;
 
             synchronized (this.ringLock)
@@ -926,8 +807,6 @@ public class VideoPlayer
             }
         }
 
-        /* Does the stream lead to the target? Not when it lies before what is shown, or further
-         * ahead than half a second of what the worker decodes next: then the worker restarts there */
         int window = Math.max(2, (int) (this.fps * SEQUENTIAL_AHEAD_SECONDS));
         int next = this.prefetchNext;
         boolean behind = this.currentFrame >= 0 && target < this.currentFrame;
@@ -935,7 +814,6 @@ public class VideoPlayer
 
         if (this.prefetchEnded && next >= 0 && target >= next && !behind)
         {
-            /* Past the last frame of the file: the last one stays up */
             return this.texture;
         }
 
@@ -953,11 +831,6 @@ public class VideoPlayer
         return this.texture;
     }
 
-    /**
-     * Gets the worker decoding at {@code seconds} ahead of time, so the first
-     * {@link #getFramePrefetched(float)} there finds its frame waiting: a clip about to come up
-     * under the playhead is warmed with this. Nothing is uploaded. Render thread only.
-     */
     public void prewarm(float seconds)
     {
         if (this.state == STATE_INVALID || BBSModClient.getVideoRecorder().isRecording() || forcedRecording)
@@ -986,7 +859,6 @@ public class VideoPlayer
 
         synchronized (this.ringLock)
         {
-            /* Already waiting at the head of the ring, or already asked for */
             if ((!this.ready.isEmpty() && this.ready.peekFirst().index == target) || target == this.lastSeekRequest)
             {
                 return;
@@ -998,7 +870,6 @@ public class VideoPlayer
         }
     }
 
-    /** Whether a frame is on hand: one shown already, or one decoded ahead and waiting */
     public boolean isWarm()
     {
         if (this.texture != null && this.currentFrame >= 0)
@@ -1029,7 +900,6 @@ public class VideoPlayer
         this.prefetchThread.start();
     }
 
-    /** Stops the worker and frees its buffers; the texture keeps the last frame */
     private void stopPrefetch()
     {
         Thread thread = this.prefetchThread;
@@ -1064,7 +934,6 @@ public class VideoPlayer
 
         this.prefetchThread = null;
 
-        /* A worker that would not stop still owns its buffers: they are left to it rather than freed under it */
         if (!thread.isAlive())
         {
             synchronized (this.ringLock)
@@ -1111,7 +980,6 @@ public class VideoPlayer
 
                     if (seek >= 0)
                     {
-                        /* What was read ahead belongs to the old place */
                         for (Frame frame : this.ready)
                         {
                             this.free.add(frame.data);
@@ -1121,7 +989,6 @@ public class VideoPlayer
                     }
                     else if (channel == null || this.prefetchEnded || this.ready.size() >= ring)
                     {
-                        /* Nothing to do until a frame is taken or a jump is asked for */
                         this.ringLock.wait(20);
 
                         continue;
@@ -1150,7 +1017,6 @@ public class VideoPlayer
                 {
                     if (allocated >= ring + 2)
                     {
-                        /* Every buffer is out (queued or being uploaded): wait for one to come back */
                         Thread.sleep(1);
 
                         continue;
@@ -1180,7 +1046,6 @@ public class VideoPlayer
                 {
                     if (!complete || this.prefetchSeek >= 0)
                     {
-                        /* The file ended, or a jump came in while this frame was being read */
                         this.free.add(buffer);
                         this.prefetchEnded = !complete;
                     }
@@ -1226,7 +1091,6 @@ public class VideoPlayer
         }
     }
 
-    /** An ffmpeg stream of raw RGBA frames from {@code seconds} on, at the render size; null when it can't start */
     private Process startDecoder(float seconds)
     {
         if (this.file == null || !this.file.isFile())
@@ -1241,7 +1105,6 @@ public class VideoPlayer
             cmd.add(FFMpegUtils.getFFMPEG());
             cmd.add("-nostdin");
             cmd.add("-loglevel"); cmd.add("error");
-            /* Before -i: ffmpeg jumps to the keyframe before the time and decodes on to it, the fast kind of seek */
             cmd.add("-ss"); cmd.add(String.valueOf(seconds));
             cmd.add("-i"); cmd.add(this.file.getAbsolutePath());
             cmd.add("-an"); cmd.add("-sn"); cmd.add("-dn");
@@ -1270,15 +1133,6 @@ public class VideoPlayer
         }
     }
 
-    /**
-     * Brings the alpha mask up to the frame on the texture: the alpha of the pixel
-     * at the middle of each cell of a grid at most {@code maxSide} cells on its long
-     * side. Only reads the frame buffer when it surely holds that frame (no seek in
-     * flight, no decoded frame waiting for upload); otherwise the old mask stays and
-     * the next call tries again. Must be called on the render thread.
-     *
-     * @return the version of the frame the mask is of, -1 when there is none yet.
-     */
     public int updateAlphaMask(int maxSide)
     {
         if (this.alphaMaskVersion == this.uploadVersion && this.alphaMask != null)
@@ -1334,10 +1188,6 @@ public class VideoPlayer
         return this.alphaMaskHeight;
     }
 
-    /**
-     * Kill the decoding process (the texture keeps the last frame; the stream
-     * restarts on the next {@link #getFrame(float)}).
-     */
     public void stop()
     {
         if (this.channel != null)
@@ -1369,7 +1219,6 @@ public class VideoPlayer
 
     public void delete()
     {
-        /* The worker writes into frameBuffer - it must be done before the buffer is freed */
         this.stopPrefetch();
         this.stop();
         this.finishSeek();

@@ -23,25 +23,10 @@ import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.values.UIValues;
 
-/**
- * The mask a form is drawn through, on a tab of its own: the shape, its soft edge and inversion,
- * and the shape's placement in the form's space. While the form is edited, the viewport draws the
- * shape's outline and handles (see {@code FormMasking#renderGuide}); a film that plays or is
- * exported never does.
- */
 public class UIMaskFormPanel extends UIFormPanel implements FormEditorTool
 {
-    /**
-     * What the gizmo moves while the form is sliced: the plane's middle as translation and its
-     * pitch, yaw and roll as rotation. It is filled from the form before every use and read back
-     * after every change, where the translation counts only along the plane's normal - the plane's
-     * offset - and is put back on the normal.
-     */
     private final Transform sliceProxy = new Transform();
 
-    /* What the proxy was last filled with: a change is what differs from it, and only a change is
-     * written back - a callback that changed nothing must not overwrite what the pads or the
-     * keyframes set */
     private final Vector3f filledTranslate = new Vector3f();
     private final Vector3f filledRotate = new Vector3f();
     public UIPropTransform sliceTransform;
@@ -57,7 +42,6 @@ public class UIMaskFormPanel extends UIFormPanel implements FormEditorTool
     public UITrackpad rotationX;
     public UITrackpad rotationY;
     public UITrackpad rotationZ;
-    /** The mask's own animation in its plane: slide and stretch, tracks of the timeline */
     public UITrackpad posX;
     public UITrackpad posY;
     public UITrackpad scaleX;
@@ -200,7 +184,6 @@ public class UIMaskFormPanel extends UIFormPanel implements FormEditorTool
         this.sliceProxy.scale.set(1F, 1F, 1F);
     }
 
-    /** The slice's pitch, yaw and roll as the proxy holds them: radians, any number of turns. */
     private Vector3f formRotation()
     {
         return new Vector3f(
@@ -210,21 +193,18 @@ public class UIMaskFormPanel extends UIFormPanel implements FormEditorTool
         );
     }
 
-    /** Whether the form holds something else than the proxy was filled with: the tracks moved it. */
     private boolean isSliceProxyStale()
     {
         return FormMasking.sliceCenter(this.form).distanceSquared(this.filledTranslate) > 1.0E-10F
             || this.formRotation().distanceSquared(this.filledRotate) > 1.0E-10F;
     }
 
-    /** Whether the proxy holds something else than it was filled with: the pads or the gizmo moved it. */
     private boolean isSliceProxyChanged()
     {
         return this.sliceProxy.translate.distanceSquared(this.filledTranslate) > 1.0E-12F
             || this.sliceProxy.getEulerRotation(new Vector3f()).distanceSquared(this.filledRotate) > 1.0E-12F;
     }
 
-    /** What the proxy was moved to goes to the form: the point as it is, the angles in degrees, unwrapped. */
     private void readSliceProxy()
     {
         if (this.form == null || !this.isSliceProxyChanged())
@@ -254,10 +234,6 @@ public class UIMaskFormPanel extends UIFormPanel implements FormEditorTool
             return null;
         }
 
-        /* Asked every frame the editor draws its gizmo, which makes this the place to carry changes
-         * either way, whatever path they came by: a drag that moved the proxy without a callback
-         * reaches the form here, and the tracks moving the form reach the proxy. The proxy wins
-         * when both moved - it is what the hand is on. */
         if (this.isSliceProxyChanged())
         {
             this.readSliceProxy();
@@ -304,7 +280,6 @@ public class UIMaskFormPanel extends UIFormPanel implements FormEditorTool
         MaskEditing.reset();
     }
 
-    /** Each shape shows only the fields it reads. */
     private void updateVisibility()
     {
         int type = this.form == null ? FormMask.NONE : this.form.mask.type.get();

@@ -5,11 +5,6 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-/**
- * A tab of a {@link UITabStrip} that reads as a word rather than an icon: the label centred
- * in the tab's box, lighter under the cursor the way an icon tab tints itself. Which one is
- * active is the strip's business — it marks it with the highlight bar.
- */
 public class UITextTab extends UIElement
 {
     public IKey label;

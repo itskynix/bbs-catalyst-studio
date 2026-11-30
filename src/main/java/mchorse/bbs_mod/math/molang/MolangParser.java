@@ -20,13 +20,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * MoLang parser
- *
- * This bad boy parses Molang expressions
- *
- * @link https://bedrock.dev/1.14.0.0/1.14.2.50/MoLang
- */
 public class MolangParser extends MathBuilder
 {
     public static final MolangExpression ZERO = new MolangValue(null, new Constant(0));
@@ -40,7 +33,6 @@ public class MolangParser extends MathBuilder
     {
         super();
 
-        /* Replace radian based sin and cos with degreebased */
         this.functions.put("cos", CosDegrees.class);
         this.functions.put("sin", SinDegrees.class);
         this.functions.put("acos", AcosDegrees.class);
@@ -48,7 +40,6 @@ public class MolangParser extends MathBuilder
         this.functions.put("atan", AtanDegrees.class);
         this.functions.put("atan2", Atan2Degrees.class);
 
-        /* Remap functions to be intact with MoLang specification */
         this.remap("abs", "math.abs");
         this.remap("ceil", "math.ceil");
         this.remap("clamp", "math.clamp");
@@ -68,7 +59,6 @@ public class MolangParser extends MathBuilder
         this.remap("sqrt", "math.sqrt");
         this.remap("trunc", "math.trunc");
 
-        /* New functions in 1.16 */
         this.remap("acos", "math.acos");
         this.remap("asin", "math.asin");
         this.remap("atan", "math.atan");
@@ -78,21 +68,14 @@ public class MolangParser extends MathBuilder
         this.remap("rolli", "math.die_roll_integer");
         this.remap("hermite", "math.hermite_blend");
 
-        /* Remap variables as well */
         this.remapVar("PI", "math.pi");
     }
 
-    /**
-     * Remap function names
-     */
     public void remap(String old, String newName)
     {
         this.functions.put(newName, this.functions.remove(old));
     }
 
-    /**
-     * Remap variable names
-     */
     public void remapVar(String old, String newName)
     {
         this.variables.put(newName, this.variables.remove(old));
@@ -108,9 +91,6 @@ public class MolangParser extends MathBuilder
         }
     }
 
-    /**
-     * Interactively return a new variable
-     */
     @Override
     protected Variable getVariable(String name)
     {
@@ -224,9 +204,6 @@ public class MolangParser extends MathBuilder
         return expression;
     }
 
-    /**
-     * Parse a molang expression
-     */
     public MolangExpression parseExpression(String expression) throws MolangException
     {
         List<String> lines = new ArrayList<>();
@@ -267,9 +244,6 @@ public class MolangParser extends MathBuilder
         return result;
     }
 
-    /**
-     * Parse a single Molang statement
-     */
     protected MolangExpression parseOneLine(String expression) throws MolangException
     {
         expression = expression.trim();
@@ -290,7 +264,6 @@ public class MolangParser extends MathBuilder
         {
             List<Object> symbols = this.breakdownChars(this.breakdown(expression));
 
-            /* Assignment it is */
             if (symbols.size() >= 3 && symbols.get(0) instanceof String && this.isVariable(symbols.get(0)) && symbols.get(1).equals("="))
             {
                 String name = (String) symbols.get(0);
@@ -319,9 +292,6 @@ public class MolangParser extends MathBuilder
         }
     }
 
-    /**
-     * Wrapper around {@link #parseSymbols(List)} to throw {@link MolangException}
-     */
     private IExpression parseSymbolsMolang(List<Object> symbols) throws MolangException
     {
         try
@@ -336,10 +306,6 @@ public class MolangParser extends MathBuilder
         }
     }
 
-    /**
-     * Extend this method to allow {@link #breakdownChars(String[])} to capture
-     * "=" as an operator so it was easier to parse assignment statements
-     */
     @Override
     protected boolean isOperator(String s)
     {

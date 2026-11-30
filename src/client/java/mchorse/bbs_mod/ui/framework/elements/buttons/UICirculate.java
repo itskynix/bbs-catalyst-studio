@@ -126,7 +126,6 @@ public class UICirculate extends UIClickable<UICirculate>
     @Override
     protected void renderSkin(UIContext context)
     {
-        /* The rounded dark glass of every button; one given a colour of its own keeps it */
         if (this.custom)
         {
             UIGlassButton.paintColoredGround(context, this.area, this.hover ? Colors.mulRGB(Colors.A100 | this.customColor, 0.85F) : this.customColor);

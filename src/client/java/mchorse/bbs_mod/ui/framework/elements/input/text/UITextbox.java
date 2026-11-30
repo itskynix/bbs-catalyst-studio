@@ -11,11 +11,6 @@ import org.lwjgl.glfw.GLFW;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
-/**
- * GUI text element
- * 
- * This element is a wrapper for the text field class
- */
 public class UITextbox extends UIBaseTextbox implements ITextColoring
 {
     public static final Predicate<String> FILENAME_PREDICATE = (s) -> Patterns.FILENAME.matcher(s).find();

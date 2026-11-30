@@ -28,12 +28,10 @@ import java.io.File;
 
 public class UILabelFormPanel extends UIFormPanel<LabelForm>
 {
-    /* The three swatches stay fields: leaving the panel has to dismiss a picker left standing. */
     public UIColor color;
     public UIColor shadowColor;
     public UIColor background;
     public UIColor outlineColor;
-    /* The text, and the colour of the part of it that is selected */
     public UILabelTextarea text;
     public UIColor partColor;
     public UICirculate animationMode;
@@ -44,7 +42,6 @@ public class UILabelFormPanel extends UIFormPanel<LabelForm>
         return L10n.lang("bbs.ui.forms.editors.label." + name);
     }
 
-    /** A trackpad for a 0..1-like value, limited to the range its value allows. */
     private UITrackpad ranged(java.util.function.Supplier<mchorse.bbs_mod.settings.values.numeric.ValueFloat> value, double min, double max, IKey tooltip)
     {
         UITrackpad trackpad = UIValues.trackpad(value::get);
@@ -94,7 +91,6 @@ public class UILabelFormPanel extends UIFormPanel<LabelForm>
 
         this.text = new UILabelTextarea((t) ->
         {
-            /* The coloured parts move with what was typed around them */
             String before = this.form.text.get();
 
             if (!before.equals(t))
@@ -154,7 +150,6 @@ public class UILabelFormPanel extends UIFormPanel<LabelForm>
             UIValues.trackpad(() -> this.form.offset)
         );
 
-        /* Reveal animation */
         this.animationMode = new UICirculate((b) -> this.form.animationMode.set(b.getValue()));
         this.animationMode.addLabel(key("animation.none"));
         this.animationMode.addLabel(key("animation.character"));
@@ -162,7 +157,6 @@ public class UILabelFormPanel extends UIFormPanel<LabelForm>
         this.animationMode.addLabel(key("animation.line"));
         this.animationMode.tooltip(key("animation_mode"));
         UIValues.resettable(this.animationMode, () -> this.form.animationMode, () -> this.animationMode.setValue(this.form.animationMode.get()));
-        /* Shows what the form holds, not its first label: the circulate starts at 0 whatever the form says */
         this.animationMode.valueBinding(() -> this.readCirculate(this.animationMode, this.form == null ? null : this.form.animationMode));
 
         UISection animation = new UISection(key("section.animation"));
@@ -176,16 +170,13 @@ public class UILabelFormPanel extends UIFormPanel<LabelForm>
         );
         animation.setExpanded(false);
 
-        /* Shape */
         this.extrudeMode = new UICirculate((b) -> this.form.extrudeMode.set(b.getValue()));
         this.extrudeMode.addLabel(key("extrude_mode.layers"));
         this.extrudeMode.addLabel(key("extrude_mode.depth"));
         this.extrudeMode.tooltip(key("extrude_mode_tooltip"));
         UIValues.resettable(this.extrudeMode, () -> this.form.extrudeMode, () -> this.extrudeMode.setValue(this.form.extrudeMode.get()));
-        /* Shows what the form holds, not its first label: the circulate starts at 0 whatever the form says */
         this.extrudeMode.valueBinding(() -> this.readCirculate(this.extrudeMode, this.form == null ? null : this.form.extrudeMode));
 
-        /* Depth and bend, each its own section */
         UISection depth = new UISection(key("section.depth"));
 
         depth.fields.add(
@@ -201,7 +192,6 @@ public class UILabelFormPanel extends UIFormPanel<LabelForm>
         );
         arc.setExpanded(false);
 
-        /* Fill and outline */
         this.outlineColor = UIValues.color(() -> this.form.outlineColor);
 
         UISection outline = new UISection(key("section.outline"));
@@ -214,15 +204,9 @@ public class UILabelFormPanel extends UIFormPanel<LabelForm>
         );
         outline.setExpanded(false);
 
-        /* Dissolve and shatter are in the Effects tab (UILabelEffectsPanel) */
         this.options.add(animation, depth, arc, outline);
     }
 
-    /**
-     * Puts the form's value on a circulate. Without it the button stayed on its first label (the
-     * mode with index 0) while the form held another one - its default, or a keyframed value - so
-     * the panel said "Linear" while the perlin dissolve ran.
-     */
     private void readCirculate(UICirculate circulate, ValueInt value)
     {
         if (value != null && circulate.getValue() != value.get())
@@ -231,7 +215,6 @@ public class UILabelFormPanel extends UIFormPanel<LabelForm>
         }
     }
 
-    /** Colours the selected part of the text; with nothing selected, a clear takes every part's colour away. */
     private void colorSelection(Integer rgb)
     {
         int start = this.text.getSelectionStart();

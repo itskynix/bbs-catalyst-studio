@@ -64,8 +64,6 @@ public class ClientNetwork
         return isBBSModOnServer;
     }
 
-    /* Network */
-
     public static void setup()
     {
         BBSClientNetworking.registerReceiver(ServerNetwork.CLIENT_CLICKED_MODEL_BLOCK_PACKET, (client, buf) -> handleClientModelBlockPacket(client, buf));
@@ -94,7 +92,6 @@ public class ClientNetwork
         BBSClientNetworking.registerReceiver(ServerNetwork.CLIENT_ACTIVE_PHYSICS, (client, buf) -> handleActivePhysics(client, buf));
     }
 
-    /** Another player changed a replay (index) or the list of replays (-1) of a film: an open one takes it in */
     private static void handleReplaySync(MinecraftClient client, PacketByteBuf buf)
     {
         crusher.receive(buf, (bytes, packetByteBuf) ->
@@ -116,7 +113,6 @@ public class ClientNetwork
         });
     }
 
-    /** Hand the server a replay (index) or the whole list of replays (-1) of a film. */
     public static void sendReplaySync(String filmId, int index, BaseType data)
     {
         crusher.send(MinecraftClient.getInstance().player, ServerNetwork.SERVER_REPLAY_SYNC, data, (packetByteBuf) ->
@@ -126,13 +122,11 @@ public class ClientNetwork
         });
     }
 
-    /** The server's editing holds, as they stand now */
     private static void handleStudioLocks(MinecraftClient client, PacketByteBuf buf)
     {
         StudioLocks.read(buf);
     }
 
-    /** The server refused a live take someone else has: the take this client started is dropped */
     private static void handleRecordingDenied(MinecraftClient client, PacketByteBuf buf)
     {
         String film = buf.readString();
@@ -152,9 +146,6 @@ public class ClientNetwork
         BBSClientNetworking.send(ServerNetwork.SERVER_REPLAY_EDITING, buf);
     }
 
-    /* Handlers */
-
-    /** The server's answer to a film cut: whether the file got written and the region emptied. */
     private static void handleStructureCut(MinecraftClient client, PacketByteBuf buf)
     {
         boolean ok = buf.readBoolean();
@@ -163,7 +154,6 @@ public class ClientNetwork
         client.execute(() -> StructureCut.onCut(ok, name));
     }
 
-    /** The server's answer to the wand: whether the file got written, and under which id. */
     private static void handleStructureSaved(MinecraftClient client, PacketByteBuf buf)
     {
         boolean saved = buf.readBoolean();
@@ -257,7 +247,6 @@ public class ClientNetwork
         });
     }
 
-    /** A trigger flow changed the active physics of a playing film: pinned to the tick its scene is on */
     private static void handleActivePhysics(MinecraftClient client, PacketByteBuf buf)
     {
         String filmId = buf.readString();
@@ -284,8 +273,6 @@ public class ClientNetwork
             UIFilmPanel panel = BBSModClient.getDashboard().getPanel(UIFilmPanel.class);
             Film film = panel == null ? null : panel.getData();
 
-            /* Server lost track of a path we edited — re-send the whole film
-             * (root path) so it can rebuild its copy via film.fromData(...). */
             if (film != null && film.getId().equals(filmId))
             {
                 sendSyncData(filmId, film);
@@ -297,7 +284,6 @@ public class ClientNetwork
     {
         isBBSModOnServer = true;
 
-        /* A new server: what was known of the last one's editing holds is stale */
         StudioLocks.reset();
     }
 
@@ -427,8 +413,6 @@ public class ClientNetwork
         {
             BBSModClient.getFilms().updateActors(filmId, actors, merge);
 
-            /* Only if the dashboard is already there: building it costs the whole UI, and this
-             * packet reaches every player in the world - including ones who never opened BBS. */
             UIDashboard dashboard = BBSModClient.getDashboardIfCreated();
             UIFilmPanel panel = dashboard == null ? null : dashboard.getPanel(UIFilmPanel.class);
 
@@ -520,8 +504,6 @@ public class ClientNetwork
         });
     }
 
-    /* API */
-    
     public static void sendModelBlockForm(BlockPos pos, ModelBlockEntity modelBlock)
     {
         crusher.send(MinecraftClient.getInstance().player, ServerNetwork.SERVER_MODEL_BLOCK_FORM_PACKET, modelBlock.getProperties().toData(), (packetByteBuf) ->
@@ -621,8 +603,6 @@ public class ClientNetwork
         });
     }
 
-    /** Ask the server to write the wand's region out. The reply drops the structure cache. */
-    /** Save the region and empty it out of the world, for the film cut. */
     public static void sendCutStructure(String name, BlockPos from, BlockPos to)
     {
         PacketByteBuf buf = PacketByteBufs.create();
@@ -693,7 +673,6 @@ public class ClientNetwork
         BBSClientNetworking.send(ServerNetwork.SERVER_ZOOM, buf);
     }
 
-    /** The blocks a door, trapdoor, gate or chest made into a film actor stood in, for the server to take out of the world */
     public static void sendOpenableTakeover(java.util.List<net.minecraft.util.math.BlockPos> positions)
     {
         PacketByteBuf buf = PacketByteBufs.create();
@@ -717,10 +696,6 @@ public class ClientNetwork
         BBSClientNetworking.send(ServerNetwork.SERVER_PAUSE_FILM, buf);
     }
 
-    /**
-     * Dress the player like the film's first person replay at given tick, and give them its
-     * health, hunger and experience.
-     */
     public static void sendApplyFilmPlayerSettingsToPlayer(Film film, int tick)
     {
         PacketByteBuf buf = PacketByteBufs.create();

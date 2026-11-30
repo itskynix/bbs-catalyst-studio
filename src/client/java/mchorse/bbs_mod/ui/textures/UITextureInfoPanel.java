@@ -24,12 +24,6 @@ import org.lwjgl.opengl.GL30;
 
 import java.io.File;
 
-/**
- * The column beside the grid about the chosen texture: a preview big enough to read, its
- * size, whether it animates, its path, the sampling toggles, and the way into the editor.
- * Unlike a form, a texture has facts worth reading, so they get a place of their own instead
- * of a card floating in a corner.
- */
 public class UITextureInfoPanel extends UIElement
 {
     public static final int WIDTH = 150;
@@ -47,7 +41,6 @@ public class UITextureInfoPanel extends UIElement
     private Texture texture;
     private boolean animated;
 
-    /* What the game made of the animation: how many frames it plays and how long a run is, in ticks */
     private int frames;
     private int length;
 
@@ -104,7 +97,6 @@ public class UITextureInfoPanel extends UIElement
         this.add(this.controls, this.copy);
     }
 
-    /** Show a texture, a folder, or nothing. */
     public void set(Link link)
     {
         this.link = link;
@@ -132,7 +124,6 @@ public class UITextureInfoPanel extends UIElement
 
             this.animated = (sidecar != null && sidecar.isFile()) || GifFrames.isGif(link);
 
-            /* Loaded by getTexture above, when the sidecar could be read */
             AnimatedTexture animation = BBSModClient.getTextures().animatedTextures.get(link);
 
             if (animation != null)
@@ -188,15 +179,12 @@ public class UITextureInfoPanel extends UIElement
             return;
         }
 
-        /* Name, with room for the copy icon */
         String name = this.link.path.isEmpty() ? this.link.source : this.link.path.endsWith("/") ? this.link.path.substring(0, this.link.path.length() - 1) : this.link.path;
 
         name = name.substring(name.lastIndexOf('/') + 1);
         context.batcher.textShadow(font.limitToWidth(name, w - 20), x, y + 4);
         y += 22;
 
-        /* Looked up afresh every frame, so an animated texture plays here as it does in the grid;
-         * the one caught at set() stays for the sampling toggles */
         Texture texture = this.texture == null ? null : BBSModClient.getTextures().getTexture(this.link);
 
         if (texture != null)
@@ -217,7 +205,6 @@ public class UITextureInfoPanel extends UIElement
 
             if (this.animated)
             {
-                /* What the game made of the .mcmeta when it could read it; the bare fact otherwise */
                 String label = this.frames > 0
                     ? UIKeys.TEXTURES_BROWSER_INFO_ANIMATION.format(String.valueOf(this.frames), String.valueOf(this.length)).get()
                     : UIKeys.TEXTURES_BROWSER_INFO_ANIMATED.get();
@@ -242,7 +229,6 @@ public class UITextureInfoPanel extends UIElement
             y += 12;
         }
 
-        /* The path, wrapped, in grey */
         y += 4;
 
         for (String line : font.wrap(this.link.toString(), w))

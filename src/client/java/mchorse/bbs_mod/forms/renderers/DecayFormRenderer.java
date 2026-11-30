@@ -52,64 +52,36 @@ import java.util.Collections;
 import java.util.Set;
 import java.util.WeakHashMap;
 
-/**
- * Draws a form's decay: every open side of a block in the box, or every side of the shell round an
- * object, is one quad, and the pattern is worked out per pixel.
- *
- * <p>Without a shader pack the pattern runs on the GPU, in the {@code decay} core program (see
- * {@link DecayPattern} for the maths it shares). The quads sit in a vertex buffer of their own, in the
- * form's own space, and the buffer is only rebuilt when the sides themselves change; the progress,
- * the colours and everything else animated are uniforms, so a decay that spreads over a whole hall
- * costs one draw call and no CPU work a frame.</p>
- *
- * <p>Under a shader pack a program of ours would bypass the pack's gbuffers, so the decay is drawn
- * through the entity translucent layer instead, with its pattern baked into an atlas: one 16 by 16
- * tile a side, 64 tiles a row. What a point is - its decay time, its distance to the cracks - is kept
- * between frames; only the colour is composed again while the progress is animated, through tables.</p>
- *
- * <p>The sides of a surface volume are found again the very frame a block inside the box changes:
- * {@link #onBlockChanged} is called by the world as it happens, and nothing is scanned on a timer.</p>
- */
 public class DecayFormRenderer extends FormRenderer<DecayForm>
 {
-    /** The cell's lift above its surface, in blocks */
     private static final double LIFT = 0.004;
-    /** Floats one side takes: 4 corners in the form's space, 4 block texture points, the light, the normal, 4 corners where the pattern is read */
     private static final int STRIDE = 12 + 8 + 1 + 3 + 12;
     private static final int[] TRIANGLES = {0, 1, 2, 0, 2, 3};
 
-    /** The atlas: 16 by 16 texels a side, 64 sides a row */
     private static final int TILE = 16;
     private static final int TILES_PER_ROW = 64;
     private static final int ATLAS_WIDTH = TILE * TILES_PER_ROW;
-    /** The most sides the atlas holds: 1024 by 4096 texels */
     private static final int ATLAS_MAX_SIDES = TILES_PER_ROW * 256;
     private static final char OUTSIDE = 0xFFFF;
     private static final int BINS = 1024;
 
-    /** Surface volumes alive, so a changed block can tell the ones over it */
     private static final Set<DecayFormRenderer> SURFACES = Collections.newSetFromMap(new WeakHashMap<>());
 
     private final DecayPattern.Params params = new DecayPattern.Params();
 
-    /* The sides */
     private float[] sides = new float[STRIDE * 64];
     private int count;
     private long geometrySignature = Long.MIN_VALUE;
     private int geometryVersion;
     private boolean dirty;
-    /** The block box that was scanned, so a block change outside it is ignored; null when not a surface volume */
     private int[] scanned;
-    /** When the scan saw a chunk that was not loaded, the world tick to look again at */
     private long retryAt = -1L;
     private final Matrix4f patternMatrix = new Matrix4f();
 
-    /* The GPU path's buffer */
     private VertexBuffer buffer;
     private int bufferVersion = -1;
     private long bufferQueuedAt;
 
-    /* The atlas path */
     private NativeImageBackedTexture atlas;
     private int atlasHeight;
     private char[] field = new char[0];
@@ -117,7 +89,6 @@ public class DecayFormRenderer extends FormRenderer<DecayForm>
     private long fieldSignature = Long.MIN_VALUE;
     private long composeSignature = Long.MIN_VALUE;
 
-    /* The box */
     private float hx;
     private float hy;
     private float hz;
@@ -128,10 +99,6 @@ public class DecayFormRenderer extends FormRenderer<DecayForm>
         super(form);
     }
 
-    /**
-     * A block changed in the world. Every surface volume whose box takes it in - or whose sides it
-     * touches, one block round - is rebuilt in the next frame drawn.
-     */
     public static void onBlockChanged(BlockPos pos)
     {
         if (SURFACES.isEmpty())
@@ -244,11 +211,6 @@ public class DecayFormRenderer extends FormRenderer<DecayForm>
         }
     }
 
-    /**
-     * The box the decay works in. In surface mode it is the form's own size. In object mode it is the
-     * box round whatever the form is a part of: a model's hitbox, standing on its feet, a block's cube, an
-     * item's small cube; a parent it knows nothing about gets the form's own size, centred.
-     */
     private void resolveBox(boolean objectMode)
     {
         Form parent = this.form.getParentForm();
@@ -284,7 +246,6 @@ public class DecayFormRenderer extends FormRenderer<DecayForm>
         }
     }
 
-    /** The form's place and pose in the world: the entity's world matrix, or just where a light would be placed when there is none */
     private Matrix4f worldMatrix(FormRenderingContext context)
     {
         if (context.world != null && context.entity != null)
@@ -296,8 +257,6 @@ public class DecayFormRenderer extends FormRenderer<DecayForm>
 
         return new Matrix4f().translation((float) origin.x, (float) origin.y, (float) origin.z);
     }
-
-    /* The sides */
 
     private void updateGeometry(FormRenderingContext context, MinecraftClient mc, boolean objectMode, boolean virtualWall)
     {
@@ -313,7 +272,6 @@ public class DecayFormRenderer extends FormRenderer<DecayForm>
 
         if (surface)
         {
-            /* Rounded, so a form that stands still does not rebuild on float noise */
             for (int i = 0; i < 4; i++)
             {
                 for (int j = 0; j < 4; j++)
@@ -367,7 +325,6 @@ public class DecayFormRenderer extends FormRenderer<DecayForm>
         }
     }
 
-    /** The open sides of the world's blocks inside the box, in world blocks, brought to the form's space */
     private void buildSurfaces(ClientWorld world, Matrix4f worldMatrix)
     {
         Vector3f origin = worldMatrix.getTranslation(new Vector3f());
@@ -400,7 +357,6 @@ public class DecayFormRenderer extends FormRenderer<DecayForm>
             {
                 if (!world.getChunkManager().isChunkLoaded(cx, cz))
                 {
-                    /* Look again in a second: a chunk that arrives later brings no block change of its own */
                     this.retryAt = world.getTime() + 20L;
                 }
             }
@@ -461,7 +417,6 @@ public class DecayFormRenderer extends FormRenderer<DecayForm>
 
                             boxCorners(dir, x + box.minX, x + box.maxX, y + box.minY, y + box.maxY, z + box.minZ, z + box.maxZ, corners);
 
-                            /* Lifted, then into the form's space, where the box test is made */
                             float lminX = Float.MAX_VALUE, lminY = Float.MAX_VALUE, lminZ = Float.MAX_VALUE;
                             float lmaxX = -Float.MAX_VALUE, lmaxY = -Float.MAX_VALUE, lmaxZ = -Float.MAX_VALUE;
 
@@ -498,7 +453,6 @@ public class DecayFormRenderer extends FormRenderer<DecayForm>
         }
     }
 
-    /** One side of the shell, or of the wall drawn without a world: in the form's space, where the pattern is read too */
     private void addLocalSide(Direction dir, double minX, double maxX, double minY, double maxY, double minZ, double maxZ, int light)
     {
         double[][] corners = new double[4][3];
@@ -519,10 +473,6 @@ public class DecayFormRenderer extends FormRenderer<DecayForm>
         this.addSide(local, corners, dir, light, new Vector3f(dir.getOffsetX(), dir.getOffsetY(), dir.getOffsetZ()));
     }
 
-    /**
-     * Keeps one side: {@code local} the corners in the form's space, {@code pattern} where the pattern
-     * is read (world blocks on a wall, the form's space on an object).
-     */
     private void addSide(double[] local, double[][] pattern, Direction dir, int light, Vector3f normal)
     {
         int at = this.count * STRIDE;
@@ -539,7 +489,6 @@ public class DecayFormRenderer extends FormRenderer<DecayForm>
             d[at + k] = (float) local[k];
         }
 
-        /* The texture follows the block: a corner's place inside the side's block, by the side's two axes */
         double cx = (pattern[0][0] + pattern[2][0]) * 0.5;
         double cy = (pattern[0][1] + pattern[2][1]) * 0.5;
         double cz = (pattern[0][2] + pattern[2][2]) * 0.5;
@@ -586,7 +535,6 @@ public class DecayFormRenderer extends FormRenderer<DecayForm>
         this.count++;
     }
 
-    /** The four corners of one side of a box, wound so the side faces out: the first, the one down its V, the opposite, the one along its U */
     private static void boxCorners(Direction dir, double minX, double maxX, double minY, double maxY, double minZ, double maxZ, double[][] c)
     {
         switch (dir)
@@ -610,8 +558,6 @@ public class DecayFormRenderer extends FormRenderer<DecayForm>
         }
     }
 
-    /* The GPU path */
-
     private void drawShader(FormRenderingContext context, DecayPattern.Params p, ShaderProgram program, boolean patternIsLocal)
     {
         boolean queue = FormTranslucentQueue.isActive();
@@ -620,7 +566,6 @@ public class DecayFormRenderer extends FormRenderer<DecayForm>
 
         if (this.bufferVersion != this.geometryVersion || target == null)
         {
-            /* A buffer queued earlier this frame must stay as it was until the flush draws it */
             boolean inFlight = target != null && System.nanoTime() - this.bufferQueuedAt < 100_000_000L;
 
             if (inFlight)
@@ -768,8 +713,6 @@ public class DecayFormRenderer extends FormRenderer<DecayForm>
         if (u != null) u.set(values[at], values[at + 1], values[at + 2], values[at + 3]);
     }
 
-    /* The atlas path, under a shader pack */
-
     private void drawAtlas(FormRenderingContext context, DecayPattern.Params p)
     {
         int sides = Math.min(this.count, ATLAS_MAX_SIDES);
@@ -850,7 +793,6 @@ public class DecayFormRenderer extends FormRenderer<DecayForm>
         gameRenderer.getOverlayTexture().teardownOverlayColor();
     }
 
-    /** What every texel of every side is, kept until the sides, the preset, the seed or the scale change */
     private void updateField(DecayPattern.Params p, int sides)
     {
         long h = ((long) this.geometryVersion << 32) ^ p.fieldSignature();
@@ -891,7 +833,6 @@ public class DecayFormRenderer extends FormRenderer<DecayForm>
                 {
                     double u = (i + 0.5) / TILE;
 
-                    /* The texel's centre in the form's space and where the pattern is read: corner 0, plus v down corner 1, plus u along corner 3 */
                     float lx = (float) (d[at] + (d[at + 3] - d[at]) * v + (d[at + 9] - d[at]) * u);
                     float ly = (float) (d[at + 1] + (d[at + 4] - d[at + 1]) * v + (d[at + 10] - d[at + 1]) * u) - this.cy;
                     float lz = (float) (d[at + 2] + (d[at + 5] - d[at + 2]) * v + (d[at + 11] - d[at + 2]) * u);
@@ -929,7 +870,6 @@ public class DecayFormRenderer extends FormRenderer<DecayForm>
         return (char) MathHelper.clamp((int) (value / range * BINS), 0, BINS - 1);
     }
 
-    /** The colours for the current progress, written into the atlas and uploaded; skipped while nothing they depend on changed */
     private void updateAtlas(DecayPattern.Params p, int sides)
     {
         long h = this.fieldSignature * 31 + p.composeSignature();
@@ -982,10 +922,6 @@ public class DecayFormRenderer extends FormRenderer<DecayForm>
         this.atlas.upload();
     }
 
-    /**
-     * {@link DecayPattern#compose} through tables: everything that depends only on the progress, the
-     * softness and the colours is worked out once per bin, so a texel is a handful of multiplications.
-     */
     private static class Composer
     {
         private final boolean cracks;
@@ -996,11 +932,9 @@ public class DecayFormRenderer extends FormRenderer<DecayForm>
         private final float dark;
         private final float haloDark;
 
-        /* By the decay time */
         private final float[] gate = new float[BINS];
         private final float[] body = new float[BINS];
         private final float[] branchGate = new float[BINS];
-        /* By the distance to a break, or a branch */
         private final float[] core = new float[BINS];
         private final float[] halo = new float[BINS];
         private final float[] branch = new float[BINS];
@@ -1109,8 +1043,6 @@ public class DecayFormRenderer extends FormRenderer<DecayForm>
             return ia << 24 | channel(bl) << 16 | channel(g) << 8 | channel(r);
         }
     }
-
-    /* Guides */
 
     private void renderGuides(FormRenderingContext context)
     {

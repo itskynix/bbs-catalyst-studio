@@ -6,11 +6,6 @@ import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIMessageBarOverlayPanel;
 
-/**
- * Asks for the name and the size of a texture to create — a blank canvas to paint on. The
- * name goes in the message area, the size and the button on the bar, the way the resize
- * dialog of the texture editor is laid out.
- */
 public class UINewTextureOverlayPanel extends UIMessageBarOverlayPanel
 {
     public UITextbox name;
@@ -54,7 +49,6 @@ public class UINewTextureOverlayPanel extends UIMessageBarOverlayPanel
     {
         int height = super.getContentHeight();
 
-        /* The name field sits above the bar, so it is not part of the sum the base panel took */
         return height < 0 ? height : height + this.name.area.h - this.name.getFlex().y.offset;
     }
 

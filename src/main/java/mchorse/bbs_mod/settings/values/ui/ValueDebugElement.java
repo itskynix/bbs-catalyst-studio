@@ -5,13 +5,6 @@ import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 
-/**
- * One element of a model debug overlay (chain lines, a marker, wind arrows):
- * whether it is drawn, its colour, its size — relative to the chain's segment
- * length, so it fits any rig — and, for markers, its shape. Built through
- * {@link ValueModelDebug}'s {@code line}/{@code element} helpers, never
- * directly.
- */
 public class ValueDebugElement extends ValueGroup
 {
     public static final int SHAPE_SPHERE = 0;
@@ -25,7 +18,6 @@ public class ValueDebugElement extends ValueGroup
     public final ValueInt color;
     public final ValueFloat size;
 
-    /** Marker shape, one of the SHAPE_* constants; null for line-like elements. */
     public final ValueInt shape;
 
     public ValueDebugElement(String id, boolean visible, int color, float size, float min, float max, int shape)

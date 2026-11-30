@@ -75,9 +75,6 @@ public abstract class Clip extends ValueGroup
 
     protected abstract Clip create();
 
-    /**
-     * Breakdown this fixture into another piece starting at given offset
-     */
     public Clip breakDown(int offset)
     {
         int duration = this.duration.get();

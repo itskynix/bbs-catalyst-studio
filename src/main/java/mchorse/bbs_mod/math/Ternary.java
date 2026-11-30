@@ -1,11 +1,5 @@
 package mchorse.bbs_mod.math;
 
-/**
- * Ternary operator class
- *
- * This value implementation allows to return different values depending on
- * given condition value
- */
 public class Ternary implements IExpression
 {
     public IExpression condition;

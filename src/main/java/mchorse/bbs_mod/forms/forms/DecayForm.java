@@ -12,18 +12,6 @@ import mchorse.bbs_mod.utils.colors.Color;
 
 import java.util.function.Supplier;
 
-/**
- * Procedural decay: cracks, rust, moss or a stain that spreads over a surface as the progress climbs.
- *
- * <p>Two ways to use it. {@link #MODE_SURFACE}: a box in the world, and the blocks' own surfaces inside
- * it - walls, floors, ceilings, stairs and slabs - wear the pattern, growing outwards from the centre of
- * the box. {@link #MODE_OBJECT}: the form is a part of another form (a model, a block, an item), and the
- * pattern is laid over a shell of the box round that form, moving with it.</p>
- *
- * <p>The numbers that change during a shot - how far the decay has spread, how sharp its edge is, the
- * scale of the pattern, the opacity - are top-level properties on purpose: only top-level properties
- * are tracks, so the dope sheet keys them. The mode, the preset and the seed are a setup, not a track.</p>
- */
 public class DecayForm extends Form
 {
     public static final Icon ICON = Icons.BUCKET;
@@ -37,12 +25,10 @@ public class DecayForm extends Form
     public static final int PRESET_STAIN = 3;
     public static final int PRESET_CUSTOM = 4;
 
-    /** The name shown for the form; the client puts the translated one in */
     public static Supplier<String> displayNameSupplier = () -> "Decay";
 
     public final ValueInt mode = new ValueInt("mode", MODE_SURFACE, MODE_SURFACE, MODE_OBJECT);
     public final ValueInt preset = new ValueInt("preset", PRESET_CRACKS, PRESET_CRACKS, PRESET_CUSTOM);
-    /** The picture the Custom Texture preset lays over the mask */
     public final ValueLink texture = new ValueLink("texture", null);
 
     public final ValueFloat decayProgress = new ValueFloat("decay_progress", 0.5F, 0F, 1F);
@@ -58,7 +44,6 @@ public class DecayForm extends Form
     public final ValueColor edgeColor = new ValueColor("edge_color", new Color(0.33F, 0.30F, 0.25F, 1F));
 
     public final ValueInt seed = new ValueInt("seed", 1, 0, 100000);
-    /** How dark the cracks go towards their middle, the fake depth */
     public final ValueFloat depthInset = new ValueFloat("depth_inset", 0F, 0F, 0.2F);
 
     public final ValueBoolean showGuides = new ValueBoolean("show_guides", true);
@@ -100,7 +85,6 @@ public class DecayForm extends Form
         return ICON;
     }
 
-    /** The picture of the Custom Texture preset, or null when none is picked */
     public Link getCustomTexture()
     {
         return this.texture.get();

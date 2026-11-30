@@ -9,21 +9,14 @@ import org.joml.Vector3d;
 import org.joml.Vector3f;
 import org.joml.Vector3i;
 
-/**
- * Axis aligned bounding box class
- * 
- * This class, right here, represents a 3D box in the space.
- */
 public class AABB implements IDataSerializable<ListType>
 {
     private static final Vector2d farNear = new Vector2d();
 
-    /* Minimum (position) */
     public double x;
     public double y;
     public double z;
 
-    /* Dimensions */
     public double w;
     public double h;
     public double d;

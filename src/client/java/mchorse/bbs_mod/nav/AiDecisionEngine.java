@@ -3,37 +3,21 @@ package mchorse.bbs_mod.nav;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * The decisions of an AI actor that walks about on its own, made on its {@link AiBlackboard}: where
- * to go on at a node and not just back, when to stop and look round, when to run and when it is
- * out of breath, when to change its mind half way and turn back, when to hop.
- *
- * <p>An actor does not walk to a far place picked at random and wait. It goes a node at a time: on
- * reaching one it looks at where it can go, perhaps stops, perhaps breaks into a run, and picks the
- * next with a liking for going on the way it was going. Where the ground is a painted path that is
- * what a junction is - two, three or four ways out - and on open ground it is the same, only with
- * more ways. Every random choice is drawn from the actor's own generator, so the same film is the
- * same walk, and baking it into keyframes keeps all of it.</p>
- */
 final class AiDecisionEngine
 {
-    /** How much faster than a walk a run is */
     static final float RUN_FACTOR = 1.8F;
 
-    /** How high a hop goes, in blocks, and how long it takes, in ticks */
     private static final double HOP_HEIGHT = 0.45D;
     private static final int HOP_TICKS = 12;
 
     private AiDecisionEngine()
     {}
 
-    /** What the actor's speed is multiplied by: a run is faster than a walk */
     static float speedFactor(AiSimulation.Agent agent)
     {
         return agent.bb.running ? RUN_FACTOR : 1F;
     }
 
-    /** Called once a tick: breath, timers, the head looking round while it stands, the hop */
     static void tick(AiSimulation.Agent agent)
     {
         AiBlackboard bb = agent.bb;
@@ -49,7 +33,6 @@ final class AiDecisionEngine
             bb.stamina = Math.max(0F, bb.stamina - 0.0035F);
             bb.runTimer -= 1;
 
-            /* Out of breath, or run long enough: back to a walk */
             if (bb.stamina < 0.2F || bb.runTimer <= 0)
             {
                 bb.running = false;
@@ -66,7 +49,6 @@ final class AiDecisionEngine
 
             if (bb.activeAction == AiBlackboard.Action.IDLE_LOOK && --bb.lookRetarget <= 0)
             {
-                /* Somewhere else to look: left or right of where it looked, not the same place again */
                 float side = bb.lookYawOffset > 0F ? -1F : 1F;
 
                 bb.lookYawOffset = side * (20F + agent.random.nextFloat() * 50F);
@@ -75,7 +57,6 @@ final class AiDecisionEngine
             }
         }
 
-        /* The hop is an arc over the ground the walk is on */
         if (bb.jumpTicks > 0)
         {
             double t = 1D - bb.jumpTicks / (double) HOP_TICKS;
@@ -92,7 +73,6 @@ final class AiDecisionEngine
         bb.activeAction = bb.jumpTicks > 0 ? AiBlackboard.Action.JUMP : (standing ? bb.activeAction : (bb.running ? AiBlackboard.Action.RUN : AiBlackboard.Action.WALK));
     }
 
-    /** A hop over a step up, now and then, as it gets to it */
     static void reached(AiSimulation.Agent agent, NavGrid.Node node)
     {
         AiBlackboard bb = agent.bb;
@@ -103,12 +83,6 @@ final class AiDecisionEngine
         }
     }
 
-    /**
-     * It has got to a node of its wandering. Decides what next: stops for a look round, stops and
-     * thinks better of the way it was going, or goes on to another node, which is put at the end of
-     * its path. Returns whether it goes on; when it stops its path is dropped and the time it stops
-     * for is its idle time.
-     */
     static boolean arrive(AiSimulation.Agent agent, NavGrid grid, NavGrid.Node node)
     {
         AiBlackboard bb = agent.bb;
@@ -119,12 +93,10 @@ final class AiDecisionEngine
         List<NavGrid.Node> open = neighbors(grid, node, null);
         List<NavGrid.Node> ahead = neighbors(grid, node, bb.previousNode);
 
-        /* A junction of the painted paths: three to five ways out; open ground has more and is nothing to stop at */
         boolean junction = open.size() >= 3 && open.size() <= 5;
 
         if (bb.decisionCooldown == 0 && bb.stepsTakenInDirection >= 2 && bb.previousNode != null && agent.random.nextFloat() < 0.07F)
         {
-            /* Half way, it thinks better of it: a pause with the head turned a little, and then back */
             bb.reverse = true;
             pause(agent, AiBlackboard.Action.HESITATE_TURN_BACK, 8 + agent.random.nextInt(7));
             bb.lookYawOffset = (agent.random.nextBoolean() ? 1F : -1F) * (25F + agent.random.nextFloat() * 15F);
@@ -148,21 +120,18 @@ final class AiDecisionEngine
 
         if (ahead.isEmpty())
         {
-            /* A dead end: a look round, and back the way it came */
             bb.reverse = bb.previousNode != null;
             pause(agent, AiBlackboard.Action.IDLE_LOOK, 20 + agent.random.nextInt(30));
 
             return false;
         }
 
-        /* Breath, and a mood for running: a run does not start on a tired chest */
         if (!bb.running && bb.stamina > 0.7F && agent.random.nextFloat() < 0.2F)
         {
             bb.running = true;
             bb.runTimer = 60 + agent.random.nextInt(80);
         }
 
-        /* A hop for the fun of it, when it runs */
         if (bb.running && bb.jumpTicks == 0 && agent.random.nextFloat() < 0.08F)
         {
             bb.jumpTicks = HOP_TICKS;
@@ -175,7 +144,6 @@ final class AiDecisionEngine
         return true;
     }
 
-    /** Nothing to do and nowhere to go yet: picks the first node to go to from where it is */
     static void choose(AiSimulation.Agent agent, NavGrid grid)
     {
         AiBlackboard bb = agent.bb;
@@ -201,7 +169,6 @@ final class AiDecisionEngine
 
         if (bb.reverse && bb.previousNode != null)
         {
-            /* It thought better of it: the way it came */
             next = bb.previousNode;
             bb.reverse = false;
             bb.stepsTakenInDirection = 0;
@@ -219,7 +186,6 @@ final class AiDecisionEngine
 
             if (ahead.isEmpty())
             {
-                /* A floor with no neighbour: somewhere else of the mesh it can get to, the long way */
                 for (int attempt = 0; attempt < 6; attempt++)
                 {
                     NavGrid.Node goal = grid.random(agent.random);
@@ -249,14 +215,12 @@ final class AiDecisionEngine
 
         if (next == bb.previousNode)
         {
-            /* going back: what was behind is now ahead */
             bb.previousNode = bb.currentNode;
         }
 
         go(agent, here, next);
     }
 
-    /** Sets the actor walking from one node to the next */
     private static void go(AiSimulation.Agent agent, NavGrid.Node from, NavGrid.Node to)
     {
         AiBlackboard bb = agent.bb;
@@ -269,7 +233,6 @@ final class AiDecisionEngine
             dx /= length;
             dz /= length;
 
-            /* Going on much the same way, or on another */
             if (dx * bb.directionX + dz * bb.directionZ > 0.6D)
             {
                 bb.stepsTakenInDirection += 1;
@@ -299,7 +262,6 @@ final class AiDecisionEngine
         agent.goalZ = to.centerZ();
     }
 
-    /** Stops where it is for a number of ticks, as one thing or another */
     private static void pause(AiSimulation.Agent agent, AiBlackboard.Action action, int ticks)
     {
         AiBlackboard bb = agent.bb;
@@ -321,7 +283,6 @@ final class AiDecisionEngine
         }
     }
 
-    /** The nodes it could step to from a node, without the one it came from when that is given */
     private static List<NavGrid.Node> neighbors(NavGrid grid, NavGrid.Node node, NavGrid.Node without)
     {
         List<NavGrid.Node> out = new ArrayList<>();
@@ -347,11 +308,6 @@ final class AiDecisionEngine
         return out;
     }
 
-    /**
-     * One of the ways on, by a liking: going straight on is liked most, a slight bend nearly as
-     * much, a right angle less, and what is behind hardly at all; the edge of the ground a little
-     * less than the middle of it.
-     */
     private static NavGrid.Node pick(AiSimulation.Agent agent, NavGrid.Node from, List<NavGrid.Node> ways)
     {
         AiBlackboard bb = agent.bb;

@@ -9,11 +9,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * Every block of the client's world that changes passes through here — broken, placed, opened,
- * whether by the player or by the server — and is handed to the physics scenes, so a ragdoll lying
- * on a block that was dug out falls into the hole and a block placed is something to land on.
- */
 @Mixin(ClientWorld.class)
 public abstract class WorldEditsMixin
 {

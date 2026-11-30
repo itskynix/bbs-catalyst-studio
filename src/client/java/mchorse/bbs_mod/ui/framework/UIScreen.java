@@ -135,9 +135,6 @@ public class UIScreen extends Screen implements IFileDropListener
     @Override
     public void resize(MinecraftClient client, int width, int height)
     {
-        /* onDisplayed() rescales the window, and the client resizes the current screen for that
-         * before it has initialized this one. Since 1.21 the resize reaches setInitialFocus(),
-         * which needs the screen's client, so only the menu is sized here; init() follows. */
         if (this.client == null)
         {
             this.width = width;
@@ -166,11 +163,6 @@ public class UIScreen extends Screen implements IFileDropListener
         }
     }
 
-    /**
-     * Log a failure of an input handler before Minecraft wraps it into a crash report: building
-     * that report can itself fail (a mixin of another mod loading a class mid-transformation),
-     * and then the original stack is gone with it.
-     */
     private boolean report(String action, Throwable e)
     {
         System.err.println("[BBS UI] Unhandled exception on " + action + " in " + this.menu.getClass().getSimpleName());
@@ -251,15 +243,11 @@ public class UIScreen extends Screen implements IFileDropListener
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta)
     {
-        /* The game draws once while it puts a new world in place: nothing of a studio then */
         if (mchorse.bbs_mod.recap.RecapTravel.isSwitching())
         {
             return;
         }
 
-        /* Text is drawn with vanilla's programs, which are shared with the
-         * world's text, so the pixel art ones are only allowed for the span
-         * where BBS's UI is what's being drawn */
         PixelArt.setDrawingUI(true);
         GuiState.captureBase();
         restoreGuiState();
@@ -275,8 +263,6 @@ public class UIScreen extends Screen implements IFileDropListener
         }
         finally
         {
-            /* Whatever still sits in the screen's vertex consumers goes out before the state is
-             * handed back, so text and icons can't land in somebody else's draw */
             this.context.batcher.getContext().draw();
 
             restoreGuiState();
@@ -284,16 +270,6 @@ public class UIScreen extends Screen implements IFileDropListener
         }
     }
 
-    /**
-     * The state the interface is drawn in. The world pass, the blur and other mods' hooks leave
-     * blending, the shader tint or the depth test in an arbitrary condition, and since 1.21 the
-     * interface relies on it being the plain one.
-     */
-    /**
-     * The screen keeps one draw context for as long as it is open, so a clip that was opened and
-     * never closed (a failed draw in between) would stay on its scissor stack and keep shrinking
-     * what every later frame may paint. Nothing is clipped when a frame starts: pop whatever is left.
-     */
     private void dropStaleClips()
     {
         DrawContext drawContext = this.context.batcher.getContext();

@@ -88,7 +88,6 @@ public class UIReplayPropertiesPanel extends UIElement
     public UITrackpad lookAtZ;
     public UIElement lookAtPoint;
 
-    /* Crowd glance: the switch, whom to glance at, and how */
     public UIToggle crowdGlance;
     public UIButton crowdGlanceTarget;
     public UIButton aiFollowTarget;
@@ -99,7 +98,6 @@ public class UIReplayPropertiesPanel extends UIElement
     public UITrackpad crowdGlanceBlend;
     public UITrackpad crowdGlanceCooldown;
 
-    /* Point of view: the hand model, how the head and the hurt jolt behave, and the POV body parts */
     public UISection povSection;
     public UINestedEdit povHand;
     public UIButton povHandReset;
@@ -112,21 +110,14 @@ public class UIReplayPropertiesPanel extends UIElement
     public UIPropTransform povPartTransform;
     private UIElement povPartFields;
 
-    /** Whether the section is laid out as shown; it is only for replays with a point of view */
     private boolean shownPov = true;
 
-    /** The look-at mode the section is laid out for; the fields of the other modes are hidden */
     private int shownLookAtMode = -1;
 
     private UIReplayList list;
 
-    /** The replay whose values the fields show; writes still go to the whole selection. */
     private Replay replay;
 
-    /**
-     * Bind a field to the shown replay: the read runs on every frame the field is drawn, so the
-     * panel stops showing what the replay held when it was last selected.
-     */
     private <T extends UIElement> T bound(T element, Consumer<Replay> read)
     {
         element.valueBinding(() ->
@@ -330,10 +321,6 @@ public class UIReplayPropertiesPanel extends UIElement
         this.setReplay(null);
     }
 
-    /**
-     * The crowd glance's fields. Like every other field here, a change goes to all the picked
-     * replays at once, so a whole crowd is switched on and pointed at one target in a click.
-     */
     private void createCrowdGlanceFields()
     {
         this.crowdGlance = this.bound(new UIToggle(UIKeys.FILM_REPLAY_CROWD_GLANCE_ENABLED, (b) -> this.edit((replay) -> replay.crowdGlance.enabled.set(b.getValue()))), (r) -> this.crowdGlance.setValue(r.crowdGlance.enabled.get()));
@@ -358,8 +345,6 @@ public class UIReplayPropertiesPanel extends UIElement
         this.crowdGlanceCooldown.limit(0, 72000, true).tooltip(UIKeys.FILM_REPLAY_CROWD_GLANCE_COOLDOWN_TOOLTIP);
     }
 
-    /** A field with its name on the left, so the numbers of the section can be told apart without hovering */
-    /** Writes the picked replay's AI walk into its keyframes and switches the AI off */
     private void bakeAi()
     {
         if (this.replay == null || this.filmPanel.getData() == null)
@@ -386,11 +371,6 @@ public class UIReplayPropertiesPanel extends UIElement
         return UI.row(UI.label(label, 20).labelAnchor(0F, 0.5F), field);
     }
 
-    /**
-     * The POV section, as in the replay list's own POV category: the hand model picked (Pick) or
-     * placed in the POV model editor (Edit), Hardcore Look and Camera Shake, and the POV body
-     * parts with the picked one's form, bone, switch and transform.
-     */
     private void createPovSection()
     {
         this.povHand = new UINestedEdit((editing) ->
@@ -519,7 +499,6 @@ public class UIReplayPropertiesPanel extends UIElement
 
         this.povPartFields = UI.column(this.povPartForm, this.povPartBone, this.povPartEnabled, this.povPartTransform);
 
-        /* The list's header: its name, and the add and remove icons pinned at the right */
         UIElement partsHeader = new UIElement();
         UIElement partsLabel = UI.label(UIKeys.FILM_REPLAY_POV_BODY_PARTS).labelAnchor(0F, 0.5F);
 
@@ -539,7 +518,6 @@ public class UIReplayPropertiesPanel extends UIElement
         this.povSection.setExpanded(false);
     }
 
-    /** The picked POV body part's fields, or none of them without one. */
     private void fillPovPart(PovBodyParts.Part part)
     {
         this.povPartFields.setVisible(part != null);
@@ -558,7 +536,6 @@ public class UIReplayPropertiesPanel extends UIElement
         }
     }
 
-    /** The section only for a replay with a point of view; laid out again only when that changes. */
     private void showPovSection(Replay replay)
     {
         boolean shown = ReplayPov.supports(replay);
@@ -577,7 +554,6 @@ public class UIReplayPropertiesPanel extends UIElement
         }
     }
 
-    /** Only the fields of the chosen mode: the replay picker for a replay, X/Y/Z for a point. */
     private void showLookAtFields(int mode)
     {
         if (mode == this.shownLookAtMode)
@@ -595,11 +571,6 @@ public class UIReplayPropertiesPanel extends UIElement
         }
     }
 
-    /**
-     * Where the player is looking goes into the point: the middle of the block under the
-     * crosshair, or the eyes of the entity under it - the same look the action clips' block
-     * position takes, but as a point to face rather than a block.
-     */
     private void pasteLookAtFromLook()
     {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -639,7 +610,6 @@ public class UIReplayPropertiesPanel extends UIElement
         return this.replayLabel(replay.lookAtTarget.get());
     }
 
-    /** The name of the film's replay with the given id, or a dash */
     private IKey replayLabel(String id)
     {
         Film film = this.filmPanel.getData();
@@ -683,11 +653,6 @@ public class UIReplayPropertiesPanel extends UIElement
         });
     }
 
-    /** The target of the crowd glance, for every picked replay */
-    /**
-     * The live AI's follow target: a drop-down of what there is to follow, picked rather than typed.
-     * Like every field here a change goes to all the picked replays.
-     */
     private void createFollowFields()
     {
         this.aiFollowTarget = this.bound(new UIButton(IKey.EMPTY, (b) -> this.openFollowTargetMenu()), (r) -> this.aiFollowTarget.label = this.followLabel(r.aiFollowTarget.get()));
@@ -697,7 +662,6 @@ public class UIReplayPropertiesPanel extends UIElement
         this.aiFollowDistance.limit(0, 16, false).tooltip(UIKeys.FILM_REPLAY_AI_FOLLOW_DISTANCE_TOOLTIP);
     }
 
-    /** What a follow target is called: nothing, the camera, or the name of the replay with that id */
     private IKey followLabel(String target)
     {
         if (target == null || target.isEmpty())
@@ -713,7 +677,6 @@ public class UIReplayPropertiesPanel extends UIElement
         return this.replayLabel(target);
     }
 
-    /** None, the camera and every other replay of the film; the picked ones are left out of their own list */
     private void openFollowTargetMenu()
     {
         Film film = this.filmPanel.getData();
@@ -741,7 +704,6 @@ public class UIReplayPropertiesPanel extends UIElement
                     among |= one == other;
                 }
 
-                /* One cannot follow itself; with a crowd picked the others of it are still there to follow */
                 if (among && picked.size() == 1)
                 {
                     continue;
@@ -775,8 +737,6 @@ public class UIReplayPropertiesPanel extends UIElement
 
             for (Replay other : film.replays.getList())
             {
-                /* With the whole crowd picked (Ctrl+A) the target is among them: it is still offered,
-                 * and the target pointed at itself simply does not glance */
                 if (picked.size() == 1 && picked.get(0) == other)
                 {
                     continue;
@@ -825,7 +785,6 @@ public class UIReplayPropertiesPanel extends UIElement
         this.showPovSection(replay);
     }
 
-    /** The form whose arms the POV shows: its own hand model, else the replay's form. */
     private static final class PovHandsForm
     {
         static Form of(Replay replay)

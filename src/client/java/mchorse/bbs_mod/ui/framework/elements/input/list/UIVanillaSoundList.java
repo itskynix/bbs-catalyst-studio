@@ -35,9 +35,6 @@ import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * List component for Minecraft vanilla sound effects with preview and download support
- */
 public class UIVanillaSoundList extends UIStringList
 {
     private final Map<String, VanillaSoundAsset> soundAssetMap = new HashMap<>();
@@ -57,9 +54,6 @@ public class UIVanillaSoundList extends UIStringList
         this.likeManager = likeManager;
     }
 
-    /**
-     * Ensure list is loaded (lazy loading)
-     */
     private void ensureLoaded()
     {
         if (!this.loaded)
@@ -71,25 +65,16 @@ public class UIVanillaSoundList extends UIStringList
         }
     }
 
-    /**
-     * Set download callback
-     */
     public void setDownloadCallback(Consumer<String> callback)
     {
         this.downloadCallback = callback;
     }
 
-    /**
-     * Set like toggle callback
-     */
     public void setLikeToggleCallback(Runnable callback)
     {
         this.likeToggleCallback = callback;
     }
 
-    /**
-     * Detect sound category from path
-     */
     private String detectSoundCategory(String soundPath)
     {
         if (soundPath.startsWith("record."))
@@ -130,9 +115,6 @@ public class UIVanillaSoundList extends UIStringList
         }
     }
 
-    /**
-     * Load vanilla sound files using Fabric API
-     */
     private void loadVanillaSoundFiles()
     {
         this.soundAssetMap.clear();
@@ -211,9 +193,6 @@ public class UIVanillaSoundList extends UIStringList
             e.printStackTrace();
         }
     }
-    /**
-     * Load and cache sounds.json
-     */
     private JsonObject loadSoundsJson(ResourceManager resourceManager)
     {
         try
@@ -239,9 +218,6 @@ public class UIVanillaSoundList extends UIStringList
         return null;
     }
 
-    /**
-     * Find all actual sound file paths from cached sounds.json (skip event references)
-     */
     private List<String> findAllSoundFilesFromCache(Identifier soundId)
     {
         if (this.cachedSoundsJson == null)
@@ -306,9 +282,6 @@ public class UIVanillaSoundList extends UIStringList
         return null;
     }
 
-    /**
-     * Populate list data
-     */
     private void populateList()
     {
         this.list.clear();
@@ -424,9 +397,6 @@ public class UIVanillaSoundList extends UIStringList
         return super.subMouseClicked(context);
     }
 
-    /**
-     * Toggle like status, download first if not downloaded
-     */
     private void toggleLikeWithDownload(String displayName)
     {
         String originalName = this.removePrefix(displayName);
@@ -479,9 +449,6 @@ public class UIVanillaSoundList extends UIStringList
         }
     }
 
-    /**
-     * Remove category prefix from display name
-     */
     private String removePrefix(String displayName)
     {
         int endBracket = displayName.indexOf(']');
@@ -499,9 +466,6 @@ public class UIVanillaSoundList extends UIStringList
         return displayName;
     }
 
-    /**
-     * Find downloaded sound file path
-     */
     private String findDownloadedSound(String displayName)
     {
         try
@@ -537,9 +501,6 @@ public class UIVanillaSoundList extends UIStringList
 
         return null;
     }
-    /**
-     * Copy audio to temporary file for preview
-     */
     private String copyToTempFile(VanillaSoundAsset asset)
     {
         try
@@ -592,9 +553,6 @@ public class UIVanillaSoundList extends UIStringList
         return null;
     }
 
-    /**
-     * Download audio to assets directory
-     */
     private void downloadSound(String displayName)
     {
         String originalName = this.removePrefix(displayName);
@@ -625,18 +583,12 @@ public class UIVanillaSoundList extends UIStringList
         }
     }
 
-    /**
-     * Copy audio file to assets directory
-     */
     private String copyToAssetsDirectory(String displayName, VanillaSoundAsset asset)
     {
         String originalName = this.removePrefix(displayName);
 
         return this.copyToAssetsDirectoryWithOriginalName(originalName, asset);
     }
-    /**
-     * Copy audio file to assets directory using original name
-     */
     private String copyToAssetsDirectoryWithOriginalName(String originalName, VanillaSoundAsset asset)
     {
         try
@@ -684,9 +636,6 @@ public class UIVanillaSoundList extends UIStringList
         return null;
     }
 
-    /**
-     * Generate unique sound file name
-     */
     private String generateSoundName(String originalName, File audioDir)
     {
         File originalFile = new File(audioDir, originalName + ".ogg");
@@ -710,9 +659,6 @@ public class UIVanillaSoundList extends UIStringList
         return this.findAvailableFileName(originalName, 1, audioDir);
     }
 
-    /**
-     * Find available file name
-     */
     private String findAvailableFileName(String baseName, int startNumber, File audioDir)
     {
         int number = startNumber;
@@ -730,9 +676,6 @@ public class UIVanillaSoundList extends UIStringList
         return candidateName;
     }
 
-    /**
-     * Get temporary cache file for audio preview
-     */
     public File getTemporaryFileForSound(String displayName)
     {
         String originalName = this.removePrefix(displayName);
@@ -778,9 +721,6 @@ public class UIVanillaSoundList extends UIStringList
         this.ensureLoaded();
     }
 
-    /**
-     * Minecraft sound resource info
-     */
     private static class VanillaSoundAsset
     {
         final String displayName;

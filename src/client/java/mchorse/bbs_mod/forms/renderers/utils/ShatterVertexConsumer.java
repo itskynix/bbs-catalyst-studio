@@ -4,22 +4,13 @@ import net.minecraft.client.render.VertexConsumer;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-/**
- * Breaks everything drawn through it into pieces. It holds the vertices of a quad until all four are
- * in, cuts the quad into small tiles, and hands each tile on moved to where {@link ShatterField} has
- * put the chunk it falls in - so a block, an item or a block entity, whatever vanilla draws them from,
- * comes apart without the draw knowing. Quads are the only thing the entity layers a form draws with
- * are made of.
- */
 public class ShatterVertexConsumer implements VertexConsumer
 {
-    /** A quad is never cut into more than this many tiles along an edge */
     private static final int MAX_TILES = 6;
 
     private final VertexConsumer target;
     private final ShatterField field;
 
-    /* The vertex being written */
     private double x;
     private double y;
     private double z;
@@ -37,7 +28,6 @@ public class ShatterVertexConsumer implements VertexConsumer
     private float ny;
     private float nz = 1F;
 
-    /* The quad being gathered: 4 vertices of 14 numbers each */
     private final float[] quad = new float[4 * 14];
     private int count;
 
@@ -53,7 +43,6 @@ public class ShatterVertexConsumer implements VertexConsumer
     /*@Override
     public VertexConsumer vertex(float x, float y, float z)
     {
-        /^ Vertices have no explicit end since 1.21, so one is written when the next begins ^/
         this.flush();
         this.pending = true;
 
@@ -121,8 +110,7 @@ public class ShatterVertexConsumer implements VertexConsumer
         this.nz = z;
 
         //? if >=1.21 {
-        /*/^ Every writer ends a vertex with its normal ^/
-        this.flush();
+        /*this.flush();
         *///?}
 
         return this;
@@ -159,7 +147,6 @@ public class ShatterVertexConsumer implements VertexConsumer
         this.quad[i + 10] = this.overlayV;
         this.quad[i + 11] = this.lightU;
         this.quad[i + 12] = this.lightV;
-        /* The normal is carried by its own three slots below */
         this.normals[this.count * 3] = this.nx;
         this.normals[this.count * 3 + 1] = this.ny;
         this.normals[this.count * 3 + 2] = this.nz;
@@ -224,7 +211,6 @@ public class ShatterVertexConsumer implements VertexConsumer
         }
     }
 
-    /** A value of the quad at (s, t): corners 0 and 1 run along s, 0 and 3 along t. */
     private float at(int slot, float s, float t)
     {
         float top = this.quad[slot] + (this.quad[14 + slot] - this.quad[slot]) * s;

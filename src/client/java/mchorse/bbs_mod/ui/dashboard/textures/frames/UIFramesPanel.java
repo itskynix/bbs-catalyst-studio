@@ -26,14 +26,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * The strip under the canvas of an animated texture: a transport bar — play, step, the counter,
- * the duration of the picked frames, a new frame — over the {@link UIFrameStrip row of frames}.
- * One per painter, pointed at whichever editor is on show, the way the layers panel is.
- *
- * <p>Playing runs on the client's ticks, the same clock the game plays the texture by, and stops
- * the moment the user picks a frame by hand.</p>
- */
 public class UIFramesPanel extends UIElement
 {
     public static final int BAR_HEIGHT = 20;
@@ -48,10 +40,8 @@ public class UIFramesPanel extends UIElement
     private final UITrackpad time;
     private final UIIcon onion;
 
-    /* Kept here, for the session: it's a way of looking, not a fact about the texture */
     private boolean onionSkin;
 
-    /* Playing: the tick it started on, and how far into the run the frame on show was */
     private boolean playing;
     private long playStart;
     private int playOffset;
@@ -63,7 +53,6 @@ public class UIFramesPanel extends UIElement
         this.play = new UIIcon(() -> this.playing ? Icons.PAUSE : Icons.PLAY, (b) -> this.togglePlaying());
         this.play.tooltip(UIKeys.TEXTURES_FRAMES_PLAY);
 
-        /* Shift turns a step into a jump to the end, and a copy into a blank frame */
         UIIcon prev = new UIIcon(Icons.FRAME_PREV, (b) -> this.stepOrJump(-1));
         UIIcon next = new UIIcon(Icons.FRAME_NEXT, (b) -> this.stepOrJump(1));
         UIIcon add = new UIIcon(Icons.ADD, (b) -> this.addFrame(!Window.isShiftPressed()));
@@ -96,7 +85,6 @@ public class UIFramesPanel extends UIElement
         this.add(bar, this.strip);
     }
 
-    /** Point the panel at the editor on show (or nothing); whatever was playing stops. */
     public void setEditor(UITextureEditor editor)
     {
         this.editor = editor;
@@ -132,13 +120,11 @@ public class UIFramesPanel extends UIElement
         return document == null ? null : document.animation;
     }
 
-    /** The cells' checkerboard is the canvas's: the brightness set in the editor's options. */
     public int checkerboardColor()
     {
         return UIPixelsEditor.checkerboardColor(this.painter.getBackgroundBrightness());
     }
 
-    /** Position of the frame on show, or -1. */
     public int shown()
     {
         return this.editor == null || this.animation() == null ? -1 : this.editor.getFrame();
@@ -152,9 +138,6 @@ public class UIFramesPanel extends UIElement
         return animation == null || shown < 0 || shown >= animation.frames.size() ? null : animation.frames.get(shown);
     }
 
-    /**
-     * The frames an edit from the bar works on: the pick, or failing that the frame on show.
-     */
     private List<TextureAnimation.Frame> target()
     {
         if (!this.strip.selection.isEmpty())
@@ -166,8 +149,6 @@ public class UIFramesPanel extends UIElement
 
         return shown == null ? Collections.emptyList() : Collections.singletonList(shown);
     }
-
-    /* What the strip and the bar ask for */
 
     public void show(int position)
     {
@@ -194,7 +175,6 @@ public class UIFramesPanel extends UIElement
         this.sync();
     }
 
-    /** Straight to a frame of the order, picking it, the way a click on it would. */
     public void jump(int position)
     {
         if (this.editor == null || this.animation() == null)
@@ -223,7 +203,6 @@ public class UIFramesPanel extends UIElement
         }
     }
 
-    /** A step, or with Shift held a jump to that end of the order. */
     private void stepOrJump(int delta)
     {
         if (!Window.isShiftPressed())
@@ -253,10 +232,6 @@ public class UIFramesPanel extends UIElement
         this.sync();
     }
 
-    /**
-     * A new frame after the one on show: a copy of it — what nearly every next frame of a
-     * pixel animation starts as — or a blank one.
-     */
     public void addFrame(boolean copy)
     {
         TextureAnimation.Frame shown = this.shownFrame();
@@ -271,7 +246,6 @@ public class UIFramesPanel extends UIElement
         }
     }
 
-    /** Copies of frames dropped between others with Ctrl held. */
     public void copyTo(List<TextureAnimation.Frame> frames, int insertion)
     {
         if (this.editor == null)
@@ -382,7 +356,6 @@ public class UIFramesPanel extends UIElement
         }
     }
 
-    /** Ask for a duration in ticks for the given frames. */
     public void askTime(List<TextureAnimation.Frame> frames)
     {
         TextureAnimation animation = this.animation();
@@ -413,9 +386,6 @@ public class UIFramesPanel extends UIElement
         this.editor.setFrameTime(this.target(), ticks);
     }
 
-    /* Keeping up with the editor */
-
-    /** The frame on show becomes the pick, the way a click on it would. */
     private void selectShown()
     {
         TextureAnimation.Frame shown = this.shownFrame();
@@ -426,11 +396,6 @@ public class UIFramesPanel extends UIElement
         }
     }
 
-    /**
-     * Bring the strip in line with the editor after anything changed the animation — an edit
-     * here, an undo on the canvas, another texture shown: frames that are gone leave the pick,
-     * an empty pick falls back on the frame on show, and the bar reads the frame on show.
-     */
     public void sync()
     {
         TextureAnimation animation = this.animation();
@@ -459,7 +424,6 @@ public class UIFramesPanel extends UIElement
         }
     }
 
-    /** Ctrl + wheel over the bar flips the frames too; over the row of cells the strip does it itself. */
     @Override
     public boolean subMouseScrolled(UIContext context)
     {
@@ -472,8 +436,6 @@ public class UIFramesPanel extends UIElement
 
         return super.subMouseScrolled(context);
     }
-
-    /* Playing */
 
     public void togglePlaying()
     {

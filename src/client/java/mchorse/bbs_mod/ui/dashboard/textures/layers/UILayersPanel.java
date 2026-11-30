@@ -23,8 +23,6 @@ import mchorse.bbs_mod.utils.resources.Pixels;
 
 public class UILayersPanel extends UIElement
 {
-    /** Gap between the layer list and the controls row under it. Exactly one control row tall —
-     *  the old layout subtracted two rows while only one exists, and this keeps that spacing. */
     private static final int CONTROLS_GAP = UIConstants.CONTROL_HEIGHT;
 
     private UITexturePainter painter;
@@ -56,7 +54,6 @@ public class UILayersPanel extends UIElement
 
             if (active != null)
             {
-                /* Merge so a continuous opacity drag collapses into a single undo step. */
                 this.currentEditor.recordLayerChange("opacity", () ->
                 {
                     active.opacity = v.floatValue() / 100F;
@@ -70,9 +67,6 @@ public class UILayersPanel extends UIElement
         UIElement controls = UI.row(this.addLayer, this.opacity);
         controls.relative(this).x(UIConstants.MARGIN).y(1F, -UIConstants.CONTROL_HEIGHT - 5).w(1F, -UIConstants.MARGIN * 2).h(UIConstants.CONTROL_HEIGHT);
 
-        /* The list runs from under the title down to the controls row: it is told where that row
-         * begins rather than restating how tall it is. Added after the row, because hTo reads the
-         * target's area from this pass only if the target was laid out first. */
         this.list.relative(this).y(20).w(1F).hTo(controls.area, 0F, -CONTROLS_GAP);
 
         this.add(label, controls, this.list);
@@ -89,7 +83,6 @@ public class UILayersPanel extends UIElement
         return this.currentEditor == null ? null : this.currentEditor.getDocument();
     }
 
-    /** Opens the "Add layer..." menu: empty layer, layer from a texture, and (if selected) from selection. */
     private void openAddLayerMenu()
     {
         if (this.currentEditor == null)
@@ -161,8 +154,6 @@ public class UILayersPanel extends UIElement
                     {
                         Document document = this.currentEditor.getDocument();
 
-                        /* Document-sized layer with a zero offset; the image is cropped to the
-                         * document if it is larger. */
                         Pixels newPixels = Pixels.fromSize(document.width, document.height);
                         newPixels.draw(loaded, 0, 0);
                         loaded.delete();

@@ -17,30 +17,12 @@ import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.Hand;
 
-/**
- * Vanilla's "released the use button" moment: a drawn bow firing its arrow, a
- * trident flying off, a crossbow snapping loaded. Playback re-runs
- * ItemStack.onStoppedUsing() on the fake player, so the projectile is a real
- * server entity with real physics, aimed by the replay's recorded rotations.
- */
 public class ReleaseUseItemActionClip extends ItemActionClip
 {
-    /** Ticks the item was held drawn; restores the vanilla charge on playback. */
     public final ValueInt charge = new ValueInt("charge", 0, 0, 72000);
 
-    /**
-     * The ammo vanilla picked during the take. Lent to the fake player's other
-     * hand, because its own inventory has no arrows to shoot.
-     */
     public final ValueItemStack projectile = new ValueItemStack("projectile");
 
-    /**
-     * The take riptided instead of throwing: a riptide trident released while
-     * touching water or rain launches its owner and stays in their hand. That
-     * condition is the WORLD's, not the item's, and the fake player replaying
-     * the release stands dry in whatever world the film plays in - so it's
-     * decided at record time and carried here.
-     */
     public final ValueBoolean riptide = new ValueBoolean("riptide", false);
 
     public ReleaseUseItemActionClip()
@@ -69,8 +51,6 @@ public class ReleaseUseItemActionClip extends ItemActionClip
             return;
         }
 
-        /* Use clips leave the fake player's "using an item" flag raised, and a
-         * raised flag makes setCurrentHand() refuse to work */
         player.clearActiveItem();
         player.setStackInHand(hand, stack);
 
@@ -86,27 +66,11 @@ public class ReleaseUseItemActionClip extends ItemActionClip
         player.setStackInHand(other, ItemStack.EMPTY);
     }
 
-    /**
-     * The riptide half of {@code TridentItem.onStoppedUsing} (javap 1.20.4):
-     * no trident flies, the owner spins for 20 ticks and one of three sounds
-     * plays by enchantment level. Vanilla's shove ({@code addVelocity}) is
-     * deliberately left out - the film already knows where the body goes, and
-     * a push on top of that would fight the recorded flight.
-     *
-     * <p>{@code onStoppedUsing} is not re-run at all here: the fake player
-     * stands dry in the playback world, so vanilla would take the other branch
-     * and throw the trident the take never let go of.</p>
-     */
     private void applyRiptide(LivingEntity actor, SuperFakePlayer player, ItemStack stack)
     {
         int level = VersionCompat.getRiptideLevel(stack, actor == null ? player : actor);
         SoundEvent sound = VersionCompat.getRiptideSound(level);
 
-        /* The spin is tracked data, so this is what makes every client show
-         * the body whirling - the animator poses it from the same flag.
-         * useRiptide() belongs to PlayerEntity; an actor is not one, so it
-         * gets the two fields that method sets (javap 1.20.4), and vanilla's
-         * own tick counts the spin down and clears the flag from there. */
         if (actor instanceof PlayerEntity playerActor)
         {
             //? if >=1.21 {

@@ -9,13 +9,6 @@ import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import org.joml.Matrix4f;
 
-/**
- * Thick lines and curves for the flow editor, drawn as quads in one batch under the current matrix,
- * so they pan and zoom with the board like everything else on it.
- *
- * <p>Face culling is off while the batch draws: a strip's winding flips with the direction the line
- * runs, and with culling on every wire drawn right to left (or up) simply vanished.</p>
- */
 public class FlowLines
 {
     private static final int SEGMENTS = 32;
@@ -56,7 +49,6 @@ public class FlowLines
         this.builder.vertex(this.matrix, x2 + nx, y2 + ny, 0).color(color)/*$ nx*/.next()/**/;
     }
 
-    /** The points of an S-shaped wire from an output to an input, leaving and arriving horizontally. */
     public static float[] curve(float x1, float y1, float x2, float y2)
     {
         float reach = Math.max(30F, Math.abs(x2 - x1) * 0.5F);
@@ -89,11 +81,6 @@ public class FlowLines
         this.polyline(curve(x1, y1, x2, y2), thickness, color);
     }
 
-    /**
-     * A live wire: a soft glow under the core, and bright pulses running from the output to the
-     * input. {@code time} is in ticks; the pulses move a fixed share of the wire per tick, so they
-     * flow at the same pace however long the wire is.
-     */
     public void liveWire(float x1, float y1, float x2, float y2, float thickness, int color, int glow, float time)
     {
         float[] points = curve(x1, y1, x2, y2);
@@ -102,7 +89,6 @@ public class FlowLines
         this.polyline(points, thickness * 2.2F, (glow & 0x00ffffff) | 0x30000000);
         this.polyline(points, thickness, color);
 
-        /* Pulses: short bright dashes, three on a wire, a little behind each other */
         int count = SEGMENTS;
         float phase = (time * 0.035F) % 1F;
 

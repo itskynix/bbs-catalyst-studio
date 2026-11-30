@@ -32,7 +32,6 @@ public class BOBJModelVAO
     private int count;
     private List<int[]> visibleRanges;
 
-    /* GL buffers */
     public int vertexBuffer;
     public int normalBuffer;
     public int lightBuffer;
@@ -45,11 +44,6 @@ public class BOBJModelVAO
     private int[] tmpLight;
     private float[] tmpTangents;
 
-    /**
-     * Bumped on every VBO upload. The VBO is shared between actors using the same model, so a
-     * deferred translucent command compares this against the value it captured to know whether
-     * someone re-skinned the mesh since — and re-uploads from its armature snapshot if so.
-     */
     private int uploadCount;
 
     public BOBJModelVAO(BOBJLoader.CompiledData data)
@@ -60,11 +54,6 @@ public class BOBJModelVAO
         this.initBuffers();
     }
 
-    /**
-     * Initiate buffers. This method is responsible for allocating 
-     * buffers for the data to be passed to VBOs and also generating the 
-     * VBOs themselves. 
-     */
     private void initBuffers()
     {
         this.vao = GL30.glGenVertexArrays();
@@ -109,9 +98,6 @@ public class BOBJModelVAO
         GL30.glVertexAttribPointer(Attributes.MID_TEXTURE_UV, 2, GL30.GL_FLOAT, false, 0, 0);
     }
 
-    /**
-     * Clean up resources which were used by this  
-     */
     public void delete()
     {
         GL30.glDeleteVertexArrays(this.vao);
@@ -129,7 +115,6 @@ public class BOBJModelVAO
         return this.uploadCount;
     }
 
-    /** A deep copy of the armature's current skinning matrices, for deferred re-uploads. */
     public Matrix4f[] snapshotArmature()
     {
         Matrix4f[] matrices = this.armature.matrices;
@@ -143,7 +128,6 @@ public class BOBJModelVAO
         return snapshot;
     }
 
-    /** Null is the common case where every bone is visible. */
     public boolean[] snapshotVisibility()
     {
         boolean[] visible = null;
@@ -165,17 +149,11 @@ public class BOBJModelVAO
         return visible;
     }
 
-    /* What the VBO currently holds: the armature pose it was skinned from plus the mode bits
-     * that shape the upload (picking bakes bone ids into the light attribute, Iris adds
-     * tangents). The VBO is shared by every actor on this model, so two actors alternating
-     * still re-skin — but one actor across the passes of a frame, and across frames in which
-     * it did not move, skins once. */
     private static final long NO_KEY = Long.MIN_VALUE;
 
     private long uploadedKey = NO_KEY;
     private int uploadedMode = -1;
 
-    /** A content key of the armature's skinning matrices — computed once per render, shared by every mesh. */
     public static long armatureKey(BOBJArmature armature)
     {
         long key = 1469598103934665603L;
@@ -193,17 +171,11 @@ public class BOBJModelVAO
         return key;
     }
 
-    /**
-     * Update this mesh. This method is responsible for applying
-     * matrix transformations to vertices and normals according to its
-     * bone owners and these bone influences.
-     */
     public void updateMesh(StencilMap stencilMap)
     {
         this.updateMesh(stencilMap, armatureKey(this.armature));
     }
 
-    /** Skin and upload unless the VBO already holds exactly this pose in this mode. */
     public void updateMesh(StencilMap stencilMap, long key)
     {
         int mode = (stencilMap == null ? 0 : (stencilMap.increment ? 2 : 1)) | (BBSRendering.isIrisShadersEnabled() ? 4 : 0);
@@ -221,7 +193,6 @@ public class BOBJModelVAO
         this.uploadedMode = mode;
     }
 
-    /** Skin from an explicit matrix set (a deferred command's snapshot); the VBO's pose is then unknown. */
     public void updateMesh(StencilMap stencilMap, Matrix4f[] matrices)
     {
         this.updateMesh(stencilMap, matrices, this.snapshotVisibility());
@@ -345,7 +316,6 @@ public class BOBJModelVAO
         {
             boolean shown = true;
 
-            /* Omit the whole triangle if a hidden bone influences any of its vertices. */
             for (int w = i * 4; w < (i + 3) * 4 && shown; w++)
             {
                 if (this.data.weightData[w] > 0 && !visible[this.data.boneIndexData[w]])

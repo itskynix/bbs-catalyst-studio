@@ -12,12 +12,6 @@ import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlayPanel;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-/**
- * Name, colour and tick of a single marker, plus the way to get rid of it.
- *
- * <p>Edits go straight into the marker's values: the film's undo handler is listening at the root
- * of the tree, so nothing has to be collected or applied here.
- */
 public class UIMarkerOverlayPanel extends UIOverlayPanel
 {
     public UITextbox title;
@@ -66,7 +60,6 @@ public class UIMarkerOverlayPanel extends UIOverlayPanel
 
         this.content.add(column);
 
-        /* The picker lives next to the overlay, not inside it, so it would outlive the panel */
         this.onClose((e) -> this.color.picker.removeFromParent());
     }
 }

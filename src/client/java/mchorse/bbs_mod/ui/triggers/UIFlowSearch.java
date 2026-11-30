@@ -19,12 +19,6 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.function.Consumer;
 
-/**
- * The add menu of the flow board: a search field over every node, family by family under headings
- * that fold. A heading click folds or unfolds its family, and which ones are folded is remembered
- * for the next time the menu opens. While something is typed, every family with a match opens by
- * itself, folded or not. Enter takes the first match.
- */
 public class UIFlowSearch extends UIElement
 {
     public static final int WIDTH = 200;
@@ -32,12 +26,10 @@ public class UIFlowSearch extends UIElement
     private static final int ROW = 14;
     private static final int TOP = 24;
 
-    /** The folded families, remembered between openings. All folded but events at first: the list is long. */
     private static final Set<FlowNodeType.Kind> FOLDED = EnumSet.complementOf(EnumSet.of(FlowNodeType.Kind.EVENT));
 
     public final UITextbox search;
 
-    /** A line of the menu: a family heading (type null) or a node under it. */
     private record Row(FlowNodeType.Kind kind, FlowNodeType type, int count) {}
 
     private final List<Row> filtered = new ArrayList<>();
@@ -122,7 +114,6 @@ public class UIFlowSearch extends UIElement
 
             this.filtered.add(new Row(kind, null, matches.size()));
 
-            /* Searching opens every family with a match; otherwise the fold decides */
             if (searching || !FOLDED.contains(kind))
             {
                 for (FlowNodeType type : matches)
@@ -182,7 +173,6 @@ public class UIFlowSearch extends UIElement
 
             if (row.type() == null)
             {
-                /* A heading folds or unfolds its family */
                 if (!FOLDED.remove(row.kind()))
                 {
                     FOLDED.add(row.kind());
@@ -273,7 +263,6 @@ public class UIFlowSearch extends UIElement
 
             if (row.type() == null)
             {
-                /* The family heading: a fold arrow, its colour, its name, how many, a rule to the edge */
                 boolean open = searching || !FOLDED.contains(row.kind());
                 String label = categoryLabel(row.kind()).get().toUpperCase(Locale.ROOT) + "  " + row.count();
                 int w = context.batcher.getFont().getWidth(label);

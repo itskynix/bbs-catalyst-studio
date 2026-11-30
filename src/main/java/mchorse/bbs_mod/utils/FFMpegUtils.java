@@ -27,13 +27,6 @@ public class FFMpegUtils
 
     private static final Set<String> SKIP_DIRS = Set.of("Windows", "Program Files", "Program Files (x86)", "$Recycle.Bin", "System Volume Information", "AppData");
 
-    /**
-     * People usually are not bright enough, even though everything is stated
-     * in the tutorial, they still manage to specify either wrong path to ffmpeg, or
-     * they specify the path to the folder...
-     *
-     * This little method should simplify their lives!
-     */
     private static File findFFMPEG(String path)
     {
         if (path == null)
@@ -259,14 +252,6 @@ public class FFMpegUtils
         return execute(BBSMod.getGameFolder(), "-version");
     }
 
-    /**
-     * The version the configured encoder reports of itself — "6.1", "7.0.2" — or nothing when
-     * it cannot be run or doesn't answer like ffmpeg. Blocks on the process, so ask from a
-     * thread of your own.
-     *
-     * <p>A "found" that shows the version is the only proof that means anything: a path that
-     * exists can still be the wrong file, and that is found out on export otherwise.</p>
-     */
     public static Optional<String> version()
     {
         String exe = getFFMPEG().replace("\"", "").trim();
@@ -283,15 +268,11 @@ public class FFMpegUtils
             {
                 first = reader.readLine();
 
-                /* Drain the rest so the process can exit instead of blocking on a full pipe */
                 while (reader.readLine() != null);
             }
 
             process.waitFor();
 
-            /* "ffmpeg version 6.1-full_build-www.gyan.dev Copyright ..." or
-             * "ffmpeg version n4.4-154-g79c114e1b2-20210930 ...": the number is the part that
-             * means anything to a person, the rest names the build */
             if (first != null && first.startsWith("ffmpeg version "))
             {
                 String[] words = first.split(" ");

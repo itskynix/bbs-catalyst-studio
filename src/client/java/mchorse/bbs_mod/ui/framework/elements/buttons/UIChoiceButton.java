@@ -10,20 +10,6 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
-/**
- * A button that shows which option is active and opens the list to change it: the trigger
- * half of {@link UIChoiceMenu}, for choices that are visible all the time rather than hidden
- * behind a hotkey.
- *
- * <p>The label is the active option's name and its icon sits on the left, in plain white —
- * the colour cue, where a set has one, lives in the dropdown, not on the trigger.
- *
- * <p>Where a choice needs no permanent trigger, a plain {@link mchorse.bbs_mod.ui.framework.elements.UIIcon}
- * over {@code UIChoiceMenu.open} is the smaller half of the same pattern (the preview's
- * camera mode does that).
- *
- * @param <T> the option type — an enum, usually.
- */
 public class UIChoiceButton <T> extends UIButton
 {
     private final UIChoiceMenu<T> menu;
@@ -42,7 +28,6 @@ public class UIChoiceButton <T> extends UIButton
         this.menu = UIChoiceMenu.of(options).icon(icon).label(label);
     }
 
-    /** @see UIChoiceMenu#unavailable */
     public UIChoiceButton<T> unavailable(Predicate<T> available, Function<T, IKey> label)
     {
         this.menu.unavailable(available, label);
@@ -50,7 +35,6 @@ public class UIChoiceButton <T> extends UIButton
         return this;
     }
 
-    /** @see UIChoiceMenu#color */
     public UIChoiceButton<T> color(Function<T, Integer> color)
     {
         this.menu.color(color);
@@ -58,7 +42,6 @@ public class UIChoiceButton <T> extends UIButton
         return this;
     }
 
-    /** What to do with a picked option, beyond becoming the button's value. */
     public UIChoiceButton<T> callback(Consumer<T> callback)
     {
         this.callback = callback;
@@ -71,7 +54,6 @@ public class UIChoiceButton <T> extends UIButton
         return this.value;
     }
 
-    /** Sets the active option without running the callback — for the initial value. */
     public UIChoiceButton<T> setValue(T value)
     {
         this.value = value;

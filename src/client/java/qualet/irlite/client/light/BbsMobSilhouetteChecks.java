@@ -15,8 +15,6 @@ import mchorse.bbs_mod.mixin.client.bbs.MobFormRendererAccessor;
 
 import java.util.List;
 
-/** Opt-in in-client regression fixture. Every mutation is restored synchronously
- * before the actual shadow/world draw or a save. No GPU readback is performed. */
 final class BbsMobSilhouetteChecks
 {
     static void run(BbsMobSilhouette sampler, ModelBlockEntity block, float td)
@@ -37,7 +35,6 @@ final class BbsMobSilhouetteChecks
         }
         else
         {
-            // BBS 2.5.2 replaced rotate2 with quaternion rotation storage.
             Transform saved = transform.copy();
             try
             {
@@ -54,8 +51,6 @@ final class BbsMobSilhouetteChecks
         x = transform.scale.x;
         try { transform.scale.x *= 1.25f; require(!baseline.equals(sampler.sample(block, td)), "scale"); }
         finally { transform.scale.x = x; }
-        // BBS 2.7: MobFormRenderer merges the extra pose overlay tracks into the single pose it
-        // pushes, so the probe has to see them too.
         var mobRenderer = (mchorse.bbs_mod.forms.renderers.MobFormRenderer) FormUtilsClient.getRenderer(form);
         var rig = mobRenderer.getRig();
         String bone = rig.name(rig.ordered().iterator().next());

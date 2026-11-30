@@ -1,23 +1,15 @@
 #version 150
 
-/* The post-process effect library (PostEffect): one effect per pass, picked by Mode. Every effect
- * computes its own look of the frame, which is then laid over the original by the intensity. */
-
-/* The finished frame, copied aside so the pass can read it while writing over the original */
 uniform sampler2D Sampler0;
 
-/* The world's depth; only read when DepthInfo.z is 1 */
 uniform sampler2D Sampler1;
 
 uniform float Mode;
 uniform vec2 Size;
-/* Seconds into the clip: film time, so a scrub or an export looks the same as the preview */
 uniform float Time;
 uniform float Intensity;
-/* The effect's parameters, in the order PostEffect lists them */
 uniform vec4 P;
 uniform vec3 Tint;
-/* Near plane, far plane, 1 when the depth holds a scene */
 uniform vec3 DepthInfo;
 
 in vec2 texCoord0;
@@ -94,7 +86,6 @@ vec3 hsv2rgb(vec3 c)
     return c.z * mix(vec3(1.0), clamp(p - 1.0, 0.0, 1.0), c.y);
 }
 
-/* Edge strength from the brightness around the pixel, r pixels out */
 float sobel(vec2 uv, float r)
 {
     vec2 o = px() * r;
@@ -114,7 +105,6 @@ float sobel(vec2 uv, float r)
     return sqrt(gx * gx + gy * gy);
 }
 
-/* Blocks from the camera to what the pixel shows; the far plane for the sky, -1 without depth */
 float depthDist(vec2 uv)
 {
     if (DepthInfo.z < 0.5)
@@ -134,7 +124,6 @@ float depthDist(vec2 uv)
     return 2.0 * near * far / (far + near - (d * 2.0 - 1.0) * (far - near));
 }
 
-/* The bright parts of the frame, gathered on two rings around the pixel */
 vec3 brightRing(vec2 uv, float threshold, float radius)
 {
     vec3 acc = vec3(0.0);
@@ -151,7 +140,6 @@ vec3 brightRing(vec2 uv, float threshold, float radius)
     return acc / 32.0;
 }
 
-/* Distance to the nearest and second nearest cell point of a Voronoi pattern */
 vec2 voronoi(vec2 p)
 {
     vec2 id = floor(p);
@@ -186,8 +174,6 @@ float vignetteMask(vec2 uv, float from, float to)
 {
     return smoothstep(from, to, length((uv - 0.5) * vec2(aspect(), 1.0)));
 }
-
-/* ---- Cinematic and optics ---- */
 
 vec3 anamorphicFlares(vec2 uv, vec3 base)
 {
@@ -292,8 +278,6 @@ vec3 dayForNight(vec3 base)
 
     return c * (1.0 - P.x * 0.7) + vec3(0.0, 0.01, 0.03);
 }
-
-/* ---- Glitch and signal ---- */
 
 vec3 glitch(vec2 uv)
 {
@@ -414,8 +398,6 @@ vec3 colorize(vec3 base)
 {
     return Tint * luma(base) * P.x;
 }
-
-/* ---- Artistic and drawing ---- */
 
 vec3 toonShading(vec2 uv, vec3 base)
 {
@@ -554,8 +536,6 @@ vec3 posterize(vec3 base)
     return floor(base * levels + 0.5) / levels;
 }
 
-/* ---- Mosaic and geometric ---- */
-
 vec2 cells(float size)
 {
     return Size / max(size, 1.0);
@@ -673,8 +653,6 @@ vec3 mirror(vec2 uv)
 
     return scene(u);
 }
-
-/* ---- Atmosphere and nature ---- */
 
 vec3 frost(vec2 uv)
 {
@@ -804,8 +782,6 @@ vec3 underwater(vec2 uv)
     return c + vec3(0.6, 0.9, 1.0) * caustic * 0.25 * (1.0 - fog);
 }
 
-/* ---- Psychological and tension ---- */
-
 vec3 alarm(vec2 uv, vec3 base)
 {
     float throb = 0.5 + 0.5 * sin(Time * P.x * TAU);
@@ -932,9 +908,6 @@ vec3 thermalVision(vec3 base)
     return mix(vec3(1.0, 0.7, 0.0), vec3(1.0, 1.0, 0.9), (l - 0.75) / 0.25);
 }
 
-/* ---- Diegetic helmet and cosmic effects ---- */
-
-/* Breath-synced mist (and frost crystals) creeping in from the visor's edge */
 vec3 visorFog(vec2 uv, vec3 base)
 {
     float breath = 0.5 - 0.5 * cos(Time * P.x * TAU);
@@ -952,7 +925,6 @@ vec3 visorFog(vec2 uv, vec3 base)
     return mix(c, vec3(1.0), crystal * 0.6);
 }
 
-/* A radial crack web from an impact point, refracting the frame and splitting its colours */
 vec3 visorCrack(vec2 uv, vec3 base)
 {
     vec2 hit = vec2(0.58, 0.44);
@@ -972,7 +944,6 @@ vec3 visorCrack(vec2 uv, vec3 base)
     return mix(c, Tint, crack * 0.55) + vec3(crack * 0.15);
 }
 
-/* Pulsing, closing vignette with a drained palette: low oxygen and panic */
 vec3 hypoxiaVignette(vec2 uv, vec3 base)
 {
     float phase = fract(Time * P.x);
@@ -989,7 +960,6 @@ vec3 hypoxiaVignette(vec2 uv, vec3 base)
     return mix(c, Tint, v * v * s);
 }
 
-/* Big Rip: space stretching away from the centre, stars dragged into streaks, the spectrum splitting */
 vec3 bigRip(vec2 uv, vec3 base)
 {
     vec2 d = uv - 0.5;
@@ -1019,7 +989,6 @@ vec3 bigRip(vec2 uv, vec3 base)
     return c;
 }
 
-/* A wave boundary sweeping across the frame: calm ahead of it, drained and stretched behind it */
 vec3 vacuumCollapse(vec2 uv, vec3 base)
 {
     float a = radians(P.w);
@@ -1042,7 +1011,6 @@ vec3 vacuumCollapse(vec2 uv, vec3 base)
 
 vec3 effect(int mode, vec2 uv, vec3 base)
 {
-    /* Cinematic and optics */
     if (mode == 0) return anamorphicFlares(uv, base);
     if (mode == 1) return bleachBypass(base);
     if (mode == 2) return hazyLights(uv, base);
@@ -1053,7 +1021,6 @@ vec3 effect(int mode, vec2 uv, vec3 base)
     if (mode == 7) return halation(uv, base);
     if (mode == 8) return dayForNight(base);
 
-    /* Glitch and signal */
     if (mode == 9) return glitch(uv);
     if (mode == 10) return worldGlitch(uv);
     if (mode == 11) return cyberScan(uv, base);
@@ -1066,7 +1033,6 @@ vec3 effect(int mode, vec2 uv, vec3 base)
     if (mode == 18) return colorize(base);
     if (mode == 19) return 1.0 - base;
 
-    /* Artistic and drawing */
     if (mode == 20) return toonShading(uv, base);
     if (mode == 21) return sketch(uv, base);
     if (mode == 22) return comicHalftone(uv, base);
@@ -1079,7 +1045,6 @@ vec3 effect(int mode, vec2 uv, vec3 base)
     if (mode == 29) return dither(base);
     if (mode == 30) return posterize(base);
 
-    /* Mosaic and geometric */
     if (mode == 31) return mosaic(uv);
     if (mode == 32) return circles(uv);
     if (mode == 33) return squares(uv);
@@ -1090,7 +1055,6 @@ vec3 effect(int mode, vec2 uv, vec3 base)
     if (mode == 38) return wired(uv, base);
     if (mode == 39) return mirror(uv);
 
-    /* Atmosphere and nature */
     if (mode == 40) return frost(uv);
     if (mode == 41) return snow(uv, base);
     if (mode == 42) return screenFire(uv, base);
@@ -1101,7 +1065,6 @@ vec3 effect(int mode, vec2 uv, vec3 base)
     if (mode == 47) return distanceDistortion(uv);
     if (mode == 48) return underwater(uv);
 
-    /* Psychological and tension */
     if (mode == 49) return alarm(uv, base);
     if (mode == 50) return alcohol(uv);
     if (mode == 51) return drug(uv);
@@ -1115,7 +1078,6 @@ vec3 effect(int mode, vec2 uv, vec3 base)
     if (mode == 59) return nightVision(uv, base);
     if (mode == 60) return thermalVision(base);
 
-    /* Diegetic helmet and cosmic */
     if (mode == 61) return visorFog(uv, base);
     if (mode == 62) return visorCrack(uv, base);
     if (mode == 63) return hypoxiaVignette(uv, base);
@@ -1124,11 +1086,6 @@ vec3 effect(int mode, vec2 uv, vec3 base)
 
     return base;
 }
-
-/* ---- Catalyst Studio's composite: a clip drawn on its own (Sampler1, premultiplied) laid over
- * what is under it (Sampler0) with a blend mode: 100 normal, 101 add, 102 multiply, 103 screen,
- * 104 overlay. P is the clip's crop rectangle in uv (x1, y1, x2, y2); Tint.x and Tint.y flip the
- * clip around the point in DepthInfo.xy. ---- */
 
 vec3 blendMode(int mode, vec3 b, vec3 l)
 {
@@ -1177,6 +1134,5 @@ void main()
     vec3 base = source.rgb;
     vec3 c = effect(mode, uv, base);
 
-    /* The alpha is kept: a clip drawn on its own stays see-through where it was */
     fragColor = vec4(clamp(mix(base, c, clamp(Intensity, 0.0, 1.0)), 0.0, 1.0), source.a);
 }

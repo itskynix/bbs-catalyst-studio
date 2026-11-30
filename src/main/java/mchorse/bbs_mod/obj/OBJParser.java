@@ -12,33 +12,22 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * OBJ and MTL parser and loader
- */
 public class OBJParser
 {
-    /* Input files */
     public InputStream objFile;
     public InputStream mtlFile;
 
-    /* Collected data */
     public List<Vector3f> vertices = new ArrayList<Vector3f>();
     public List<Vector2f> textures = new ArrayList<Vector2f>();
     public List<Vector3f> normals = new ArrayList<Vector3f>();
     public List<OBJDataMesh> objects = new ArrayList<OBJDataMesh>();
     public Map<String, OBJMaterial> materials = new HashMap<String, OBJMaterial>();
 
-    /**
-     * Drop only the first argument
-     */
     public static String[] dropFirstArgument(String[] input)
     {
         return dropFirstArguments(input, 1);
     }
 
-    /**
-     * Totally not copied from CommandHandler.
-     */
     public static String[] dropFirstArguments(String[] input, int amount)
     {
         String[] astring = new String[input.length - amount];
@@ -49,15 +38,9 @@ public class OBJParser
 
     public static String processMaterialName(String name)
     {
-        /* Apparently material name can have slashes and backslashes, so
-         * they must be replaced to avoid messing up texture paths...
-         */
         return name.replaceAll("[/|\\\\]+", "-");
     }
 
-    /**
-     * Construct OBJ parser with OBJ and MTL file references
-     */
     public OBJParser(InputStream objFile, InputStream mtlFile)
     {
         this.objFile = objFile;
@@ -91,9 +74,6 @@ public class OBJParser
         return result;
     }
 
-    /**
-     * Read the data first
-     */
     public void read() throws Exception
     {
         this.vertices.clear();
@@ -106,28 +86,19 @@ public class OBJParser
         this.readOBJ();
     }
 
-    /**
-     * Setup material textures
-     */
     public void setupTextures(String key, File folder)
     {
-        /* Create a texture location for materials */
         for (OBJMaterial material : this.materials.values())
         {
             if (material.useTexture && material.texture == null)
             {
                 material.texture = Link.assets(key + "/skins/" + material.name + "/default.png");
 
-                /* Create folder for every material */
                 new File(folder, "skins/" + material.name + "/").mkdirs();
             }
         }
     }
 
-    /**
-     * Read materials from MTL file. This method isn't necessarily will
-     * read any materials because MTL file is optional
-     */
     public void readMTL() throws Exception
     {
         if (this.mtlFile == null)
@@ -154,14 +125,12 @@ public class OBJParser
 
                 this.materials.put(material.name, material);
             }
-            /* Read diffuse color */
             else if (first.equals("Kd") && tokens.length == 4)
             {
                 material.r = Float.parseFloat(tokens[1]);
                 material.g = Float.parseFloat(tokens[2]);
                 material.b = Float.parseFloat(tokens[3]);
             }
-            /* Read texture */
             else if (first.equals("map_Kd"))
             {
                 material.useTexture = true;
@@ -179,9 +148,6 @@ public class OBJParser
         }
     }
 
-    /**
-     * Read objects from OBJ file
-     */
     public void readOBJ() throws Exception
     {
         List<String> lines = IOUtils.readLines(this.objFile);
@@ -194,7 +160,6 @@ public class OBJParser
             String[] tokens = line.split("\\s+");
             String first = tokens[0];
 
-            /* Blender uses "o" for objects, while C4D uses "g" */
             if ((first.equals("o") || first.equals("g")) && tokens.length >= 2)
             {
                 String name = tokens[1];
@@ -220,27 +185,22 @@ public class OBJParser
 
             }
 
-            /* Vertices */
             if (first.equals("v"))
             {
                 this.vertices.add(new Vector3f(Float.parseFloat(tokens[1]), Float.parseFloat(tokens[2]), Float.parseFloat(tokens[3])));
             }
-            /* Texture coordinates (UV) */
             else if (first.equals("vt"))
             {
                 this.textures.add(new Vector2f(Float.parseFloat(tokens[1]), Float.parseFloat(tokens[2])));
             }
-            /* Who needs normals? */
             else if (first.equals("vn"))
             {
                 this.normals.add(new Vector3f(Float.parseFloat(tokens[1]), Float.parseFloat(tokens[2]), Float.parseFloat(tokens[3])));
             }
-            /* Material group */
             else if (first.equals("usemtl"))
             {
                 material = this.materials.get(processMaterialName(tokens[1]));
             }
-            /* Collect faces */
             else if (first.equals("f"))
             {
                 List<OBJFace> faceList = mesh.groups.computeIfAbsent(material, k -> new ArrayList<>());
@@ -248,7 +208,6 @@ public class OBJParser
 
                 if (faces.length == 4)
                 {
-                    /* Support for quads, yay! */
                     faceList.add(new OBJFace(new String[] {faces[0], faces[1], faces[2]}));
                     faceList.add(new OBJFace(new String[] {faces[0], faces[2], faces[3]}));
                 }
@@ -267,9 +226,6 @@ public class OBJParser
         }
     }
 
-    /**
-     * From collected information, form mesh data
-     */
     public Map<String, MeshesOBJ> compile()
     {
         Map<String, MeshesOBJ> meshes = new HashMap<>();
@@ -305,9 +261,6 @@ public class OBJParser
         return meshes;
     }
 
-    /**
-     * Place all the data to complementary arrays
-     */
     private void processFaceVertex(int i, OBJIndexGroup indices, Mesh mesh)
     {
         if (indices.idxPos >= 0)

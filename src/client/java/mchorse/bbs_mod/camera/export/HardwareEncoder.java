@@ -7,11 +7,6 @@ import org.lwjgl.opengl.GL11;
 
 import java.util.Locale;
 
-/**
- * Hardware accelerated and software video encoders.
- * Detects host GPU vendor via OpenGL renderer strings and maps
- * codecs to optimal vendor-specific FFmpeg encoders (NVENC, AMF, QSV, VideoToolbox, CPU).
- */
 public enum HardwareEncoder
 {
     AUTO("auto", IKey.raw("Auto (Detect GPU)")),
@@ -38,15 +33,11 @@ public enum HardwareEncoder
         return this.id;
     }
 
-    /** The label in the current language; the English one written above is the fallback. */
     public IKey getLabel()
     {
         return L10n.lang("bbs.ui.deliver.hardware." + this.name().toLowerCase(java.util.Locale.ROOT), this.label.get());
     }
 
-    /**
-     * Resolves AUTO to the detected hardware encoder on this system, or CPU fallback.
-     */
     public HardwareEncoder resolve()
     {
         if (this == AUTO)
@@ -57,9 +48,6 @@ public enum HardwareEncoder
         return this;
     }
 
-    /**
-     * Detects host GPU from the current OpenGL context and system environment.
-     */
     public static HardwareEncoder detect()
     {
         if (detectedGpu != null)
@@ -77,7 +65,6 @@ public enum HardwareEncoder
         }
         catch (Throwable ignored)
         {
-            // OpenGL context may not be current on this thread
         }
 
         if (renderer == null) renderer = "";
@@ -110,9 +97,6 @@ public enum HardwareEncoder
         return detectedGpu;
     }
 
-    /**
-     * Returns a human-readable name of the detected GPU.
-     */
     public static String getDetectedGpuName()
     {
         if (detectedGpu == null)
@@ -123,9 +107,6 @@ public enum HardwareEncoder
         return (detectedGpuName != null && !detectedGpuName.isEmpty()) ? detectedGpuName : "Unknown GPU";
     }
 
-    /**
-     * Check whether this hardware encoder is supported or available on current OS.
-     */
     public boolean isSupported()
     {
         if (this == AUTO || this == CPU)
@@ -146,9 +127,6 @@ public enum HardwareEncoder
         return false;
     }
 
-    /**
-     * Maps the given video codec to the appropriate FFmpeg encoder name for this hardware encoder.
-     */
     public String getFfmpegEncoder(VideoCodec codec)
     {
         HardwareEncoder resolved = this.resolve();

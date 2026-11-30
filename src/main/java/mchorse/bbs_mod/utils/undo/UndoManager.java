@@ -3,12 +3,6 @@ package mchorse.bbs_mod.utils.undo;
 import java.util.LinkedList;
 import java.util.List;
 
-/**
- * Undo manager
- *
- * This class is responsible for handling undo/redo functionality. In theory,
- * it can be used to practically with any data type.
- */
 public class UndoManager<T>
 {
     private List<IUndo<T>> undos = new LinkedList<>();
@@ -54,8 +48,6 @@ public class UndoManager<T>
         this.callback = callback;
     }
 
-    /* Getters */
-
     public List<IUndo<T>> getUndos()
     {
         return this.undos;
@@ -91,9 +83,6 @@ public class UndoManager<T>
         }
     }
 
-    /**
-     * Push the undo, and apply it immediately
-     */
     public IUndo<T> pushApplyUndo(IUndo<T> undo, T context)
     {
         IUndo<T> newUndo = this.pushUndo(undo);
@@ -148,16 +137,12 @@ public class UndoManager<T>
 
     protected void removeConsequent()
     {
-        /* Remove the consequent undos that could've been redone */
         while (this.undos.size() > this.position + 1)
         {
             this.undos.remove(this.undos.size() - 1);
         }
     }
 
-    /**
-     * Undo changes done to context
-     */
     public boolean undo(T context)
     {
         if (this.position < 0)
@@ -178,9 +163,6 @@ public class UndoManager<T>
         return true;
     }
 
-    /**
-     * Redo changes done to context
-     */
     public boolean redo(T context)
     {
         if (this.position + 1 >= this.undos.size())

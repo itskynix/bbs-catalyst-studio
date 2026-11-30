@@ -14,15 +14,6 @@ import java.util.zip.DeflaterOutputStream;
 import java.util.zip.Inflater;
 import java.util.zip.InflaterInputStream;
 
-/**
- * The world around the recorded player, one frame a game tick, like the camera and the movement:
- * the time of day (the world's own count of ticks, so the moon goes through its phases too), and
- * how hard it rained and thundered.
- *
- * <p>Read straight from the world's own values, never through what Recap Studio or a film puts
- * over them, so a recording keeps the real sky. Played back only as what the sky is drawn with,
- * the world itself is never told another time or weather ({@link RecapScene#timeOfDay}).</p>
- */
 public class RecapEnvironment
 {
     private static final int MAGIC = 0x52434531;
@@ -33,7 +24,6 @@ public class RecapEnvironment
     private float[] thunder = new float[64];
     private int size;
 
-    /** One moment of the world around. */
     public static class Sample
     {
         public long time;
@@ -86,7 +76,6 @@ public class RecapEnvironment
         }
     }
 
-    /** The world around at {@code at}, in ticks, between the frames around it; false when empty. */
     public boolean sample(float at, Sample out)
     {
         if (this.size == 0)
@@ -100,7 +89,6 @@ public class RecapEnvironment
         float t = clamped - a;
         long step = this.time[b] - this.time[a];
 
-        /* A clock that jumped (a command, a night slept through) jumps, it does not sweep */
         out.time = step >= 0 && step <= 2 ? this.time[a] + (long) Math.floor(step * t) : (t < 0.5F ? this.time[a] : this.time[b]);
         out.rain = this.rain[a] + (this.rain[b] - this.rain[a]) * t;
         out.thunder = this.thunder[a] + (this.thunder[b] - this.thunder[a]) * t;
@@ -108,7 +96,6 @@ public class RecapEnvironment
         return true;
     }
 
-    /** The last {@code count} frames of another. */
     public static RecapEnvironment tail(RecapEnvironment from, int count)
     {
         RecapEnvironment environment = new RecapEnvironment();
@@ -121,7 +108,6 @@ public class RecapEnvironment
         return environment;
     }
 
-    /** Drops the oldest frames so no more than about {@code limit} are kept, in chunks. */
     public void trim(int limit)
     {
         if (this.size < limit + Math.max(20, limit / 8))

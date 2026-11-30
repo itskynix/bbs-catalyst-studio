@@ -7,11 +7,6 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 
-/**
- * Where the mod stands in its life. The stage is resolved in this order: the local
- * {@code bbs/dev_state.json} (the developer's override, written by the developer screen), then the
- * {@code assets/bbs/build_info.json} the build put in the jar ({@code -Pstage=...}), then TESTER.
- */
 public enum DevStage
 {
     TESTER("Tester"),
@@ -27,7 +22,6 @@ public enum DevStage
         this.label = label;
     }
 
-    /** A stage by name, case-insensitive; the old name DEVELOPER still reads as DEVELOPMENT. Throws for anything else. */
     public static DevStage parse(String name)
     {
         String upper = name.trim().toUpperCase();
@@ -35,7 +29,6 @@ public enum DevStage
         return valueOf(upper.equals("DEVELOPER") ? "DEVELOPMENT" : upper);
     }
 
-    /** The stage the jar was built as, or TESTER when it carries none that makes sense */
     public static DevStage fromBuildInfo()
     {
         try (InputStream stream = DevStage.class.getResourceAsStream("/assets/bbs/build_info.json"))

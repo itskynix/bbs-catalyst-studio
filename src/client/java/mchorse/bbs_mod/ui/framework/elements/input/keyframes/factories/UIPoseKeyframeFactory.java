@@ -33,8 +33,6 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
 {
     public UIPoseFactoryEditor poseEditor;
 
-    /* Which arrangement the fields are in (null until the first layout), so a resize
-     * that stays on the same side of the threshold doesn't rebuild the subtree */
     private Boolean wide;
 
     public UIPoseKeyframeFactory(Keyframe<Pose> keyframe, UIKeyframes editor)
@@ -67,8 +65,6 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
             }
             else
             {
-                /* No flipped-parts table: vanilla part names are already left_/right_, which is
-                 * exactly what Pose's own mirror rule matches. */
                 this.poseEditor.fillGroups(rig, null, false, null);
             }
         }
@@ -76,11 +72,6 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
         this.scroll.add(this.poseEditor);
     }
 
-    /**
-     * Only the choice of arrangement lives here — this popup is the one that knows its own width,
-     * since the user resizes it. Building the arrangement is {@link UIPoseEditor}'s own job, so this
-     * editor stays identical to the form editor's pose panel instead of drifting from it.
-     */
     @Override
     public void resize()
     {
@@ -91,7 +82,6 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
             this.wide = wide;
             this.poseEditor.buildLayout(wide);
 
-            /* Ew... */
             for (UIElement child : this.scroll.getChildren(UIElement.class))
             {
                 child.noCulling();
@@ -123,9 +113,6 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
             apply(editor, keyframe, (pose) -> consumer.accept(pose.getOrCreate(group)));
         }
 
-        /**
-         * Applies the consumer to each named bone on every selected keyframe pose (one keyframe notify round).
-         */
         public static void apply(UIKeyframes editor, Keyframe keyframe, List<String> boneNames, Consumer<PoseTransform> consumer)
         {
             if (boneNames == null || boneNames.isEmpty())
@@ -142,11 +129,6 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
             });
         }
 
-        /**
-         * Like {@link #apply(UIKeyframes, Keyframe, List, Consumer)} but hands the bone
-         * name alongside its {@link PoseTransform}, so callers can decide per bone (e.g.
-         * mirror editing via {@link UIPoseEditor#applyToBone}).
-         */
         public static void applyBones(UIKeyframes editor, Keyframe keyframe, List<String> boneNames, BiConsumer<String, PoseTransform> consumer)
         {
             if (boneNames == null || boneNames.isEmpty())
@@ -170,18 +152,11 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
             this.editor = editor;
             this.keyframe = keyframe;
 
-            /* This popup is short and the user resizes it, so the list asks for less than the form
-             * editor's does — it expands into the leftover anyway, and this is the floor it hits
-             * when the fields alone already fill the popup. */
             this.groups.list.h(UIStringList.DEFAULT_HEIGHT * 4);
 
             ((UIPoseTransforms) this.transform).setKeyframe(this);
         }
 
-        /**
-         * This editor is shown in a popup, which is not under the film editor in the widget tree —
-         * the timeline that spawned it is, so the bone selection is looked up from there.
-         */
         @Override
         protected UIElement selectionAnchor()
         {
@@ -310,8 +285,6 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
         @Override
         public void endGesture()
         {
-            /* Film pose edits land on the selected keyframe(s) (not via a notifier callback),
-             * so seal those to close the undo block — consecutive drags stay distinct. */
             UIReplaysEditorUtils.forEachSelectedKeyframe(this.editor.editor, this.editor.keyframe,
                 (selected) -> selected.preNotify(IValueListener.FLAG_UNMERGEABLE));
         }

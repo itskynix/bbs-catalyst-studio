@@ -22,16 +22,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * The frames of a texture's animation as a row of cells under the canvas, in the order they are
- * shown: each cell is its image (live, off the layers) with its number in a corner and its own
- * duration in the other when it has one. The picking, the band, the drag that reorders and the
- * keyboard come from {@link UIItemGrid}; what a choice means is handed to the
- * {@link UIFramesPanel panel}, which owns the transport and talks to the editor.
- *
- * <p>Cells are frames, not images: two frames showing the same image are two cells, and a cell
- * pointing past the strip (a broken file) shows a question mark and is left as it is.</p>
- */
 public class UIFrameStrip extends UIItemGrid<TextureAnimation.Frame>
 {
     public static final int MIN_CELL = 24;
@@ -41,12 +31,10 @@ public class UIFrameStrip extends UIItemGrid<TextureAnimation.Frame>
 
     private final UIFramesPanel panel;
 
-    /* The frame a right click landed on, for the context menu; -1 for the empty space */
     private int contextIndex = -1;
 
     public UIFrameStrip(UIFramesPanel panel)
     {
-        /* Frames are objects: the same frame is the same pick, even after the order changed */
         super(null, new GridLayout(0, 4, 3, 4, 4, 1F));
 
         this.panel = panel;
@@ -57,8 +45,6 @@ public class UIFrameStrip extends UIItemGrid<TextureAnimation.Frame>
         this.scroll.cancelScrolling();
         this.context(this::buildContextMenu);
     }
-
-    /* Geometry */
 
     @Override
     protected List<TextureAnimation.Frame> visible()
@@ -73,7 +59,6 @@ public class UIFrameStrip extends UIItemGrid<TextureAnimation.Frame>
         this.scrollIntoView(index);
     }
 
-    /** The cells are as tall as the row allows: one row, filling the strip. */
     @Override
     public void resize()
     {
@@ -81,8 +66,6 @@ public class UIFrameStrip extends UIItemGrid<TextureAnimation.Frame>
 
         this.setCellSize(Math.max(MIN_CELL, this.area.h - this.layout.getHeader() - 8));
     }
-
-    /* Hooks */
 
     @Override
     protected boolean onDelete(List<TextureAnimation.Frame> items)
@@ -92,7 +75,6 @@ public class UIFrameStrip extends UIItemGrid<TextureAnimation.Frame>
         return true;
     }
 
-    /** A drop between the cells moves the frames; with Ctrl held it puts copies there, as in the texture browser. */
     @Override
     protected void reorder(List<TextureAnimation.Frame> items, int insertion)
     {
@@ -106,7 +88,6 @@ public class UIFrameStrip extends UIItemGrid<TextureAnimation.Frame>
         }
     }
 
-    /** Ctrl + wheel flips the frames instead of scrolling the row. */
     @Override
     public boolean subMouseScrolled(UIContext context)
     {
@@ -120,7 +101,6 @@ public class UIFrameStrip extends UIItemGrid<TextureAnimation.Frame>
         return super.subMouseScrolled(context);
     }
 
-    /** A plain click shows the frame; Ctrl and Shift only change the pick, the way they do everywhere. */
     @Override
     protected void applySelectionOnClick(TextureAnimation.Frame item, int index)
     {
@@ -138,7 +118,6 @@ public class UIFrameStrip extends UIItemGrid<TextureAnimation.Frame>
         int before = this.cursor;
         boolean handled = super.subKeyPressed(context);
 
-        /* The keyboard walked to another cell: that frame is on show now, the way a click would have it */
         if (handled && this.cursor != before && this.cursor >= 0 && this.cursor < this.visible().size())
         {
             this.panel.show(this.cursor);
@@ -147,13 +126,10 @@ public class UIFrameStrip extends UIItemGrid<TextureAnimation.Frame>
         return handled;
     }
 
-    /** What an action on a cell works on: the whole pick when the cell is one of it, the cell alone otherwise. */
     private List<TextureAnimation.Frame> group(TextureAnimation.Frame item)
     {
         return this.selection.contains(item) ? new ArrayList<>(this.selection.getItems()) : Collections.singletonList(item);
     }
-
-    /* Context menu */
 
     @Override
     public boolean subMouseClicked(UIContext context)
@@ -166,7 +142,6 @@ public class UIFrameStrip extends UIItemGrid<TextureAnimation.Frame>
         return super.subMouseClicked(context);
     }
 
-    /** One order throughout: add → copy → order → pixels → time → remove, the destructive one last. */
     private void buildContextMenu(ContextMenuManager menu)
     {
         List<TextureAnimation.Frame> visible = this.visible();
@@ -186,13 +161,11 @@ public class UIFrameStrip extends UIItemGrid<TextureAnimation.Frame>
         }
 
         List<TextureAnimation.Frame> group = this.group(frame);
-        /* A ping-pong runs over the pick, or over the whole order when only this frame is picked */
         int run = group.size() > 1 ? group.size() : visible.size();
 
         menu.action(Icons.ADD, UIKeys.TEXTURES_FRAMES_INSERT_BEFORE, () -> this.panel.insert(index));
         menu.action(Icons.ADD, UIKeys.TEXTURES_FRAMES_INSERT_AFTER, () -> this.panel.insert(index + 1));
         menu.action(Icons.DUPE, UIKeys.TEXTURES_FRAMES_DUPLICATE, () -> this.panel.duplicate(group));
-        /* Order entries only when they'd do something: one frame has no order, a run of two no way back */
         if (group.size() > 1)
         {
             menu.action(Icons.REVERSE, UIKeys.TEXTURES_FRAMES_REVERSE, () -> this.panel.reverse(group));
@@ -210,8 +183,6 @@ public class UIFrameStrip extends UIItemGrid<TextureAnimation.Frame>
         menu.icon(MenuVerb.REMOVE, () -> this.panel.remove(group)).label(UIKeys.GENERAL_REMOVE).enabled(visible.size() > group.size());
     }
 
-    /* Rendering */
-
     @Override
     protected void renderCell(UIContext context, TextureAnimation.Frame item, int x, int y, int w, int h, CellState state)
     {
@@ -221,7 +192,6 @@ public class UIFrameStrip extends UIItemGrid<TextureAnimation.Frame>
         TextureAnimation animation = this.panel.animation();
         int position = this.visible().indexOf(item);
 
-        /* The chosen cell is the frame on show, not the last picked */
         state.selected = position == this.panel.shown();
 
         batcher.clip(x, y, w, h, context);
@@ -245,7 +215,6 @@ public class UIFrameStrip extends UIItemGrid<TextureAnimation.Frame>
 
             if (item.index < 0 || item.index >= document.imageCount())
             {
-                /* A frame pointing past the strip: shown for what it is, saved as it was */
                 batcher.text("?", x + (w - font.getWidth("?")) / 2, y + (h - font.getHeight()) / 2, Colors.GRAY);
             }
             else
@@ -255,7 +224,6 @@ public class UIFrameStrip extends UIItemGrid<TextureAnimation.Frame>
 
             CellPainter.dim(context, x, y, w, h, state);
 
-            /* The number in one corner; a duration of the frame's own in the other */
             batcher.textShadow(String.valueOf(position + 1), x + 3, y + 3, Colors.LIGHTEST_GRAY);
 
             if (item.time > 0 && item.time != animation.frametime)
@@ -265,7 +233,6 @@ public class UIFrameStrip extends UIItemGrid<TextureAnimation.Frame>
                 batcher.textShadow(time, x + w - 3 - font.getWidth(time), y + h - 3 - font.getHeight(), Colors.LIGHTEST_GRAY);
             }
 
-            /* A chain on the frames that show one image between them: painting one paints them all */
             if (this.isShared(item))
             {
                 batcher.icon(Icons.LINK, Colors.LIGHTER_GRAY, x + 2, y + h - 18);
@@ -277,7 +244,6 @@ public class UIFrameStrip extends UIItemGrid<TextureAnimation.Frame>
         batcher.unclip(context);
     }
 
-    /** Whether another frame shows the same image as this one. */
     private boolean isShared(TextureAnimation.Frame item)
     {
         for (TextureAnimation.Frame frame : this.visible())
@@ -291,11 +257,6 @@ public class UIFrameStrip extends UIItemGrid<TextureAnimation.Frame>
         return false;
     }
 
-    /**
-     * One image of the strip, fitted into a rectangle: the image's band of every visible layer
-     * (shifted by its move offset), scaled — only the band, since a layer's texture wraps and a
-     * quad past its edge would show the neighbouring images.
-     */
     public static void renderImage(UIContext context, Document document, int image, float x, float y, float w, float h)
     {
         int fw = Math.max(1, document.frameWidth());

@@ -4,10 +4,6 @@ import mchorse.bbs_mod.math.IExpression;
 import mchorse.bbs_mod.math.MathBuilder;
 import mchorse.bbs_mod.math.functions.NNFunction;
 
-/**
- * CEM {@code fmod(x, y)} — like the {@code %} operator, but the result always takes the sign of the
- * divisor y.
- */
 public class Fmod extends NNFunction
 {
     public Fmod(MathBuilder builder, IExpression[] expressions, String name) throws Exception

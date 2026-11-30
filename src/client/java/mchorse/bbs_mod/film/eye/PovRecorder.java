@@ -83,33 +83,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * The point of view of a live take, every tick: what the interface shows (the game mode, health,
- * food, armor, air, experience, the mount's health, whether it is hidden), the inventory above the
- * hotbar, how each hand swings and dips, where the cursor is and what it carries while a screen is
- * open; and as POV action clips, the screen open from the tick it opened to the tick it closed
- * (its slot groups and state as they changed), the status effects while any is on, and the toasts.
- *
- * <p>The hotbar, the selected slot, the off hand and the armor are not here: the replay's own
- * recording already takes them every tick (see {@code ReplayKeyframes#record}), and the POV draws
- * them from there.</p>
- *
- * <p>A channel is keyed where its value changes, and at the start of what it belongs to (the take,
- * the screen), so a scrub to before the first change finds what was there, not what came after.
- * The cursor is kept in interface units from the middle of the screen, which is where the game
- * centres its screens, so a take played back at another size still points at the same slot.</p>
- */
 public class PovRecorder
 {
-    /** What the take writes into: the channels are copied over the replay's when it is done */
     public final ReplayPov pov = new ReplayPov("pov");
-    /** The POV action clips of the take: the screens opened, the status effects, the toasts */
     public final List<PovClip> clips = new ArrayList<>();
 
-    /** How long the game keeps a toast up, in ticks (five seconds) */
     private static final int TOAST_TICKS = 100;
 
-    /** The last value keyed on each channel, so the next is keyed only if it differs */
     private final Map<KeyframeChannel<?>, Object> last = new HashMap<>();
 
     private PovGuiClip open;
@@ -119,7 +99,6 @@ public class PovRecorder
     private final Map<String, int[]> effectTimes = new HashMap<>();
     private final Set<String> showing = new HashSet<>();
 
-    /** Key a value where it differs from the last one keyed on the channel */
     private <T> void key(KeyframeChannel<T> channel, int tick, T value)
     {
         Object previous = this.last.get(channel);
@@ -129,7 +108,6 @@ public class PovRecorder
             int index = channel.insert(tick, value);
             Keyframe<T> keyframe = channel.get(index);
 
-            /* Held until the next change, as the game shows it: a bar does not slide between two readings */
             if (keyframe != null)
             {
                 keyframe.getInterpolation().setInterp(Interpolations.CONST);
@@ -144,7 +122,6 @@ public class PovRecorder
         MinecraftClient mc = MinecraftClient.getInstance();
         ReplayPov pov = this.pov;
 
-        /* The interface */
         this.key(pov.hudVisible, tick, !mc.options.hudHidden);
         this.key(pov.gameMode, tick, mc.interactionManager == null ? 0 : mc.interactionManager.getCurrentGameMode().getId());
         this.key(pov.health, tick, (double) player.getHealth());
@@ -158,10 +135,8 @@ public class PovRecorder
         this.key(pov.hardcore, tick, player.getWorld().getLevelProperties().isHardcore());
         this.key(pov.mountHealth, tick, player.getVehicle() instanceof LivingEntity mount ? (double) mount.getHealth() : 0D);
 
-        /* The inventory above the hotbar, as one group */
         this.key(pov.inventorySlots, tick, new PovSlotSet(player.getInventory().main.subList(9, 36)));
 
-        /* The hands: the one swinging, by how far into its swing */
         float swing = player.getHandSwingProgress(1F);
         boolean offHand = player.preferredHand == Hand.OFF_HAND;
         boolean mainRight = player.getMainArm() == Arm.RIGHT;
@@ -170,20 +145,17 @@ public class PovRecorder
         pov.rightSwing.insert(tick, swingingRight ? (double) swing : 0D);
         pov.leftSwing.insert(tick, swingingRight ? 0D : (double) swing);
 
-        /* The equip dip: how far down each hand is, from the game's own first-person hand (0 up, 1 out of view) */
         if (mc.getEntityRenderDispatcher().getHeldItemRenderer() instanceof PovHeldItemRendererAccessor held)
         {
             pov.mainEquip.insert(tick, 1D - held.bbs$getEquipProgressMainHand());
             pov.offhandEquip.insert(tick, 1D - held.bbs$getEquipProgressOffHand());
         }
 
-        /* The walking bob: the step phase (-horizontalSpeed) and the stride (strideDistance) */
         pov.bobPhase.insert(tick, (double) -player.horizontalSpeed);
         pov.bobStrength.insert(tick, (double) player.strideDistance);
 
         this.recordEffects(tick, player);
 
-        /* The cursor, while a screen of the game is open (not BBS's own) */
         Screen screen = mc.currentScreen instanceof UIScreen ? null : mc.currentScreen;
 
         this.key(pov.cursorVisible, tick, screen != null);
@@ -199,7 +171,6 @@ public class PovRecorder
             this.key(pov.cursorItem, tick, player.currentScreenHandler.getCursorStack().copy());
         }
 
-        /* The screen: a clip from when it opened to when it closed (or turned into another one) */
         String type = typeOf(screen);
 
         if (this.open != null && !this.open.screen.get().equals(type))
@@ -221,11 +192,6 @@ public class PovRecorder
         }
     }
 
-    /**
-     * What the open screen shows, in the clip's own time: its slot groups and the state the clip's
-     * channels for its type carry (the recipe book, the creative tab and search, the progress
-     * bars, the beacon's powers, the book's pages).
-     */
     private void recordScreen(int rel, Screen screen, ClientPlayerEntity player)
     {
         PovGuiClip clip = this.open;
@@ -276,7 +242,6 @@ public class PovRecorder
                 this.key(clip.recipeBook, rel, player.getRecipeBook().isGuiOpen(RecipeBookCategory.CRAFTING));
                 this.key(clip.showingCraftable, rel, player.getRecipeBook().isFilteringCraftable(RecipeBookCategory.CRAFTING));
 
-                /* The book's tab, search and page, so the arrows clicked in the take turn its pages in the clip */
                 if (screen instanceof RecipeBookProvider provider && provider.getRecipeBookWidget() instanceof PovRecipeBookWidgetAccessor book)
                 {
                     RecipeGroupButtonWidget tab = book.bbs$getCurrentTab();
@@ -315,7 +280,6 @@ public class PovRecorder
         }
         else if (screen instanceof DeathScreen && screen instanceof PovDeathScreenAccessor death)
         {
-            /* What killed the player, the score, and the buttons, which the game lets be pressed after a second */
             this.key(clip.deathMessage, rel, death.bbs$getMessage() == null ? "" : death.bbs$getMessage().getString());
             this.key(clip.score, rel, String.valueOf(player.getScore()));
             this.key(clip.buttonsActive, rel, !death.bbs$getButtons().isEmpty() && death.bbs$getButtons().get(0).active);
@@ -345,7 +309,6 @@ public class PovRecorder
         }
     }
 
-    /** The creative inventory's tab (by its place among the shown tabs), the grid's scroll row, the search */
     private void recordCreative(int rel, Screen screen)
     {
         PovGuiClip clip = this.open;
@@ -393,11 +356,6 @@ public class PovRecorder
         return effect == null ? "" : String.valueOf(Registries.STATUS_EFFECT.getId(effect));
     }
 
-    /**
-     * The status effects the interface shows: a clip from the first one on to the last one off. An
-     * effect's time left is keyed where it starts and again only where it stops counting down by
-     * one a tick (made longer, cut short), so a long potion is a couple of keyframes, not thousands.
-     */
     private void recordEffects(int tick, ClientPlayerEntity player)
     {
         List<StatusEffectInstance> active = new ArrayList<>();
@@ -472,11 +430,6 @@ public class PovRecorder
         }
     }
 
-    /**
-     * A toast popping up: an advancement (its frame for the preset, its name for the description,
-     * its icon), or a notice (its title and lines). The game's other toasts (recipes, tutorials) are
-     * hints for the player at the keyboard, not part of a take.
-     */
     public void recordToast(Toast toast, int tick)
     {
         PovToastClip clip = new PovToastClip();
@@ -529,7 +482,6 @@ public class PovRecorder
         this.clips.add(clip);
     }
 
-    /** A totem of undying popped (the game shows its floating item): a screen effects clip with the pop, on that tick */
     public void recordTotem(ItemStack stack, int tick)
     {
         mchorse.bbs_mod.film.pov.PovScreenEffectsClip clip = new mchorse.bbs_mod.film.pov.PovScreenEffectsClip();
@@ -550,14 +502,12 @@ public class PovRecorder
         }
     }
 
-    /** The take is over: the screen still open closes here, the effects still on are keyed to the end, the channels drop their repeats */
     public void finish(int tick)
     {
         this.close(tick);
 
         if (this.effects != null)
         {
-            /* Still on when the take ends: the times left are keyed up to the end, so they keep counting down */
             int rel = tick - this.effects.tick.get();
 
             for (Map.Entry<String, int[]> time : this.effectTimes.entrySet())
@@ -580,7 +530,6 @@ public class PovRecorder
         }
     }
 
-    /** Lay the take over the replay: its channels over the replay's from the take's start, its screens, effects and toasts as clips */
     public void applyTo(Replay replay)
     {
         List<KeyframeChannel<?>> own = this.pov.getChannels();
@@ -598,7 +547,6 @@ public class PovRecorder
         }
     }
 
-    /** Which interface clip screen a game screen is, or null for one it has none for */
     public static String typeOf(Screen screen)
     {
         if (screen == null) return null;

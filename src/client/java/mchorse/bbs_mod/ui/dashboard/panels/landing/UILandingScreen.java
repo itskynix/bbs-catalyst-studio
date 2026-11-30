@@ -25,19 +25,11 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * What an empty tab shows: a menu on the left — new, the list, the folder, the wiki —
- * and on the right what was opened last, so the way back into yesterday's work is one click.
- *
- * <p>Nothing here changes files. Renaming, removing, folders, duplicates all live in the data
- * manager the list entry leads to; this screen only opens things.</p>
- */
 public class UILandingScreen extends UIElement
 {
     private static final int CARD_W = 440;
     private static final int CARD_H = 360;
 
-    /** The banner is the top half of the card, exactly. */
     private static final int BANNER_H = CARD_H / 2;
     private static final int BANNER_MARGIN = 12;
     private static final int PADDING = 10;
@@ -51,14 +43,12 @@ public class UILandingScreen extends UIElement
     private static final int CONTENT_Y = BANNER_H + BANNER_MARGIN;
     private static final int LIST_Y = CONTENT_Y + HEADER_H + HEADER_MARGIN;
 
-    /** Section titles sit back a little; the entries under them are what the eye is for. */
     private static final int DIMMED = Colors.setA(Colors.WHITE, 0.7F);
     private static final int MUTED = Colors.setA(Colors.WHITE, 0.5F);
 
     private static final String BANNER_BRAND = "\u00a7lBlockbuster Catalyst Studio";
     private static final String BANNER_VERSION = "1.0-1.20.4";
 
-    /* Where the documentation lives; the same in every language, so not in the language files */
     public static final String WIKI_LINK = "https://github.com/itskynix/bbs-catalyst-studio/wiki";
 
     private final ILandingHost host;
@@ -69,14 +59,12 @@ public class UILandingScreen extends UIElement
     private final UILandingRow folder;
     private final UIRecentDataList recent;
 
-    /** Ids the repository reported last; null until it answered, when nothing is filtered out. */
     private Set<String> known;
 
     public UILandingScreen(ILandingHost host)
     {
         this.host = host;
 
-        /* Centered, with the backdrop showing all around it */
         this.card = new UIElement();
         this.card.relative(this).xy(0.5F, 0.5F).wh(CARD_W, CARD_H).anchor(0.5F);
 
@@ -92,7 +80,6 @@ public class UILandingScreen extends UIElement
         recentTitle.labelAnchor(0, 0.5F);
         recentTitle.relative(this.card).xy(RECENT_X, CONTENT_Y).w(CARD_W - RECENT_X - PADDING).h(HEADER_H);
 
-        /* The menu: what leads into the editor first, what leads out of it after a gap */
         IKey createLabel = host.getCreateLabel();
         UILandingRow list = new UILandingRow(Icons.MORE, host.getListLabel(), (b) -> host.openDataManager());
         UIElement gap = new UIElement();
@@ -104,8 +91,6 @@ public class UILandingScreen extends UIElement
 
         List<UIElement> rows = new ArrayList<>();
 
-        /* Panels backed by assets (the model editor) and by files (the audio editor) have nothing
-         * to create; there the list is the way in, and it wears the accent instead */
         if (createLabel == null)
         {
             list.accent();
@@ -138,13 +123,11 @@ public class UILandingScreen extends UIElement
         this.refresh();
     }
 
-    /** The card in the middle — what a tour points at when it points at the landing screen. */
     public UIElement getCard()
     {
         return this.card;
     }
 
-    /** "Blockbuster Catalyst Studio 2.6.0" — the mod's own version, without the Minecraft version the build appends. */
     public static String getVersion()
     {
         String version = getReleaseVersion();
@@ -179,7 +162,6 @@ public class UILandingScreen extends UIElement
         }
     }
 
-    /** The repository answered: whatever it no longer has drops out of the list. */
     public void fillNames(Collection<String> names)
     {
         this.known = new HashSet<>(names);
@@ -187,11 +169,6 @@ public class UILandingScreen extends UIElement
         this.refresh();
     }
 
-    /**
-     * Rebuild from the registry. The list is drawn from the settings right away, without waiting
-     * for the repository — over the network that answer takes a moment, and the screen must not
-     * flash empty every time a tab is emptied.
-     */
     private void refresh()
     {
         boolean hasFolder = this.host.getDataFolder() != null;
@@ -251,8 +228,6 @@ public class UILandingScreen extends UIElement
         this.refresh();
     }
 
-    /* Rendering */
-
     private void renderBackdrop(UIContext context)
     {
         this.backdrop.render(context, this.area);
@@ -301,7 +276,6 @@ public class UILandingScreen extends UIElement
         int textY = y + 7;
         int dividerX = x + 9 + brandWidth + 7;
 
-        /* The banner is dark in either theme, so the text uses fixed light ink. */
         int ink = 0xfff2f4f8;
         int secondary = 0xffb4bccb;
 

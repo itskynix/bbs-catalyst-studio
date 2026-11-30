@@ -18,11 +18,6 @@ import net.minecraft.util.Identifier;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * The potion effects clip's panel: the effects in the order they are drawn, added from a grid of
- * the game's effects (under the beneficial, the harmful and the non-potion tabs), with
- * the picked one's ambient switch and the dope sheet of its time left and its fade.
- */
 public class UIPovStatusEffectsClip extends UIPovClip<PovStatusEffectsClip>
 {
     public UIPovEntryList<PovStatusEffectsClip.Effect> list;
@@ -75,7 +70,6 @@ public class UIPovStatusEffectsClip extends UIPovClip<PovStatusEffectsClip>
         this.panelsHeader = UI.row(add, remove, up, down);
     }
 
-    /** The grid of the game's effects, under the beneficial, the harmful and the non-potion tabs */
     private void openPicker()
     {
         UIOverlay.addOverlay(this.getContext(), new UIPovEffectPicker((id) ->

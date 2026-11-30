@@ -11,14 +11,6 @@ import qualet.irlite.IrlitePresets;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The two preset rows drawn at the top of the IRLite settings section, above
- *  the individual knobs they drive.
- *
- *  These are not registered BBS values — the selected index is derived from the
- *  knobs themselves ({@link IrlitePresets#quality()}), so the buttons always
- *  show the truth and nothing has to be persisted or kept in sync. Picking a
- *  preset writes its members and rebuilds the panel, because the widgets below
- *  read their value only when they are built. */
 public final class UIPresetSection
 {
     private static final IKey[] QUALITY_KEYS = {
@@ -97,8 +89,6 @@ public final class UIPresetSection
         return elements;
     }
 
-    /** Same shape UIValueFactory.column builds for registered values, but with a
-     *  plain label instead of one resolved from a settings key. */
     private static UIElement row(IKey label, UIElement control, IKey tooltip)
     {
         UIElement element = new UIElement();

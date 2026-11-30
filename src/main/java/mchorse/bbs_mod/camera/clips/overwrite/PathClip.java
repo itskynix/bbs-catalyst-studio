@@ -18,16 +18,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * Path camera fixture
- *
- * This fixture is responsible for making smooth camera movements.
- */
 public class PathClip extends CameraClip
 {
-    /**
-     * List of points in this fixture
-     */
     public final ValuePositions points = new ValuePositions("points");
 
     public final Interpolation interpolationPoint = new Interpolation("interpPoint", Interpolations.MAP, Interpolations.HERMITE);
@@ -69,9 +61,6 @@ public class PathClip extends CameraClip
         return this.points.size();
     }
 
-    /**
-     * Return the frame for point at the index   
-     */
     public int getTickForPoint(int index)
     {
         return (int) ((index / (float) (this.size() - 1)) * this.duration.get());
@@ -106,9 +95,6 @@ public class PathClip extends CameraClip
         this.applyPoint(position.point, index, x);
     }
 
-    /**
-     * Apply point 
-     */
     private void applyPoint(Point point, int index, float progress)
     {
         Position p0 = this.getPoint(index - 1);
@@ -123,9 +109,6 @@ public class PathClip extends CameraClip
         point.set(x, y, z);
     }
 
-    /**
-     * Apply angle  
-     */
     private void applyAngle(Angle angle, int index, float progress)
     {
         Position p0 = this.getPoint(index - 1);
@@ -133,7 +116,6 @@ public class PathClip extends CameraClip
         Position p2 = this.getPoint(index + 1);
         Position p3 = this.getPoint(index + 2);
 
-        /* Interpolating the angle */
         float yaw   = (float) this.interpolationAngle.interpolate(IInterp.context.set(p0.angle.yaw, p1.angle.yaw, p2.angle.yaw, p3.angle.yaw, progress));
         float pitch = (float) this.interpolationAngle.interpolate(IInterp.context.set(p0.angle.pitch, p1.angle.pitch, p2.angle.pitch, p3.angle.pitch, progress));
         float roll  = (float) this.interpolationAngle.interpolate(IInterp.context.set(p0.angle.roll, p1.angle.roll, p2.angle.roll, p3.angle.roll, progress));

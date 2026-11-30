@@ -5,7 +5,6 @@ import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL43;
 import org.lwjgl.system.MemoryUtil;
 
-/** Appended to SSBO7 without moving any legacy light or header field. */
 final class LightProfilesBuffer
 {
     static final int MAGIC = 0x49524C50;
@@ -37,7 +36,6 @@ final class LightProfilesBuffer
         for (int id : ids) targets.putInt(id);
     }
 
-    /** Called while SSBO7 is bound, before the legacy payload is uploaded. */
     static void prepare(int lightCount)
     {
         while (profiles.position() < lightCount * LightProfile.BYTES) add(null);

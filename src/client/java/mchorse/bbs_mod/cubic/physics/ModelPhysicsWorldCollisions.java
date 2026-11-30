@@ -12,13 +12,6 @@ import org.joml.Vector3f;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Resolves bone-physics collisions against solid world blocks. Each chain particle is a sphere of the
- * chain radius and each bone segment a capsule sampled as spheres along its length. Contacts are solved
- * by closest-point depenetration with Coulomb friction applied directly in Verlet velocity space: the
- * inward normal velocity is removed (no bounce) and the tangential velocity is scaled by the friction
- * coefficient. No swept raycasts, no axis-aligned normals, no special-cased rest thresholds.
- */
 public final class ModelPhysicsWorldCollisions
 {
     private static final float EPS = 1.0e-5f;
@@ -50,9 +43,6 @@ public final class ModelPhysicsWorldCollisions
 
         for (int relax = 0; relax < RELAXATIONS; relax++)
         {
-            /* Friction is a velocity change, so it must land once per solve, not once per relaxation —
-             * applying it every pass would compound (1-friction) and stick contacts far harder than the
-             * coefficient asks. Depenetration runs every pass; friction only on the last. */
             boolean applyFriction = relax == RELAXATIONS - 1;
 
             for (int i = from; i < to; i++)
@@ -160,7 +150,6 @@ public final class ModelPhysicsWorldCollisions
         float tangentY = vy - ny * vn;
         float tangentZ = vz - nz * vn;
 
-        /* Keep outward separation but kill motion driving into the surface, so contacts don't bounce. */
         float normalScale = vn > 0F ? vn : 0F;
         float tangentScale = 1F - friction;
 
@@ -207,7 +196,6 @@ public final class ModelPhysicsWorldCollisions
             }
             else
             {
-                /* Centre is inside the box: push out through the nearest face. */
                 float dMinX = px - box[0];
                 float dMaxX = box[3] - px;
                 float dMinY = py - box[1];

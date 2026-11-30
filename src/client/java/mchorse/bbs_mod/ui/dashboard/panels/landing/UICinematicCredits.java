@@ -24,15 +24,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * The credits as the end of a film: the whole screen goes dark and the names rise from the bottom of
- * it to the top, soft at both edges, to the end, which closes it after a few seconds.
- *
- * <p>The wheel moves the credits by hand, a held left button or Space stops them and lets them go
- * again, and the cross at the top right or Esc closes the screen. Nothing else gets a key or a click
- * while it is open. The text avoids the capital dotted I, which the pixel font of the studio draws
- * wrongly.</p>
- */
 public class UICinematicCredits extends UIElement
 {
     private static final int BACKGROUND = 0xFF0B0F19;
@@ -40,21 +31,12 @@ public class UICinematicCredits extends UIElement
     private static final int FADE = 60;
     private static final long END_WAIT_MS = 3500L;
 
-    /**
-     * The test team, one name to a line, shown under the special thanks. Add a name here and it appears in the
-     * credits; leave the list empty and the section is left out. These three are placeholders to be replaced.
-     */
     public static final Entry[] TESTERS = {
         new Entry("Mho \u00b7 Mho1", "mho"),
         new Entry("Wity \u00b7 xWity", "wity"),
         new Entry("Mobzae \u00b7 mobzae", "mobzae")
     };
 
-    /**
-     * Where the heads are looked for: a 64 by 64 Minecraft skin named after the entry's head key, as
-     * assets/bbs/textures/credits/KEY.png. Put a skin there and its head shows up in the credits; with no file
-     * the head of Steve stands in.
-     */
     public static final String HEADS = "textures/credits/";
 
     private static final Identifier STEVE = new Identifier("minecraft", "textures/entity/player/wide/steve.png");
@@ -62,11 +44,9 @@ public class UICinematicCredits extends UIElement
     private static final int HEAD_SIZE = 54;
     private static final int TESTER_HEAD_SIZE = 44;
 
-    /** A name in the credits and the key of its head: the file name, without .png, of the skin that is drawn for it */
     public record Entry(String name, String head)
     {}
 
-    /** One line of the credits: its text, its size against the normal text, its colour and the space under it */
     private record Line(String text, float scale, int color, int gap, String head, int headSize)
     {
         Line(String text, float scale, int color, int gap)
@@ -74,22 +54,15 @@ public class UICinematicCredits extends UIElement
             this(text, scale, color, gap, null, 0);
         }
 
-        /** A line that is a head and nothing else */
         static Line head(String head, int size, int gap)
         {
             return new Line("", 1F, 0xFFFFFFFF, gap, head, size);
         }
     }
 
-    /** What is known of a head's picture: where it is, how big it is and whether it is a Minecraft skin or a plain picture */
     private record Skin(Identifier id, int width, int height, boolean skin)
     {}
 
-    /**
-     * The picture for a head key: the file under textures/credits if there is one, Steve if not. Its size is read from the
-     * PNG itself. A skin is 64 wide and 64 or 32 high, or a whole multiple of that; anything else is a picture of the
-     * head and is drawn whole.
-     */
     private static Skin skin(String head)
     {
         return SKINS.computeIfAbsent(head, (key) ->
@@ -124,20 +97,13 @@ public class UICinematicCredits extends UIElement
         });
     }
 
-    /** A head that has no file of its own is Steve's, which has no empty margin like the avatars do: it is drawn smaller to look as big as they do */
     private static int fitted(String head, int size)
     {
         return skin(head).id().equals(STEVE) ? Math.round(size * 0.7F) : size;
     }
 
-    /** Pictures much bigger than the box are smoothed when they are shrunk, once */
     private static final java.util.Set<Identifier> SMOOTHED = new java.util.HashSet<>();
 
-    /**
-     * The head, straight on the dark stage with no frame. A skin gives its face and the hat over it, the 8 by 8 squares at 8,8 and 40,8 counted
-     * in the skin's own size, so a 64 by 32 or a high resolution skin fills the box as well as a 64 by 64 one; any other
-     * picture is drawn whole.
-     */
     private static void drawHead(UIContext context, String head, int x, int y, int size)
     {
         Skin skin = skin(head);
@@ -174,7 +140,6 @@ public class UICinematicCredits extends UIElement
     private long endedAt;
     private final int[] cross = new int[4];
 
-    /** Opens the credits over everything the menu has open */
     public static void open(UIContext context)
     {
         UIElement overlay = context.menu.overlay;
@@ -190,7 +155,6 @@ public class UICinematicCredits extends UIElement
         this.removeFromParent();
     }
 
-    /** Who the mod loader lists as contributors, three names to a line */
     private static List<String> contributors()
     {
         List<String> lines = new ArrayList<>();
@@ -380,7 +344,6 @@ public class UICinematicCredits extends UIElement
         int total = this.height(lines, fontHeight);
         boolean holding = Window.isMouseButtonPressed(0) && !(context.mouseX >= this.cross[0] && context.mouseX < this.cross[2] && context.mouseY >= this.cross[1] && context.mouseY < this.cross[3]);
 
-        /* The credits rise by themselves, unless held or paused; at the end they wait a moment and the screen closes */
         if (!this.paused && !holding)
         {
             this.offset += SPEED * dt;
@@ -406,7 +369,6 @@ public class UICinematicCredits extends UIElement
             this.endedAt = 0L;
         }
 
-        /* The dark stage, with the edges darker still */
         context.batcher.box(x, y, x + w, y + h, BACKGROUND);
         context.batcher.gradientHBox(x, y, x + w / 4, y + h, 0x99000000, 0x00000000);
         context.batcher.gradientHBox(x + w - w / 4, y, x + w, y + h, 0x00000000, 0x99000000);
@@ -442,11 +404,9 @@ public class UICinematicCredits extends UIElement
 
         context.batcher.unclip(context);
 
-        /* Soft at the top and the bottom: the names come out of the dark and go back into it */
         context.batcher.gradientVBox(x, y, x + w, y + FADE, BACKGROUND, 0x000B0F19);
         context.batcher.gradientVBox(x, y + h - FADE, x + w, y + h, 0x000B0F19, BACKGROUND);
 
-        /* The cross at the top right */
         this.cross[0] = x + w - 40;
         this.cross[1] = y + 14;
         this.cross[2] = x + w - 14;

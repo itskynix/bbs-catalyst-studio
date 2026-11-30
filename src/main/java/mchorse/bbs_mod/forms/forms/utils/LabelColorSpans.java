@@ -4,11 +4,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-/**
- * Colours of parts of a label's text, kept as one string so old labels (which have none) load as they
- * were and new ones save as plain data: {@code start-end-RRGGBB;...}, the offsets counted in the
- * characters of the raw text, new lines included, the end not included.
- */
 public class LabelColorSpans
 {
     public record Span(int start, int end, int rgb) {}
@@ -65,7 +60,6 @@ public class LabelColorSpans
         return builder.toString();
     }
 
-    /** Colours the range, or gives it back the label's own colour when {@code rgb} is null. */
     public static List<Span> apply(List<Span> spans, int start, int end, Integer rgb)
     {
         List<Span> out = new ArrayList<>();
@@ -91,7 +85,6 @@ public class LabelColorSpans
         return tidy(out);
     }
 
-    /** Moves the spans along with an edit of the text: what was typed or removed shifts what follows it. */
     public static List<Span> shift(List<Span> spans, String before, String after)
     {
         int limit = Math.min(before.length(), after.length());
@@ -151,11 +144,6 @@ public class LabelColorSpans
         return out;
     }
 
-    /**
-     * The colour (null for the label's own) of every visible character of the text, in order: spaces,
-     * new lines and the {@code [x} formatting codes are not counted, so the list matches the letters of
-     * the drawn lines however the text was wrapped or trimmed.
-     */
     public static List<Integer> visible(String raw, List<Span> spans)
     {
         List<Integer> colors = new ArrayList<>();
@@ -167,7 +155,6 @@ public class LabelColorSpans
 
             if (codes && c == '\\' && i + 1 < raw.length() && raw.charAt(i + 1) == '[')
             {
-                /* An escaped bracket is drawn as a bracket */
                 i++;
                 colors.add(colorAt(spans, i));
             }

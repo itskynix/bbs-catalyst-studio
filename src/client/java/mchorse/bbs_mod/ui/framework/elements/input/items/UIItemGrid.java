@@ -17,26 +17,10 @@ import java.util.List;
 import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 
-/**
- * Items as cells of a grid laid out by a {@link GridLayout}: hover with quick actions along
- * the cell's top, a caret between cells for a drop, a stack of cards for the ghost.
- *
- * <p>Two ways of being hosted. On its own, the grid scrolls and clips itself. {@link #embedded()}
- * in a parent scroll view (one grid per category down a column, say), it has no scrolling of
- * its own: it reports its height through {@link #contentSize()}, keeps its {@link #area} in
- * step with it, and the parent lays it out and scrolls.</p>
- *
- * <p>And two ways of running: down the usual rows, or {@link #horizontal()} — one row of cells
- * that scrolls sideways, for a strip of frames under a canvas. The geometry stays the layout's;
- * only which axis is the long one changes.</p>
- *
- * @param <T> what's in the cells
- */
 public abstract class UIItemGrid<T> extends UIItems<T>
 {
     public static final int GHOST_SIZE = 48;
 
-    /** How far from the cursor the name card of a cell that can't carry its own name sits. */
     private static final int CAPTION_OFFSET = 8;
 
     private static final Area CAPTION_CARD = new Area();
@@ -49,10 +33,8 @@ public abstract class UIItemGrid<T> extends UIItems<T>
     private boolean horizontal;
     private int lastHeight = -1;
 
-    /* What's under the cursor, refreshed every frame */
     protected int hoverIndex = -1;
 
-    /* The name of the hovered cell when the cell itself doesn't say it whole */
     private String hoverCaption;
 
     public UIItemGrid(Consumer<List<T>> callback, GridLayout layout)
@@ -65,7 +47,6 @@ public abstract class UIItemGrid<T> extends UIItems<T>
         this(callback, same, null, null, layout);
     }
 
-    /** See {@link UIItems#UIItems(Consumer, BiPredicate, Selection, ItemDrag)} for the shared selection and drag. */
     public UIItemGrid(Consumer<List<T>> callback, BiPredicate<T, T> same, Selection<T> selection, ItemDrag<T> drag, GridLayout layout)
     {
         super(callback, same, selection, drag);
@@ -73,13 +54,9 @@ public abstract class UIItemGrid<T> extends UIItems<T>
         this.layout = layout;
         this.scroll.scrollSpeed = 40;
 
-        /* The name card is drawn as a tooltip, and only an element with one gets asked to draw it */
         this.tooltip(IKey.EMPTY);
     }
 
-    /* Settings */
-
-    /** Hosted inside a parent scroll view: no scrolling or clipping of its own. */
     public UIItemGrid<T> embedded()
     {
         this.embedded = true;
@@ -88,7 +65,6 @@ public abstract class UIItemGrid<T> extends UIItems<T>
         return this;
     }
 
-    /** One row of cells scrolling sideways, instead of rows scrolling down. Not for an embedded grid. */
     public UIItemGrid<T> horizontal()
     {
         this.horizontal = true;
@@ -119,45 +95,28 @@ public abstract class UIItemGrid<T> extends UIItems<T>
         this.relayout();
     }
 
-    /* Hooks */
-
-    /** Paint one cell; {@code state} says what overlays it gets. */
     protected abstract void renderCell(UIContext context, T item, int x, int y, int w, int h, CellState state);
 
-    /** A caption for a cell, or null for none. */
     protected String caption(T item)
     {
         return null;
     }
 
-    /**
-     * Something under a point that takes a drop of its own (a folder cell), instead of a
-     * slot between cells; null when the drop would only reorder.
-     */
     protected Object dropTargetAt(int x, int y)
     {
         return null;
     }
 
-    /** Whether the cells are shown at all — a collapsed category keeps only its band. */
     protected boolean isExpanded()
     {
         return true;
     }
 
-    /**
-     * Whether a cell this wide says the item's whole {@link #caption(Object) name} itself. When
-     * it doesn't — no name strip at a small zoom, or a name longer than the strip — the name is
-     * shown by the cursor instead, so a grid of tiny cells can still be read.
-     */
     protected boolean showsCaption(UIContext context, T item, int cellWidth)
     {
         return true;
     }
 
-    /* Layout */
-
-    /** Lay the cells out for the current width and count, and tell whoever scrolls how tall that is. */
     public void relayout()
     {
         int width = Math.max(this.cellSize, this.area.w);
@@ -177,19 +136,6 @@ public abstract class UIItemGrid<T> extends UIItems<T>
         }
     }
 
-    /**
-     * Embedded: the element's height is the content's, and the parent is told when it changes.
-     *
-     * <p>Told by {@link UIElement#invalidateLayout() invalidating} its layout rather than by resizing
-     * it on the spot, because the height is measured in {@link #relayout()}, which runs from a render
-     * and from a resize — both in the middle of the parent's pass over its children. Resizing the
-     * parent from there re-enters the column's running cursor: the grids after this one are placed a
-     * second time, on top of a cursor the nested pass had already advanced, and land far below
-     * everything the scroll view shows. Collapsing every category at once did exactly that — all the
-     * bands but one flew out of view, and only the next honest pass (dragging the panel's edge) put
-     * them back. Queued instead, every grid that changed height in a frame shares one clean pass
-     * before the next one.</p>
-     */
     private void syncHeight(int h)
     {
         if (this.lastHeight == h)
@@ -222,7 +168,6 @@ public abstract class UIItemGrid<T> extends UIItems<T>
         return !this.embedded;
     }
 
-    /** Sideways, the scrolling is taken out of X rather than Y. */
     @Override
     protected int originX()
     {
@@ -240,8 +185,6 @@ public abstract class UIItemGrid<T> extends UIItems<T>
     {
         return true;
     }
-
-    /* Geometry */
 
     @Override
     protected int indexAt(int x, int y)
@@ -286,7 +229,6 @@ public abstract class UIItemGrid<T> extends UIItems<T>
 
         int target = index + dy * this.layout.getPerRow();
 
-        /* Stepping past the first or last row stays put rather than wrapping */
         return target < 0 || target >= size ? index : target;
     }
 
@@ -305,8 +247,6 @@ public abstract class UIItemGrid<T> extends UIItems<T>
             }
         }
     }
-
-    /* Input */
 
     @Override
     protected boolean pressItem(int index, UIContext context)
@@ -346,29 +286,20 @@ public abstract class UIItemGrid<T> extends UIItems<T>
         T item = this.visible().get(this.hoverIndex);
         int width = this.layout.getCellWidth();
 
-        /* A band being stretched is drawing rather than pointing */
         if (!this.marquee.isActive() && !this.showsCaption(context, item, width))
         {
             this.hoverCaption = this.caption(item);
         }
     }
 
-    /* Rendering */
-
     @Override
     public void render(UIContext context)
     {
-        /* The count or the width may have changed under us since the last frame */
         this.relayout();
 
         super.render(context);
     }
 
-    /**
-     * The name of the hovered cell beside the cursor, for a cell too small to carry it. It goes
-     * through the tooltip — drawn after the whole screen — so no neighbouring cell, column or
-     * panel painted after the grid covers it.
-     */
     @Override
     public void renderTooltip(UIContext context, Area area)
     {
@@ -378,7 +309,6 @@ public abstract class UIItemGrid<T> extends UIItems<T>
         }
 
         FontRenderer font = context.batcher.getFont();
-        /* The card is the text plus its 3px padding on each side */
         Area card = TooltipPlacement.nearMouse(context, font.getWidth(this.hoverCaption) + 6, font.getHeight() + 6, CAPTION_OFFSET, true, 2, CAPTION_CARD);
 
         context.batcher.textCard(this.hoverCaption, card.x + 3, card.y + 3, Colors.WHITE, Colors.A75, 3);
@@ -395,11 +325,6 @@ public abstract class UIItemGrid<T> extends UIItems<T>
         }
     }
 
-    /**
-     * The window of Y (in the space the cells are painted in) the cells must fall into to be
-     * worth painting; null to paint them all. Embedded, it's the container's area — a grid
-     * inside a scroll view overrides this with the view's slice, shifted by its scrolling.
-     */
     protected Area visibleWindow()
     {
         if (this.embedded)
@@ -426,7 +351,6 @@ public abstract class UIItemGrid<T> extends UIItems<T>
             int cx = ox + this.layout.getX(i);
             int cy = oy + this.layout.getY(i);
 
-            /* Only what's in view is worth painting: along whichever axis the grid runs */
             if (window != null && (this.horizontal
                 ? cx + cellW < window.x || cx > window.ex()
                 : cy + cellH < window.y || cy > window.ey()))
@@ -447,7 +371,6 @@ public abstract class UIItemGrid<T> extends UIItems<T>
         }
     }
 
-    /** The caret between cells where the drop lands. */
     @Override
     protected void renderInsertion(UIContext context, int insertion)
     {
@@ -487,11 +410,9 @@ public abstract class UIItemGrid<T> extends UIItems<T>
         context.batcher.box(x, y, x + 2, y + this.layout.getCellHeight(), Colors.A100 | primary);
     }
 
-    /** A small stack of the carried cells; the front one is painted like a cell with no overlays. */
     @Override
     protected void renderDragGhost(UIContext context)
     {
-        /* Inside a parent's scroll view the ghost would be clipped to it; the host draws it instead */
         if (this.embedded || this.drag.getItems().isEmpty())
         {
             return;

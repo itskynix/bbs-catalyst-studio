@@ -7,24 +7,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * What the user keeps at hand in a texture browser: the folders and textures pinned to the
- * top of the {@link UIFolderTree folder tree}, so the few places worked in every day are one
- * click away instead of several folders down.
- *
- * <p>The list is the same everywhere a tree is shown (the browser, the save dialog) and
- * outlives the session — it lives in the settings, in the order the user put things in.</p>
- *
- * <p>Links are stored the way the browser hands them over: a folder with its trailing slash,
- * a texture without one. Nothing here touches the disk, so a pin whose folder went missing
- * stays pinned — the tree shows it greyed out and the user decides what to do with it.</p>
- */
 public class TexturePins
 {
-    /**
-     * Whether something can be pinned at all: a source's own root is already at the top of
-     * the tree, and the list of sources isn't a place.
-     */
     public static boolean canPin(Link link)
     {
         return link != null && !link.source.isEmpty() && !link.path.isEmpty();
@@ -40,7 +24,6 @@ public class TexturePins
         return link != null && BBSSettings.texturePins.get().contains(link);
     }
 
-    /** Pin what isn't pinned yet; the newest goes to the bottom of the list. */
     public static void pin(Link link)
     {
         if (!canPin(link) || isPinned(link))
@@ -76,10 +59,6 @@ public class TexturePins
         }
     }
 
-    /**
-     * Pin every one of them, or — when they all are pinned already — unpin them, so one menu
-     * entry works the same for a group as it does for a single file.
-     */
     public static void toggle(List<Link> links)
     {
         boolean unpin = arePinned(links);
@@ -97,7 +76,6 @@ public class TexturePins
         }
     }
 
-    /** Whether every one of them is pinned — what tells the menu entry which way it goes. */
     public static boolean arePinned(List<Link> links)
     {
         if (links.isEmpty())
@@ -116,14 +94,6 @@ public class TexturePins
         return true;
     }
 
-    /**
-     * Follow a rename, a move or a deletion ({@code to} null), so a pin never quietly goes
-     * stale. A folder takes everything pinned under it along: renaming {@code skins} keeps
-     * the pin on {@code skins/steve.png} pointing at the same picture.
-     *
-     * <p>Called from {@link TextureFiles}, where every such operation goes through, rather
-     * than from the browser — undoing a move has to move the pins back just the same.</p>
-     */
     public static void follow(Link from, Link to)
     {
         if (from == null)
@@ -164,7 +134,6 @@ public class TexturePins
         }
     }
 
-    /** Shift a pin one place up or down the list — the user's own order. */
     public static void shift(Link link, int delta)
     {
         List<Link> pins = new ArrayList<>(BBSSettings.texturePins.get());

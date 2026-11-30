@@ -83,8 +83,6 @@ public class UIAnimationStateKeyframes extends UIKeyframes
     @Override
     protected void renderOverlay(UIContext context)
     {
-        /* Draw the cursor in the overlay pass (after the keyframes) so it sits on top of them,
-         * mirroring UIFilmKeyframes; rendering it in renderBackground left it under the keyframes. */
         if (this.editor != null)
         {
             float cursor = this.getPlayheadTick(context);

@@ -2,26 +2,18 @@
 
 #moj_import <fog.glsl>
 
-/* The decay, per pixel. The same maths as DecayPattern.java, with the same integer hash, so the
- * CPU atlas used under a shader pack draws the same pattern: a change here goes there too. */
-
 uniform sampler2D Sampler0;
 uniform vec4 ColorModulator;
 uniform float FogStart;
 uniform float FogEnd;
 uniform vec4 FogColor;
 
-/* x = progress, y = edge softness, z = pattern scale, w = depth inset */
 uniform vec4 DecayParams;
-/* Half sizes of the box and the height of its centre */
 uniform vec4 DecayBox;
-/* rgb and the form's opacity */
 uniform vec4 DecayPrimary;
-/* rgb and whether pixels outside the box are cut (1) */
 uniform vec4 DecayEdge;
 uniform int DecayPreset;
 uniform int DecaySeed;
-/* The form colour the decay is drawn under: its tint and fade, an illusion copy fainter */
 uniform vec4 DecayTint;
 
 in float vertexDistance;
@@ -90,7 +82,6 @@ float decayFbm(vec3 p, int seed)
     return clamp((v - 0.5) * 1.7 + 0.5, 0.0, 1.0);
 }
 
-/* F2 - F1 of a 3D cellular noise */
 float decayVoronoiEdge(vec3 p, int seed)
 {
     vec3 fl = floor(p);
@@ -223,7 +214,6 @@ void main()
 
         time = clamp(time, 0.0, 1.0);
 
-        /* The reach passes every decay time at progress 1, so the whole volume is covered */
         float u = (progress * (1.0 + 2.2 * soft) - time) / soft;
 
         alpha = decaySmooth(u);

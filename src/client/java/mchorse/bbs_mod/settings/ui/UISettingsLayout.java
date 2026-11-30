@@ -25,19 +25,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
-/**
- * The values that don't fit "one labelled row per value" — a resolution reads
- * as one strip rather than as two labelled lines, and a path needs the whole
- * width. Rows are keyed by the value they start at, so a page that declares
- * nothing here keeps the plain layout.
- */
 public class UISettingsLayout
 {
     private static Map<BaseValue, IValueRow> rows;
 
-    /**
-     * The row that starts at this value, or null when the value draws itself.
-     */
     public static IValueRow getRow(BaseValue value)
     {
         build();
@@ -45,10 +36,6 @@ public class UISettingsLayout
         return rows.get(value);
     }
 
-    /**
-     * Built on first use rather than in a static block, since the values it is
-     * keyed by only exist once the settings have been registered.
-     */
     private static void build()
     {
         if (rows != null)
@@ -58,8 +45,6 @@ public class UISettingsLayout
 
         rows = new HashMap<>();
 
-        /* Which parts of the gizmo reach the screen is one question with five
-         * answers, so it is asked once instead of eating five labelled rows */
         register(new ToggleStripRow(UIKeys.CONFIG_GIZMO_ELEMENTS)
             .add(BBSSettings.gizmoShowTranslate, Icons.ALL_DIRECTIONS)
             .add(BBSSettings.gizmoShowScale, Icons.SCALE)
@@ -72,7 +57,6 @@ public class UISettingsLayout
         register(new UIExportPathRow(BBSSettings.videoExportPath));
         register(new UIEncoderPathRow(BBSSettings.videoEncoderPath));
 
-        /* The first-run flags aren't switches to flip but things to bring back */
         register(new OnboardingRow());
     }
 
@@ -81,28 +65,13 @@ public class UISettingsLayout
         rows.put(row.getValues().get(0), row);
     }
 
-    /**
-     * A row drawing more than one setting. The page hands it the element it is
-     * being built into (the settings panel itself), so a row can ask for a
-     * rebuild after it changed values other than its own.
-     */
     public interface IValueRow
     {
-        /**
-         * Every value this row draws, the first one being the one it is keyed
-         * by. The page skips the rest.
-         */
         public List<BaseValue> getValues();
 
         public List<UIElement> create(UIElement ui);
     }
 
-    /**
-     * A run of boolean settings drawn as one {@link UIIconToggles} strip under a
-     * shared label. Each cell carries its own setting's name and description in
-     * its tooltip — the same bargain {@link UIResolutionRow} makes for its
-     * unlabelled fields — so the page loses the labels but not what they said.
-     */
     public static class ToggleStripRow implements IValueRow
     {
         private final IKey label;
@@ -157,10 +126,6 @@ public class UISettingsLayout
 
     }
 
-    /**
-     * The welcome screen and the tours, as the two buttons that bring them back. The settings
-     * window goes down first: both open on the dashboard itself, not in a window over it.
-     */
     public static class OnboardingRow implements IValueRow
     {
         @Override

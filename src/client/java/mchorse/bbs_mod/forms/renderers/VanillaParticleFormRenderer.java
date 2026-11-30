@@ -31,20 +31,8 @@ import org.joml.Vector3f;
 
 public class VanillaParticleFormRenderer extends FormRenderer<VanillaParticleForm> implements ITickable
 {
-    /**
-     * How many ticks a frame keeps counting as "drawn just now". Rendering runs
-     * per frame and ticking at 20 per second, so a single tick must never fall
-     * between two frames. Read twice: an editor frame suppresses the world's
-     * emission for this long, and a world frame keeps {@link #updateFromEntity}
-     * out of the way for the same span.
-     */
     private static final int RENDER_GRACE_TICKS = 4;
 
-    /**
-     * Cap on ticks replayed in one frame, so a stall does not dump a whole
-     * backlog of bursts at once. Same bound {@link mchorse.bbs_mod.ui.framework.elements.utils.UIModelRenderer}
-     * puts on its own catch-up.
-     */
     private static final int MAX_CATCHUP = 10;
 
     private Vector3d pos = new Vector3d();
@@ -52,12 +40,6 @@ public class VanillaParticleFormRenderer extends FormRenderer<VanillaParticleFor
     private Matrix3f rot = new Matrix3f();
     private int tick;
 
-    /**
-     * Particles for the editor's 3D preview. They are owned here rather than
-     * handed to the world's particle manager, which would draw them in the game
-     * behind the panel instead of inside it. Only ever non-null while the form
-     * editor is drawing this form &mdash; see {@link #RENDER_GRACE_TICKS}.
-     */
     private VanillaParticleScene scene;
     private int previewTicks;
     private int worldRenderTicks;
@@ -89,9 +71,6 @@ public class VanillaParticleFormRenderer extends FormRenderer<VanillaParticleFor
 
         Vector3d translation = new Vector3d(matrix.getTranslation(Vectors.TEMP_3F));
 
-        /* The matrix above is camera-relative, so adding the camera back gives
-         * the emitter's place in whichever space is being drawn: the world for
-         * the game, the preview's own scene for the editor */
         if (context.modelRenderer)
         {
             translation.add(context.camera.position);
@@ -109,9 +88,6 @@ public class VanillaParticleFormRenderer extends FormRenderer<VanillaParticleFor
         this.vel.set(0F, 0F, 1F);
         this.rot.set(matrix).transform(this.vel);
 
-        /* The editor draws the form a second time to pick bones out of a
-         * stencil buffer. Particles have no business in that pass: they are not
-         * pickable, and their shader would trample the picking one */
         if (context.modelRenderer && !context.isPicking())
         {
             this.previewTicks = RENDER_GRACE_TICKS;
@@ -131,12 +107,6 @@ public class VanillaParticleFormRenderer extends FormRenderer<VanillaParticleFor
         return this.scene;
     }
 
-    /**
-     * Run the preview scene off the viewport's clock rather than off
-     * {@link #tick(IEntity)}, which the plain form editor never calls: ticking
-     * a form there is opt-in and nobody opts in. See
-     * {@link FormRenderingContext#modelRenderer(long)}.
-     */
     private void updatePreview(long tick)
     {
         VanillaParticleScene scene = this.getScene();
@@ -152,8 +122,6 @@ public class VanillaParticleFormRenderer extends FormRenderer<VanillaParticleFor
 
         if (elapsed > MAX_CATCHUP)
         {
-            /* Away for a while (tab switched, editor hidden): whatever was in
-             * flight is stale, and replaying the gap would dump it in one go */
             scene.clear();
 
             elapsed = 1;
@@ -161,8 +129,6 @@ public class VanillaParticleFormRenderer extends FormRenderer<VanillaParticleFor
 
         for (long i = 0; i < elapsed; i++)
         {
-            /* Particles carry on while emission is paused, exactly like the
-             * ones already in flight in the world do */
             scene.tick();
             this.emitTick(scene::spawn);
         }
@@ -173,8 +139,6 @@ public class VanillaParticleFormRenderer extends FormRenderer<VanillaParticleFor
     {
         if (this.previewTicks > 0)
         {
-            /* An editor viewport drew this form just now, so its own clock is
-             * running the burst. The world must not get a second copy of it */
             this.previewTicks -= 1;
 
             return;
@@ -206,17 +170,6 @@ public class VanillaParticleFormRenderer extends FormRenderer<VanillaParticleFor
             world.addParticle(effect, true, x, y, z, velocityX, velocityY, velocityZ));
     }
 
-    /**
-     * Place the emitter from the entity when nobody draws the form.
-     *
-     * <p>The position normally falls out of the render matrix, which only
-     * exists while something is being drawn. In first person the player's own
-     * model is never drawn, so that matrix stops arriving and the emitter would
-     * stay pinned wherever the form was last seen &mdash; particles stop
-     * following you. Rebuilding the placement from the entity keeps them with
-     * the player. A form nested on a bone lands on its parent's spot rather
-     * than the bone's, which is still far better than standing still.
-     */
     private void updateFromEntity(IEntity entity)
     {
         Matrix4f matrix = new Matrix4f().rotateY(MathUtils.toRad(-entity.getBodyYaw()));
@@ -231,9 +184,6 @@ public class VanillaParticleFormRenderer extends FormRenderer<VanillaParticleFor
         this.rot.transform(this.vel);
     }
 
-    /**
-     * One tick of the emitter's own timing: a burst every {@code frequency} ticks.
-     */
     private void emitTick(ParticleSink sink)
     {
         if (this.form.paused.get())
@@ -251,10 +201,6 @@ public class VanillaParticleFormRenderer extends FormRenderer<VanillaParticleFor
         this.tick -= 1;
     }
 
-    /**
-     * Scatter one burst of particles, handing each one to whoever keeps them
-     * &mdash; the world, or the editor's preview scene.
-     */
     private void emit(ParticleSink sink)
     {
         Matrix3f m = Matrices.TEMP_3F;
@@ -298,9 +244,7 @@ public class VanillaParticleFormRenderer extends FormRenderer<VanillaParticleFor
     }
 
     //? if >=1.21 {
-    /*// Particle arguments are NBT since 1.20.5. What older films saved - "1 0 0 1" for dust, a block or
-    // item id for the ones that carry one - is turned into that, so they keep drawing the same.
-    private static String legacyArguments(String id, String arguments)
+    /*private static String legacyArguments(String id, String arguments)
     {
         if (arguments.isEmpty() || arguments.startsWith("{"))
         {

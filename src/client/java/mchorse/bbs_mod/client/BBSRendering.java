@@ -74,9 +74,6 @@ public class BBSRendering
 {
     private static final Logger LOGGER = LogUtils.getLogger();
 
-    /**
-     * Cached rendered model blocks
-     */
     public static final Set<ModelBlockEntity> capturedModelBlocks = new HashSet<>();
 
     public static boolean canRender;
@@ -92,10 +89,6 @@ public class BBSRendering
     private static int width;
     private static int height;
 
-    /* Orbit distance for the orthographic projection; negative = perspective.
-     * Re-armed every frame by the film editor's orbit camera (which is set up
-     * from Camera#update, between renderWorld's HEAD and its projection use),
-     * so it can never go stale when another controller takes over. */
     private static float orthoDistance = -1F;
 
     private static boolean toggleFramebuffer;
@@ -103,7 +96,7 @@ public class BBSRendering
     private static Framebuffer framebuffer;
     private static Framebuffer clientFramebuffer;
     private static Texture texture;
-    private static mchorse.bbs_mod.graphics.Framebuffer /* NECESSARY */ exportFramebuffer;
+    private static mchorse.bbs_mod.graphics.Framebuffer exportFramebuffer;
 
     private static float fogRed = 0.5F;
     private static float fogGreen = 0.7F;
@@ -200,12 +193,6 @@ public class BBSRendering
 
     public static boolean canReplaceFramebuffer()
     {
-        /* The world always renders at the export size. The interface (HUD) is drawn after the
-         * world but still into our export framebuffer — toggleFramebuffer stays on until the blit —
-         * so it must use the export size too. Otherwise it renders at the real window size and, when
-         * the window can't physically reach the requested resolution, comes out stretched in the
-         * file. Excluded while a BBS editor is open so the film panel's own UI keeps rendering at the
-         * real window size. */
         return customSize && (renderingWorld || (toggleFramebuffer && UIScreen.getCurrentMenu() == null));
     }
 
@@ -241,11 +228,6 @@ public class BBSRendering
         int newWidth = !customSize ? 0 : w;
         int newHeight = !customSize ? 0 : h;
 
-        /* No-op when nothing actually changes. A redundant setCustomSize(false)
-         * — e.g. a film panel disappearing while custom size is already off, which
-         * happens when the dashboard is first lazily created by the teleport/record
-         * keybinds — must NOT resize the vanilla framebuffers: that stalls the GPU
-         * and freezes the screen for a frame even though the state didn't change. */
         if (BBSRendering.customSize == customSize && width == newWidth && height == newHeight)
         {
             return;
@@ -307,13 +289,10 @@ public class BBSRendering
         }
         catch (Throwable t)
         {
-            /* Older/different Iris builds lack the PBR loader API: carry on with standard rendering */
             iris = false;
             System.err.println("[BBS] Iris PBR integration unavailable, continuing without it: " + t);
         }
     }
-
-    /* Framebuffers */
 
     public static Framebuffer getFramebuffer()
     {
@@ -478,19 +457,12 @@ public class BBSRendering
 
             if (width != 0)
             {
-                /* When the film panel is open, the UI draws the preview texture in its block; do not
-                 * blit our framebuffer to the full window or the preview would stretch to full screen. */
                 UIBaseMenu currentMenu = UIScreen.getCurrentMenu();
-                /* Catalyst Studio draws the world into its own monitor too (its film clips) */
                 boolean filmPanelShowing = currentMenu instanceof UIDashboard dashboard
                     && (dashboard.getPanels().panel instanceof UIFilmPanel
                         || dashboard.getPanels().panel instanceof mchorse.bbs_mod.ui.dashboard.panels.UICatalystPanel);
                 if (!filmPanelShowing)
                 {
-                    /* Framebuffer.draw leaves the blit's projection in RenderSystem: pixels, depth
-                     * 1000 to 3000. The interface is drawn right after at z -11000, so every bit of it
-                     * fell outside that range and was clipped away, leaving only the full-screen passes
-                     * (the blur) on screen. Put the projection back as it was. */
                     org.joml.Matrix4f projection = new org.joml.Matrix4f(RenderSystem.getProjectionMatrix());
                     com.mojang.blaze3d.systems.VertexSorter sorting = RenderSystem.getVertexSorting();
 
@@ -608,17 +580,12 @@ public class BBSRendering
         }
     }
 
-    /* Rendering */
-
     public static void onWorldRenderBegin()
     {
-        /* A split film preview draws the world from one pane's camera at a time; a single one does nothing here */
         mchorse.bbs_mod.ui.film.viewport.ViewportSet.worldBegin();
 
         if (orthoDistance > 0F)
         {
-            /* Give back the culling disabled for the previous ortho frame
-             * (see setOrthoDistance); re-armed by the orbit if still on. */
             MinecraftClient.getInstance().chunkCullingEnabled = true;
 
             if (sodium)
@@ -631,15 +598,11 @@ public class BBSRendering
 
         MinecraftClient mc = MinecraftClient.getInstance();
 
-        /* The frame boundary the profiler's counters roll over on; the flag is mirrored here
-         * so the hot-path checks read a plain static boolean. */
         BBSProfiler.enabled = BBSSettings.profilerOverlay != null && BBSSettings.profilerOverlay.get();
         BBSProfiler.frame();
         RenderFrame.nextFrame();
         Gizmo.INSTANCE.forgetPlacement();
 
-        /* The budgeted tail of model loading: VAO bakes for whatever the background loader
-         * finished, a few milliseconds' worth per frame instead of all of them at once. */
         ModelSetupQueue.drain();
 
         BBSModClient.getVideos().startFrame();
@@ -669,10 +632,6 @@ public class BBSRendering
         toggleFramebuffer(true);
     }
 
-    /**
-     * Keep the world's depth for the world wobble. Vanilla clears the depth buffer before it draws the hand,
-     * which comes after the world, so this has to run when the world is done and before that.
-     */
     public static void captureWobbleDepth()
     {
         boolean wanted = false;
@@ -687,13 +646,11 @@ public class BBSRendering
             wanted = PostFxRenderer.wantsDepth(panel.getRunner().getContext());
         }
 
-        /* Recap Studio showing a recap with a depth effect clip under its cursor */
         if (!wanted && customSize && mchorse.bbs_mod.recap.RecapScene.isActive() && mchorse.bbs_mod.recap.RecapScene.getContext().clips != null)
         {
             wanted = PostFxRenderer.wantsDepth(mchorse.bbs_mod.recap.RecapScene.getContext());
         }
 
-        /* A post-process volume the camera is in with a depth effect in its stack */
         if (!wanted)
         {
             wanted = mchorse.bbs_mod.forms.renderers.PostProcessFormRenderer.wantsDepth();
@@ -709,12 +666,8 @@ public class BBSRendering
     {
         MinecraftClient mc = MinecraftClient.getInstance();
 
-        /* The post-process volumes first: they are part of the world's look, and the film's own
-         * post-production (bars, grain, the 2D transform) is laid over them. Here and not at
-         * WorldRenderEvents.LAST, which under a shader pack comes before its composite */
         if (mchorse.bbs_mod.ui.film.viewport.ViewportSet.skipPostEffects())
         {
-            /* A helper pane of a split preview is drawn plain and fast */
             mchorse.bbs_mod.forms.renderers.PostProcessFormRenderer.clearQueue();
         }
         else
@@ -742,7 +695,6 @@ public class BBSRendering
                 }
                 else if (mchorse.bbs_mod.recap.RecapScene.isActive() && mchorse.bbs_mod.recap.RecapScene.getContext().clips != null)
                 {
-                    /* Recap Studio: the effect clips under its cursor, over the world drawn for its viewport */
                     FrameOverlays.render(currentMenu.context.batcher.getContext().getMatrices(), currentMenu.context.batcher, mchorse.bbs_mod.recap.RecapScene.getContext());
                 }
             }
@@ -762,14 +714,10 @@ public class BBSRendering
 
         frameCapturedThisRender = true;
 
-        /* A video frame of a shown recap is only taken once all its blocks and their light are in;
-         * one that is not is held, the next frame drawing the same moment, nothing skipped */
         boolean recording = BBSModClient.getVideoRecorder().isRecording();
 
         if (recording && canRender && mchorse.bbs_mod.recap.RecapScene.isActive())
         {
-            /* On the way to another dimension the recap's clock waits and the game ticks on to get
-             * there: those frames are not taken, and not held either */
             if (mchorse.bbs_mod.recap.RecapScene.isTraveling())
             {
                 recording = false;
@@ -806,10 +754,6 @@ public class BBSRendering
         runPendingExportAction();
     }
 
-    /**
-     * Hand over the action waiting for a frame rendered at the new export size. Nothing else
-     * calls it: without this a queued "Render Now" never leaves the queue.
-     */
     private static void runPendingExportAction()
     {
         if (pendingExportResolutionAction == null)
@@ -983,16 +927,8 @@ public class BBSRendering
         batcher2D.textCard(label, iconX + 3, y + 4, Colors.WHITE, Colors.A50);
     }
 
-    /** Whether the entity pass opened the render-last scope — false when one was already open. */
     private static boolean entityPassRenderLast;
 
-    /**
-     * The world's entity pass: between these two calls vanilla draws the actors, model blocks
-     * and morphed players, and without a shader pack {@link #renderCoolStuff} draws the films
-     * at its end — one render-last scope spans it all, so a form set to render last draws after
-     * every other form of the frame. Under Iris the films run earlier, at the solid layer, in a
-     * scope of their own; this one still covers what the entity loop drew.
-     */
     public static void beginEntityPass()
     {
         entityPassRenderLast = FormRenderLast.open();
@@ -1007,9 +943,6 @@ public class BBSRendering
 
     public static void renderCoolStuff(WorldRenderContext worldRenderContext)
     {
-        /* A scope over everything drawn here, for when this runs on its own — under Iris, at the
-         * solid layer: forms set to render last draw when it closes, after the last replay, still
-         * in this pass. Inside the entity pass's scope this opens nothing and they wait for it. */
         boolean renderLast = FormRenderLast.open();
 
         try
@@ -1021,7 +954,6 @@ public class BBSRendering
 
             BBSModClient.getFilms().render(worldRenderContext);
 
-            /* Recap Studio: isolated cross-dimension stage (on servers), recorded player, and entities around it */
             mchorse.bbs_mod.recap.RecapScene.renderStage(worldRenderContext);
             mchorse.bbs_mod.recap.RecapScene.renderActor(worldRenderContext);
             mchorse.bbs_mod.recap.RecapScene.renderEntities(worldRenderContext);
@@ -1043,24 +975,12 @@ public class BBSRendering
         return renderingWorld;
     }
 
-    /**
-     * Arm the orthographic projection for the current frame. Pass the orbit
-     * camera's distance to the pivot; negative disables. The value is reset
-     * at the beginning of every world render, so the caller must re-arm it
-     * each frame for as long as ortho should stay on.
-     */
     public static void setOrthoDistance(float distance)
     {
         orthoDistance = distance;
 
         if (distance > 0F)
         {
-            /* The chunk occlusion culling walks sections outward from the
-             * camera POINT, which is only sound for a perspective projection —
-             * under ortho's parallel sightlines it over-culls sections near
-             * the screen edges. Disable it for the frame (Sodium honours the
-             * same flag); the frustum and render distance still cull. Sodium's
-             * own point-camera heuristics get the same treatment. */
             MinecraftClient.getInstance().chunkCullingEnabled = false;
 
             if (sodium)
@@ -1075,19 +995,6 @@ public class BBSRendering
         return orthoDistance > 0F;
     }
 
-    /**
-     * Build the orthographic projection replacing the given perspective one
-     * (returns the input untouched when ortho is not armed). FOV and aspect are
-     * derived from the perspective matrix itself, so the ortho frame height
-     * matches the perspective frame height at the orbit pivot's distance: the
-     * subject keeps its size when toggling projections, and the scroll zoom
-     * keeps working through the orbit distance.
-     *
-     * @param minHalfHeight a lower bound on the frame's half height, and the
-     *        slack behind the camera plane the near plane is given; the frustum
-     *        culling matrix is built with a loose bound on both, so culling
-     *        stays conservative when zoomed all the way in.
-     */
     public static Matrix4f getOrthoProjection(GameRenderer renderer, Matrix4f perspective, float minHalfHeight)
     {
         if (orthoDistance <= 0F)
@@ -1100,22 +1007,6 @@ public class BBSRendering
         float halfHeight = Math.max(minHalfHeight, orthoDistance * tanHalfFov);
         float halfWidth = halfHeight * aspect;
 
-        /* The near plane sits exactly at the camera, the way a perspective one
-         * effectively does: under ortho's parallel sightlines everything BEHIND
-         * the camera projects into the frame as well, so a hillside the camera
-         * stands in paints itself over the subject, and no amount of orbiting
-         * gets past it. Clipping at the camera plane drops precisely what the
-         * eye has already passed and nothing the eye still faces — pushing the
-         * plane any further in would slice the ground in front of the camera
-         * and leave a hole where it was. Zooming in walks the camera towards
-         * the pivot, so the zoom doubles as the control over how much of an
-         * obstacle in front gets cut.
-         *
-         * The far plane is the one vanilla builds its perspective with, which
-         * already bounds everything the game draws; together with the near
-         * plane it keeps the box tight enough for the frustum to cull with,
-         * which matters here because chunk occlusion culling is off (see
-         * setOrthoDistance). */
         float near = -minHalfHeight;
         float far = renderer.getFarPlaneDistance();
 
@@ -1132,16 +1023,11 @@ public class BBSRendering
         return IrisUtils.isShaderPackEnabled();
     }
 
-    /**
-     * Whether a shader pack is shading this very draw. Unlike {@link #isIrisShadersEnabled()}
-     * it turns off inside {@link #renderOffscreen(Runnable)}, where our own programs take over.
-     */
     public static boolean isIrisWorldShadersEnabled()
     {
         return iris && renderingWorld && IrisUtils.shouldOverrideShaders();
     }
 
-    /** Render into a framebuffer of ours: see {@link IrisUtils#renderOffscreen(Runnable)}. */
     public static void renderOffscreen(Runnable render)
     {
         if (iris)
@@ -1164,14 +1050,6 @@ public class BBSRendering
         return IrisUtils.isShadowPass();
     }
 
-    /**
-     * Hold the vertex layout Iris hands out steady while a render layer's buffer is uploaded
-     * outside of the immediate provider's own draw — the deferred translucent pass ends and
-     * uploads those buffers itself (see CustomVertexConsumerProvider#draw). Without it a form
-     * drawn where the level isn't rendering, like the form editor's viewport, gets its plain
-     * entity vertices read at Iris' extended stride and shreds into stretched triangles. Returns
-     * the previous state, to be handed back to {@link #endIrisBufferUpload(boolean)}.
-     */
     public static boolean beginIrisBufferUpload(BufferBuilder builder)
     {
         if (!iris)
@@ -1192,12 +1070,6 @@ public class BBSRendering
         IrisUtils.endBufferUpload(extended);
     }
 
-    /**
-     * Iris considers a vanilla core program applied during world rendering a stray
-     * draw into its G-buffers and masks its color/depth writes. Reporting that the
-     * main framebuffer isn't bound (like vanilla render targets do via bindWrite)
-     * turns both core shader overrides and that masking off.
-     */
     public static void setIrisMainBound(boolean bound)
     {
         if (!iris)
@@ -1268,8 +1140,6 @@ public class BBSRendering
         return IrisUtils.getShadersLanguageMap(language);
     }
 
-    /* Curves */
-
     public static Long getTimeOfDay()
     {
         Double value = getCurveValue(ShaderCurves.SUN_ROTATION, CurveClip::getValues);
@@ -1279,13 +1149,9 @@ public class BBSRendering
             return (long) (value * 1000L);
         }
 
-        /* Recap Studio showing a recap with its time of day overridden. Kept out of a ?: on purpose:
-         * a Long and a long there make the whole expression a long, and a null unboxed in it threw
-         * inside the ClientWorld constructor, so a world never finished joining. */
         return mchorse.bbs_mod.recap.RecapScene.timeOfDay();
     }
 
-    /* Fullbright: a work light for the film editor's preview, never part of a recording */
     private static boolean fullbright;
 
     private static boolean inFilmEditor()
@@ -1293,7 +1159,6 @@ public class BBSRendering
         return UIScreen.getCurrentMenu() instanceof UIDashboard dashboard && dashboard.getPanels().panel instanceof UIFilmPanel;
     }
 
-    /** Whether the preview is lit at full brightness; it lets go by itself when a video starts or the film editor is left */
     public static boolean isFullbright()
     {
         if (fullbright && (BBSModClient.getVideoRecorder().isRecording() || !inFilmEditor()))
@@ -1319,10 +1184,6 @@ public class BBSRendering
         return getWeather(true);
     }
 
-    /**
-     * The rain drawn: a film's weather curve as before, for any world; else a shown recap's
-     * weather, for the client world only, so the single player server never takes it for real.
-     */
     public static Double getWeather(boolean clientWorld)
     {
         Double value = getCurveValue(ShaderCurves.WEATHER, CurveClip::getValues);
@@ -1347,16 +1208,8 @@ public class BBSRendering
         return getCurveValue(CurveClip.CHROMA_SKY_COLOR, CurveClip::getColorValues);
     }
 
-    /* Green screen */
-
-    /** Pure chroma green: what the green screen paints behind the actors. */
     public static final int GREEN_SCREEN_COLOR = 0xFF00FF00;
 
-    /**
-     * The film editor's one-click green screen. It lays itself over the chroma sky settings without
-     * touching them - nothing is saved, so turning it off (or leaving the editor, or quitting the
-     * game with it on) leaves the sky, the terrain and the chroma colour exactly as they were.
-     */
     private static boolean greenScreen;
 
     public static boolean isGreenScreen()
@@ -1369,19 +1222,16 @@ public class BBSRendering
         greenScreen = enabled;
     }
 
-    /** Whether the sky is replaced by a flat chroma colour: the chroma sky setting or the green screen. */
     public static boolean isChromaSky()
     {
         return greenScreen || BBSSettings.chromaSkyEnabled.get();
     }
 
-    /** Whether the world's terrain, block entities, clouds and weather are left out. */
     public static boolean isChromaHidingTerrain()
     {
         return greenScreen || (BBSSettings.chromaSkyEnabled.get() && !BBSSettings.chromaSkyTerrain.get()) || mchorse.bbs_mod.recap.RecapScene.hidesBlocks();
     }
 
-    /** The chroma colour in use: pure green under the green screen, else the curve's or the setting's. */
     public static int getChromaArgb()
     {
         if (greenScreen)
@@ -1394,7 +1244,6 @@ public class BBSRendering
         return fromCurve != null ? fromCurve : BBSSettings.chromaSkyColor.get();
     }
 
-    /** Camera work takes priority; films played without a camera supply missing values. */
     private static <T> T getCurveValue(String key, Function<CameraClipContext, Map<String, T>> values)
     {
         if (!MinecraftClient.getInstance().isOnThread())

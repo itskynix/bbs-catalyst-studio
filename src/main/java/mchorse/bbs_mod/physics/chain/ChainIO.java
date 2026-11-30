@@ -6,13 +6,6 @@ import mchorse.bbs_mod.physics.forms.ModifierIO;
 
 import java.util.Set;
 
-/**
- * Chain modifier on disk: {@code {"enabled": true, "bones": [bone], "stiffness": …}}.
- *
- * <p>Only what differs from the defaults is written, and a form the modifier was never added to
- * stores nothing at all — staying byte-identical to a form the addon never saw, the same bargain
- * the collision markup and the ragdoll keep.</p>
- */
 public final class ChainIO
 {
     private static final String KEY_BONES = "bones";
@@ -50,19 +43,16 @@ public final class ChainIO
 
     private static final String[] KNOB_KEYS = {KEY_STIFFNESS, KEY_DAMPING, KEY_GRAVITY, KEY_MASS, KEY_FALLOFF, KEY_BEND};
 
-    /** Whole, numbers included — what a preset or the clipboard carries. */
     public static MapType toData(FormChain chain)
     {
         return toData(chain, true);
     }
 
-    /** Whether stored data still carries numbers from before they became form values. */
     public static boolean hasKnobs(BaseType data)
     {
         return ModifierIO.hasAny(data, KNOB_KEYS);
     }
 
-    /** @param knobs whether the keyframable numbers go in — see {@code BodyIO.toData} */
     public static MapType toData(FormChain chain, boolean knobs)
     {
         MapType map = new MapType();
@@ -89,7 +79,6 @@ public final class ChainIO
         return map;
     }
 
-    /** Whether stored data says the modifier is on, without parsing the rest — the per-frame check. */
     public static boolean isEnabled(BaseType data)
     {
         return ModifierIO.isEnabled(data);

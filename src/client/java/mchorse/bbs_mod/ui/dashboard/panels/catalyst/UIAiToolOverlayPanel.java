@@ -17,14 +17,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-/**
- * The small window every smart tool opens for its settings: a few numbers and switches, Apply and
- * Cancel. Enter applies and Esc cancels. The tool gets the values in the order the fields were given,
- * a switch as 1 or 0.
- */
 public class UIAiToolOverlayPanel extends UIOverlayPanel
 {
-    /** One setting: a number between two limits, or a switch ({@code toggle}, its value 1 or 0) */
     public record Field(IKey label, double min, double max, double value, boolean toggle)
     {
         public static Field number(IKey label, double min, double max, double value)
@@ -82,7 +76,6 @@ public class UIAiToolOverlayPanel extends UIOverlayPanel
         this.content.add(container);
     }
 
-    /** Opens the window sized to its fields */
     public static void open(UIContext context, IKey title, List<Field> fields, Consumer<double[]> apply)
     {
         int rows = 0;

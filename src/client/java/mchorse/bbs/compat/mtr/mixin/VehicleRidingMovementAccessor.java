@@ -5,9 +5,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-/**
- * Accessor interface for MTR's {@code org.mtr.mod.client.VehicleRidingMovement} static fields.
- */
 @Pseudo
 @Mixin(targets = "org.mtr.mod.client.VehicleRidingMovement", remap = false)
 public interface VehicleRidingMovementAccessor

@@ -9,7 +9,6 @@ import mchorse.bbs_mod.ui.utils.UIConstants;
 import java.util.List;
 import java.util.function.Consumer;
 
-/** The POV body parts of a replay, each as its form and the rig bone it hangs on. */
 public class UIPovBodyPartList extends UIList<PovBodyParts.Part>
 {
     public UIPovBodyPartList(Consumer<List<PovBodyParts.Part>> callback)

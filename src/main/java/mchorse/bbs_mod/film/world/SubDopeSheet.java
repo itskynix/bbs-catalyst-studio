@@ -7,10 +7,6 @@ import mchorse.bbs_mod.data.types.MapType;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Embedded mini Dope Sheet structure owned by a {@link WorldEventBlock}.
- * Manages MTR dispatch tracks and evaluates their keyframe stages relative to the block's start tick.
- */
 public class SubDopeSheet
 {
     public MtrDispatchTrack dispatchTrack = new MtrDispatchTrack();

@@ -27,15 +27,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * A model's {@code config.json} as an editable value tree. Loading and saving the file is the
- * {@link ValueGroup} machinery's recursive {@link #fromData}/{@link #toData} — no manual parsing.
- *
- * <p>Every block is a first-class value now (slots, armor, item hands, bone maps, the sneaking pose),
- * so the editor binds straight to them. The runtime ({@code ModelInstance}) reads everything through
- * this class — it keeps no config fields of its own. The few runtime forms that get walked every frame
- * (the armor/item {@link ArmorSlot}s) are cached and rebuilt via {@link #rebuild()} on load or edit.</p>
- */
 public class ModelConfig extends ValueGroup
 {
     public final ValueStringMap proceduralBones = new ValueStringMap("procedural_bones");
@@ -53,7 +44,6 @@ public class ModelConfig extends ValueGroup
     public final LookAtValue lookAt = new LookAtValue("look_at");
     public final ValuePose sneakingPose = new ValuePose("sneaking_pose", new Pose());
 
-    /** A pose the model always wears, under everything else: the rest posture corrected without touching the geometry. */
     public final ValuePose defaultPose = new ValuePose("default_pose", new Pose());
     public final ItemSlotList itemsMain = new ItemSlotList("items_main");
     public final ItemSlotList itemsOff = new ItemSlotList("items_off");
@@ -61,10 +51,8 @@ public class ModelConfig extends ValueGroup
     public final ValueStringMap flippedParts = new ValueStringMap("flipped_parts");
     public final ValueStringMap pickingOverrides = new ValueStringMap("picking_overrides");
 
-    /** For a .jem model: whether its OptiFine CEM program drives the bones; off, the model is posed like any other. */
     public final ValueBoolean cemAnimation = new ValueBoolean("cem_animation", true);
 
-    /** For a .jem model: child part &rarr; parent part, laid over the built-in vanilla hierarchy table (see {@code CemHierarchy}). */
     public final ValueStringMap cemParents = new ValueStringMap("cem_parents");
     public final ArmorSlotValue fpMain = new ArmorSlotValue("fp_main");
     public final ArmorSlotValue fpOffhand = new ArmorSlotValue("fp_offhand");
@@ -124,7 +112,6 @@ public class ModelConfig extends ValueGroup
     @Override
     protected boolean canPersist(BaseValue value)
     {
-        /* Optional blocks stay absent from the file when empty, matching how they were authored. */
         if (value == this.proceduralBones) return !this.proceduralBones.get().isEmpty();
         if (value == this.lookAt) return this.lookAt.isActive();
         if (value == this.fpMain) return this.fpMain.isActive();
@@ -140,11 +127,6 @@ public class ModelConfig extends ValueGroup
         return super.canPersist(value);
     }
 
-    /**
-     * Re-derive the per-frame runtime forms (welds, view, armor/item slots) from the value tree. Call
-     * after editing a block so the runtime sees the change. The plain maps (flip/picking) and the pose
-     * are read straight off their values, so they don't need rebuilding.
-     */
     public void rebuild()
     {
         this.weldsCache.clear();
@@ -249,13 +231,6 @@ public class ModelConfig extends ValueGroup
         return this.texture.get();
     }
 
-    /**
-     * Point every reference to bone {@code from} at {@code to} — the anchor, the hidden bones, the
-     * look-at head, the two poses, the welds, the held-item, armor and first-person slots, the flip
-     * pairs and the picking overrides — the way the model editor renames a group. Done on the data
-     * rather than the values, so the value system has no edits to record: a rename is one undo step
-     * of the model editor's, config included.
-     */
     public void renameBone(String from, String to)
     {
         MapType data = this.toData().asMap();
@@ -331,7 +306,6 @@ public class ModelConfig extends ValueGroup
         }
     }
 
-    /** A map keyed by bone: the entry moves to the new key. */
     private static void renameKey(MapType map, String from, String to)
     {
         if (map != null && map.has(from))
@@ -343,7 +317,6 @@ public class ModelConfig extends ValueGroup
         }
     }
 
-    /** A list of bone names. */
     private static void renameStrings(MapType data, String key, String from, String to)
     {
         ListType list = list(data, key);
@@ -363,7 +336,6 @@ public class ModelConfig extends ValueGroup
         data.put(key, fresh);
     }
 
-    /** A bone-to-bone map: both the keys and the values name bones. */
     private static void renamePairs(MapType map, String from, String to)
     {
         if (map == null)
@@ -382,7 +354,6 @@ public class ModelConfig extends ValueGroup
         renameKey(map, from, to);
     }
 
-    /** A list of slots, each on a bone. */
     private static void renameSlots(ListType slots, String from, String to)
     {
         if (slots == null)

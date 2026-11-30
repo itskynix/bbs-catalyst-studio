@@ -20,8 +20,6 @@ uniform int FogShape;
 uniform vec3 Light0_Direction;
 uniform vec3 Light1_Direction;
 
-/* The vertex to the decay box's own space, and to the space the pattern is read in (the world on a
- * wall, the box on an object) */
 uniform mat4 DecayToLocal;
 uniform mat4 DecayToPattern;
 

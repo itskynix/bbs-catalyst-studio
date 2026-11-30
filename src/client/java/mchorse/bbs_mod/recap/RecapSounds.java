@@ -23,18 +23,11 @@ import java.util.zip.DeflaterOutputStream;
 import java.util.zip.Inflater;
 import java.util.zip.InflaterInputStream;
 
-/**
- * The sounds of the world while a recap was recorded, each with its tick.
- *
- * <p>Tracks active replayed {@link SoundInstance}s so scrubbing, pausing or leaving the scene
- * stops lingering recorded sounds immediately without touching live music or UI clicks.</p>
- */
 public class RecapSounds
 {
     private static final int MAGIC = 0x52435331;
     private static final int VERSION = 1;
 
-    /** Set while a recap's own sounds are played, so neither the recorder nor the muting takes them. */
     public static boolean replaying;
     private static final List<SoundInstance> activeSounds = new ArrayList<>();
 
@@ -46,7 +39,6 @@ public class RecapSounds
     private double[] zs = new double[64];
     private float[] volumes = new float[64];
     private float[] pitches = new float[64];
-    /** Bit 0 relative to the listener, bit 1 heard everywhere alike. */
     private byte[] flags = new byte[64];
     private short[] dims = new short[64];
     private int head;
@@ -73,7 +65,6 @@ public class RecapSounds
         this.dimensions.clear();
     }
 
-    /** Stops all currently playing sounds that were started by Recap playback. */
     public static void stopActive()
     {
         if (activeSounds.isEmpty())
@@ -99,7 +90,6 @@ public class RecapSounds
         activeSounds.clear();
     }
 
-    /** Whether a sound is one a recap keeps: a sound of the world, at a place in it. */
     public static boolean isKept(SoundInstance sound)
     {
         if (replaying || sound == null || sound instanceof net.minecraft.client.sound.TickableSoundInstance)
@@ -316,7 +306,6 @@ public class RecapSounds
         }
         catch (RuntimeException e)
         {
-            /* A sound that is not there any more never stops the picture */
         }
         finally
         {

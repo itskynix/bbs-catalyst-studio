@@ -110,19 +110,6 @@ public class AnimationPart implements IMapSerializable
     {
         ListType list = new ListType();
 
-        /* TODO: for (AnimationVector keyframe : channel.keyframes)
-        {
-            ListType keyframeList = new ListType();
-
-            keyframeList.addDouble(keyframe.time);
-            keyframeList.addString(AnimationInterpolation.toName(keyframe.interp));
-            keyframeList.add(keyframe.x.toData());
-            keyframeList.add(keyframe.y.toData());
-            keyframeList.add(keyframe.z.toData());
-
-            list.add(keyframeList);
-        } */
-
         return list;
     }
 }

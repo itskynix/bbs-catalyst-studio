@@ -28,7 +28,6 @@ public class Waveform
         this.render(colorCodes, data.getCues());
     }
 
-    /** Update annotations without rebuilding the audio envelope. */
     public void render(List<ColorCode> colorCodes, float[] cues)
     {
         this.colorCodes = colorCodes;
@@ -55,7 +54,6 @@ public class Waveform
         return this.envelope != null;
     }
 
-    /** Preview scale only; waveform detail is determined by the visible pixels. */
     public int getPixelsPerSecond()
     {
         return this.pixelsPerSecond;
@@ -84,8 +82,6 @@ public class Waveform
         }
 
         double secondsPerPixel = (endTime - (double) startTime) / w;
-        /* Physical width also covers BBS's custom GUI scale. Limit CPU work
-         * when a zoomed timeline extends far beyond the screen. */
         int first = (int) Math.max(0L, -(long) x);
         int last = (int) Math.min(w, (long) MinecraftClient.getInstance().getWindow().getWidth() - x);
 
@@ -100,7 +96,6 @@ public class Waveform
 
         batcher.clip(x, y, w, h, 0, 0);
 
-        /* 1. Background cues and color codes */
         batcher.beginBatch();
 
         if (this.colorCodes != null || this.cues != null)
@@ -145,7 +140,6 @@ public class Waveform
 
         batcher.endBatch();
 
-        /* 2. Sample envelope columns into contiguous arrays for high-res sub-pixel connected waveform rendering */
         int count = last - first;
         float[] peaks = new float[count];
         float[] avgs = new float[count];
@@ -183,12 +177,10 @@ public class Waveform
             }
             cols[i] = col;
 
-            /* Peak amplitude with subtle hairline floor so silent regions retain sleek waveform continuity */
             peaks[i] = Math.max(0.6F, range.maximum * halfH);
             avgs[i] = Math.max(0.3F, range.average * halfH);
         }
 
-        /* 3. Modern DaVinci / Premiere Style Continuous Connected Geometry */
         Matrix4f matrix = batcher.getContext().getMatrices().peek().getPositionMatrix();
 
         RenderSystem.enableBlend();
@@ -197,7 +189,6 @@ public class Waveform
 
         BufferBuilder builder = Bufs.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
 
-        /* 3a. Subtle Center Zero-Crossing Reference Line */
         int zeroCrossColor = Colors.setA(color, 0.22F);
         for (int i = 0; i < count - 1; i++)
         {
@@ -214,7 +205,6 @@ public class Waveform
             builder.vertex(matrix, x1, center - 0.5F, 0F).color(zeroCrossColor)/*$ nx*/.next()/**/;
         }
 
-        /* 3b. Outer Waveform Body Fill (Connected Trapezoids) with Soft Opacity */
         for (int i = 0; i < count - 1; i++)
         {
             if (!active[i] && !active[i + 1])
@@ -239,7 +229,6 @@ public class Waveform
             builder.vertex(matrix, x1, y1Top, 0F).color(c1)/*$ nx*/.next()/**/;
         }
 
-        /* 3c. Inner RMS / Average Energy Core (Connected Trapezoids) with Higher Density */
         for (int i = 0; i < count - 1; i++)
         {
             if (!active[i] && !active[i + 1])
@@ -264,7 +253,6 @@ public class Waveform
             builder.vertex(matrix, x1, y1Top, 0F).color(c1)/*$ nx*/.next()/**/;
         }
 
-        /* 3d. Modern High-Res 1D Anti-Aliased Crest Line (Continuous Contour Stroke) */
         float strokeHalf = 0.65F;
         for (int i = 0; i < count - 1; i++)
         {
@@ -284,13 +272,11 @@ public class Waveform
             int c0 = Colors.setA(cols[i], 1.0F);
             int c1 = Colors.setA(cols[i + 1], 1.0F);
 
-            /* Top crest line */
             builder.vertex(matrix, x0, y0Top - strokeHalf, 0F).color(c0)/*$ nx*/.next()/**/;
             builder.vertex(matrix, x0, y0Top + strokeHalf, 0F).color(c0)/*$ nx*/.next()/**/;
             builder.vertex(matrix, x1, y1Top + strokeHalf, 0F).color(c1)/*$ nx*/.next()/**/;
             builder.vertex(matrix, x1, y1Top - strokeHalf, 0F).color(c1)/*$ nx*/.next()/**/;
 
-            /* Bottom crest line */
             builder.vertex(matrix, x0, y0Bot - strokeHalf, 0F).color(c0)/*$ nx*/.next()/**/;
             builder.vertex(matrix, x0, y0Bot + strokeHalf, 0F).color(c0)/*$ nx*/.next()/**/;
             builder.vertex(matrix, x1, y1Bot + strokeHalf, 0F).color(c1)/*$ nx*/.next()/**/;

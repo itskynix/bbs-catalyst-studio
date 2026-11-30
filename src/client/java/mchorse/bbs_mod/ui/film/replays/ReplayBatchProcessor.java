@@ -73,56 +73,37 @@ public class ReplayBatchProcessor
         public Replay lookAtTarget;
         public GroundProvider groundProvider;
 
-        /** Follow target: a replay, or the camera's clips when no replay is given */
         public Replay followTarget;
         public Clips followCamera;
 
-        /** Where from the target's point of view: x to its right, y up, z ahead of it */
         public double followX;
         public double followY;
         public double followZ;
 
-        /** How many ticks behind the target the follower lags; 0 holds it on the target */
         public double followSmooth;
 
-        /** The nearest a follower comes to the point it follows, in blocks */
         public double followMinDistance = 1.2D;
 
-        /** How close the target must come for the chase to begin, in blocks; 0 chases from the first tick */
         public double followTriggerRange;
 
-        /** A chase that is run rather than drawn with a ruler: sway, sprints and tiring, and a head that leads the body */
         public boolean followOrganic;
 
-        /** How strong the sway and the changes of pace are, 0 to 2 */
         public double followIntensity = 1D;
 
-        /** The tick the follow begins on: everything before it is left as it is */
         public int followStartTick;
 
-        /** The navigation mesh of the scene, when it has a volume: followers find their own way on it. Null walks straight. */
         public NavGrid followGrid;
 
-        /** The floor of the world, for a follower that has no mesh to stand on. Null keeps its own height. */
         public GroundNear followGround;
 
-        /**
-         * The world the followers walk in: no position is written where the body does not fit, they slide
-         * along walls and step up a block, and where there is no mesh they find their own way over the
-         * ground. Null leaves the walk as it is worked out, through anything.
-         */
         public World followWorld;
 
-        /** How fast a follower goes, in blocks a second; 5.6 is a sprint */
         public double followSpeed = 5.6D;
 
-        /** Turn the follower to the way it walks, and to the target while it stands */
         public boolean followRotate = true;
 
-        /** Leave the height keyframes as they are and follow in the horizontal plane only */
         public boolean followKeepGround;
 
-        /** How many ticks of the film to write keyframes for */
         public int followDuration;
         }
 
@@ -132,7 +113,6 @@ public class ReplayBatchProcessor
         double getGroundY(double x, double z);
     }
 
-    /** The floor of the world under or near a point: the height of the top of the nearest block to stand on below it, NaN when there is none */
     @FunctionalInterface
     public interface GroundNear
     {
@@ -476,78 +456,27 @@ public class ReplayBatchProcessor
         return lookAt(selected, params.lookAtTarget);
     }
 
-    /** How fast the way the target is heading may swing, in degrees a tick */
     private static final double HEADING_RATE = 30D;
 
-    /** How fast a follower's body turns, in degrees a tick; its head goes a little faster */
     private static final double BODY_TURN_RATE = 14D;
     private static final double HEAD_TURN_RATE = 24D;
 
-    /** How far the target must go in one tick for it to count as walking, in blocks */
     private static final double WALK_STEP = 0.02D;
 
-    /** How far apart followers standing round the same point are kept, in blocks along the circle */
     private static final double SLOT_SPACING = 0.8D;
 
-    /** A target further than this many times the trigger range is lost: the follower slows to a stop */
     private static final double LOSE_FACTOR = 1.75D;
 
-    /** The farthest a chase sways to either side of its path, in blocks, at an intensity of 1 */
     private static final double SWAY = 0.35D;
 
-    /** How many cells of the world a follower looks at when it finds its way over the blocks */
     private static final int WORLD_SEARCH = 3000;
 
-    /** How often a follower finds its way again on the mesh, in ticks, at most */
     private static final int REPLAN_TICKS = 8;
 
-    /** How high a camera sits above the feet of someone standing where it is */
     private static final double EYE = 1.62D;
 
-    /** How many ticks the body trails the head in a chase */
     private static final int BODY_LAG = 3;
 
-    /**
-     * Makes each replay follow the target through the whole film, one keyframe a tick.
-     *
-     * <p>The place followed is the target's plus the offset (x to its right, y up, z ahead), turned
-     * by the way the target is <em>heading</em>: where it really moves, smoothed and turned at a
-     * limited rate, and held where it is while the target stands. Not by the target's yaw, so a
-     * target that turns on the spot does not sweep the followers round itself.</p>
-     *
-     * <p>A follower never comes nearer than the minimum distance to that place. Each has a slot on the
-     * circle of that radius round it, on the side it came from; several followers that came from the
-     * same side are fanned out along the circle {@link #SLOT_SPACING} blocks apart. The slot turns
-     * only with the heading. A follower is moved to its slot with the smoothness (1 / (N + 1) of the
-     * way a tick, 0 holds it there), and anything still inside the circle is put back on it.</p>
-     *
-     * <p>The follow begins on the start tick: nothing before it is touched, and a follower starts
-     * from where its own keyframes have it at that tick, with the angles they give, and walks from
-     * there at the follow speed. It is never put on the target: it goes a few blocks a second at
-     * most, eases off as it nears its place and stops on the circle of the minimum distance.</p>
-     *
-     * <p>A follower never copies what the target does with its body: its height is the floor under
-     * its own feet, from the navigation mesh or else from the blocks of the world, so a jump, a crouch
-     * or a climb of the target stay the target's. Where the scene has a navigation volume the follower
-     * finds its own way to its place on the mesh (A*), again every few ticks or when the target moves
-     * to another node, so it goes round what is in the way, by another stair or another corridor if
-     * there is one. Without a volume, or when it or its place are off the mesh, it finds its way over
-     * the blocks of the world itself ({@link WalkWorld}).</p>
-     *
-     * <p>Whatever the way, no position is written where the body of a player (0.6 by 1.8) would be in
-     * a block: a move that is blocked slides along the wall, a step of a block is climbed, and the
-     * height is that of the floor under the feet.</p>
-     *
-     * <p>With a trigger range a follower stands where it is, its keyframes untouched, until the
-     * target comes in range; from that tick on it chases, and slows to a stop if the target gets
-     * beyond 1.75 times the range, running again when it is back in. A chase can be made organic:
-     * a sway to the sides of its path, sprints when the gap opens and tiring after a long run,
-     * every phase from a seed of the replay's own.</p>
-     *
-     * <p>Turning, when rotating is on: the body goes the way the follower walks, or to the target
-     * while it stands, and the head the same a little quicker, each at a limited rate, so it never
-     * flips half a turn between two ticks.</p>
-     */
     private static Error applyFollow(List<VisibleReplay> selected, NormalParams params)
     {
         if (params.followTarget == null && params.followCamera == null)
@@ -583,7 +512,6 @@ public class ReplayBatchProcessor
         }
         else
         {
-            /* The camera's flight, tick by tick; its yaw is a half turn from an actor's looking the same way */
             Position position = new Position();
             CameraClipContext context = new CameraClipContext();
 
@@ -608,7 +536,6 @@ public class ReplayBatchProcessor
             }
         }
 
-        /* The way the target heads at every tick, shared by all the followers */
         double[] heading = new double[ticks + 1];
 
         heading[0] = tyaw[0];
@@ -633,7 +560,6 @@ public class ReplayBatchProcessor
             }
         }
 
-        /* How fast the target itself goes, a little averaged: what a chaser has to beat to ever catch up */
         double[] targetSpeed = new double[ticks + 1];
 
         for (int t = 1; t <= ticks; t++)
@@ -658,7 +584,6 @@ public class ReplayBatchProcessor
         boolean organic = params.followOrganic;
         double intensity = Math.max(0D, Math.min(2D, params.followIntensity));
 
-        /* A follower goes the way a character goes, a few blocks a second at most: it is never put at the target */
         double stepSpeed = Math.max(0.5D, Math.min(20D, params.followSpeed)) / 20D;
         int from = Math.max(0, params.followStartTick);
 
@@ -685,7 +610,6 @@ public class ReplayBatchProcessor
                 (KeyframeChannel) replay.replay.keyframes.get("headYaw")
             } : new KeyframeChannel[0];
 
-            /* Where the follower stands on its own, before anything is written: it waits there for the target to come in range */
             double[] ox = new double[ticks + 1];
             double[] oy = new double[ticks + 1];
             double[] oz = new double[ticks + 1];
@@ -697,7 +621,6 @@ public class ReplayBatchProcessor
                 oy[t] = y == null ? ty[t] : y.getFactory().getY(y.interpolate(t));
             }
 
-            /* The first tick the target is in range; a follower it never comes near keeps its keyframes */
             int start = from;
 
             if (ranged)
@@ -729,18 +652,15 @@ public class ReplayBatchProcessor
                 hasStartBody = true;
             }
 
-            /* Where the follower starts from decides which side of the target it keeps to */
             double[] goal0 = followGoal(params, tx[start], ty[start], tz[start], heading[start]);
             double ax = ox[start] - goal0[0];
             double az = oz[start] - goal0[2];
 
-            /* The slot, as an angle from the heading: the side it came from, or behind when it came from nowhere */
             double approach = ax * ax + az * az > 1.0E-6D
                 ? Math.atan2(az, ax) * (180D / Math.PI) - 90D
                 : heading[start] + 180D;
             double slot = approach - heading[start] + Math.toDegrees((n - (followers.size() - 1) / 2D) * step);
 
-            /* A range keeps what the follower did before the target came: only what is from then on is written afresh */
             clearFrom(x, start);
             clearFrom(z, start);
 
@@ -757,7 +677,6 @@ public class ReplayBatchProcessor
                 }
             }
 
-            /* Every random phase of this one's run comes from its own seed: the same on every run, different from the others' */
             SplittableRandom random = new SplittableRandom(mix64(replay.replay.getId().hashCode() * 31L + replay.i * 0x9e3779b97f4a7c15L));
             double[] period = {46D + random.nextDouble() * 24D, 17D + random.nextDouble() * 10D, 7D + random.nextDouble() * 4D};
             double[] phase = {random.nextDouble() * Math.PI * 2D, random.nextDouble() * Math.PI * 2D, random.nextDouble() * Math.PI * 2D};
@@ -787,21 +706,18 @@ public class ReplayBatchProcessor
             double tirePace = 0.7D;
             double[] bodyWant = new double[ticks + 1];
 
-            /* Its way round the obstacles, from where it is to its place: on the mesh, or over the blocks of the world: found again as the target moves */
             List<double[]> way = null;
             boolean wayComplete = true;
             int wayNext = 1;
             int lastPlan = -100;
             long lastDestination = Long.MIN_VALUE;
 
-            /* Where its feet really stand: the height of the floor, from which the body is checked against the blocks; sy is that, eased */
             double cy = oy[start];
 
             for (int t = start; t <= ticks; t++)
             {
                 double[] goal = followGoal(params, tx[t], ty[t], tz[t], heading[t]);
 
-                /* The slot on the stop circle round the place followed, turned only with the heading */
                 double slotRadians = Math.toRadians(heading[t] + slot);
                 double px = goal[0] - Math.sin(slotRadians) * min;
                 double pz = goal[2] + Math.cos(slotRadians) * min;
@@ -810,7 +726,6 @@ public class ReplayBatchProcessor
 
                 if (t == start)
                 {
-                    /* A follower starts where it stands at that tick, and walks from there */
                     sx = ox[t];
                     sy = oy[t];
                     sz = oz[t];
@@ -823,7 +738,6 @@ public class ReplayBatchProcessor
                 }
                 else
                 {
-                    /* Straight at its place, unless there is a way round something in between */
                     double aimX = px;
                     double aimZ = pz;
                     double gap = Math.hypot(px - sx, pz - sz);
@@ -839,7 +753,6 @@ public class ReplayBatchProcessor
                         lastPlan = t;
                         lastDestination = destination;
 
-                        /* On the mesh of the volume where there is one and both ends are on it, else over the blocks of the world */
                         if (params.followGrid != null)
                         {
                             NavGrid.Node here = nodeNear(params.followGrid, sx, cy, sz);
@@ -871,7 +784,6 @@ public class ReplayBatchProcessor
 
                     if (way != null)
                     {
-                        /* Past the points it has already reached */
                         while (wayNext < way.size() - 1 && Math.hypot(way.get(wayNext)[0] - sx, way.get(wayNext)[1] - sz) < 0.35D)
                         {
                             wayNext++;
@@ -901,7 +813,6 @@ public class ReplayBatchProcessor
 
                     if (ranged)
                     {
-                        /* Out of reach the follower slows to a stop; back in range it runs again */
                         double away = Math.hypot(tx[t] - sx, tz[t] - sz);
 
                         if (chasing && away > range * LOSE_FACTOR)
@@ -921,7 +832,6 @@ public class ReplayBatchProcessor
 
                         if (organic)
                         {
-                            /* A gap that opens is a reason to sprint, a long run without a pause one to tire */
                             if (sprintLeft > 0)
                             {
                                 sprintLeft--;
@@ -949,7 +859,6 @@ public class ReplayBatchProcessor
                         }
 
                         double effective = organic ? Math.max(0.3D, 1D + (pace - 1D) * intensity) : 1D;
-                        /* Near its place it slows down, to a stop if the target stands, to the target's own pace if it walks */
                         double cap = Math.min(stepSpeed * effective, gap * 0.5D + targetSpeed[t]) * speedScale;
                         double length = Math.hypot(stepX, stepZ);
 
@@ -962,7 +871,6 @@ public class ReplayBatchProcessor
 
                     if (params.followWorld != null)
                     {
-                        /* Only where the body fits: along a wall when the way is blocked, up a block when it is a step */
                         double[] moved = WalkWorld.move(params.followWorld, sx, cy, sz, stepX, stepZ);
 
                         sx = moved[0];
@@ -978,7 +886,6 @@ public class ReplayBatchProcessor
                     lastGap = gap;
                 }
 
-                /* Never inside the circle: whatever is, even when the target walks into it, goes back out along the line from the centre */
                 double[] kept = outside(sx, sz, goal, min, slotRadians);
 
                 if (params.followWorld == null || WalkWorld.fits(params.followWorld, kept[0], cy, kept[1]))
@@ -987,7 +894,6 @@ public class ReplayBatchProcessor
                     sz = kept[1];
                 }
 
-                /* Its height is that of the floor it walks on, not the target's: a jump, a crouch, a ladder are the target's own */
                 if (t > start)
                 {
                     double floor = params.followWorld != null ? cy : floorFor(params, sx, sy, sz);
@@ -1016,7 +922,6 @@ public class ReplayBatchProcessor
                     }
                 }
 
-                /* The sway to either side of the way it runs: only while it runs, and fading as it stops */
                 double outX = sx;
                 double outZ = sz;
 
@@ -1034,7 +939,6 @@ public class ReplayBatchProcessor
 
                     double[] swayed = outside(outX, outZ, goal, min, slotRadians);
 
-                    /* The sway never takes it into a wall */
                     if (params.followWorld == null || WalkWorld.fits(params.followWorld, swayed[0], cy, swayed[1]))
                     {
                         outX = swayed[0];
@@ -1092,7 +996,6 @@ public class ReplayBatchProcessor
                 }
                 else if (organic)
                 {
-                    /* The head locks on the target at once; the body comes after it a few ticks late, with a little sway of its own */
                     double lagged = bodyWant[Math.max(start, t - BODY_LAG)];
                     double wobble = 4D * intensity * moveFactor * Math.sin(Math.PI * 2D * t / 14D + bodyPhase);
 
@@ -1117,7 +1020,6 @@ public class ReplayBatchProcessor
         return null;
     }
 
-    /** The mesh's node at a point, or null when the point is not within a couple of blocks of the mesh, which is a place to walk straight */
     private static NavGrid.Node nodeNear(NavGrid grid, double x, double y, double z)
     {
         NavGrid.Node node = grid.nearest(x, y, z);
@@ -1125,7 +1027,6 @@ public class ReplayBatchProcessor
         return node != null && Math.hypot(node.centerX() - x, node.centerZ() - z) <= 2.5D ? node : null;
     }
 
-    /** The floor under a follower: the mesh's, or the world's when the mesh has none there; NaN when nothing is known */
     private static double floorFor(NormalParams params, double x, double y, double z)
     {
         double floor = params.followGrid == null ? Double.NaN : params.followGrid.floorAt(x, y, z);
@@ -1138,7 +1039,6 @@ public class ReplayBatchProcessor
         return floor;
     }
 
-    /** Puts a point that is inside the stop circle back out on it, along the line from the centre */
     private static double[] outside(double x, double z, double[] centre, double min, double slotRadians)
     {
         double ex = x - centre[0];
@@ -1156,7 +1056,6 @@ public class ReplayBatchProcessor
         return new double[] {centre[0] + ux * min, centre[2] + uz * min};
     }
 
-    /** Drops the keyframes of a channel from a tick onwards, keeping what came before */
     private static void clearFrom(KeyframeChannel channel, int tick)
     {
         if (tick <= 0)
@@ -1177,7 +1076,6 @@ public class ReplayBatchProcessor
         }
     }
 
-    /** The target's place plus the offset, the offset turned by the way the target is heading */
     private static double[] followGoal(NormalParams params, double x, double y, double z, double heading)
     {
         double radians = Math.toRadians(heading);
@@ -1193,7 +1091,6 @@ public class ReplayBatchProcessor
         };
     }
 
-    /** An angle taken toward another the short way round by at most a rate; the result is kept near the first, never wrapped */
     private static double turnToward(double from, double to, double rate)
     {
         double diff = (to - from) % 360D;
@@ -1210,7 +1107,6 @@ public class ReplayBatchProcessor
         return from + Math.max(-rate, Math.min(rate, diff));
     }
 
-    /** Adds a keyframe at the end of a channel that is being written from its first tick onwards */
     private static void appendKey(KeyframeChannel channel, int tick, double value)
     {
         channel.add(new Keyframe("", channel.getFactory(), (float) tick, channel.getFactory().yToValue(value)));

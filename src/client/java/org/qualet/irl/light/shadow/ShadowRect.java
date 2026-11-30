@@ -1,17 +1,7 @@
 package org.qualet.irl.light.shadow;
 
-/**
- * Packed TILE-LOCAL pixel rect for the partial-tile overlay path: 4 x 16-bit
- * fields, {@code x0<<48 | y0<<32 | x1<<16 | y1}, x1/y1 EXCLUSIVE (all
- * coordinates fit: tiles are at most 4096 px). {@link #FULL} (-1) is the
- * sentinel "whole tile region" — union with anything stays FULL, and every
- * consumer treats it as the pre-partial full rebuild. There is no EMPTY:
- * absent state is expressed by the callers (a missing map key / a clear
- * dirty-mask bit), never by a rect value.
- */
 final class ShadowRect
 {
-    /** Whole-tile sentinel; also the safe fallback for any bailed estimate. */
     static final long FULL = -1L;
 
     private ShadowRect()
@@ -42,7 +32,6 @@ final class ShadowRect
         return (int) r & 0xFFFF;
     }
 
-    /** Union of two rects; FULL absorbs. Both inputs must be valid rects. */
     static long union(long a, long b)
     {
         if (a == FULL || b == FULL)
@@ -53,8 +42,6 @@ final class ShadowRect
                     Math.max(x1(a), x1(b)), Math.max(y1(a), y1(b)));
     }
 
-    /** True when {@code r} covers at least {@code shareNum/shareDen} of a
-     *  {@code ts x ts} tile — partial dispatch stops paying off, use FULL. */
     static boolean coversMost(long r, int ts, int shareNum, int shareDen)
     {
         if (r == FULL)

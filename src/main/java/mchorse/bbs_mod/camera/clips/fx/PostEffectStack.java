@@ -13,17 +13,8 @@ import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * A stack of effects from the {@link PostEffect} library, drawn over the frame in order, top to
- * bottom. Each layer names its effect, can be switched off, and has an intensity and the effect's
- * own parameters, every one of them a value that holds still or a keyframe channel that animates it.
- *
- * <p>Only the layers that are there cost anything: an empty stack asks for no pass, and with no pass
- * the renderer copies and draws nothing.</p>
- */
 public class PostEffectStack extends ValueList<PostEffectStack.Layer>
 {
-    /** The most parameters an effect has */
     public static final int PARAMS = 4;
 
     public PostEffectStack(String id)
@@ -53,7 +44,6 @@ public class PostEffectStack extends ValueList<PostEffectStack.Layer>
         this.postNotify(IValueListener.FLAG_UNMERGEABLE);
     }
 
-    /** One place up (-1) or down (1) the stack */
     public void move(Layer layer, int direction)
     {
         int index = this.list.indexOf(layer);
@@ -77,7 +67,6 @@ public class PostEffectStack extends ValueList<PostEffectStack.Layer>
         return new Layer(id);
     }
 
-    /** The passes of the layers that are on at {@code t}, in stack order, scaled by {@code factor} */
     public void collect(float t, float factor, List<FxOverlay> out)
     {
         for (Layer layer : this.list)
@@ -118,7 +107,6 @@ public class PostEffectStack extends ValueList<PostEffectStack.Layer>
         }
     }
 
-    /** Slides every layer's keyframes, for a clip cut in two */
     public void moveX(float offset)
     {
         for (Layer layer : this.list)
@@ -130,16 +118,11 @@ public class PostEffectStack extends ValueList<PostEffectStack.Layer>
         }
     }
 
-    /**
-     * One effect of the stack. The intensity and the parameters each have a value that holds while
-     * their channel has no keyframes; once keyed, the channel animates them.
-     */
     public static class Layer extends ValueGroup
     {
         public final ValueString effect = new ValueString("effect", "");
         public final ValueBoolean enabled = new ValueBoolean("enabled", true);
         public final ValueInt color = new ValueInt("color", 0xffffff);
-        /** The post-process volume's property slot this layer reads its keyframable values from; -1 in a clip */
         public final ValueInt slot = new ValueInt("slot", -1);
 
         public final ValueFloat intensity = new ValueFloat("intensity_value", 1F, 0F, 1F);
@@ -172,7 +155,6 @@ public class PostEffectStack extends ValueList<PostEffectStack.Layer>
             }
         }
 
-        /** A fresh layer of the effect, at its defaults */
         public void setup(PostEffect effect)
         {
             this.effect.set(effect.id);
@@ -184,13 +166,11 @@ public class PostEffectStack extends ValueList<PostEffectStack.Layer>
             }
         }
 
-        /** The channel of the intensity (-1) or of a parameter (0 to 3) */
         public KeyframeChannel<Double> channel(int index)
         {
             return index < 0 ? this.intensityChannel : this.paramChannels[index];
         }
 
-        /** The intensity (-1) or a parameter (0 to 3) at {@code tick}: keyed or held */
         public double value(int index, float tick)
         {
             KeyframeChannel<Double> channel = this.channel(index);

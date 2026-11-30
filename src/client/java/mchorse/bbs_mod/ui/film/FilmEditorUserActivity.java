@@ -6,15 +6,8 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.util.InputUtil;
 import org.lwjgl.glfw.GLFW;
 
-/**
- * Tracks whether the user is actively editing (not AFK) for the film's {@code time_spent_active} counter.
- * AFK = no keyboard/mouse input for {@link #AFK_IDLE_MS} while the game window is focused.
- */
 public final class FilmEditorUserActivity
 {
-    /**
-     * Idle time after which the user is considered AFK (no time added to the active counter).
-     */
     private static final long AFK_IDLE_MS = 120_000L;
 
     private int lastMouseX = Integer.MIN_VALUE;
@@ -35,9 +28,6 @@ public final class FilmEditorUserActivity
         this.lastActivityMs = System.currentTimeMillis();
     }
 
-    /**
-     * @return {@code true} if the non-AFK timer should accumulate the elapsed real-time delta for this frame.
-     */
     public boolean shouldAccumulateActiveTime(MinecraftClient mc, UIContext context, long nowMs)
     {
         if (!mc.isWindowFocused() || mc.isPaused())
@@ -98,9 +88,6 @@ public final class FilmEditorUserActivity
             }
             catch (IndexOutOfBoundsException ignored)
             {
-                /* PojavLauncher (Android) uses a GLFW implementation with a smaller
-                   key-state buffer than GLFW_KEY_LAST; once an index is out of range,
-                   all higher key codes will fail too, so stop polling. */
                 break;
             }
         }

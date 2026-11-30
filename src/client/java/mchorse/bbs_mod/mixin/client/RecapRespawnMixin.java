@@ -11,10 +11,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * A change of dimension under Recap Studio: from the moment the game takes the new world in until
- * it is done with the respawn, the studio is not replaced by a loading screen.
- */
 @Mixin(ClientPlayNetworkHandler.class)
 public class RecapRespawnMixin
 {

@@ -14,7 +14,6 @@ import org.joml.Vector4f;
 
 public class BillboardForm extends Form
 {
-    /** Also what its main tab in the form editor wears — see {@link Form#getIcon()}. */
     public static final Icon ICON = Icons.MATERIAL;
 
     public final ValueLink texture = new ValueLink("texture", null);
@@ -28,7 +27,6 @@ public class BillboardForm extends Form
     public final ValueFloat offsetY = new ValueFloat("offsetY", 0F);
     public final ValueFloat rotation = new ValueFloat("rotation", 0F);
     public final ValueBoolean shading = new ValueBoolean("shading", true);
-    /** Dissolve and shatter: the image burning away or breaking into tiles. */
     public final FormFxValues fx = new FormFxValues(this);
 
     public BillboardForm()

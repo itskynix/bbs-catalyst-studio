@@ -11,9 +11,6 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * @link http://soundfile.sapp.org/doc/WaveFormat/
- */
 public class WaveReader extends BinaryReader
 {
     public Wave read(InputStream stream) throws Exception
@@ -65,7 +62,6 @@ public class WaveReader extends BinaryReader
 
                         int remaining = chunk.size - 16;
 
-                        /* Support WAVE_FORMAT_EXTENSIBLE (0xFFFE / 65534) */
                         if ((audioFormat == 0xFFFE || audioFormat == 65534) && remaining >= 24)
                         {
                             int cbSize = this.readShort(stream);
@@ -104,7 +100,6 @@ public class WaveReader extends BinaryReader
                             read += r;
                         }
                     }
-                    /* https://www.recordingblogs.com/wiki/list-chunk-of-a-wave-file */
                     else if (chunk.id.equals("LIST"))
                     {
                         byte[] listData = new byte[chunk.size];
@@ -135,7 +130,6 @@ public class WaveReader extends BinaryReader
                             e.printStackTrace();
                         }
                     }
-                    /* https://www.recordingblogs.com/wiki/cue-chunk-of-a-wave-file */
                     else if (chunk.id.equals("cue "))
                     {
                         byte[] cueData = new byte[chunk.size];
@@ -167,9 +161,6 @@ public class WaveReader extends BinaryReader
                 }
                 catch (EOFException e)
                 {
-                    /* The end of the file is how this loop normally finishes: no chunk header is left to
-                     * read once the last one is done. Only a file that ended before its sound data is
-                     * worth reporting - the check below throws for that. */
                     if (data == null)
                     {
                         e.printStackTrace();
@@ -201,7 +192,6 @@ public class WaveReader extends BinaryReader
 
     private void log(String s)
     {
-        // System.out.println(s);
     }
 
     public BinaryChunk readChunk(InputStream stream) throws Exception

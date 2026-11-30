@@ -4,17 +4,6 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-/**
- * Rounded rectangles out of plain boxes: a row at a time in the corners, one box for the rest.
- * Which corners are rounded is a bit mask, so a title bar can round its top and a footer its bottom.
- * Shapes are given by their corners like {@link Batcher2D#box}; bands cut a shape to a stretch of rows,
- * which is how one rounded window gets its title, body and footer in three colours without overlap.
- *
- * <p>Every shape goes out as one batch of quads: {@link Batcher2D#box} is otherwise a draw call of its
- * own, and a rounded window is a few dozen boxes. Only the corner rows are drawn a row at a time; the
- * straight stretch between them is one box (fill) or two (outline, ring), whatever the height. Nothing
- * here allocates.</p>
- */
 public class RoundedDraw
 {
     public static final int TL = 1;
@@ -25,7 +14,6 @@ public class RoundedDraw
     public static final int BOTTOM = BL | BR;
     public static final int ALL = TOP | BOTTOM;
 
-    /** Insets of the arc by row, worked out once per radius; radii past this are computed on the spot */
     private static final int CACHED = 32;
     private static final int[][] INSETS = new int[CACHED + 1][];
 
@@ -49,7 +37,6 @@ public class RoundedDraw
         return (int) Math.round(radius - Math.sqrt(radius * radius - dy * dy));
     }
 
-    /** How far in the arc starts on row {@code row} (0 is the outermost row). */
     private static int inset(int row, int radius)
     {
         if (row >= radius || row < 0)
@@ -98,7 +85,6 @@ public class RoundedDraw
         return value;
     }
 
-    /** Opens a quad batch unless one is open already; the result goes back into {@link #end}. */
     public static boolean begin(Batcher2D batcher)
     {
         if (batcher.isBatching())
@@ -124,7 +110,6 @@ public class RoundedDraw
         band(batcher, x1, y1, x2, y2, r, corners, y1, y2, color);
     }
 
-    /** The part of the rounded shape that lies between rows {@code by1} and {@code by2}. */
     public static void band(Batcher2D batcher, int x1, int y1, int x2, int y2, int r, int corners, int by1, int by2, int color)
     {
         r = radius(r);
@@ -160,11 +145,6 @@ public class RoundedDraw
         end(batcher, opened);
     }
 
-    /** A one pixel line round the shape. */
-    /**
-     * The radius a shape is drawn with: none under the Classic theme, whose windows and controls are
-     * square like the original BBS ones, so every rounded shape of the studio turns square with it.
-     */
     public static int radius(int r)
     {
         return BBSSettings.uiTheme() == BBSSettings.THEME_CLASSIC ? 0 : r;
@@ -184,7 +164,6 @@ public class RoundedDraw
         batcher.box(x1 + left(y1, y1, y2, r, corners), y1, x2 - right(y1, y1, y2, r, corners), y1 + 1, color);
         batcher.box(x1 + left(y2 - 1, y1, y2, r, corners), y2 - 1, x2 - right(y2 - 1, y1, y2, r, corners), y2, color);
 
-        /* Past the rows next to a corner the sides are plain one pixel lines: one box each */
         int straightFrom = Math.min(y2 - 1, y1 + r + 1);
         int straightTo = Math.max(straightFrom, y2 - r - 1);
 
@@ -212,11 +191,6 @@ public class RoundedDraw
         end(batcher, opened);
     }
 
-    /**
-     * A ring {@code thickness} wide around the rounded shape, its outer corners {@code thickness}
-     * rounder: what is between the shape grown by the thickness and the shape itself. Rings of
-     * neighbouring thicknesses tile without overlap, which is how the drop shadow is layered.
-     */
     public static void ring(Batcher2D batcher, int x1, int y1, int x2, int y2, int r, int thickness, int color)
     {
         r = radius(r);
@@ -234,7 +208,6 @@ public class RoundedDraw
         int oy2 = y2 + t;
         int or = r + t;
 
-        /* Rows where neither shape curves: two boxes for the whole stretch */
         int straightFrom = y1 + r;
         int straightTo = Math.max(straightFrom, y2 - r);
 

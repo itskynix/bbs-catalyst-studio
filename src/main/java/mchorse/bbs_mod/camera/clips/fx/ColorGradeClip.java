@@ -5,10 +5,6 @@ import mchorse.bbs_mod.utils.clips.Clip;
 
 import java.util.List;
 
-/**
- * Colour grading over the finished frame: saturation, hue, brightness and contrast, then lift /
- * gamma / gain per channel, then a tint. Every channel reads as "no change" until keyframed.
- */
 public class ColorGradeClip extends FxClip
 {
     public final ValueInt overlayColor = new ValueInt("overlay_color", 0xFF6A1A);
@@ -34,7 +30,6 @@ public class ColorGradeClip extends FxClip
 
         this.add(this.overlayColor);
 
-        /* A clip that is still neutral shows nothing, so it starts with a gentle push */
         this.saturation.channel.insert(0, 1.15D);
         this.contrast.channel.insert(0, 1.08D);
     }

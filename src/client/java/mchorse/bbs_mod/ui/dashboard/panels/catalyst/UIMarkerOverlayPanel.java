@@ -12,7 +12,6 @@ import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlayPanel;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-/** The small window of a marker on the ruler: its name, its colour, Save and Delete */
 public class UIMarkerOverlayPanel extends UIOverlayPanel
 {
     private final CatalystComposition.CatalystMarker marker;

@@ -12,10 +12,6 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
-/**
- * Clickable tab button for Catalyst Editor top bar.
- * Supports icon, localized text label, and dynamic active/hover states.
- */
 public class UICatalystTab extends UIClickable<UICatalystTab>
 {
     public Icon icon;
@@ -43,7 +39,6 @@ public class UICatalystTab extends UIClickable<UICatalystTab>
         boolean isAct = this.active != null && this.active.getAsBoolean();
         int primary = BBSSettings.primaryColor.get();
 
-        /* Rounded glass: tinted with the accent when it is the tab on screen, a lighter wash under the mouse */
         int fill = isAct ? Colors.setA(primary, 0.55F) : (this.hover ? 0x2cffffff : 0x16ffffff);
         int edge = isAct ? (Colors.A100 | primary) : (this.hover ? 0x55ffffff : 0x30ffffff);
         boolean opened = RoundedDraw.begin(context.batcher);

@@ -38,24 +38,8 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 
-/**
- * The post-process volume. It draws no geometry of its own in the world: every frame the world's
- * own pass draws it, it works out how much the camera is inside its box - fully inside, fading out
- * over the blend radius, or not at all - and queues its effect stack scaled by that. Once the world
- * is finished the queue is drawn over it in priority order through the post-process library
- * ({@code postfx_lib}), so a frame with no volume around the camera costs nothing.
- *
- * <p>Only the world's own pass queues: the UI preview, the Iris shadow pass, the shadow bake, the
- * picking pass and the scene seen through a portal all draw forms too, and a volume queued from any
- * of those would be in the wrong place.</p>
- *
- * <p>What is drawn is a guide: the box as a solid wireframe and, with a blend radius, the outer edge
- * of the fade as a faint dashed one - in the form editor, on a model block, and in the world while a
- * BBS screen is open, unless the HUD is hidden or a video is being recorded.</p>
- */
 public class PostProcessFormRenderer extends FormRenderer<PostProcessForm>
 {
-    /** One volume's contribution to this frame */
     private record Entry(PostProcessFormRenderer renderer, int priority, List<FxOverlay> overlays) {}
 
     private static final List<Entry> QUEUE = new ArrayList<>();
@@ -70,20 +54,11 @@ public class PostProcessFormRenderer extends FormRenderer<PostProcessForm>
         super(form);
     }
 
-    /** At the start of a frame: what a frame that never got to its end queued is not carried over. */
     public static void clearQueue()
     {
         QUEUE.clear();
     }
 
-    /**
-     * At the start of the world's frame: queues every unbound volume of the scene, wherever the camera
-     * looks. A volume is otherwise queued only when its form is drawn, and a form whose box is outside
-     * the camera's view is culled and never drawn, so an unbound volume would blink out the moment the
-     * camera turned away from its box. Unbound ignores the box, so it is gathered here instead, from
-     * the films playing, the film open in the editor and the model blocks of the loaded world (a
-     * volume drawn later in the frame is not queued twice).
-     */
     public static void collectUnbound()
     {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -132,7 +107,6 @@ public class PostProcessFormRenderer extends FormRenderer<PostProcessForm>
 
         FormTreeWalk.walk(root, (form, path, anchor) ->
         {
-            /* A form that is hidden hides what is inside it too */
             if (!form.visible.get())
             {
                 return false;
@@ -147,7 +121,6 @@ public class PostProcessFormRenderer extends FormRenderer<PostProcessForm>
         });
     }
 
-    /** Whether any queued volume asks for the world's depth, so it is kept before the hand is drawn */
     public static boolean wantsDepth()
     {
         for (Entry entry : QUEUE)
@@ -164,7 +137,6 @@ public class PostProcessFormRenderer extends FormRenderer<PostProcessForm>
         return false;
     }
 
-    /** Once the world is finished: draws every queued volume's stack, lowest priority first, and empties the queue */
     public static void flush()
     {
         if (QUEUE.isEmpty())
@@ -239,7 +211,6 @@ public class PostProcessFormRenderer extends FormRenderer<PostProcessForm>
         }
     }
 
-    /** The guide in the world: on a model block or while a BBS screen is open, never in a clean frame */
     private boolean guidesInWorld(FormRenderType type)
     {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -252,13 +223,11 @@ public class PostProcessFormRenderer extends FormRenderer<PostProcessForm>
         return type == FormRenderType.MODEL_BLOCK || mc.currentScreen instanceof UIScreen;
     }
 
-    /** Works out the camera's weight and queues this volume's effects scaled by it */
     private void queue(FormRenderingContext context)
     {
         this.queue(this.weight(context), context.getTransition());
     }
 
-    /** Queues this volume's effects scaled by the camera's weight in it and the volume's intensity */
     private void queue(float cameraWeight, float transition)
     {
         float weight = cameraWeight * this.form.intensity.get();
@@ -268,7 +237,6 @@ public class PostProcessFormRenderer extends FormRenderer<PostProcessForm>
             return;
         }
 
-        /* The same volume drawn twice in one frame counts once */
         for (Entry entry : QUEUE)
         {
             if (entry.renderer == this)
@@ -319,12 +287,6 @@ public class PostProcessFormRenderer extends FormRenderer<PostProcessForm>
         }
     }
 
-    /**
-     * How much of the volume the camera gets, 0 to 1: everywhere for an unbound one, 1 inside the box,
-     * and outside it a smoothstep from 1 at the box to 0 at the blend radius. The box is the form's own,
-     * so it turns and scales with the form; the distance is measured in the world, in blocks, from the
-     * camera to the nearest point of the box.
-     */
     private float weight(FormRenderingContext context)
     {
         if (this.form.unbound.get())
@@ -378,7 +340,6 @@ public class PostProcessFormRenderer extends FormRenderer<PostProcessForm>
             return 0F;
         }
 
-        /* Back into the world, so the distance is in blocks whatever the form's scale */
         Vector3f nearestWorld = world.transformPosition(nearest);
         double distance = Math.sqrt(nearestWorld.distanceSquared((float) eye.x, (float) eye.y, (float) eye.z));
 
@@ -392,7 +353,6 @@ public class PostProcessFormRenderer extends FormRenderer<PostProcessForm>
         return t * t * (3F - 2F * t);
     }
 
-    /** The box as a solid wireframe, and the blend radius as a faint dashed one around it */
     private void renderGuide(MatrixStack stack)
     {
         float hw = Math.max(0.5F, this.form.width.get()) / 2F;
@@ -441,10 +401,6 @@ public class PostProcessFormRenderer extends FormRenderer<PostProcessForm>
         }
     }
 
-    /**
-     * One edge, as a thin axis-aligned cuboid. A negative thickness scales with the distance in view
-     * space, so the edge stays about the same on the screen; dashed edges are one block on, one off.
-     */
     private static void edge(BufferBuilder builder, MatrixStack stack, float x1, float y1, float z1, float x2, float y2, float z2, float thickness, float alpha, boolean dashed)
     {
         if (thickness < 0F)

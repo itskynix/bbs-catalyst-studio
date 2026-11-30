@@ -16,14 +16,6 @@ import java.io.File;
 import java.nio.file.Path;
 import java.util.Optional;
 
-/**
- * The path to ffmpeg's binary, drawn the same way as the export path - it is a
- * path like any other, and it used to be squeezed into the narrow field the
- * short settings get.
- *
- * Its right click menu keeps the sweep over the drives that was there before,
- * for when the binary is somewhere on the machine but nobody remembers where.
- */
 public class UIEncoderPathRow extends UIPathRow
 {
     public UIEncoderPathRow(ValueString path)
@@ -40,8 +32,6 @@ public class UIEncoderPathRow extends UIPathRow
     @Override
     protected void pick(UITextbox textbox)
     {
-        /* Only Windows names the binary by extension, so there is nothing to
-         * narrow the list down by anywhere else */
         String[] patterns = OS.CURRENT == OS.WINDOWS ? new String[] {"*.exe"} : null;
 
         UIFileDialogs.pickFile(UIKeys.GENERAL_DIALOG_ENCODER, this.getEncoder(), patterns, UIKeys.GENERAL_DIALOG_ENCODER, (file) -> this.set(textbox, file));
@@ -85,11 +75,6 @@ public class UIEncoderPathRow extends UIPathRow
         });
     }
 
-    /**
-     * The default is the bare "ffmpeg" off PATH rather than a path, so this
-     * stays null until the setting actually points at a file - a dialog opening
-     * nowhere in particular beats one opening at a folder that isn't there.
-     */
     private File getEncoder()
     {
         File file = new File(this.path.get());

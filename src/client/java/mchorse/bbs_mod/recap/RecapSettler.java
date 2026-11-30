@@ -5,14 +5,6 @@ import net.minecraft.client.world.ClientWorld;
 import net.minecraft.util.math.MathHelper;
 import org.lwjgl.glfw.GLFW;
 
-/**
- * Deterministic post-scrub state settler and dimension-arrival handshake for Recap Studio.
- *
- * <p>Detects timeline seeks/rewinds, immediately clears stale sounds and particles from the
- * previous cursor position, runs a 20-tick deterministic particle pre-roll once scrubbing comes
- * to rest (or at export start), and verifies chunk/overlay/lighting readiness across dimension
- * transitions.</p>
- */
 public final class RecapSettler
 {
     public static final int PRE_ROLL_TICKS = 20;
@@ -33,10 +25,6 @@ public final class RecapSettler
         lastPreRolledTick = Integer.MIN_VALUE;
     }
 
-    /**
-     * Called each frame while a recap is active: purges stale effects on non-monotonic or jumped
-     * cursor changes and triggers particle pre-roll once the scrub settles or export begins.
-     */
     public static void update(RecapRecord record, RecapData data, String activeDimension, float sourceTime, boolean playing, boolean exporting)
     {
         if (record == null || data == null)
@@ -86,7 +74,6 @@ public final class RecapSettler
         }
     }
 
-    /** Forces immediate full block, BlockEntity, light and particle pre-roll settling at {@code sourceTick}. */
     public static void settleForExportStart(ClientWorld world, RecapRecord record, RecapData data, String activeDimension, int sourceTick)
     {
         RecapSounds.stopActive();
@@ -108,10 +95,6 @@ public final class RecapSettler
         pendingPreRoll = false;
     }
 
-    /**
-     * Checks whether a newly traveled singleplayer dimension has loaded its surrounding chunks,
-     * applied all recorded block/BlockEntity changes, and finished its lighting updates.
-     */
     public static boolean isDimensionReady(MinecraftClient mc, String targetDimension, double focusX, double focusZ, int sourceTick, int waitedTicks)
     {
         if (mc == null || mc.world == null || mc.player == null)
@@ -132,7 +115,6 @@ public final class RecapSettler
             return false;
         }
 
-        /* Wait for the immediate 3x3 chunk ring around the target camera/player unless near timeout */
         if (waitedTicks < 60)
         {
             for (int dx = -1; dx <= 1; dx++)

@@ -5,11 +5,6 @@ import mchorse.bbs_mod.utils.Timer;
 import java.util.HashSet;
 import java.util.Set;
 
-/**
- * Config thread
- *
- * This bad boy is responsible for saving configs after some time
- */
 public class SettingsThread implements Runnable
 {
     private static SettingsThread instance;

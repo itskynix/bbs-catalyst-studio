@@ -23,26 +23,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * The folders of every source as a tree down the side of a texture browser, for jumping
- * between {@code models/…/skins} of different models without climbing up and down. Branches
- * are listed only when unfolded, so a huge assets folder costs nothing until opened.
- *
- * <p>A row is a folder: the arrow unfolds it, the name goes there. While textures are
- * dragged, the row under the cursor is where they'd drop.</p>
- *
- * <p>Above the sources sit the {@link TexturePins pins} — the folders and textures the user
- * keeps at hand — under a title of their own, which folds like any other branch and sits on
- * the same grid as the sources: arrow, icon, name. So the tree reads as one list of groups
- * rather than a heading with the roots tucked in beside it. A divider cuts the group off from
- * the tree below. They're the same list everywhere a tree is shown.</p>
- */
 public class UIFolderTree extends UIList<UIFolderTree.Node>
 {
     public static final int ROW = 16;
     public static final int INDENT = 10;
 
-    /** What a row is: a folder of the tree, one of the pins above it, or the pins' own title. */
     public enum Kind
     {
         FOLDER, PIN, HEADER
@@ -60,7 +45,6 @@ public class UIFolderTree extends UIList<UIFolderTree.Node>
             return new Node(link, 1, false, false, Kind.PIN);
         }
 
-        /** The row the pins hang under; it points at nothing, and folds them away. */
         public static Node pinsHeader(boolean expanded)
         {
             return new Node(new Link("", ""), 0, true, expanded, Kind.HEADER);
@@ -76,7 +60,6 @@ public class UIFolderTree extends UIList<UIFolderTree.Node>
             return this.kind == Kind.HEADER;
         }
 
-        /** A source root and anything with a trailing slash; only a pin can be a texture. */
         public boolean folder()
         {
             return this.link.path.isEmpty() || this.link.path.endsWith("/");
@@ -85,16 +68,12 @@ public class UIFolderTree extends UIList<UIFolderTree.Node>
 
     private final IFolderTreeHost browser;
 
-    /* Which folders are unfolded; it outlives every relisting of the tree */
     private final FoldState<Link> folds = new FoldState<>();
 
-    /** Whether a folder has folders inside — asked once per listing, not per frame. */
     private final Map<Link, Boolean> branches = new HashMap<>();
 
-    /** Whether the pins are listed under their title. Folded, only the title is left. */
     private boolean pinsExpanded = true;
 
-    /* The row right clicked on, whose pin the context menu acts upon */
     private Node contextNode;
 
     public UIFolderTree(IFolderTreeHost browser)
@@ -108,14 +87,12 @@ public class UIFolderTree extends UIList<UIFolderTree.Node>
         this.context(this::buildContextMenu);
     }
 
-    /** Forget what's cached about the disk and lay the tree out again. */
     public void refresh()
     {
         this.branches.clear();
         this.rebuild();
     }
 
-    /** Unfold every folder above {@code path} so it shows, then lay out. */
     public void reveal(Link path)
     {
         if (path != null && !path.source.isEmpty())
@@ -213,8 +190,6 @@ public class UIFolderTree extends UIList<UIFolderTree.Node>
         });
     }
 
-    /* Tree convention: only folders of the tree fold; pins and the title are flat rows */
-
     @Override
     protected int indent(Node node)
     {
@@ -242,7 +217,6 @@ public class UIFolderTree extends UIList<UIFolderTree.Node>
         this.rebuild();
     }
 
-    /** A pin was clicked: its folder is entered, its texture handed to whoever shows the tree. */
     private void openPin(Node node)
     {
         if (node.folder())
@@ -260,11 +234,6 @@ public class UIFolderTree extends UIList<UIFolderTree.Node>
         return node.link().path.isEmpty() ? node.link().source : StringUtils.fileName(node.link().path).replace("/", "");
     }
 
-    /**
-     * Whether a pin points at something that is gone — shown greyed out, so a pin left over
-     * from a deleted folder says so instead of quietly going nowhere. Only what lives on disk
-     * can be told: a source inside the mod's jar hands out no files, and is never called stale.
-     */
     private boolean isMissing(Node node)
     {
         File file = TextureFiles.file(node.link());
@@ -277,8 +246,6 @@ public class UIFolderTree extends UIList<UIFolderTree.Node>
     {
         return false;
     }
-
-    /* Input */
 
     private void buildContextMenu(ContextMenuManager menu)
     {
@@ -330,7 +297,6 @@ public class UIFolderTree extends UIList<UIFolderTree.Node>
         return super.subMouseClicked(context);
     }
 
-    /** A row is entered, not picked: the browser goes there, and the tree keeps no pick of its own. */
     @Override
     protected boolean pressItem(int index, UIContext context)
     {
@@ -338,7 +304,6 @@ public class UIFolderTree extends UIList<UIFolderTree.Node>
 
         if (node.header())
         {
-            /* Nothing to enter: the whole row folds the pins away, arrow or not */
             this.toggle(node);
 
             return true;
@@ -356,11 +321,6 @@ public class UIFolderTree extends UIList<UIFolderTree.Node>
             return true;
         }
 
-        /* The whole row is the arrow: a branch folds and unfolds wherever it is clicked, so
-         * getting at what is inside a folder never means aiming at eight pixels of triangle.
-         * The row's own state is what the click flips - entering a folder reveals the way down
-         * to it first, and a source root is the one row that reveal unfolds itself, so asking
-         * the folds afterwards would answer "expanded" to every click on one. */
         boolean expanded = node.branch() && node.expanded();
 
         this.cursor = index;
@@ -383,8 +343,6 @@ public class UIFolderTree extends UIList<UIFolderTree.Node>
         return false;
     }
 
-    /* Rendering */
-
     @Override
     public void renderListElement(UIContext context, Node node, int i, int x, int y, boolean hover, boolean selected)
     {
@@ -402,14 +360,12 @@ public class UIFolderTree extends UIList<UIFolderTree.Node>
             boolean current = this.isCurrent(node);
             boolean target = false;
 
-            /* A folder can't receive itself; the carried entries are matched by link since the tree has no entries */
             if (hover && node.folder() && drag != null && drag.isActive() && drag.getItems().stream().noneMatch((entry) -> entry.link().equals(node.link())))
             {
                 drag.setTarget(node.link());
                 target = true;
             }
 
-            /* Where the browser currently is, which is this tree's idea of the pick */
             RowStyle.row(context.batcher, x, y, this.area.w, h, 0, false, hover, current);
 
             if (target)
@@ -421,7 +377,6 @@ public class UIFolderTree extends UIList<UIFolderTree.Node>
         }
     }
 
-    /** Where the browser currently is, which is this tree's idea of the pick. */
     private boolean isCurrent(Node node)
     {
         return node.folder() ? this.browser.isCurrentFolder(node.link()) : this.browser.isCurrentTexture(node.link());
@@ -439,8 +394,6 @@ public class UIFolderTree extends UIList<UIFolderTree.Node>
         int color = missing ? RowStyle.textColor(lit, Colors.GRAY) : RowStyle.textColor(lit);
         int iconColor = missing ? color : RowStyle.iconColor(lit);
 
-        /* A folder of the mod's own can't be changed, and its name says so by going faint -
-         * the same fade the grid gives such a cell's name. What a pin is, its title says. */
         int nameColor = !node.pin() && TextureFiles.isReadOnly(node.link())
             ? Colors.mulA(color, TextureCellRenderer.READ_ONLY_ALPHA)
             : color;
@@ -456,7 +409,6 @@ public class UIFolderTree extends UIList<UIFolderTree.Node>
         }
         else if (missing)
         {
-            /* Nothing to show, and nothing to ask the texture manager for either */
             context.batcher.icon(Icons.IMAGE, color, iconX, my - 8);
         }
         else
@@ -469,13 +421,6 @@ public class UIFolderTree extends UIList<UIFolderTree.Node>
         context.batcher.textShadow(name, textX, y + (h - font.getHeight()) / 2 + 1, nameColor);
     }
 
-    /**
-     * The pins' title: an arrow, a bookmark and a word, on the very grid the source roots use —
-     * it is a group of the tree like they are, not a heading floating above it. Full white like
-     * everything else down this side; greyed out, it read as disabled rather than as a label.
-     * It carries no band of its own: the side panel is already chrome, and a second tone there
-     * would muddy it.
-     */
     private void renderHeader(UIContext context, Node node, int x, int y, boolean hover)
     {
         FontRenderer font = context.batcher.getFont();
@@ -495,7 +440,6 @@ public class UIFolderTree extends UIList<UIFolderTree.Node>
         context.batcher.textShadow(title, textX, y + (h - font.getHeight()) / 2 + 1, color);
     }
 
-    /** A pinned texture shows itself, fitted into the icon's place, so it's told apart at a glance. */
     private void renderThumbnail(UIContext context, Link link, int x, int y, int color)
     {
         Texture texture = BBSModClient.getTextures().getTexture(link);

@@ -1,10 +1,5 @@
 package mchorse.bbs_mod.math;
 
-/**
- * Negate operator class
- *
- * This class is responsible for negating given value
- */
 public class Negate extends Wrapper
 {
     public Negate(IExpression expression)

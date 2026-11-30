@@ -108,8 +108,7 @@ public class ArmorRenderer
                 part.xScale = part.yScale = part.zScale = 1F;
 
                 //? if >=1.21 {
-                /*/^ The layers of the material say which of them take the dye, and where their textures are ^/
-                int dye = itemStack.isIn(ItemTags.DYEABLE) ? ColorHelper.Argb.fullAlpha(DyedColorComponent.getColor(itemStack, -6265536)) : -1;
+                /*int dye = itemStack.isIn(ItemTags.DYEABLE) ? ColorHelper.Argb.fullAlpha(DyedColorComponent.getColor(itemStack, -6265536)) : -1;
 
                 for (ArmorMaterial.Layer layer : armorItem.getMaterial().value().layers())
                 {
@@ -158,9 +157,6 @@ public class ArmorRenderer
         }
     }
 
-    /* Vanilla elytra, verified against 1.20.4 bytecode: ElytraFeatureRenderer.render
-     * (translate 0,0,0.125; armor cutout layer; glint) + ElytraEntityModel.setAngles
-     * (non-player branch: standing / sneaking / fall flying wing angles) */
     private void renderElytra(MatrixStack matrices, VertexConsumerProvider vertexConsumers, IEntity entity, ItemStack itemStack, int light, Identifier capeTexture)
     {
         float pitch = 0.2617994F;

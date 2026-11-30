@@ -13,11 +13,6 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.function.Consumer;
 
-/**
- * The modern text input window: a centered title with the close button, a label and a wide rounded
- * text box in the body, and a footer strip with a secondary Cancel and a primary Create on the right.
- * It is what asking for the name of a new particle or model looks like.
- */
 public class UINameInputOverlayPanel extends UIOverlayPanel
 {
     private static final int FOOTER = 36;

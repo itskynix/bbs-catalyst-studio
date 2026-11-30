@@ -39,10 +39,6 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import java.util.Comparator;
 import java.util.List;
 
-/**
- * World Timeline canvas inheriting ruler rendering, tick grid, zoom/pan, and scrubbing from {@link UITimelineCanvas}.
- * Provides categorized MTR operation blocks and embedded {@link UISubDopeSheet} editing.
- */
 public class UIWorldTimeline extends UITimelineCanvas
 {
     private static final int MARGIN = 10;
@@ -121,7 +117,6 @@ public class UIWorldTimeline extends UITimelineCanvas
             int clickLayer = Math.max(0, this.fromLayerY(mouseY));
             boolean hasSelected = this.selectedBlock != null;
 
-            /* Top icon bar: Add, Remove, Copy, Paste matching UIClips */
             menu.icon(MenuVerb.ADD, () -> this.showAdds(mouseX, mouseY)).label(UIKeys.CAMERA_TIMELINE_CONTEXT_ADD);
             menu.icon(MenuVerb.REMOVE, () ->
             {
@@ -1364,7 +1359,6 @@ public class UIWorldTimeline extends UITimelineCanvas
                 batcher.box(blockArea.x, blockArea.y, blockArea.ex(), blockArea.ey(), Colors.setA(baseColor, 0.85F));
                 batcher.box(blockArea.x, blockArea.y, blockArea.ex(), blockArea.y + 3, Colors.setA(Colors.WHITE, 0.25F));
 
-                /* Draw mini keyframe diamonds inside the block */
                 MtrDispatchTrack track = block.subDopeSheet != null ? block.subDopeSheet.getPrimaryTrack() : null;
 
                 if (track != null && blockArea.w > 24)

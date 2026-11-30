@@ -10,11 +10,6 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 
 import java.util.List;
 
-/**
- * The seven film editor layouts the setup wizard and the editor's "Window and Layout" menu offer,
- * modelled on the editors people come from, and a small drawing of any layout tree: each panel a
- * block with what it holds sketched in it (a monitor, a timeline with clips, property rows, a list).
- */
 public final class NleLayouts
 {
     public static final String[] IDS = {"premiere", "davinci", "capcut", "legacy", "reels", "bbscs", "custom"};
@@ -41,34 +36,22 @@ public final class NleLayouts
         return new StackNode(List.of("replaysList", "replayProps"), "replaysList");
     }
 
-    /**
-     * A layout, as the film editor's panels: the preview (the 3D monitor), the main panel (the
-     * timeline), the edit area (properties and effects), and the replays list with their properties.
-     * A splitter that is horizontal stacks its halves, one that is not puts them side by side. The
-     * last one is the user's own, handed in.
-     */
     public static EditorLayoutNode tree(int index, EditorLayoutNode custom)
     {
         return switch (index)
         {
-            /* Premiere: the project and the timeline on the left, the monitor and the effects on the right */
             case 0 -> new SplitterNode(false, 0.45F,
                 new SplitterNode(true, 0.38F, lists(), new PanelNode("main")),
                 new SplitterNode(true, 0.62F, new PanelNode("preview"), new PanelNode("editArea")));
-            /* DaVinci: monitors over a wide timeline, the colour and properties on the right */
             case 1 -> new SplitterNode(true, 0.6F,
                 new SplitterNode(false, 0.25F, lists(), new SplitterNode(false, 0.72F, new PanelNode("preview"), new PanelNode("editArea"))),
                 new PanelNode("main"));
-            /* CapCut: the media pool top left, one timeline along the bottom, the preview standing on the right */
             case 2 -> new SplitterNode(true, 0.62F,
                 new SplitterNode(false, 0.3F, lists(), new SplitterNode(false, 0.55F, new PanelNode("editArea"), new PanelNode("preview"))),
                 new PanelNode("main"));
-            /* The old BBS panels */
             case 3 -> preset("bbs_old");
-            /* Reels and shorts: a tall preview in the middle */
             case REELS -> new SplitterNode(false, 0.28F, lists(),
                 new SplitterNode(false, 0.4F, new PanelNode("preview"), new SplitterNode(true, 0.55F, new PanelNode("main"), new PanelNode("editArea"))));
-            /* BBS Catalyst Studio, as it ships */
             case 5 -> EditorLayoutNode.defaultFilmLayout();
             default -> custom == null ? EditorLayoutNode.defaultFilmLayout() : custom;
         };
@@ -104,7 +87,6 @@ public final class NleLayouts
         }
     }
 
-    /** A layout tree drawn small; the preview stands nine by sixteen when tall, the clock moves the playheads */
     public static void schematic(UIContext c, EditorLayoutNode node, float x, float y, float w, float h, boolean tall, float clock, float alpha, int accent)
     {
         float seam = 2F;
@@ -138,7 +120,6 @@ public final class NleLayouts
 
         rect(c, x, y, w, h, 0xFF26252F, alpha);
 
-        /* A stack of panels has its tabs on top */
         if (node instanceof StackNode)
         {
             rect(c, x, y, Math.min(w, 26F), 5F, accent, alpha);
@@ -151,7 +132,6 @@ public final class NleLayouts
         {
             case "preview" ->
             {
-                /* The monitor: a frame, a play mark and a scrub bar */
                 float fw = tall ? Math.min(w - 8F, (h - 14F) * 9F / 16F) : w - 8F;
                 float fh = tall ? fw * 16F / 9F : h - 14F;
                 float fx = x + (w - fw) / 2F;
@@ -166,7 +146,6 @@ public final class NleLayouts
             }
             case "main" ->
             {
-                /* The timeline: tracks with clips on them and the playhead */
                 int tracks = Math.max(1, Math.min(4, (int) (h / 9F)));
                 float trackH = (h - 6F) / tracks;
 
@@ -189,7 +168,6 @@ public final class NleLayouts
             }
             case "editArea", "replayProps" ->
             {
-                /* Properties: a label and a value, row under row */
                 for (float ry = y + 4F; ry + 4F < y + h; ry += 8F)
                 {
                     rect(c, x + 4F, ry, (w - 8F) * 0.35F, 3F, 0x50FFFFFF, alpha);
@@ -198,7 +176,6 @@ public final class NleLayouts
             }
             default ->
             {
-                /* A list: an item a row, each with its swatch */
                 int n = 0;
 
                 for (float ry = y + 4F; ry + 5F < y + h; ry += 8F)

@@ -6,7 +6,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Recap Studio leaving the beacon beams out while it shows a recap that hides them. */
 @Mixin(BeaconBlockEntityRenderer.class)
 public class RecapBeaconMixin
 {

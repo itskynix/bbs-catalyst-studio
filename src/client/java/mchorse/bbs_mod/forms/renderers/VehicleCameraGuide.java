@@ -14,14 +14,6 @@ import net.minecraft.client.util.math.MatrixStack;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-/**
- * The driver's camera of a vehicle as a wireframe pyramid in the form editor: its tip is where the
- * eyes are, its base is where they look. Drawn through the body (depth off), since it sits inside
- * the cabin. Positions are in the vehicle's frame, the frame the form is previewed in.
- *
- * The pyramid is built once in the camera's own space - the tip at the origin, looking down +Z -
- * and the stack carries it to the eye and turns it, so its edges keep their shape at any angle.
- */
 public class VehicleCameraGuide
 {
     private static final float THICKNESS = 0.012F;
@@ -29,7 +21,6 @@ public class VehicleCameraGuide
     private static final float HALF_WIDTH = 0.24F;
     private static final float HALF_HEIGHT = 0.14F;
 
-    /** Ry(-yaw)·Rx(pitch): +Z becomes Minecraft's look for that yaw and pitch. The gizmo turns the same frame. */
     public static Quaternionf rotation(ModelForm form)
     {
         return Matrices.toQuaternionZYXRadians(MathUtils.toRad(form.driverCameraPitch.get()), -MathUtils.toRad(form.driverCameraYaw.get()), 0F);
@@ -56,7 +47,6 @@ public class VehicleCameraGuide
 
         BufferBuilder builder = Bufs.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
 
-        /* Yellow edges from the eye, a blue frame where it looks, and a blue mark on its top side */
         for (Vector3f corner : corners)
         {
             line(builder, stack, eye, corner, THICKNESS, 1F, 0.85F, 0.1F);
@@ -75,10 +65,6 @@ public class VehicleCameraGuide
         stack.pop();
     }
 
-    /**
-     * A thin box from a to b. Turned by the shortest arc from +Z onto the edge, not by
-     * {@code Draw#fillBoxTo}'s yaw and pitch, which mirror an edge along Z onto the other side.
-     */
     static void line(BufferBuilder builder, MatrixStack stack, Vector3f a, Vector3f b, float thickness, float r, float g, float bl)
     {
         Vector3f d = new Vector3f(b).sub(a);

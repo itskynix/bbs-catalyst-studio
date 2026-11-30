@@ -16,11 +16,6 @@ import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
-/**
- * Editor for a bone's constraints keyframe: the rotation limits, laid out the way the form
- * editor's "Constraints" tab lays them out. The value is the bone property's own type, so what
- * this edits is exactly what the form stores statically.
- */
 public class UIBoneConstraintKeyframeFactory extends UIKeyframeFactory<BoneConstraint>
 {
     public UIToggle limitX;
@@ -38,7 +33,6 @@ public class UIBoneConstraintKeyframeFactory extends UIKeyframeFactory<BoneConst
     public UISliderTrackpad jitterFrequency;
     private UIElement jitterRow;
 
-    /** The angle pairs, shown only for the axes whose switch is on — as in the form editor's tab. */
     private UIElement limitRowX;
     private UIElement limitRowY;
     private UIElement limitRowZ;
@@ -160,7 +154,6 @@ public class UIBoneConstraintKeyframeFactory extends UIKeyframeFactory<BoneConst
         });
     }
 
-    /** One axis' switch: flipping it re-lays the editor, since its angles come and go with it. */
     private UIToggle axisToggle(IKey axis, BiConsumer<BoneConstraint, Boolean> setter)
     {
         UIToggle toggle = new UIToggle(IKey.EMPTY, (b) ->
@@ -174,7 +167,6 @@ public class UIBoneConstraintKeyframeFactory extends UIKeyframeFactory<BoneConst
         return toggle;
     }
 
-    /** An axis' header: its name on the left, its switch pinned right. */
     private UIElement axisHeader(IKey label, UIToggle limit)
     {
         UIElement row = new UIElement();

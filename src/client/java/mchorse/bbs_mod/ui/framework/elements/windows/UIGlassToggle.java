@@ -8,10 +8,6 @@ import mchorse.bbs_mod.ui.utils.Area;
 
 import java.util.function.Consumer;
 
-/**
- * A switch: a 30 by 15 pill whose knob slides between off on the left and on on the right, in
- * the look of the interface theme, see {@link UITheme}.
- */
 public class UIGlassToggle extends UIToggle
 {
     private static final int W = 30;
@@ -30,7 +26,6 @@ public class UIGlassToggle extends UIToggle
         paint(this, context, this.hover);
     }
 
-    /** Draws any toggle as the pill switch; plain toggles inside a glass window come through here. */
     public static void paint(UIToggle toggle, UIContext context, boolean hover)
     {
         Area a = toggle.area;

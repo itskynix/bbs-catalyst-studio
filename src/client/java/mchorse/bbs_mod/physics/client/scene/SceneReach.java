@@ -15,29 +15,11 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 
-/**
- * Which of a film's replays the simulation reads: every actor it built a body, a ragdoll or a
- * collider for, and every actor those hang off — through an actor's anchor, a rope tied to a bone,
- * or an anchor in any track — followed as far as the chain goes.
- *
- * <p>Two things lean on the answer. A step stands only these actors on its tick ({@link
- * SceneCast#reach}), and an edit to the animation of any other actor leaves the recording standing
- * ({@link FilmScene#reads}). Both are only right if nothing is missed, so the anchors are read from
- * everywhere they can be — the actor's own value, every key of its anchor channel, every key of every
- * track that holds an anchor, and the ropes' own values — across the whole film, not just the tick
- * the scene happens to stand on. Generous is cheap: an actor read for nothing costs one placement per
- * step, as every actor used to.</p>
- *
- * <p>Not here: the solver target tracks, which aim a model's limbs at another actor. They read the
- * film's live entities, so the scene's own placement never applies them — they cannot see an actor
- * the step did or did not stand.</p>
- */
 final class SceneReach
 {
     private SceneReach()
     {}
 
-    /** The ids of every replay the simulation reads on a step. */
     static Set<String> of(SceneCast cast, List<SceneActor> actors)
     {
         Map<String, SceneCast.Member> byId = new HashMap<>();
@@ -76,7 +58,6 @@ final class SceneReach
             });
         }
 
-        /* A replay with a gravity field in it is read every tick, simulated or not */
         for (SceneCast.Member member : cast)
         {
             if (member.replay != null && mchorse.bbs_mod.physics.forms.FormTreeWalk.any(member.entity.getForm(), (form) -> form instanceof mchorse.bbs_mod.forms.forms.PhysicsFieldForm))
@@ -88,11 +69,6 @@ final class SceneReach
         return reached;
     }
 
-    /**
-     * Whether this actor hangs off another at any point of the film. Its pose then leans on another
-     * actor's — which may be falling — so its walks are not shared across a step (see
-     * {@link SceneActor#plan}).
-     */
     static boolean anchored(SceneCast.Member member)
     {
         if (member.replay == null)
@@ -108,7 +84,6 @@ final class SceneReach
         return anchored[0];
     }
 
-    /** Every replay {@code member} can be tied to by any anchor it carries. */
     private static void targets(SceneCast.Member member, Consumer<String> out)
     {
         Replay replay = member.replay;
@@ -138,11 +113,6 @@ final class SceneReach
         });
     }
 
-    /**
-     * The actor's own anchor: its value as it stands and as authored. In BBS CS the anchor lives on
-     * the actor's form, and its keys sit in the form's anchor track among the replay's properties,
-     * which {@link #targets} already reads key by key.
-     */
     private static void actorAnchors(Replay replay, Consumer<String> out)
     {
         mchorse.bbs_mod.forms.forms.Form form = replay.form.get();
@@ -167,7 +137,6 @@ final class SceneReach
         }
     }
 
-    /** An anchor's target, and the one it is fading from. */
     private static void anchor(Anchor anchor, Consumer<String> out)
     {
         for (Anchor current = anchor; current != null; current = current.previous)

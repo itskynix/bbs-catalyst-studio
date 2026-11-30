@@ -19,7 +19,6 @@ public class ShadowMatricesMixin
 
         if (rotation != 0F)
         {
-            /* The shadow view needs the inverse of the light's world rotation. */
             matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-rotation));
         }
     }

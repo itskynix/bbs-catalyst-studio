@@ -53,8 +53,6 @@ import mchorse.bbs_mod.utils.presets.PresetManager;
 
 public class UIKeyframes extends UITimelineCanvas
 {
-    /* Editing states */
-
     private int dragging = -1;
     private boolean scrubbing;
     private boolean controlFirst;
@@ -74,8 +72,6 @@ public class UIKeyframes extends UITimelineCanvas
     private final UIKeyframeLoops loops = new UIKeyframeLoops(this);
     private final UIKeyframeMotionShift motionShift = new UIKeyframeMotionShift(this);
 
-    /* Fields */
-
     public final Area graphArea = new Area();
 
     private final UIKeyframeDopeSheet dopeSheet = new UIKeyframeDopeSheet(this);
@@ -93,13 +89,10 @@ public class UIKeyframes extends UITimelineCanvas
 
     private UIDraggable labelResizer;
 
-    /** Default width of the names column when no layout setting is available. */
     public static final int LABEL_WIDTH_DEFAULT = 120;
 
     public UIKeyframes(Consumer<Keyframe> callback)
     {
-        /* The time strip excludes the dope sheet's label column, so the axis maps pixels
-         * over the graph area rather than the whole element. */
         this.xAxis.area = this.graphArea;
 
         this.callback = callback;
@@ -110,7 +103,6 @@ public class UIKeyframes extends UITimelineCanvas
             int w = context.mouseX - this.area.x;
             BBSSettings.editorLayoutSettings.setKeyframeLabelWidth(w);
             this.resize();
-            /* Notify parents so e.g. replay editor can sync its category bar width */
             for (UIElement p = this.getParent(); p != null; p = p.getParent())
             {
                 p.resize();
@@ -130,7 +122,6 @@ public class UIKeyframes extends UITimelineCanvas
             .canCopy(() -> this.currentGraph.getSelected() != null)
             .labels(UIKeys.KEYFRAMES_CONTEXT_COPY, UIKeys.KEYFRAMES_CONTEXT_PASTE);
 
-        /* Context menu items */
         this.context((menu) ->
         {
             UIContext context = this.getContext();
@@ -206,7 +197,6 @@ public class UIKeyframes extends UITimelineCanvas
             }
         });
 
-        /* Keys */
         IKey category = UIKeys.KEYFRAMES_KEYS_CATEGORY;
         Supplier<Boolean> canModify = () -> !this.scaling;
 
@@ -226,10 +216,6 @@ public class UIKeyframes extends UITimelineCanvas
 
             if (this.copyPasteController.paste(context.mouseX, context.mouseY)) UIUtils.playClick();
         }).inside().category(category).active(canModify);
-        /* .inside() is load-bearing: the action opens the presets popup AT the mouse, so it only
-         * makes sense over this timeline. Without it the bind fired anywhere and, since this
-         * subtree is walked before the parameters dock, it swallowed Ctrl+Shift+V from the
-         * transform panel, where that combo is the flipped paste (see UITransform#getVector). */
         this.keys().register(Keys.PRESETS, () ->
         {
             UIContext context = this.getContext();
@@ -275,11 +261,6 @@ public class UIKeyframes extends UITimelineCanvas
         return this;
     }
 
-    /**
-     * Restyle every selected keyframe at once, starting from the style of the first of them. The
-     * panel edits one style and this writes it to all of them, so a mixed selection ends up uniform
-     * - which is what "restyle these" means and what the old per-field controls did too.
-     */
     private void editKeyframeStyle()
     {
         Keyframe selected = this.currentGraph.getSelected();
@@ -360,7 +341,6 @@ public class UIKeyframes extends UITimelineCanvas
         }
     }
 
-    /** The surfaces the view paints its rows and margins with: a host with a palette of its own overrides them */
     public int baseSurface()
     {
         return BBSSettings.baseSurface();
@@ -394,10 +374,6 @@ public class UIKeyframes extends UITimelineCanvas
         }
     }
 
-    /**
-     * Like {@link #selectAllOnTrackUnderCursor()} but only keyframes on one side of the cursor time
-     * (same behavior as Ctrl+, / Ctrl+. but scoped to the track under the mouse).
-     */
     private void selectTrackSideUnderCursor(int direction)
     {
         UIContext context = this.getContext();
@@ -465,8 +441,6 @@ public class UIKeyframes extends UITimelineCanvas
         {
             UIKeyframeSheet sheet = this.currentGraph.getSheet(mouseY);
 
-            /* There is no track under the cursor when it sits below the last one, and asking that
-             * empty strip to select something used to throw. */
             if (sheet == null)
             {
                 return;
@@ -608,15 +582,8 @@ public class UIKeyframes extends UITimelineCanvas
         return this.stackOffset;
     }
 
-    /**
-     * Flip (mirror in time) currently selected keyframes around a pivot that is shared
-     * across every track. The pivot is the center of the selection's global tick range,
-     * so the flip preserves the timing relationships between tracks instead of mirroring
-     * each track around its own local center.
-     */
     private void flipKeyframes()
     {
-        /* Find the global tick range of the selection across all tracks */
         float min = Float.MAX_VALUE;
         float max = -Float.MAX_VALUE;
 
@@ -652,7 +619,6 @@ public class UIKeyframes extends UITimelineCanvas
 
             sheet.channel.postNotify();
 
-            /* Re-sort the channel (the flip reverses the order) and re-sync the selection indices */
             sheet.sort();
         }
 
@@ -709,17 +675,11 @@ public class UIKeyframes extends UITimelineCanvas
         this.getGraph().pickSelected();
     }
 
-    /* Sheet editing */
-
     public boolean isEditing()
     {
         return this.currentGraph != this.dopeSheet;
     }
 
-    /**
-     * Opens the graph editor on a track - the selected keyframe's, else the one under the cursor,
-     * else the first the graph can draw - or leaves it again.
-     */
     public void toggleGraphEditor()
     {
         if (this.single)
@@ -734,8 +694,6 @@ public class UIKeyframes extends UITimelineCanvas
             return;
         }
 
-        /* The track of the selected keyframe, else the one last worked on, else the one under the
-         * cursor; the first graphable track is only for when none of those is graphable */
         UIKeyframeSheet sheet = this.dopeSheet.getSheet(this.dopeSheet.getSelected());
 
         if (sheet == null || !KeyframeFactories.isGraphable(sheet.channel.getFactory()))
@@ -797,8 +755,6 @@ public class UIKeyframes extends UITimelineCanvas
         this.resize();
     }
 
-    /* Caching keyframes */
-
     public void cacheKeyframes()
     {
         this.cache = new SheetCache(this.currentGraph.getSheets());
@@ -806,7 +762,6 @@ public class UIKeyframes extends UITimelineCanvas
 
     public void submitKeyframes()
     {
-        /* Cache selection indices */
         Map<UIKeyframeSheet, Pair<List<Integer>, List<Integer>>> selection = new HashMap<>();
 
         for (UIKeyframeSheet sheet : this.currentGraph.getSheets())
@@ -816,7 +771,6 @@ public class UIKeyframes extends UITimelineCanvas
             selection.put(sheet, new Pair<>(last, new ArrayList<>(sheet.selection.getIndices())));
         }
 
-        /* Apply the data in order and submit to pre-/post-handlers */
         SheetCache cache = new SheetCache(this.currentGraph.getSheets());
 
         for (Pair<BaseType, UIKeyframeSheet> pair : this.cache.data)
@@ -838,17 +792,6 @@ public class UIKeyframes extends UITimelineCanvas
         this.cache = null;
     }
 
-    /* Copy-pasting */
-
-    /**
-     * Parses keyframe data from the given map structure into a map of keyframes corresponding to their keys.
-     *
-     * @param data the map data containing keyframe information. Each key in the map represents
-     *             a collection of keyframe data, where the associated value contains type and keyframe details.
-     *             If null, the method returns an empty map.
-     * @return a map where each key corresponds to a collection of parsed {@link PastedKeyframes}.
-     *         If no keyframe data is provided or the input is null, an empty map is returned.
-     */
     public static Map<String, PastedKeyframes> parseKeyframes(MapType data)
     {
         if (data == null)
@@ -910,9 +853,6 @@ public class UIKeyframes extends UITimelineCanvas
         return keyframes;
     }
 
-    /**
-     * Paste copied keyframes to clipboard
-     */
     protected void pasteKeyframes(Map<String, PastedKeyframes> keyframes, float offset, int mouseY)
     {
         this.pasteKeyframes(keyframes, offset, mouseY, false);
@@ -1004,8 +944,6 @@ public class UIKeyframes extends UITimelineCanvas
         }
     }
 
-    /* Getters & setters */
-
     public UIKeyframes backgroundRenderer(Consumer<UIContext> backgroundRender)
     {
         this.backgroundRender = backgroundRender;
@@ -1042,21 +980,11 @@ public class UIKeyframes extends UITimelineCanvas
         return (float) this.fromGraphX(this.getContext().mouseX);
     }
 
-    /** Exact visible playhead time, including fractions entered with Shift while snapping. */
     public float getPlayheadTick(UIContext context)
     {
         return this.getTick();
     }
 
-    /**
-     * The tick auto-keyframing writes at, or {@code null} when an edit should land on the
-     * keyframes it was made on.
-     *
-     * <p>Auto-keyframing turns every value edit into a key at the playhead instead of a rewrite of
-     * whatever keyframe happens to be selected, so posing at a tick where the track has no keyframe
-     * yet makes one rather than dragging the past along with it. A timeline without a playhead has
-     * no tick to key at, so it never auto-keyframes. Film and animation-state timelines supply it.
-     */
     public Float getAutoKeyframeTick()
     {
         return null;
@@ -1067,19 +995,15 @@ public class UIKeyframes extends UITimelineCanvas
         return this.marquee.isPressed();
     }
 
-    /** The motion shift handles, for timelines that route their own clicks before the default ones. */
     protected UIKeyframeMotionShift getMotionShift()
     {
         return this.motionShift;
     }
 
-    /** Whether the user is in the middle of any mouse interaction (dragging, selecting, navigating, scaling or stacking). */
     public boolean isInteracting()
     {
         return this.scrubbing || this.loops.isDragging() || this.motionShift.isDragging() || this.dragging >= 0 || this.marquee.isPressed() || this.navigating || this.scaling || this.stacking;
     }
-
-    /* Sheet management */
 
     public void removeAllSheets()
     {
@@ -1093,11 +1017,6 @@ public class UIKeyframes extends UITimelineCanvas
         this.dopeSheet.addSheet(sheet);
     }
 
-    /**
-     * Re-read the user's track name and colour overrides into the tracks already on screen. The overrides
-     * are global, so a single track's edit can move a whole family of rows (every {@code x}, every
-     * {@code head} bone) - all of them get refreshed rather than only the one that was edited.
-     */
     public void refreshTrackStyles()
     {
         for (UIKeyframeSheet sheet : this.dopeSheet.getSheets())
@@ -1117,8 +1036,6 @@ public class UIKeyframes extends UITimelineCanvas
         }
     }
 
-    /* Graphing */
-
     public void resetView()
     {
         this.currentGraph.resetView();
@@ -1130,7 +1047,6 @@ public class UIKeyframes extends UITimelineCanvas
         int min = Integer.MAX_VALUE;
         int max = Integer.MIN_VALUE;
 
-        /* Find minimum and maximum */
         for (UIKeyframeSheet property : this.currentGraph.getSheets())
         {
             List keyframes = property.channel.getKeyframes();
@@ -1167,7 +1083,6 @@ public class UIKeyframes extends UITimelineCanvas
         }
     }
 
-    /** The band being stretched, with a little slack so a keyframe grazed by its edge counts. */
     public Area getGrabbingArea(UIContext context)
     {
         Area area = new Area();
@@ -1178,12 +1093,9 @@ public class UIKeyframes extends UITimelineCanvas
         return area;
     }
 
-    /* User input */
-
     @Override
     public void resize()
     {
-        /* Save horizontal view range, and restore it after resize */
         double minValue = this.xAxis.getMinValue();
         double maxValue = this.xAxis.getMaxValue();
 
@@ -1327,14 +1239,12 @@ public class UIKeyframes extends UITimelineCanvas
     {
         if (this.currentGraph.getSelected() != null && !Window.isShiftPressed())
         {
-            /* Duplicate */
             this.pasteKeyframes(this.parseKeyframes(this.serializeKeyframes()), this.getDuplicationTick(context),
                 context.mouseY, this.isDuplicatingAtPlayhead());
 
             return;
         }
 
-        /* Select a column */
         this.currentGraph.selectByX(context.mouseX);
     }
 
@@ -1348,8 +1258,6 @@ public class UIKeyframes extends UITimelineCanvas
 
     private void updateModifierOrder()
     {
-        /* Keep the first modifier's mode while both are held, even after creating a
-         * key selects it. Releasing one modifier lets the remaining one choose again. */
         if (!Window.isAltPressed() || !Window.isCtrlPressed())
         {
             this.controlFirst = Window.isCtrlPressed();
@@ -1378,7 +1286,6 @@ public class UIKeyframes extends UITimelineCanvas
 
     private void pickOrStartSelectingKeyframes(UIContext context)
     {
-        /* Picking keyframe or initiating selection */
         Pair<Keyframe, KeyframeType> pair = this.currentGraph.findKeyframe(context.mouseX, context.mouseY);
         Keyframe found = pair == null ? null : pair.a;
         boolean shift = Window.isShiftPressed();
@@ -1515,7 +1422,6 @@ public class UIKeyframes extends UITimelineCanvas
 
         if ((this.scaling || this.stacking) && context.isPressed(GLFW.GLFW_KEY_ESCAPE))
         {
-            /* Reset scaling */
             this.scaling = false;
 
             if (this.stacking)
@@ -1533,8 +1439,6 @@ public class UIKeyframes extends UITimelineCanvas
 
         return super.subKeyPressed(context);
     }
-
-    /* Rendering */
 
     @Override
     public void render(UIContext context)
@@ -1575,7 +1479,6 @@ public class UIKeyframes extends UITimelineCanvas
 
         context.batcher.unclip(context);
 
-        /* Draw label resizer on top so it is not covered by the semi-transparent background */
         if (this.labelResizer.isVisible() && (this.labelResizer.area.isInside(context) || this.labelResizer.isDragging()))
         {
             Area a = this.labelResizer.area;
@@ -1601,9 +1504,6 @@ public class UIKeyframes extends UITimelineCanvas
         }
     }
 
-    /**
-     * Handle any related mouse logic during rendering
-     */
     protected void handleMouse(UIContext context)
     {
         if (this.motionShift.isDragging())
@@ -1676,9 +1576,6 @@ public class UIKeyframes extends UITimelineCanvas
         return false;
     }
 
-    /**
-     * Render background, specifically backdrop and borders if the duration is present
-     */
     protected void renderBackground(UIContext context)
     {
         this.area.render(context.batcher, this.baseSurface());
@@ -1712,8 +1609,6 @@ public class UIKeyframes extends UITimelineCanvas
             }
         }
     }
-
-    /* Caching state */
 
     public KeyframeState cacheState()
     {

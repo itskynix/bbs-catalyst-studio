@@ -11,30 +11,6 @@ import net.minecraft.entity.player.PlayerEntity;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-/**
- * Locomotion smoothing: an actor that starts, turns and stops with some inertia on the screen, while
- * landing exactly where it is meant to be.
- *
- * <p>Each tick gives a place - the keyframes' in a film, the player's own in the world. What is shown
- * follows that place through a critically damped spring (no overshoot, no ringing), so a start eases in
- * and a stop eases out. A spring alone would trail by its time constant the whole time the actor walks,
- * so it follows the place the actor will be in one time constant from now, from how fast it is going:
- * exactly the lead that cancels a spring's lag on steady movement, so a walk is neither early nor late
- * and only its changes are softened. When the movement stops the lead is gone, the spring settles onto
- * the place and the last millimetre is snapped.</p>
- *
- * <p>Smooth between ticks too: the step keeps the place it was shown at on the tick before as well as
- * this tick's, and the entity is given both - the previous and the current - so every frame drawn in
- * between is a straight blend of two smoothed places, never a jump from an unsmoothed one. A tick asked
- * for again (a paused film, a frame drawn twice) gives the same answer; anything that is not the very
- * next tick (a scrub, a loop, a first sight) starts over on the place itself.</p>
- *
- * <p>Three places use it: an actor of a film while it plays, the take being recorded (whose player is
- * drawn morphed), and any player wearing a form with the setting on from the podium. Only the ground
- * plane is smoothed; height is left alone, so jumps and falls keep their timing.</p>
- *
- * <p>Whatever the setting, an actor's {@link LocomotionState} is kept up to date for blending later.</p>
- */
 public final class LocomotionSmoother
 {
     private static final double TICK = 0.05D;
@@ -68,10 +44,6 @@ public final class LocomotionSmoother
         ClientTickEvents.END_CLIENT_TICK.register((mc) -> tickPlayers(mc));
     }
 
-    /**
-     * One step of the spring for this tick's place. Returns whether it was smoothed at all (false when
-     * the state started over on the place).
-     */
     private static boolean step(State state, int tick, double tx, double tz, boolean smooth, double time)
     {
         if (state.tick == tick)
@@ -153,12 +125,6 @@ public final class LocomotionSmoother
         return true;
     }
 
-    /* Film actors */
-
-    /**
-     * Called every tick of a film after the keyframes (and the AI) have put the actor on its place;
-     * leaves the shown place, this tick's and the tick before's, in the entity.
-     */
     public static void apply(Replay replay, int ticks, IEntity entity)
     {
         if (replay == null || entity == null)
@@ -182,8 +148,6 @@ public final class LocomotionSmoother
         entity.setPrevX(state.prevX);
         entity.setPrevZ(state.prevZ);
     }
-
-    /* Players wearing a form, live and while a take is recorded */
 
     private static void tickPlayers(MinecraftClient mc)
     {
@@ -212,10 +176,6 @@ public final class LocomotionSmoother
         }
     }
 
-    /**
-     * How far the smoothed place of a morphed player is from where the game draws it on this frame,
-     * along x and z; zero when the player is not smoothed. Added to the matrix the form is drawn with.
-     */
     public static double[] morphOffset(PlayerEntity player, float delta)
     {
         State state = PLAYERS.get(player);
@@ -232,7 +192,6 @@ public final class LocomotionSmoother
         double dx = shownX - drawnX;
         double dz = shownZ - drawnZ;
 
-        /* A teleport or a lost step: the smoothed place is not to be trusted this frame */
         if (Math.abs(dx) > TELEPORT || Math.abs(dz) > TELEPORT)
         {
             return null;

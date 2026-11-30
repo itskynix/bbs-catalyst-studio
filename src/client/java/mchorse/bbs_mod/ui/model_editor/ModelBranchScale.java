@@ -9,27 +9,6 @@ import org.joml.Vector3f;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * One scale of a group's whole branch about the group's pivot — what the gizmo's scale handles do
- * to a picked group — carried from where the branch stood when it began.
- *
- * <p>Everything under the group grows about its pivot by the factor, axis by axis: every cube's
- * corner, size and pivot, the pivot of every group below it (the pose's with the rest's, as a move
- * takes both), every vertex of every mesh, shape keys and all. The group's own pivot is the centre
- * and stays. A cube's inflate grows too while the factor is the same on every axis — it is one
- * number for every side, and a stretch along one axis has no one inflate to give. A mesh's normals
- * lean against a stretch, as normals do.</p>
- *
- * <p>Rotations stay as they are. A factor the same on every axis is exact for all of the branch; a
- * stretch along one axis is exact for whatever isn't turned against that axis. A turned cube
- * stretched across its turn would stop being a box, and scaling its own size is the nearest a cube
- * can come; so is the content of a turned group below, and a turned mesh, whose origin stays where
- * it is, the way a move leaves it ({@code Model#shiftGroup}).</p>
- *
- * <p>Every number is worked out afresh from the start on every change, and an axis whose factor is
- * exactly one keeps its start to the bit — a gesture let go with Escape leaves no trace in the
- * file.</p>
- */
 public class ModelBranchScale
 {
     private record CubeStart(ModelCube cube, Vector3f origin, Vector3f size, Vector3f pivot, float inflate)
@@ -38,20 +17,17 @@ public class ModelBranchScale
     private record PivotStart(ModelGroup group, Vector3f initial, Vector3f current)
     {}
 
-    /** The group's pivot, which the branch grows about. */
     private final Vector3f center;
 
     private final List<ModelGroup> groups = new ArrayList<>();
     private final List<CubeStart> cubes = new ArrayList<>();
     private final List<PivotStart> pivots = new ArrayList<>();
 
-    /** Every vertex and every normal of the branch's meshes, each beside the numbers it began at. */
     private final List<Vector3f> vertices = new ArrayList<>();
     private final List<Vector3f> vertexStarts = new ArrayList<>();
     private final List<Vector3f> normals = new ArrayList<>();
     private final List<Vector3f> normalStarts = new ArrayList<>();
 
-    /** Take the branch of {@code group} as it stands now. */
     public ModelBranchScale(ModelGroup group)
     {
         this.center = new Vector3f(group.initial.translate);
@@ -103,17 +79,11 @@ public class ModelBranchScale
         }
     }
 
-    /** Every group of the branch — what a scale of it leaves to be rebuilt. */
     public List<ModelGroup> groups()
     {
         return this.groups;
     }
 
-    /**
-     * The branch at {@code factor} times the size it began at, axis by axis, about the group's pivot.
-     *
-     * @return whether any number changed
-     */
     public boolean scale(Vector3f factor)
     {
         boolean changed = false;
@@ -145,9 +115,6 @@ public class ModelBranchScale
             changed |= set(this.vertices.get(i), this.about(this.vertexStarts.get(i), factor));
         }
 
-        /* A normal takes the stretch inverted, back to its length: squashed flat, a surface faces
-         * along the flattened axis all the more. A factor the same on every axis and positive leaves
-         * it be; a flat axis has no inverse, and leaves the normals as they began. */
         boolean lean = !(uniform && factor.x > 0F) && factor.x != 0F && factor.y != 0F && factor.z != 0F;
 
         for (int i = 0; i < this.normals.size(); i++)
@@ -166,7 +133,6 @@ public class ModelBranchScale
         return changed;
     }
 
-    /** A point of the branch at the factor about the centre; an axis at exactly one keeps its number. */
     private Vector3f about(Vector3f start, Vector3f factor)
     {
         Vector3f point = new Vector3f(start);
@@ -186,7 +152,6 @@ public class ModelBranchScale
         return point;
     }
 
-    /** A size at the factor; an axis at exactly one keeps its number. */
     private static Vector3f scaled(Vector3f start, Vector3f factor)
     {
         Vector3f size = new Vector3f(start);

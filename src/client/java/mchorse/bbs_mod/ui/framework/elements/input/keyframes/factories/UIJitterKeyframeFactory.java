@@ -13,9 +13,6 @@ import mchorse.bbs_mod.utils.keyframes.Keyframe;
 
 import java.util.function.Consumer;
 
-/**
- * Keyframe editor for the procedural jitter / tremor track on the timeline.
- */
 public class UIJitterKeyframeFactory extends UIKeyframeFactory<JitterControl>
 {
     public UIToggle enabled;

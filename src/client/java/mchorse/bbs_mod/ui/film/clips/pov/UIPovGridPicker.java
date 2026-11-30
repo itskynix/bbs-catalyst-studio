@@ -15,12 +15,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * A picker of the POV clips' presets: every entry a cell of a five column grid, with a search over
- * them on top, and over it, when the subclass sorts its entries, a strip of category tabs. The panel
- * can be sized; the cells grow and shrink with it. What an entry is, how its cell looks and what
- * picking it does are the subclass's.
- */
 public abstract class UIPovGridPicker<T> extends UIOverlayPanel
 {
     private static final int COLUMNS = 5;
@@ -44,7 +38,6 @@ public abstract class UIPovGridPicker<T> extends UIOverlayPanel
         this.content.add(this.search, this.grid);
     }
 
-    /** Fill the grid (and lay out the tabs, when there are any); called by the subclass once its own fields are set */
     protected void refresh()
     {
         if (!this.getTabs().isEmpty() && !this.tabs.hasParent())
@@ -58,19 +51,16 @@ public abstract class UIPovGridPicker<T> extends UIOverlayPanel
         this.grid.filter(this.search.textbox.getText());
     }
 
-    /** The category tabs over the search, none by default; a search looks through all of them */
     protected List<IKey> getTabs()
     {
         return Collections.emptyList();
     }
 
-    /** Whether an entry is filed under a tab */
     protected boolean inTab(T entry, int tab)
     {
         return true;
     }
 
-    /** The colour a tab's name and underline have */
     protected int tabColor(int tab)
     {
         return BBSSettings.primaryColor.get();
@@ -78,32 +68,27 @@ public abstract class UIPovGridPicker<T> extends UIOverlayPanel
 
     protected abstract List<T> getEntries();
 
-    /** Whether an entry answers the search, already lowercase and trimmed */
     protected abstract boolean matches(T entry, String needle);
 
     protected abstract void renderCell(UIContext context, T entry, int x, int y, int w, int h, boolean hovered);
 
     protected abstract void pick(T entry);
 
-    /** The entry the clip has now, outlined in the grid */
     protected boolean isCurrent(T entry)
     {
         return false;
     }
 
-    /** What the card under the cursor says, or null for none */
     protected String describe(T entry)
     {
         return null;
     }
 
-    /** How tall a cell is against its width */
     protected float cellAspect()
     {
         return 0.9F;
     }
 
-    /** The category tabs: one of them open, the open one underlined; searching looks past them */
     public class Tabs extends UIElement
     {
         private int tab;
@@ -170,7 +155,6 @@ public abstract class UIPovGridPicker<T> extends UIOverlayPanel
         }
     }
 
-    /** The cells: the entries that match the search, five to a row, scrolled with the wheel */
     public class Grid extends UIElement
     {
         private final List<T> entries = new ArrayList<>();

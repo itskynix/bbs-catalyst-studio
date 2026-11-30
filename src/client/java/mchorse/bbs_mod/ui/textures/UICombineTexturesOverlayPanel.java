@@ -10,14 +10,6 @@ import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIMessageBarOverlayPanel;
 
-/**
- * Asks the two things the pictures can't say about the animation they are about to become: what
- * it is called and how long a frame lasts. The name and the size go the way the new texture
- * dialog puts them, so the two read alike.
- *
- * <p>The order of the frames isn't asked for here: it is the order the browser shows them in,
- * and the frame strip of the texture editor is where it is changed afterwards.</p>
- */
 public class UICombineTexturesOverlayPanel extends UIMessageBarOverlayPanel
 {
     public UITextbox name;
@@ -58,7 +50,6 @@ public class UICombineTexturesOverlayPanel extends UIMessageBarOverlayPanel
     {
         int height = super.getContentHeight();
 
-        /* The name field sits above the bar, so it is not part of the sum the base panel took */
         return height < 0 ? height : height + this.name.area.h - this.name.getFlex().y.offset;
     }
 

@@ -51,7 +51,6 @@ public abstract class CameraWorkCameraController implements ICameraController
 
         AudioClientClip.manageSounds(this.context);
 
-        /* After sound management, since applyLast() re-runs context.setup() */
         this.applyEditedClipEnd(ticks);
 
         this.context.currentLayer = 0;
@@ -62,12 +61,6 @@ public abstract class CameraWorkCameraController implements ICameraController
         }
     }
 
-    /**
-     * Hook for letting the clip that's currently being edited render its final
-     * state (at {@code relativeTick == duration}) when the cursor sits on the
-     * clip's exclusive end boundary, which {@link Clips#getClips(int)} excludes.
-     * No-op during playback; only the editor preview controller overrides it.
-     */
     protected void applyEditedClipEnd(int ticks)
     {}
 

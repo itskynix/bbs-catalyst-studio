@@ -8,20 +8,13 @@ import mchorse.bbs_mod.physics.forms.PhysicsType;
 import mchorse.bbs_mod.physics.forms.IModelPhysicsForm;
 import mchorse.bbs_mod.physics.forms.PhysicsKnobValue;
 
-/**
- * Reading and writing a model form's ragdoll setup — the same arrangement as
- * {@code FormCollisions}: the data lives on the form itself, put there by a mixin, and travels
- * with it through save, copy and network for free.
- */
 public final class FormRagdolls
 {
-    /** The key the setup is stored under, prefixed for the same reason the collision key is. */
     public static final String KEY = "bbs_physics:ragdoll";
 
     private FormRagdolls()
     {}
 
-    /** The setup of {@code form}, never null; empty for anything that is not a model. */
     public static FormRagdoll get(Form form)
     {
         ValueData value = value(form);
@@ -33,8 +26,6 @@ public final class FormRagdolls
 
         FormRagdoll ragdoll = RagdollIO.fromData(value.get());
 
-        /* The numbers live as knob values of the form, where keyframes reach them — see
-         * PhysicsForms.getBody for the rule and the one-time migration of an older blob. */
         if (RagdollIO.hasKnobs(value.get()))
         {
             for (RagdollKnob knob : RagdollKnob.values())
@@ -82,7 +73,6 @@ public final class FormRagdolls
         value.set(map.isEmpty() ? null : map);
     }
 
-    /** Whether the ragdoll is switched on, without parsing the joints — the per-frame check. */
     public static boolean isEnabled(Form form)
     {
         return PhysicsForms.getType(form) == PhysicsType.RAGDOLL;

@@ -22,18 +22,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-/**
- * The menu that adds a clip: a slim strip of category tabs on top (with a step back at its left end),
- * a search box under it, and then the clip types of the open tab, each with the colour it has on the
- * timeline running down its left edge. A search looks through every tab at once.
- *
- * <p>Types are sorted into tabs by their id; one a tab does not name lands in the last, general
- * tab, so whatever an addon registers is still on offer. Types that belong to other overlays of
- * the film (subtitles, HUD pieces) are not offered here at all.</p>
- *
- * <p>The camera clips have their tabs; a replay's POV action clips have theirs (the interface, the
- * camera, the effects, the rest), in the same menu.</p>
- */
 public class UIClipTypeMenu extends UIContextMenu
 {
     private static final int WIDTH = 210;
@@ -54,7 +42,6 @@ public class UIClipTypeMenu extends UIContextMenu
 
     private static final Icon[] TAB_ICONS = {Icons.CAMERA, Icons.FOLDER, Icons.CODE, Icons.REFRESH, Icons.MORE};
 
-    /* The POV action clips: what is laid over the interface, what is done to the camera, the effects, and the rest */
     private static final String[][] POV_CATEGORIES = {
         {"pov_gui", "pov_boss_bar", "pov_status_effects", "pov_toast", "pov_chat"},
         {"pov_camera_shake"},
@@ -64,7 +51,6 @@ public class UIClipTypeMenu extends UIContextMenu
 
     private static final Icon[] POV_TAB_ICONS = {Icons.FULLSCREEN, Icons.CAMERA, Icons.SUN, Icons.MORE};
 
-    /* Recap Studio's timeline: its cameras, its effects and its general tools, nothing else */
     private static final String[][] RECAP_CATEGORIES = {
         mchorse.bbs_mod.recap.RecapClips.CAMERAS,
         mchorse.bbs_mod.recap.RecapClips.EFFECTS,
@@ -86,7 +72,6 @@ public class UIClipTypeMenu extends UIContextMenu
     private int tab;
     private int scroll;
 
-    /** Whether this factory is one the tabs are about: the camera clips' or the POV action clips'. */
     public static boolean applies(IFactory<Clip, ClipFactoryData> factory)
     {
         return factory.getKeys().contains(Link.bbs("keyframe")) || isPov(factory);
@@ -97,7 +82,6 @@ public class UIClipTypeMenu extends UIContextMenu
         return factory.getKeys().contains(Link.bbs("pov_gui"));
     }
 
-    /** The "Post-Production and Overlay" tab's clips, in the tab's own order: what everything that lists effects is fed from. */
     public static List<Link> effectTypes(IFactory<Clip, ClipFactoryData> factory)
     {
         List<Link> types = new ArrayList<>();
@@ -134,7 +118,6 @@ public class UIClipTypeMenu extends UIContextMenu
         this.tabIcons = recap ? RECAP_TAB_ICONS : (pov ? POV_TAB_ICONS : TAB_ICONS);
         this.tabKey = recap ? "bbs.recap.clips.tab." : (pov ? "bbs.ui.film.pov_clips.tab." : "bbs.ui.camera.fx.tab.");
 
-        /* The film's menus end in a tab for whatever no tab names; the recap's lists only what it names */
         int named = recap ? this.categories.length : this.categories.length - 1;
 
         for (int i = 0; i < this.categories.length; i++)
@@ -146,7 +129,6 @@ public class UIClipTypeMenu extends UIContextMenu
 
         for (Link type : factory.getKeys())
         {
-            /* The POV clips have a boss bar of their own, which is no film overlay */
             if (pov || !excluded(type))
             {
                 unsorted.add(type);
@@ -207,7 +189,6 @@ public class UIClipTypeMenu extends UIContextMenu
         this.xy(context.mouseX(), context.mouseY()).bounds(context.menu.overlay, 5);
     }
 
-    /** A type's name in the list: Recap Studio may call a clip its own way, else the clip's own name. */
     private String nameOf(Link type)
     {
         if (this.tabKey.startsWith("bbs.recap."))
@@ -229,7 +210,6 @@ public class UIClipTypeMenu extends UIContextMenu
         return this.search.textbox.getText().trim().toLowerCase();
     }
 
-    /** What the list shows: the open tab, or every type matching the search wherever it sits. */
     private List<Link> shown()
     {
         String query = this.query();
@@ -317,7 +297,6 @@ public class UIClipTypeMenu extends UIContextMenu
 
         if (this.onBack(context))
         {
-            /* A step back clears the search first, then leaves the menu */
             if (!this.query().isEmpty())
             {
                 this.search.setText("");
@@ -356,14 +335,12 @@ public class UIClipTypeMenu extends UIContextMenu
             return true;
         }
 
-        /* The search box and the empty parts: let the children have it */
         return super.subMouseClicked(context);
     }
 
     @Override
     public void render(UIContext context)
     {
-        /* The menu draws its own background and the search box first, so everything below lands on top */
         super.render(context);
 
         FontRenderer font = context.batcher.getFont();
@@ -372,7 +349,6 @@ public class UIClipTypeMenu extends UIContextMenu
         int tabW = (this.area.w - BACK_W) / this.tabIcons.length;
         boolean searching = !this.query().isEmpty();
 
-        /* The tab strip */
         RoundedDraw.fill(context.batcher, this.area.x, this.area.y, this.area.ex(), this.area.y + TAB_H, GlassChrome.RADIUS, RoundedDraw.TOP, Colors.setA(0, 0.25F));
         context.batcher.icon(Icons.ARROW_LEFT, this.onBack(context) ? Colors.WHITE : Colors.LIGHTER_GRAY, this.area.x + BACK_W / 2, this.area.y + TAB_H / 2, 0.5F, 0.5F);
 
@@ -394,12 +370,10 @@ public class UIClipTypeMenu extends UIContextMenu
             context.batcher.icon(this.tabIcons[i], active ? Colors.WHITE : Colors.LIGHTER_GRAY, x + tabW / 2, this.area.y + TAB_H / 2, 0.5F, 0.5F);
         }
 
-        /* The name of the open tab, or that these are search results */
         IKey title = searching ? L10n.lang("bbs.ui.camera.fx.results") : L10n.lang(this.tabKey + this.tab);
 
         context.batcher.text(title.get(), this.area.x + PAD * 2, this.area.y + TAB_H + SEARCH_H + 4 + (HEADER_H - font.getHeight()) / 2, Colors.LIGHTER_GRAY);
 
-        /* The rows */
         List<Link> types = this.shown();
         int hover = this.rowAt(context);
         int top = this.listTop();
@@ -415,7 +389,6 @@ public class UIClipTypeMenu extends UIContextMenu
                 RoundedDraw.fill(context.batcher, this.area.x + 4, y, this.area.ex() - 4, y + ROW_H, 4, RoundedDraw.ALL, Colors.setA(Colors.WHITE, 0.1F));
             }
 
-            /* The colour the clip has on the timeline */
             context.batcher.box(this.area.x + PAD, y + 1, this.area.x + PAD + 3, y + ROW_H - 1, Colors.A100 | data.color);
             context.batcher.icon(data.icon, Colors.WHITE, this.area.x + PAD + 8, y + 2);
             context.batcher.text(this.nameOf(type), this.area.x + PAD + 30, y + (ROW_H - font.getHeight()) / 2 + 1, Colors.WHITE);

@@ -90,7 +90,6 @@ public class FilmEditorController extends BaseFilmController
             ReplayLookAt.apply(replay, this.film, ticks, entity);
             mchorse.bbs_mod.nav.AiDriver.apply(replay, this.film, ticks, entity);
             mchorse.bbs_mod.film.LocomotionSmoother.apply(replay, ticks, entity);
-            /* Last of the head turns: over whatever the keys, the look-at and the AI gave the head */
             ReplayCrowdGlanceDriver.apply(replay, this.film, ticks, entity);
             replay.applyClientActions(ticks, entity, this.film);
         }
@@ -106,7 +105,6 @@ public class FilmEditorController extends BaseFilmController
 
         ticks = this.getTick() + (this.controller.panel.getRunner().isRunning() ? 1 : 0);
 
-        /* Special pausing logic */
         if (!isPlaying && isActor)
         {
             entity.setPrevX(entity.getX());
@@ -117,10 +115,6 @@ public class FilmEditorController extends BaseFilmController
             entity.setPrevBodyYaw(entity.getBodyYaw());
             entity.setPrevPitch(entity.getPitch());
 
-            /* Signed, not absolute: only a forward jump has intermediate ticks to replay. This loop is
-             * the only thing that grows an actor age while the film is paused, so it IS the simulation
-             * clock here - taking the absolute value made a backward scrub advance physics FORWARD by
-             * the distance scrubbed, and every scrub back lurched the chains. */
             int diff = ticks - this.lastTick;
 
             while (diff > 0)
@@ -157,8 +151,6 @@ public class FilmEditorController extends BaseFilmController
 
         if (this.film != null && !this.controller.isPlaying() && (fractional || this.fractionalPreview))
         {
-            /* Seeking inside one tick does not advance the simulation. Sample the actor's
-             * movement as well as its form on every frame, without replaying actions. */
             List<Replay> replays = this.film.replays.getList();
 
             for (int i = 0; i < replays.size(); i++)
@@ -190,8 +182,6 @@ public class FilmEditorController extends BaseFilmController
     @Override
     protected boolean canUpdate(int i, Replay replay, IEntity entity, UpdateMode updateMode)
     {
-        /* Seen through a portal the actor whose eyes the view is in is drawn like any other: it is
-         * the one thing a mirror is for */
         if (updateMode == UpdateMode.RENDER && FormPortals.isPassActive() && i != this.exception)
         {
             return true;
@@ -206,8 +196,6 @@ public class FilmEditorController extends BaseFilmController
     @Override
     protected void renderEntity(WorldRenderContext context, Replay replay, IEntity entity)
     {
-        /* The scene seen through a portal: the actor as it stands now, the first-person one
-         * included, and none of the editor's own drawing - the onion skin re-poses the entity */
         if (FormPortals.isPassActive())
         {
             super.renderEntity(context, replay, entity);
@@ -258,7 +246,6 @@ public class FilmEditorController extends BaseFilmController
                     Form form = entity.getForm();
                     replay.properties.applyProperties(form, tick);
 
-                    /* Back on the current tick after the onion excursion. */
                     RenderFrame.invalidate();
 
                     if (!isPlaying)
@@ -297,8 +284,6 @@ public class FilmEditorController extends BaseFilmController
             Form form = entity.getForm();
             replay.properties.applyProperties(form, tick);
 
-            /* This pass re-poses the live entity for another tick; whatever the frame cache
-             * holds for it no longer describes what is about to render. */
             RenderFrame.invalidate();
 
             FilmEntityRenderer.renderEntity(FilmControllerContext.instance
@@ -314,11 +299,8 @@ public class FilmEditorController extends BaseFilmController
     @Override
     protected FilmControllerContext getFilmControllerContext(WorldRenderContext context, Replay replay, IEntity entity)
     {
-        /* No gizmo and no axes in the scene seen through a portal: they belong to the real view */
         boolean recording = this.controller.panel.recorder.isRecording() || FormPortals.isPassActive();
 
-        /* One question, asked once. The gizmo only ever belongs to the replay being edited,
-         * so every other actor in the film gets NONE. */
         FilmTarget target = this.isCurrent(entity) && !recording
             ? this.controller.getEditTarget()
             : FilmTarget.NONE;
@@ -328,8 +310,6 @@ public class FilmEditorController extends BaseFilmController
         return super.getFilmControllerContext(context, replay, entity)
             .transition(this.getTransition(entity, context./*$ wtd*/tickDelta()/**/))
             .gizmoTarget(target)
-            /* The UI camera is copied later in the frame. Use the view that is
-             * actually drawing this pass, before any actor transforms go on it. */
             .gizmoView(context.matrixStack().peek().getPositionMatrix())
             .gizmoViewportHeight(this.controller.panel.preview.getViewport().h)
             .bone2(aBone2, TransformSpace.LOCAL);

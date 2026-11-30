@@ -6,10 +6,6 @@ import mchorse.bbs_mod.utils.interps.IInterp;
 import mchorse.bbs_mod.utils.interps.Interpolations;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 
-/**
- * Keyframe value holding the global {@link WindControl}. Unlike the IK and physics tracks (which key a
- * map of per-chain controls), the wind is a single object, so this interpolates one control directly.
- */
 public class WindKeyframeFactory implements IKeyframeFactory<WindControl>
 {
     private WindControl i = new WindControl();

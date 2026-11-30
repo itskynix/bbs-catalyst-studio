@@ -9,18 +9,8 @@ import org.joml.Vector3f;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * Where the pieces of a shattering form are. The form is cut into chunks - cells of a grid laid over
- * its own frame, or whole bones - and each chunk takes its own direction, drifts, falls, spins and
- * shrinks away to nothing as the progress reaches 1. At 0 nothing has moved, so the chunks tile the
- * form exactly.
- *
- * <p>Whatever draws the form hands each piece's position here and gets back the matrix that moves
- * it, or null when the piece is already gone. Nothing here touches the graphics state.</p>
- */
 public class ShatterField
 {
-    /** The cell a block-sized form is cut into, in the form's own units. */
     public static final float CELL = 0.2F;
 
     private static final Matrix4f GONE = new Matrix4f();
@@ -31,21 +21,14 @@ public class ShatterField
     private final float cell;
     private final boolean flat;
 
-    /** Takes the form's own frame to the space the vertices are written in, and back. */
     private final Matrix4f forward = new Matrix4f();
     private final Matrix4f inverse = new Matrix4f();
     private final Map<Long, Matrix4f> chunks = new HashMap<>();
     private final Matrix4f temp = new Matrix4f();
     private final Vector3f point = new Vector3f();
 
-    /* Bone mode: the frame the model stands in, to work out which way is down for a bone */
     private Matrix4f rootInverse;
 
-    /**
-     * @param forward takes the form's own frame to the space its vertices are written in
-     * @param cell the size of a chunk, in the form's own units
-     * @param flat cuts along X and Y only, so the front, back and sides of a slab stay together
-     */
     public ShatterField(FormFxValues fx, Matrix4f forward, float cell, boolean flat)
     {
         this.progress = fx.shatterProgress.get();
@@ -58,7 +41,6 @@ public class ShatterField
         this.inverse.set(forward).invert();
     }
 
-    /** A field that moves whole bones rather than cells; the matrix is the model's frame as it was drawn. */
     public static ShatterField forBones(FormFxValues fx, Matrix4f root)
     {
         ShatterField field = new ShatterField(fx, new Matrix4f(), CELL, false);
@@ -73,13 +55,10 @@ public class ShatterField
         return this.cell;
     }
 
-    /** Where a point in vertex space lies in the form's own frame. */
     public Vector3f toLocal(float x, float y, float z)
     {
         return this.inverse.transformPosition(x, y, z, this.point);
     }
-
-    /* Random */
 
     private static int hash(int a, int b, int c)
     {
@@ -99,7 +78,6 @@ public class ShatterField
         return (hash(this.seed + slot * 7919, x * 73856093 ^ z * 83492791, y) & 0xFFFFFF) / (float) 0x1000000;
     }
 
-    /** How far along this chunk is, 0 to 1: they do not all go at once. */
     private float local(int x, int y, int z)
     {
         float delay = this.random(x, y, z, 4) * 0.35F;
@@ -107,15 +85,6 @@ public class ShatterField
         return Math.max(0F, Math.min(1F, (this.progress - delay) / 0.65F));
     }
 
-    /* Cells */
-
-    /**
-     * The move of the chunk a point belongs to, in vertex space: it takes a vertex of the chunk to
-     * where the vertex is now. Null when the chunk has shrunk away. Chunks are cached, so asking again
-     * for the same cell costs nothing.
-     *
-     * @param x a point of the piece, in vertex space
-     */
     public Matrix4f at(float x, float y, float z)
     {
         Vector3f local = this.toLocal(x, y, z);
@@ -152,7 +121,6 @@ public class ShatterField
         float centerY = (cy + 0.5F) * this.cell;
         float centerZ = this.flat ? 0F : (cz + 0.5F) * this.cell;
 
-        /* In the form's own frame; the matrix that comes out is then walked into vertex space */
         this.temp.identity().translate(
             centerX + fx * this.spread * local,
             centerY + fy * this.spread * local - this.spread * 1.2F * local * local,
@@ -166,13 +134,6 @@ public class ShatterField
         return new Matrix4f(this.forward).mul(this.temp).mul(this.inverse);
     }
 
-    /* Bones */
-
-    /**
-     * Moves the bone the stack stands in: it drifts off in a direction of its own, falls, turns about
-     * its pivot and shrinks, its children going along with it. Called with the stack in the bone's
-     * frame, after the bone's own pose.
-     */
     public void applyBone(MatrixStack stack, ModelGroup group)
     {
         int id = group.id == null ? 0 : group.id.hashCode();
@@ -192,8 +153,6 @@ public class ShatterField
 
         move.y -= this.spread * 1.2F * local * local;
 
-        /* The drift is worked out in the model's frame, so down is down for every bone; this brings
-         * it into the bone's own frame, scale and all */
         Matrix4f chain = new Matrix4f(this.rootInverse).mul(stack.peek().getPositionMatrix());
 
         chain.invert().transformDirection(move);

@@ -5,24 +5,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Neutral, Iris-free snapshot of a shader pack's options menu.
- *
- * <p>Built by {@link IrisShaderMenu#buildShaderMenu()} from Iris' {@code OptionMenuContainer}, this
- * model lets the BBS UI mirror the layout/UX of the Iris shader-options menu (screens, columns,
- * sliders, toggles, sub-page links, profiles) without dragging Iris classes into the UI layer.</p>
- *
- * <p>Options are split into three sets relative to {@code ShaderCurves.variableMap} (the curvable
- * keys, <b>C</b>) and the set of option ids surfaced anywhere in the menu (<b>M</b>):</p>
- * <ul>
- *     <li>{@link #curvableInMenu} — <b>M &cap; C</b>: active cells (click = add curve channel).</li>
- *     <li>{@link #nonCurvableInMenu} — <b>M \ C</b>: shown for context, not animatable.</li>
- *     <li>{@link #curvableNotInMenu} — <b>C \ M</b>: only reachable through the legacy list.</li>
- * </ul>
- */
 public class ShaderMenu
 {
-    /** Sentinel id of the root screen (Iris' main screen has no key). */
     public static final String MAIN_SCREEN = "";
 
     public final Screen mainScreen;
@@ -41,10 +25,6 @@ public class ShaderMenu
         this.curvableNotInMenu = curvableNotInMenu;
     }
 
-    /**
-     * Resolve a screen by id. {@code null}/empty/{@link #MAIN_SCREEN} returns the root screen;
-     * any other id is looked up among the sub-screens (may return {@code null}).
-     */
     public Screen getScreen(String id)
     {
         if (id == null || id.isEmpty())
@@ -60,10 +40,6 @@ public class ShaderMenu
         EMPTY, OPTION, LINK, PROFILE
     }
 
-    /**
-     * A single screen: an ordered list of {@link Cell cells} laid out across {@link #columnCount}
-     * columns, exactly mirroring the order Iris uses (including {@link CellType#EMPTY} separators).
-     */
     public static class Screen
     {
         public final String id;
@@ -78,14 +54,10 @@ public class ShaderMenu
         }
     }
 
-    /**
-     * A single menu cell. Field relevance depends on {@link #type}; use the static factories.
-     */
     public static class Cell
     {
         public final CellType type;
 
-        /* OPTION */
         public final String optionId;
         public final boolean slider;
         public final boolean booleanOption;
@@ -94,10 +66,8 @@ public class ShaderMenu
         public final List<String> allowedValues;
         public final int valueIndex;
 
-        /* LINK */
         public final String targetScreenId;
 
-        /* PROFILE */
         public final String profileName;
         public final int profileCount;
 

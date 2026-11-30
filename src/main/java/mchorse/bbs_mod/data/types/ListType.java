@@ -15,8 +15,6 @@ public class ListType extends BaseType implements Iterable<BaseType>
     public ListType()
     {}
 
-    /* Accessors */
-
     public boolean isEmpty()
     {
         return this.elements.isEmpty();
@@ -64,8 +62,6 @@ public class ListType extends BaseType implements Iterable<BaseType>
         return has;
     }
 
-    /* Byte array accessors */
-
     public void addByteArray(byte[] value)
     {
         this.add(new ByteArrayType(value));
@@ -87,8 +83,6 @@ public class ListType extends BaseType implements Iterable<BaseType>
 
         return BaseType.is(value, BaseType.TYPE_BYTE_ARRAY) ? ((ByteArrayType) value).value : defaultValue;
     }
-
-    /* Boolean accessors */
 
     public void addBool(boolean value)
     {
@@ -112,8 +106,6 @@ public class ListType extends BaseType implements Iterable<BaseType>
         return BaseType.isNumeric(value) ? value.asNumeric().boolValue() : defaultValue;
     }
 
-    /* Byte accessors */
-
     public void addByte(byte value)
     {
         this.add(new ByteType(value));
@@ -135,8 +127,6 @@ public class ListType extends BaseType implements Iterable<BaseType>
 
         return BaseType.isNumeric(value) ? value.asNumeric().byteValue() : defaultValue;
     }
-
-    /* Short accessors */
 
     public void addShort(short value)
     {
@@ -160,8 +150,6 @@ public class ListType extends BaseType implements Iterable<BaseType>
         return BaseType.isNumeric(value) ? value.asNumeric().shortValue() : defaultValue;
     }
 
-    /* Int accessors */
-
     public void addInt(int value)
     {
         this.add(new IntType(value));
@@ -183,8 +171,6 @@ public class ListType extends BaseType implements Iterable<BaseType>
 
         return BaseType.isNumeric(value) ? value.asNumeric().intValue() : defaultValue;
     }
-
-    /* Float accessors */
 
     public void addFloat(float value)
     {
@@ -208,8 +194,6 @@ public class ListType extends BaseType implements Iterable<BaseType>
         return BaseType.isNumeric(value) ? value.asNumeric().floatValue() : defaultValue;
     }
 
-    /* Long accessors */
-
     public void addLong(long value)
     {
         this.add(new LongType(value));
@@ -231,8 +215,6 @@ public class ListType extends BaseType implements Iterable<BaseType>
 
         return BaseType.isNumeric(value) ? value.asNumeric().longValue() : defaultValue;
     }
-
-    /* Double accessors */
 
     public void addDouble(double value)
     {
@@ -256,8 +238,6 @@ public class ListType extends BaseType implements Iterable<BaseType>
         return BaseType.isNumeric(value) ? value.asNumeric().doubleValue() : defaultValue;
     }
 
-    /* String accessors */
-
     public void addString(String value)
     {
         this.add(new StringType(value));
@@ -279,8 +259,6 @@ public class ListType extends BaseType implements Iterable<BaseType>
 
         return BaseType.isString(value) ? ((StringType) value).value : defaultValue;
     }
-
-    /* Map and list accessors */
 
     public ListType getList(int index)
     {
@@ -305,8 +283,6 @@ public class ListType extends BaseType implements Iterable<BaseType>
 
         return BaseType.isMap(value) ? (MapType) value : defaultValue;
     }
-
-    /* Implementations */
 
     @Override
     public void traverseKeys(DataStorageContext context)

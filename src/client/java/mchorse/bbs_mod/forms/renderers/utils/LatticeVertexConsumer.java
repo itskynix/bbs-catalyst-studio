@@ -5,18 +5,8 @@ import net.minecraft.client.render.VertexConsumer;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-/**
- * Bends everything drawn through it by a lattice. It holds the vertices of a quad until all four are
- * in, cuts the quad into a small grid so the lattice can curve it, and hands each cell on with every
- * corner moved - so a block, an item or a block entity, whatever vanilla draws them from, bends
- * without the draw knowing. Quads are the only thing the entity layers a form draws with are made of.
- *
- * <p>The vertices arrive in the space the draw writes them in; the lattice lives in the form's own
- * frame, so each corner goes there, is bent, and comes back.</p>
- */
 public class LatticeVertexConsumer implements VertexConsumer
 {
-    /** Cells along an edge of a quad: enough to see a curve, few enough to be cheap */
     private static final int CELLS = 4;
 
     private final VertexConsumer target;
@@ -24,7 +14,6 @@ public class LatticeVertexConsumer implements VertexConsumer
     private final Matrix4f forward = new Matrix4f();
     private final Matrix4f inverse = new Matrix4f();
 
-    /* The vertex being written */
     private double x;
     private double y;
     private double z;
@@ -42,16 +31,12 @@ public class LatticeVertexConsumer implements VertexConsumer
     private float ny;
     private float nz = 1F;
 
-    /* The quad being gathered: 4 vertices of 13 numbers each, and their normals */
     private final float[] quad = new float[4 * 13];
     private final float[] normals = new float[4 * 3];
     private int count;
 
     private final Vector3f temp = new Vector3f();
 
-    /**
-     * @param forward takes the form's frame to the space the vertices are written in
-     */
     public LatticeVertexConsumer(VertexConsumer target, Matrix4f forward, LatticeDeform deform)
     {
         this.target = target;
@@ -64,7 +49,6 @@ public class LatticeVertexConsumer implements VertexConsumer
     /*@Override
     public VertexConsumer vertex(float x, float y, float z)
     {
-        /^ Vertices have no explicit end since 1.21, so one is written when the next begins ^/
         this.flush();
         this.pending = true;
 
@@ -132,8 +116,7 @@ public class LatticeVertexConsumer implements VertexConsumer
         this.nz = z;
 
         //? if >=1.21 {
-        /*/^ Every writer ends a vertex with its normal ^/
-        this.flush();
+        /*this.flush();
         *///?}
 
         return this;
@@ -206,7 +189,6 @@ public class LatticeVertexConsumer implements VertexConsumer
 
     /* Cutting */
 
-    /** A value of the quad at (s, t): corners 0 and 1 run along s, 0 and 3 along t. */
     private float at(int slot, float s, float t)
     {
         float top = this.quad[slot] + (this.quad[13 + slot] - this.quad[slot]) * s;
@@ -244,7 +226,6 @@ public class LatticeVertexConsumer implements VertexConsumer
 
     private void corner(float s, float t)
     {
-        /* Into the form's frame, bent, and back out to where the draw writes */
         this.inverse.transformPosition(this.at(0, s, t), this.at(1, s, t), this.at(2, s, t), this.temp);
         this.deform.apply(this.temp);
         this.forward.transformPosition(this.temp);

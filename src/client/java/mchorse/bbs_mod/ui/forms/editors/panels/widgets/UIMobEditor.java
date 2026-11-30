@@ -20,11 +20,6 @@ import net.minecraft.util.Identifier;
 
 import java.util.function.BiConsumer;
 
-/**
- * The mob a mob form wears, shown the way an item form shows its stack: a slot with the
- * creature's spawn egg and its name, and the picking itself (the registry list and the
- * spawn NBT) behind a click, in {@link UIUnifiedPickOverlayPanel}.
- */
 public class UIMobEditor extends UIElement
 {
     private static final int HEIGHT = 20;
@@ -44,7 +39,6 @@ public class UIMobEditor extends UIElement
         this.h(HEIGHT);
     }
 
-    /** Ran once the picker is closed, for whatever depends on WHICH mob it is — the bone list. */
     public UIMobEditor onClose(Runnable onClose)
     {
         this.onClose = onClose;

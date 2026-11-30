@@ -47,36 +47,26 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
-/**
- * The recorded entities dressed as their {@link RecapLook} says, around the one draw of each: what
- * is hidden taken off for the draw and put back, the skin, the outline and the name tag. It also
- * keeps where each was drawn in the last frame, which is what a click in the viewport hits.
- */
 public final class RecapDress
 {
     private static final EquipmentSlot[] GEAR = {EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND, EquipmentSlot.FEET, EquipmentSlot.LEGS, EquipmentSlot.CHEST, EquipmentSlot.HEAD};
 
     private static final Map<String, Box> DRAWN = new LinkedHashMap<>();
 
-    /* Read by the mixins while one entity is drawn */
     private static AbstractClientPlayerEntity skinned;
     private static SkinTextures skin;
     private static Entity unlabelled;
 
-    /* The entity under the pointer and the one whose card is open, outlined in the editor */
     private static final int HOVER_OUTLINE = 0xffffff;
     private static String hovered;
     private static String selected;
 
     private static final Map<String, CompletableFuture<SkinTextures>> OWNERS = new HashMap<>();
     private static final Map<String, Identifier> FILES = new HashMap<>();
-    /* The kept skin pictures drawn for slim arms */
     private static final java.util.Set<String> SLIM = new java.util.HashSet<>();
 
     private RecapDress()
     {}
-
-    /* What was drawn */
 
     public static void beginFrame()
     {
@@ -88,7 +78,6 @@ public final class RecapDress
         DRAWN.put(id, box);
     }
 
-    /** The nearest entity of the last frame the segment {@code from} to {@code to} passes through, or null. */
     public static String pick(Vec3d from, Vec3d to)
     {
         String found = null;
@@ -96,7 +85,6 @@ public final class RecapDress
 
         for (Map.Entry<String, Box> entry : DRAWN.entrySet())
         {
-            /* A little room around the small ones, an item on the ground or an arrow */
             Box box = entry.getValue().expand(0.1D);
             double distance = box.contains(from) ? 0D : box.raycast(from, to).map(from::squaredDistanceTo).orElse(Double.MAX_VALUE);
 
@@ -110,9 +98,6 @@ public final class RecapDress
         return found;
     }
 
-    /* The draw */
-
-    /** Whether a video being made leaves this one out. */
     public static boolean leavesOut(RecapLook look)
     {
         return look != null && look.hiddenInVideo && BBSModClient.getVideoRecorder().isRecording();
@@ -128,10 +113,6 @@ public final class RecapDress
         selected = id;
     }
 
-    /**
-     * The outline an entity is drawn with, or -1: in the editor the one its card is open of, in the
-     * accent colour, then the one under the pointer, then its own; in a video its own alone.
-     */
     private static int outlineOf(String id, RecapLook look)
     {
         if (id != null && !BBSModClient.getVideoRecorder().isRecording())
@@ -150,12 +131,6 @@ public final class RecapDress
         return look == null ? -1 : look.outline;
     }
 
-    /**
-     * Draws {@code entity} through {@code draw} dressed as {@code look} says, and its outline; one left
-     * out of videos is drawn see through in the editor. The consumers {@code draw} is given are the
-     * ones to draw into. {@code id} is the entity's in the studio, or null for a draw that is no whole
-     * entity, as the arm before the eyes.
-     */
     public static void draw(String id, Entity entity, RecapLook look, VertexConsumerProvider consumers, Consumer<VertexConsumerProvider> draw)
     {
         int outline = outlineOf(id, look);
@@ -183,7 +158,6 @@ public final class RecapDress
         {
             if (layered != null)
             {
-                /* Lent for the draw: the layers worn and the main hand */
                 layers = layered.getDataTracker().get(PlayerUtils.ProtectedAccess.getModelParts());
                 arm = layered.getMainArm();
                 layered.getDataTracker().set(PlayerUtils.ProtectedAccess.getModelParts(), (byte) (layers & ~look.hiddenLayers));
@@ -228,7 +202,6 @@ public final class RecapDress
 
             if (outline >= 0 && RecapOverlays.isSupported())
             {
-                /* The silhouette alone: a shadow would be outlined with it */
                 EntityRenderDispatcher dispatcher = mc.getEntityRenderDispatcher();
 
                 dispatcher.setRenderShadows(false);
@@ -267,7 +240,6 @@ public final class RecapDress
         }
     }
 
-    /** Takes the hidden items off, giving back what was there, null at the slots left alone. */
     private static ItemStack[] takeOff(LivingEntity living, int hidden)
     {
         if (hidden == 0)
@@ -300,7 +272,6 @@ public final class RecapDress
         }
     }
 
-    /** Sets a slot without the game's equipping of it: no sound, nothing told. */
     private static void set(LivingEntity living, EquipmentSlot slot, ItemStack stack)
     {
         if (living instanceof PlayerEntity player)
@@ -318,7 +289,6 @@ public final class RecapDress
         }
     }
 
-    /** The names of the parts of the model an entity is drawn with; empty for one without a model of parts. */
     public static List<String> parts(Entity entity)
     {
         MobRig rig = entity == null ? null : rig(entity);
@@ -352,12 +322,6 @@ public final class RecapDress
         return MobRenderContext.push(rig, pose, null);
     }
 
-    /* The name tag */
-
-    /**
-     * A name over an entity's head, facing the camera, drawn by the studio itself: the game draws
-     * none while a screen of the studio hides its interface.
-     */
     public static void drawName(Entity entity, String name, double dx, double dy, double dz, MatrixStack matrices, VertexConsumerProvider consumers)
     {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -375,8 +339,6 @@ public final class RecapDress
         matrices.pop();
     }
 
-    /* For the mixins */
-
     public static SkinTextures skinFor(AbstractClientPlayerEntity player)
     {
         return player == skinned ? skin : null;
@@ -387,9 +349,6 @@ public final class RecapDress
         return entity == unlabelled;
     }
 
-    /* Skins */
-
-    /** Asks for the skins a recap's looks name ahead of the first frame that draws them. */
     public static void prepare(Iterable<RecapLook> looks)
     {
         for (RecapLook look : looks)
@@ -411,7 +370,6 @@ public final class RecapDress
         }
     }
 
-    /** The textures a look gives a player, or null while it keeps its own. */
     private static SkinTextures skinOf(AbstractClientPlayerEntity player, RecapLook look)
     {
         if (!look.noCape && look.skinModel == 0 && look.skinOwner.isEmpty() && look.skinFile.isEmpty() && look.capeFile.isEmpty())
@@ -427,7 +385,6 @@ public final class RecapDress
 
         Identifier cape = look.capeFile.isEmpty() ? null : ofFile(look.capeFile);
 
-        /* With a cape of the user's own, the wings take it too: no wing picture of another's */
         return new SkinTextures(
             file == null ? base.texture() : file,
             base.textureUrl(),
@@ -438,7 +395,6 @@ public final class RecapDress
         );
     }
 
-    /** The arms asked for; left to itself, a picture of the user's own says which it was drawn for. */
     private static SkinTextures.Model modelOf(RecapLook look, Identifier file, SkinTextures base)
     {
         if (look.skinModel != 0)
@@ -454,10 +410,6 @@ public final class RecapDress
         return SLIM.contains(look.skinFile) ? SkinTextures.Model.SLIM : SkinTextures.Model.WIDE;
     }
 
-    /**
-     * A skin for slim arms leaves the two columns a wide right arm's back would use, at the end of
-     * the arm's strip, see through.
-     */
     static boolean isSlim(java.awt.image.BufferedImage image)
     {
         if (image == null || image.getWidth() != image.getHeight() || image.getWidth() < 64)
@@ -481,7 +433,6 @@ public final class RecapDress
         return true;
     }
 
-    /** An account id as typed, with or without its dashes; null when it is none. */
     public static UUID parse(String text)
     {
         String hex = text == null ? "" : text.trim().replace("-", "");
@@ -516,26 +467,21 @@ public final class RecapDress
         });
     }
 
-    /* Skin pictures of the user's own are kept with the recaps, under a name made of what is in them */
-
     private static File skinFolder()
     {
         return new File(BBSMod.getAssetsFolder(), "textures/recap_skins");
     }
 
-    /** The kept picture as a link the texture manager can show, or null for none. */
     public static Link linkOf(String name)
     {
         return name.isEmpty() ? null : Link.assets("textures/recap_skins/" + name);
     }
 
-    /** Copies a skin picked in the texture manager; its kept name, or null when it is no skin of the game's layout. */
     public static String importSkin(Link source)
     {
         return importPicture(source, 1);
     }
 
-    /** As {@link #importSkin}, for a cape: twice as wide as it is tall. */
     public static String importCape(Link source)
     {
         return importPicture(source, 2);
@@ -604,7 +550,6 @@ public final class RecapDress
             BBSMod.LOGGER.warn("Recap could not read the skin " + name, e);
         }
 
-        /* Also when it failed: not tried again every frame */
         FILES.put(name, id);
 
         return id;

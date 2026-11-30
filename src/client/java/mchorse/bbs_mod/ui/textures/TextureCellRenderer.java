@@ -9,39 +9,19 @@ import mchorse.bbs_mod.ui.utils.cells.CellState;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-/**
- * How a cell of the texture grid looks on the shared {@link CellPainter cell ground}: a folder
- * is its icon (growing with the cell) over its name; a texture is the picture itself on a
- * checkerboard, fitted whole, with a name strip once the cell is wide enough and the quick
- * actions along the top when hovered.
- */
 public class TextureCellRenderer
 {
-    /** Cell width from which a texture cell carries its name. Folders always do. */
     public static final int NAME_THRESHOLD = 80;
 
-    /**
-     * How solidly the NAME of what lives inside the mod is drawn. It can be copied out but not
-     * changed in place, and that is said by its name going faint rather than by a badge beside
-     * it: a mark has to be read, a faint name is seen. Only the name - the picture is what the
-     * grid is for, and fading it would be fading the very thing one came to look at. The same
-     * fade marks such a folder down the tree, so the two sides agree.
-     */
     public static final float READ_ONLY_ALPHA = 0.4F;
 
     private static final int PADDING = 3;
 
-    /** Whether a cell this wide carries a name strip at all: a folder always does. */
     public static boolean hasName(TextureEntry entry, int w)
     {
         return entry.folder() || w >= NAME_THRESHOLD;
     }
 
-    /**
-     * Whether the cell says the entry's whole name — it has a strip and the name fits in it.
-     * Zoomed out far enough the strip goes, and a long name is cut short even with one; either
-     * way the grid says the name by the cursor instead.
-     */
     public static boolean showsWholeName(UIContext context, TextureEntry entry, int w)
     {
         return hasName(entry, w) && CellPainter.captionFits(context, entry.caption(), w);
@@ -79,10 +59,6 @@ public class TextureCellRenderer
         context.batcher.unclip(context);
     }
 
-    /**
-     * The corner marks: a bookmark for what's pinned. It is drawn solid even on a faded cell -
-     * a mark is about the cell, not part of its picture, and pinning is the user's own doing.
-     */
     private static void renderMarks(UIContext context, TextureEntry entry, int x, int y)
     {
         if (TexturePins.isPinned(entry.link()))
@@ -91,7 +67,6 @@ public class TextureCellRenderer
         }
     }
 
-    /** Whether an entry lives inside the mod rather than on disk — nothing there can be changed in place. */
     public static boolean isReadOnly(TextureEntry entry)
     {
         return entry.folder() ? TextureFiles.isReadOnly(entry.link()) : !TextureFiles.canModify(entry.link());
@@ -99,7 +74,6 @@ public class TextureCellRenderer
 
     private static void renderFolder(UIContext context, TextureEntry entry, int x, int y, int w, int h, CellState state)
     {
-        /* The icon grows with the cell and sits in the space above the name strip */
         int room = h - CellPainter.CAPTION_HEIGHT;
         int size = Math.max(16, Math.min(w / 2, room - 8));
         int cy = y + room / 2;

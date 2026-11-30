@@ -18,7 +18,6 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** The trigger box editor's save: the whole box, client to server. The block entity sync brings it back out. */
 public class TriggerBoxNetwork
 {
     public static final Identifier SERVER_TRIGGER_BOX_SAVE = BBSNetworking.c2s(Ids.of(BBSMod.MOD_ID, "trigger_box_save"));

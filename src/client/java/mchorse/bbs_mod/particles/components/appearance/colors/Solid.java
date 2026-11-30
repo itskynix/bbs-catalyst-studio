@@ -9,9 +9,6 @@ import mchorse.bbs_mod.particles.emitter.Particle;
 import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
-/**
- * Solid color (not necessarily static)
- */
 public class Solid extends Tint
 {
     public MolangExpression r;

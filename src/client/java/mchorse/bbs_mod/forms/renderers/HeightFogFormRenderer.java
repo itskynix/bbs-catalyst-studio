@@ -23,21 +23,6 @@ import org.qualet.irl.light.shadow.ShadowBakeState;
 import qualet.irlite.client.forms.SpotGuideDrag;
 import qualet.irlite.client.light.IRLightPositionResolver;
 
-/**
- * Height fog. The fog itself is no geometry of ours: under a shader pack patched by IRLights, the form
- * hands its numbers to the volumetric globals buffer every frame it renders in the world, and the
- * pack's volumetric pass marches it through the scene - it dims what lies behind it and lights up with
- * its own colour, with or without any light around. Without shaders it draws nothing in the world.
- *
- * <p>Only the world's own pass hands the fog over. Everything else that draws forms with an entity's
- * render type - the shadow bake (with the light's matrices), framebuffer and anchor forms drawing
- * into buffers of their own, the scene through a portal, the picking pass - would put the fog
- * somewhere it is not, often right around the camera, and the last one to register before the upload
- * is the fog the whole frame gets.</p>
- *
- * <p>What is drawn is a guide: one wireframe box, the fog's volume, in the form editor and, in the
- * world, while the replay is selected in the film editor. As an item it is a small fog cube.</p>
- */
 public class HeightFogFormRenderer extends FormRenderer<HeightFogForm>
 {
     private static final boolean IRIS_LOADED = FabricLoader.getInstance().isModLoaded("iris");
@@ -76,7 +61,6 @@ public class HeightFogFormRenderer extends FormRenderer<HeightFogForm>
 
         FormRenderType type = context.type;
 
-        /* In a hand, on the ground or in a slot: a small fog cube, never the box (or the fog) around the holder */
         if (type == FormRenderType.ITEM_FP || type == FormRenderType.ITEM_TP || type == FormRenderType.ITEM || type == FormRenderType.ITEM_INVENTORY)
         {
             this.renderItemCube(context.stack);
@@ -106,11 +90,8 @@ public class HeightFogFormRenderer extends FormRenderer<HeightFogForm>
         }
     }
 
-    /** Hands this frame's fog to the shader pack, in world coordinates. Only from the world's own pass. */
     private void registerFog(FormRenderingContext context)
     {
-        /* isIrisWorldShadersEnabled: the world is being drawn and the pack is shading this very draw,
-         * which it is not inside a framebuffer form's or anchor's own buffer */
         if (!IRIS_LOADED || !IrisShadersState.isIrisLoaded() || IrisShadersState.shadersDisabled() || !BBSRendering.isIrisWorldShadersEnabled())
         {
             return;
@@ -124,10 +105,6 @@ public class HeightFogFormRenderer extends FormRenderer<HeightFogForm>
         }
 
         Color color = this.form.color.get();
-        /* Where the form stands in the world, from the world matrix the context keeps alongside the
-         * render one (entity position, then every transform and body part on the way here). Unlike
-         * taking the render matrix back through the view, it does not depend on which camera or
-         * view the frame is drawn with */
         Vector3d origin;
 
         if (context.world != null && context.entity != null)
@@ -147,16 +124,12 @@ public class HeightFogFormRenderer extends FormRenderer<HeightFogForm>
 
         if (this.form.followCamera.get())
         {
-            /* The box keeps its size but slides with the camera across the ground, never up or down */
             net.minecraft.util.math.Vec3d camera = MinecraftClient.getInstance().gameRenderer.getCamera().getPos();
 
             centreX = camera.x;
             centreZ = camera.z;
         }
 
-        /* The wind runs on the world's clock: it moves with the game (and with a film's export, which
-         * ticks the world) and stops when the game pauses. Not the actor's age - a model block's actor
-         * is not aged by every path, and the fog stood still on one */
         MinecraftClient mc = MinecraftClient.getInstance();
         float time = mc.world == null ? 0F : (mc.world.getTime() % 72000L + context.getTransition()) / 20F;
 
@@ -171,14 +144,8 @@ public class HeightFogFormRenderer extends FormRenderer<HeightFogForm>
         );
     }
 
-    /* The last fog source logged: which pass, roughly where, and whether the camera was inside it */
     private static String lastLogged = "";
 
-    /**
-     * One line in the log whenever where the fog comes from or whether the camera stands inside it
-     * changes: a fog that seems to cover the whole world is either the camera inside the box (which is
-     * what a fog volume looks like from within) or a registration from somewhere it should not be.
-     */
     private void logSource(FormRenderType type, Vector3d origin, double bottom, double top, double centreX, double centreZ)
     {
         net.minecraft.util.math.Vec3d eye = MinecraftClient.getInstance().gameRenderer.getCamera().getPos();
@@ -199,7 +166,6 @@ public class HeightFogFormRenderer extends FormRenderer<HeightFogForm>
         }
     }
 
-    /** The fog's volume, one box: from [-width/2, 0, -length/2] to [width/2, height, length/2] */
     private void renderGuide(MatrixStack stack)
     {
         Color c = this.form.color.get();
@@ -210,7 +176,6 @@ public class HeightFogFormRenderer extends FormRenderer<HeightFogForm>
         this.renderBox(stack, -hw, 0F, -hl, hw, top, hl, -1F, c, 0F);
     }
 
-    /** A block-sized fog cube for item views, translucent so a held one hides nothing */
     private void renderItemCube(MatrixStack stack)
     {
         this.renderBox(stack, -0.4F, 0F, -0.4F, 0.4F, 0.8F, 0.4F, 0.02F, this.form.color.get(), 0.35F);
@@ -233,7 +198,6 @@ public class HeightFogFormRenderer extends FormRenderer<HeightFogForm>
             BufferBuilder fill = Bufs.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
             Matrix4f m = stack.peek().getPositionMatrix();
 
-            /* The four sides, then the top and the bottom */
             for (int i = 0; i < 4; i++)
             {
                 float[] a = corners[i];
@@ -271,12 +235,6 @@ public class HeightFogFormRenderer extends FormRenderer<HeightFogForm>
         }
     }
 
-    /**
-     * One edge of the box. A negative thickness means "about the same on the screen at any distance":
-     * a fixed 0.04 block edge of a 24 block box seen from 30 blocks off is a fraction of a pixel, and
-     * draws as broken dashes - which is what made the one box look like two half boxes. The distance is
-     * the edge's middle in view space (the stack holds the view, in the world and in the editor alike).
-     */
     private static void edge(BufferBuilder builder, MatrixStack stack, float x1, float y1, float z1, float x2, float y2, float z2, float thickness, Color c)
     {
         if (thickness < 0F)
@@ -286,10 +244,6 @@ public class HeightFogFormRenderer extends FormRenderer<HeightFogForm>
             thickness = Math.max(0.03F, Math.min(1F, mid.length() * 0.004F));
         }
 
-        /* Every edge of the box runs along an axis, so it is drawn as a thin axis-aligned cuboid,
-         * a half thickness past both ends so the corners close. Not Draw.fillBoxTo: that turns its bar
-         * by an angle worked out from the direction, and for the edges pointing back along an axis
-         * the bar went off the other way - only two corners' worth of the box showed */
         float h = thickness / 2F;
 
         Draw.fillBox(builder, stack,

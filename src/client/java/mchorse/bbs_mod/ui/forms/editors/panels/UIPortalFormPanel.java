@@ -38,7 +38,6 @@ public class UIPortalFormPanel extends UIFormPanel<PortalForm>
         width.limit(0, 1000).values(0.1F, 0.01F, 0.5F).tooltip(key("width_tooltip"));
         height.limit(0, 1000).values(0.1F, 0.01F, 0.5F).tooltip(key("height_tooltip"));
 
-        /* A third portal on a frequency is refused: the field keeps what it had */
         this.frequency = UIValues.trackpad(() -> this.form.frequency);
         this.frequency.limit(1, 99, true).tooltip(key("frequency_tooltip"));
 
@@ -71,7 +70,6 @@ public class UIPortalFormPanel extends UIFormPanel<PortalForm>
 
         this.frameColor = UIValues.color(() -> this.form.frameColor).withAlpha();
 
-        /* Whether the portal has a partner, as the scene draws it right now */
         this.status = new UILabel(key("status.waiting"))
         {
             @Override

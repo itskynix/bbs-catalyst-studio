@@ -7,13 +7,6 @@ import net.minecraft.client.world.ClientWorld;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * The meshes of the navigation volumes in the world, scanned when first asked for and kept. A mesh is
- * found by the box and the agent it was scanned for, so the volume's form in the editor, the copy of it
- * being drawn and the film's AI all share one scan. With the volume's auto update on, it is scanned
- * again once the blocks have had two seconds to change; the rebuild button scans again at once, by
- * counting up a number the key includes.
- */
 public final class NavGrids
 {
     private static final long RESCAN_TICKS = 40L;
@@ -30,10 +23,6 @@ public final class NavGrids
     private NavGrids()
     {}
 
-    /**
-     * The mesh of a volume whose box has its bottom middle at the given world point, or null when
-     * there is no world.
-     */
     public static NavGrid get(NavigationVolumeForm form, double cx, double cy, double cz)
     {
         ClientWorld world = MinecraftClient.getInstance().world;
@@ -45,7 +34,6 @@ public final class NavGrids
 
         int sizeX = (int) Math.ceil(Math.min(form.width.get(), 128F));
         int sizeZ = (int) Math.ceil(Math.min(form.length.get(), 128F));
-        /* One block under the bottom of the box too: a volume set on the ground has its floor in the block below it */
         int sizeY = (int) Math.ceil(Math.min(form.height.get(), 64F)) + 1;
         int minX = (int) Math.floor(cx - sizeX / 2D);
         int minZ = (int) Math.floor(cz - sizeZ / 2D);

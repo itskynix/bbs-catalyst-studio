@@ -20,26 +20,6 @@ import net.minecraft.util.math.Vec3d;
 
 import java.util.function.IntSupplier;
 
-/**
- * What Recap Studio puts on the world while its viewport shows a recap: the recap's camera at the
- * cursor, reworked by its timeline clips, and the recap's view settings, the scene ones hiding
- * parts of the world and the overrides replacing its time, weather, fog and lens.
- *
- * <p>All of it is off unless a recap is being shown ({@link #isActive}), so the game and the other
- * editors never see it.</p>
- *
- * <p><b>Time.</b> The timeline time is {@code cursor + transition}; while the recap is held still
- * the transition is left out, so a scrubbed moment looks the same in every frame. The recorded
- * camera is read at the moment the speed and freeze clips map that time to
- * ({@link RecapClips#sourceTime}).</p>
- *
- * <p><b>Camera.</b> The recorded eye, or the player's own eye for a recap kept before the camera
- * was, with the view settings' lens, roll and sway, is the position the timeline's clips start
- * from; they are applied over it in their layers exactly as the film studio applies them, so an
- * idle or keyframe clip takes the camera elsewhere and a modifier works on what is under it. The
- * effect clips leave their data in the same context, which the frame overlays draw from. While
- * the camera is flown by hand, that camera is shown instead.</p>
- */
 public final class RecapScene implements ICameraController
 {
     public static final RecapScene INSTANCE = new RecapScene();
@@ -56,19 +36,15 @@ public final class RecapScene implements ICameraController
     private static final Position LAST = new Position();
     private static Position manual;
 
-    /* How the recorded player moved and the world around it, when the recap has them; its blocks
-     * are the world overlay's */
     private static RecapMotion motion;
     private static RecapEnvironment environment;
     private static final RecapEnvironment.Sample AROUND = new RecapEnvironment.Sample();
-    /** Everything else recorded: what the player had on it, the other entities, the sounds, the particles. */
     private static RecapData data = new RecapData();
     private static RecapPov.Playback povPlayback;
     private static final RecapGear.Frame GEAR = new RecapGear.Frame();
     private static final RecapHudStream.Snapshot HUD_NOW = new RecapHudStream.Snapshot();
     private static final RecapGhosts GHOSTS = new RecapGhosts();
 
-    /** The free camera: where the viewport looks from while no camera clip is under the cursor. */
     private static final Position FREE = new Position();
     private static boolean freeSet;
 
@@ -134,7 +110,6 @@ public final class RecapScene implements ICameraController
     {
         RecapData all = recorded == null ? new RecapData() : recorded;
 
-        /* The blocks of another recap shown before go back to the world's own first */
         RecapWorldOverlay.attach(all.events);
 
         if (record != shown || data != all)
@@ -170,7 +145,6 @@ public final class RecapScene implements ICameraController
 
         MinecraftClient mc = MinecraftClient.getInstance();
 
-        /* The world's own day time, read before anything here can override it, for the timelapse */
         active = false;
         baseDayTime = mc.world == null ? 6000L : mc.world.getTimeOfDay() % 24000L;
 
@@ -180,7 +154,6 @@ public final class RecapScene implements ICameraController
         cursor = at;
     }
 
-    /** Everything the shown recap recorded; never null, its parts are when not recorded. */
     public static RecapData getData()
     {
         return data;
@@ -197,7 +170,6 @@ public final class RecapScene implements ICameraController
 
         RecapSettler.reset();
 
-        /* The blocks the recap set go back to what the world really has now */
         RecapWorldOverlay.detach();
 
         manual = null;
@@ -217,15 +189,10 @@ public final class RecapScene implements ICameraController
         playing = false;
     }
 
-    /**
-     * Lets go of everything at a world change: the shown recap, its camera on the controller and,
-     * when a recap was being shown, the frame size it asked the world to be drawn at.
-     */
     public static void reset()
     {
         boolean wasShown = active;
 
-        /* The world is going: its blocks are let go of with it, none set back */
         RecapWorldOverlay.drop();
         hide();
         mchorse.bbs_mod.BBSModClient.getCameraController().remove(INSTANCE);
@@ -241,7 +208,6 @@ public final class RecapScene implements ICameraController
         playing = isPlaying;
     }
 
-    /* On the way to another dimension: a video takes none of the frames drawn meanwhile */
     private static boolean traveling;
 
     public static void setTraveling(boolean isTraveling)
@@ -259,9 +225,6 @@ public final class RecapScene implements ICameraController
         return active && record != null && MinecraftClient.getInstance().world != null;
     }
 
-    /* Dimensions */
-
-    /** The dimension the recording was in at the moment drawn, after the speed and freeze clips; null when it kept none. */
     public static String recordedDimension()
     {
         if (!isActive() || record.dimensions.isEmpty())
@@ -272,7 +235,6 @@ public final class RecapScene implements ICameraController
         return record.dimensions.at((int) Math.floor(RecapClips.sourceTime(record.clips, time())));
     }
 
-    /** Whether the recorded dimension at the cursor differs from the live client world's dimension. */
     public static boolean needsServerTravel()
     {
         String at = recordedDimension();
@@ -280,10 +242,6 @@ public final class RecapScene implements ICameraController
         return at != null && !at.equals(RecapWorldOverlay.dimensionOf(MinecraftClient.getInstance().world));
     }
 
-    /**
-     * Whether Recap Studio renders an isolated cross-dimension stage from {@link RecapBaseline}
-     * on multiplayer servers where the client cannot teleport dimensions.
-     */
     public static boolean showsIsolatedStage()
     {
         if (!isActive() || !needsServerTravel() || MinecraftClient.getInstance().getServer() != null)
@@ -294,40 +252,31 @@ public final class RecapScene implements ICameraController
         return data.baseline != null && data.baseline.hasDimension(recordedDimension());
     }
 
-    /** The dimension currently shown in the viewport: recorded dimension on isolated stage, else live world. */
     public static String effectiveDimension()
     {
         return showsIsolatedStage() ? recordedDimension() : RecapWorldOverlay.dimensionOf(MinecraftClient.getInstance().world);
     }
 
-    /**
-     * Whether the recording is in another dimension that has neither server travel nor an isolated
-     * baseline stage: then its camera and its player are somewhere this world does not have.
-     */
     public static boolean isElsewhere()
     {
         return needsServerTravel() && !showsIsolatedStage();
     }
 
-    /** Whether the recap has a recorded camera to look through. */
     public static boolean hasCamera()
     {
         return isActive() && track != null && !track.isEmpty();
     }
 
-    /** The timeline time drawn this frame: the cursor, plus the frame's share of a tick while playing. */
     public static float time()
     {
         return cursor.getAsInt() + (playing ? transition : 0F);
     }
 
-    /** The exact source recording time drawn this frame, after speed and freeze clips. */
     public static float sourceNow()
     {
         return isActive() ? RecapClips.sourceTime(record.clips, time()) : 0F;
     }
 
-    /** Deterministic sub-tick fraction {@code [0, 1]} of {@link #sourceNow()}. */
     public static float subTick()
     {
         float source = sourceNow();
@@ -339,8 +288,6 @@ public final class RecapScene implements ICameraController
     {
         return isActive() && record.isOn(option);
     }
-
-    /* Scene */
 
     public static boolean hidesBlocks()
     {
@@ -379,7 +326,6 @@ public final class RecapScene implements ICameraController
             return true;
         }
 
-        /* A recap that kept the entities around shows those, never the live ones over them */
         if (data.hasEntities())
         {
             return true;
@@ -388,10 +334,6 @@ public final class RecapScene implements ICameraController
         return entity instanceof PlayerEntity ? !record.isOn(RecapOption.PLAYERS) : !record.isOn(RecapOption.ENTITIES);
     }
 
-    /**
-     * Whether a live sound of the world is held back: while a recap with its own sounds is shown,
-     * the live world's blocks, mobs and players are not heard over the recording's.
-     */
     public static boolean mutesLiveSound(net.minecraft.client.sound.SoundInstance sound)
     {
         if (RecapSounds.replaying || !isActive() || !data.hasSounds() || sound == null)
@@ -406,20 +348,11 @@ public final class RecapScene implements ICameraController
             || category == net.minecraft.sound.SoundCategory.RECORDS || category == net.minecraft.sound.SoundCategory.VOICE;
     }
 
-    /**
-     * Whether a live particle is held back: while a recap with its own particles is shown, apart
-     * from those blocks and the weather give off by themselves, which the recording left to the
-     * live world.
-     */
     public static boolean mutesLiveParticles()
     {
         return !RecapParticles.replaying && !RecapRecorder.ambient && isActive() && data.hasParticles();
     }
 
-    /**
-     * Plays the recorded sounds and sends off the recorded particles of the moments the timeline
-     * went through from {@code from} to {@code to} as it played forward, of the client's dimension.
-     */
     public static void playEffects(int from, int to)
     {
         if (!isActive() || to <= from)
@@ -453,7 +386,6 @@ public final class RecapScene implements ICameraController
         }
     }
 
-    /** The point of view clip under the cursor, or null. */
     public static mchorse.bbs_mod.camera.clips.modifiers.ActorEyeClip povClip()
     {
         if (!isActive())
@@ -475,7 +407,6 @@ public final class RecapScene implements ICameraController
         return found;
     }
 
-    /** What the recorded player had on it at the moment drawn, or null when the recap did not keep it. */
     public static RecapGear.Frame gearNow()
     {
         if (!isActive() || data.gear == null || !data.gear.sample(RecapClips.sourceTime(record.clips, time()), GEAR))
@@ -486,7 +417,6 @@ public final class RecapScene implements ICameraController
         return GEAR;
     }
 
-    /** Recorded first-person interface snapshot at exact {@code ticks + transition}, or null. */
     public static RecapHudStream.Snapshot hudNow()
     {
         if (!isActive() || data.hud == null)
@@ -499,9 +429,6 @@ public final class RecapScene implements ICameraController
         return HUD_NOW;
     }
 
-    /* Interface */
-
-    /** Whether a clip puts the camera somewhere: everything but the effects, tools, sound, sway and lens kicks. */
     public static boolean placesCamera(Clip clip)
     {
         return !(clip instanceof FxClip || clip instanceof RecapClips.ToolClip || clip instanceof AudioClip
@@ -513,7 +440,6 @@ public final class RecapScene implements ICameraController
         return clip.enabled.get() && tick >= clip.tick.get() && tick < clip.tick.get() + clip.duration.get();
     }
 
-    /** Whether a camera clip is under the cursor; without one the free camera is shown. */
     public static boolean hasCameraClip()
     {
         if (!isActive())
@@ -534,31 +460,21 @@ public final class RecapScene implements ICameraController
         return false;
     }
 
-    /**
-     * Whether the viewport shows the recorded player's point of view: a point of view clip under the
-     * cursor, and no flight. Then the game's interface is drawn, after the view settings.
-     */
     public static boolean isPointOfView()
     {
         return isActive() && manual == null && (!hasOwnView() || mchorse.bbs_mod.BBSModClient.getVideoRecorder().isRecording()) && !isElsewhere() && povClip() != null;
     }
 
-    /**
-     * Whether the point of view is from the eyes, not from behind or in front: only then are the
-     * player's own body left out and its hands drawn.
-     */
     public static boolean isFirstPerson()
     {
         return isPointOfView() && povClip().perspective.get() == mchorse.bbs_mod.camera.clips.modifiers.ActorEyeClip.PERSPECTIVE_FIRST;
     }
 
-    /** The replay the recorded point of view plays as at the moment drawn, or null while no recap is shown. */
     public static mchorse.bbs_mod.film.replays.Replay povReplay()
     {
         return isActive() && povPlayback != null ? povPlayback.replay(RecapClips.sourceTime(record.clips, time())) : null;
     }
 
-    /** The moment drawn in the ticks of {@link #povReplay}'s own timeline. */
     public static float povTick()
     {
         if (povReplay() == null)
@@ -569,44 +485,27 @@ public final class RecapScene implements ICameraController
         return Math.max(0F, RecapClips.sourceTime(record.clips, time()) - povPlayback.start());
     }
 
-    /**
-     * Whether the viewport starts from the free camera: no flight, and no camera clip under the
-     * cursor or the recording in another dimension, whose eye is nowhere in this world.
-     */
     public static boolean isFreeCamera()
     {
         return isActive() && manual == null && (!hasCameraClip() || isElsewhere());
     }
 
-    /** Puts the free camera somewhere, as a flight leaves it. */
     public static void setFree(Position position)
     {
         FREE.set(position);
         freeSet = true;
     }
 
-    /** Whether a piece of the interface is drawn in the viewport: first person, and switched on. */
     public static boolean showsHud(RecapOption option)
     {
         return option.group == RecapOption.Group.HUD && isPointOfView() && record.isOn(option);
     }
 
-    /* Overrides */
-
-    /**
-     * The world around as the recording had it at the moment drawn, after the speed and freeze
-     * clips; false for a recap kept before it was.
-     */
     private static boolean around()
     {
         return isActive() && environment != null && environment.sample(RecapClips.sourceTime(record.clips, time()), AROUND);
     }
 
-    /**
-     * The time of day the sky is drawn with. What decides it, first to last: the day time and
-     * timelapse clips, the view settings' time, the time recorded, the world's own. Only drawn:
-     * the world is never told another time.
-     */
     public static Long timeOfDay()
     {
         if (!isActive())
@@ -627,7 +526,6 @@ public final class RecapScene implements ICameraController
         return set ? (long) record.getValue(RecapOption.TIME_OF_DAY) : recorded;
     }
 
-    /** The rain drawn: the view settings' weather, else the rain recorded, else the world's own. */
     public static Double weather()
     {
         if (on(RecapOption.WEATHER))
@@ -638,7 +536,6 @@ public final class RecapScene implements ICameraController
         return around() ? (double) AROUND.rain : null;
     }
 
-    /** The thunder drawn: storm in the view settings' weather, else the thunder recorded, else the world's own. */
     public static Double thunder()
     {
         if (on(RecapOption.WEATHER))
@@ -669,20 +566,14 @@ public final class RecapScene implements ICameraController
         return on(RecapOption.NIGHT_VISION);
     }
 
-    /* Recorded entities, dressed and looked at */
-
-    /** The id of the player who recorded, beside the other entities' account and entity ids. */
     public static final String RECORDER = "player";
 
-    /* A camera of the studio's own over the clips, never in a video: a one off look at an entity,
-     * held until the cursor moves, or an entity followed at the distance it was taken up from */
     private static Position peek;
     private static int peekTick;
     private static String watched;
     private static Vec3d watchOffset;
     private static String eyesOf;
 
-    /** How the studio dresses an entity, or null while it is as recorded. */
     public static RecapLook look(String id)
     {
         return isActive() ? record.looks.get(id) : null;
@@ -693,13 +584,11 @@ public final class RecapScene implements ICameraController
         return isActive() && record.isOn(RecapOption.NAME_TAGS);
     }
 
-    /** The entity drawn for an id: the live player for the one who recorded, else its copy; null before it is drawn. */
     public static Entity drawnEntity(String id)
     {
         return RECORDER.equals(id) ? MinecraftClient.getInstance().player : GHOSTS.drawn(id);
     }
 
-    /** Where an entity's feet are at the moment drawn, or null while it is not there to be seen. */
     public static Vec3d entityFeet(String id)
     {
         if (!isActive() || id == null || id.isEmpty() || isElsewhere())
@@ -733,7 +622,6 @@ public final class RecapScene implements ICameraController
         return null;
     }
 
-    /** Where the sounds are heard from instead of the camera, or null for the camera. */
     public static Vec3d listenerPosition()
     {
         Vec3d feet = isActive() ? entityFeet(record.listener) : null;
@@ -754,7 +642,6 @@ public final class RecapScene implements ICameraController
         return position;
     }
 
-    /** A close look at an entity along the way the camera already looks. */
     public static void peekAt(String id)
     {
         Vec3d feet = entityFeet(id);
@@ -773,7 +660,6 @@ public final class RecapScene implements ICameraController
         peekTick = cursor.getAsInt();
     }
 
-    /** Follows an entity from where the camera stands, brought nearer when it stands far off. */
     public static void watch(String id)
     {
         Vec3d feet = id == null ? null : entityFeet(id);
@@ -818,7 +704,6 @@ public final class RecapScene implements ICameraController
         eyesOf = null;
     }
 
-    /** The studio's own camera for this frame, or null for the clips'. */
     private static Position ownView()
     {
         if (mchorse.bbs_mod.BBSModClient.getVideoRecorder().isRecording())
@@ -846,10 +731,6 @@ public final class RecapScene implements ICameraController
         return peek;
     }
 
-    /**
-     * The entity under a point of the viewport's picture, {@code x} and {@code y} from -1 at the left
-     * and bottom to 1 at the right and top; null when there is none.
-     */
     public static String pickEntity(float x, float y, float aspect)
     {
         if (!isActive())
@@ -872,26 +753,21 @@ public final class RecapScene implements ICameraController
         return RecapDress.pick(from, from.add(direction.multiply(256D)));
     }
 
-    /* The visibility filter and the player list */
-
     public static RecapRecord getRecord()
     {
         return isActive() ? record : null;
     }
 
-    /** Whether the camera is flown by hand. */
     public static boolean isFlown()
     {
         return manual != null;
     }
 
-    /** Whether the picture is taken through the clips, not a flown camera or one of the studio's own. */
     public static boolean viewsThroughClips()
     {
         return manual == null && !hasOwnView();
     }
 
-    /** Whether a recorded entity of a kind is drawn at all: its kind, itself, and not the one looked out of. */
     public static boolean showsEntity(String id, String type)
     {
         if (!isActive())
@@ -919,7 +795,6 @@ public final class RecapScene implements ICameraController
         return isActive() && record.hiddenParticles.contains(id);
     }
 
-    /** Looks out of an entity's eyes, or stops with null. */
     public static void lookThrough(String id)
     {
         clearOwnView();
@@ -931,7 +806,6 @@ public final class RecapScene implements ICameraController
         return eyesOf;
     }
 
-    /** The eyes of the entity looked through at the moment drawn, or null while it is not there. */
     private static Position eyesView()
     {
         float source = RecapClips.sourceTime(record.clips, time());
@@ -977,10 +851,6 @@ public final class RecapScene implements ICameraController
         return null;
     }
 
-    /**
-     * Takes the camera beside an entity: the free camera, which stays there, where no camera clip is,
-     * else a look held until the cursor moves.
-     */
     public static void visit(String id)
     {
         peekAt(id);
@@ -992,9 +862,6 @@ public final class RecapScene implements ICameraController
         }
     }
 
-    /* Flight */
-
-    /** A camera flown by hand, which the viewport shows instead of the clips while it is set. */
     public static void setManual(Position position)
     {
         if (position != null)
@@ -1005,19 +872,15 @@ public final class RecapScene implements ICameraController
         manual = position;
     }
 
-    /** What the camera showed in the last frame, after the clips: where a flight starts from. */
     public static Position getLast()
     {
         return LAST;
     }
 
-    /** The clips' context of the last frame: what the effects are drawn from. */
     public static CameraClipContext getContext()
     {
         return CONTEXT;
     }
-
-    /* Camera */
 
     @Override
     public int getPriority()
@@ -1025,10 +888,6 @@ public final class RecapScene implements ICameraController
         return 100400;
     }
 
-    /**
-     * Where the recording's eye is at timeline {@code time}, after the speed and freeze clips: the
-     * recorded camera, or the player's own eye for a recap kept before the camera was.
-     */
     public boolean base(float time, RecapTrack.Sample out)
     {
         if (!isActive())
@@ -1070,8 +929,6 @@ public final class RecapScene implements ICameraController
         float time = time();
         int now = cursor.getAsInt();
 
-        /* The world's blocks as the recording had them at this moment, of this dimension only;
-         * also while flying, so the cursor moved under a flight shows its blocks */
         if (isActive())
         {
             float source = RecapClips.sourceTime(record.clips, time);
@@ -1111,8 +968,6 @@ public final class RecapScene implements ICameraController
         boolean elsewhere = isElsewhere();
         boolean free = !hasCameraClip() || elsewhere;
 
-        /* The free camera, outside, where it was left; first seen behind the player, or where the
-         * client is when the recording is in another dimension */
         if (free && !freeSet)
         {
             Position outside = elsewhere ? liveView() : outsideView(record, track, motion, time);
@@ -1123,12 +978,10 @@ public final class RecapScene implements ICameraController
             }
         }
 
-        /* The eye as recorded; a position's yaw is the game's turned half way round */
         float yaw = this.sample.yaw;
         float pitch = this.sample.pitch;
         float fov = this.sample.fov;
 
-        /* Vanilla bow/spyglass FOV zoom while looking through a recorded first-person POV clip */
         if (isFirstPerson() && motion != null && motion.sample(RecapClips.sourceTime(record.clips, time), this.auxFrame) && this.auxFrame.useLeft >= 0)
         {
             RecapGear.Frame g = gearNow();
@@ -1162,7 +1015,6 @@ public final class RecapScene implements ICameraController
             this.position.angle.set(yaw + 180F, pitch, 0F, fov);
         }
 
-        /* Then the clips under the cursor, in their layers, as the film studio applies them */
         int tick = cursor.getAsInt();
         float sub = playing ? transition : 0F;
 
@@ -1185,7 +1037,6 @@ public final class RecapScene implements ICameraController
         LAST.set(this.position);
     }
 
-    /** The entities the tracking clips can follow: the player, and the other players by name. */
     private void fillEntities()
     {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -1197,7 +1048,6 @@ public final class RecapScene implements ICameraController
             return;
         }
 
-        /* The recorded player, standing where the recording had it, for the clips that follow it */
         if (this.actor == null || this.actor.getMcEntity() != mc.player)
         {
             this.actor = new RecapActor(mc.player);
@@ -1205,7 +1055,6 @@ public final class RecapScene implements ICameraController
 
         int tick = cursor.getAsInt();
 
-        /* Not while the recording is in another dimension: the clips that follow it hold still */
         if (!isElsewhere())
         {
             float exactSource = RecapClips.sourceTime(record.clips, time());
@@ -1227,7 +1076,6 @@ public final class RecapScene implements ICameraController
             return;
         }
 
-        /* The other recorded players, each where its own track has it at the moment drawn */
         float source = RecapClips.sourceTime(record.clips, time());
         String here = effectiveDimension();
 
@@ -1249,7 +1097,6 @@ public final class RecapScene implements ICameraController
         }
     }
 
-    /** The recorded players clips can follow, id to name: the one who recorded first, its name empty. */
     public static java.util.Map<String, String> targets()
     {
         java.util.Map<String, String> targets = new java.util.LinkedHashMap<>();
@@ -1275,16 +1122,11 @@ public final class RecapScene implements ICameraController
         return CONTEXT.entities;
     }
 
-    /** The target a clip follows by id, as it stands in the last frame drawn; null when it is not there. */
     public static IEntity target(String id)
     {
         return CONTEXT.entities.get(id);
     }
 
-    /**
-     * The recorded player at a moment of the recording: its own frame when its movement was kept,
-     * else made from the camera, feet an eye height under it. False when there is neither.
-     */
     public static boolean frameAt(RecapTrack camera, RecapMotion moves, float source, RecapMotion.Frame out, double eyeHeight)
     {
         if (moves != null && moves.sample(source, out))
@@ -1311,10 +1153,6 @@ public final class RecapScene implements ICameraController
         return true;
     }
 
-    /**
-     * A camera outside, behind and above the recorded player at {@code time}, looking at its head:
-     * where the free camera starts and what the first camera clip of a new recap holds.
-     */
     public static Position outsideView(RecapRecord shown, RecapTrack camera, RecapMotion moves, float time)
     {
         RecapMotion.Frame at = new RecapMotion.Frame();
@@ -1345,7 +1183,6 @@ public final class RecapScene implements ICameraController
         return position;
     }
 
-    /** Where the client's own camera is: the free camera's start while the recording is elsewhere. */
     private static Position liveView()
     {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -1369,10 +1206,8 @@ public final class RecapScene implements ICameraController
         return this.wrapped.computeIfAbsent(entity, MCEntity::new);
     }
 
-    /** Draws the isolated cross-dimension terrain stage when active on a multiplayer server. */
     public static void renderStage(net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext context)
     {
-        /* The first of Recap's draws of a frame: where entities were drawn starts over */
         RecapDress.beginFrame();
 
         if (!showsIsolatedStage() || !record.isOn(RecapOption.BLOCKS) || data.baseline == null)
@@ -1385,11 +1220,6 @@ public final class RecapScene implements ICameraController
         data.baseline.renderIsolated(context, data.events, recordedDimension(), sourceTick);
     }
 
-    /**
-     * Draws the recorded player in the world, where, as turned and as moving as the recording had
-     * it: the player's own model, with the recorded stride, arm swing, crouch, swim and glide lent
-     * to it for the draw and given back after. Not while the viewport looks out of its eyes.
-     */
     public static void renderActor(net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext context)
     {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -1422,7 +1252,6 @@ public final class RecapScene implements ICameraController
         mchorse.bbs_mod.mixin.client.RecapLivingAccessor living = (mchorse.bbs_mod.mixin.client.RecapLivingAccessor) player;
         mchorse.bbs_mod.mixin.client.RecapEntityFlagInvoker flags = (mchorse.bbs_mod.mixin.client.RecapEntityFlagInvoker) player;
 
-        /* Everything the renderer reads off the entity, kept to be given back */
         int prevAge = player.age;
         int prevRoll = living.bbs$getRoll();
         int prevHurtTime = player.hurtTime;
@@ -1439,7 +1268,6 @@ public final class RecapScene implements ICameraController
         net.minecraft.entity.EntityPose pose = player.getPose();
         boolean sneaking = player.isSneaking(), sprinting = player.isSprinting(), swimming = player.isSwimming();
         boolean gliding = flags.bbs$getFlag(RecapMotion.GLIDE_FLAG);
-        /* What it had in its hands and on it, as the recording had it */
         RecapGear.Frame gear = gearNow();
         RecapLend lent = gear == null ? null : RecapLend.lend(player, gear, false);
         boolean shadows = mc.options.getEntityShadows().getValue();
@@ -1486,7 +1314,6 @@ public final class RecapScene implements ICameraController
             player.prevPitch = at.pitch;
             player.bodyYaw = player.prevBodyYaw = at.bodyYaw;
             player.headYaw = player.prevHeadYaw = at.headYaw;
-            /* Compensate for LimbAnimator.getPos(sub) = pos - speed * (1 - sub) so limb stride is exact */
             limbs.bbs$setPos(at.limbPos + at.limbSpeed * (1F - sub));
             limbs.bbs$setSpeed(at.limbSpeed);
             limbs.bbs$setPrevSpeed(at.limbSpeed);
@@ -1501,7 +1328,6 @@ public final class RecapScene implements ICameraController
             player.setSwimming(at.is(RecapMotion.SWIMMING));
             flags.bbs$setFlag(RecapMotion.GLIDE_FLAG, at.is(RecapMotion.GLIDING));
 
-            /* Its shadow would be cast where the player really stands */
             dispatcher.setRenderShadows(false);
 
             String dim = effectiveDimension();
@@ -1574,10 +1400,6 @@ public final class RecapScene implements ICameraController
         }
     }
 
-    /**
-     * Draws the other entities the recap kept, where and as they were at the moment drawn, of the
-     * client's dimension, as the view settings let players and other entities through.
-     */
     public static void renderEntities(net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext context)
     {
         if (!isActive() || !data.hasEntities() || context.matrixStack() == null || context.consumers() == null)
@@ -1591,12 +1413,6 @@ public final class RecapScene implements ICameraController
             context.matrixStack(), context.consumers());
     }
 
-    /**
-     * The game's first person hand pass while a recap is shown: true when Recap took it. Looking out
-     * of the recorded player's eyes, its hands are drawn with what it held then, raised, swinging and
-     * turned as recorded, through the hand lens and the point of view clip's arm offset; with any
-     * other camera of a recap no hands at all.
-     */
     public static boolean renderPovHands(net.minecraft.client.render.Camera camera, float tickDelta)
     {
         if (!isActive())
@@ -1616,7 +1432,6 @@ public final class RecapScene implements ICameraController
 
         if (gear != null && gear.mode == 3)
         {
-            /* A spectator has no hands */
             return true;
         }
 
@@ -1634,7 +1449,6 @@ public final class RecapScene implements ICameraController
         org.joml.Matrix4f projection = new org.joml.Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getProjectionMatrix());
         com.mojang.blaze3d.systems.VertexSorter sorting = com.mojang.blaze3d.systems.RenderSystem.getVertexSorting();
 
-        /* Kept to be given back */
         net.minecraft.item.ItemStack mainHand = held.bbs$getMainHand(), offHand = held.bbs$getOffHand();
         float equipMain = held.bbs$getEquipMain(), prevEquipMain = held.bbs$getPrevEquipMain();
         float equipOff = held.bbs$getEquipOff(), prevEquipOff = held.bbs$getPrevEquipOff();
@@ -1659,7 +1473,6 @@ public final class RecapScene implements ICameraController
                 main = dressed.hidesGear(RecapLook.MAIN_HAND) ? net.minecraft.item.ItemStack.EMPTY : main;
                 off = dressed.hidesGear(RecapLook.OFF_HAND) ? net.minecraft.item.ItemStack.EMPTY : off;
 
-                /* Of the look, only the skin reaches the arm in front of the eyes */
                 arms = new RecapLook();
                 arms.skinOwner = dressed.skinOwner;
                 arms.skinFile = dressed.skinFile;
@@ -1669,7 +1482,6 @@ public final class RecapScene implements ICameraController
 
             held.bbs$setMainHand(main);
             held.bbs$setOffHand(off);
-            /* How far each hand has dipped to change what it holds, as the recording had it */
             mchorse.bbs_mod.film.replays.Replay pov = povReplay();
             float povTick = povTick();
             float raisedMain = pov == null || pov.pov.mainEquip.isEmpty() ? 1F : 1F - pov.pov.mainEquip.interpolate(povTick, 0D).floatValue();
@@ -1708,13 +1520,11 @@ public final class RecapScene implements ICameraController
                 }
             }
 
-            /* The hand's own lens, as the game draws hands: a fixed field of view, apart from the scene's */
             com.mojang.blaze3d.systems.RenderSystem.setProjectionMatrix(mc.gameRenderer.getBasicProjectionMatrix(70D), com.mojang.blaze3d.systems.VertexSorter.BY_DISTANCE);
 
             net.minecraft.client.util.math.MatrixStack matrices = new net.minecraft.client.util.math.MatrixStack();
             mchorse.bbs_mod.camera.data.Point offset = clip.handOffset.get();
 
-            /* The walking bob, as the game bobs the hand it draws */
             if (clip.outCameraShake.get() && pov != null)
             {
                 float[] bob = mchorse.bbs_mod.film.eye.PovHands.bob(pov, null, povTick, tickDelta);
@@ -1739,7 +1549,6 @@ public final class RecapScene implements ICameraController
         }
         catch (RuntimeException e)
         {
-            /* Hands that cannot be drawn are left out of this frame, nothing else */
         }
         finally
         {
@@ -1775,7 +1584,6 @@ public final class RecapScene implements ICameraController
         return true;
     }
 
-    /** Lets the sounds of the audio clips go when the recap is no longer shown. */
     public static void stopSounds()
     {
         CONTEXT.playing = false;

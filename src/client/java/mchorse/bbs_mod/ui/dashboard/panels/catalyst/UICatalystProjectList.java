@@ -11,10 +11,6 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import java.util.List;
 import java.util.function.Consumer;
 
-/**
- * UIList component for Catalyst projects.
- * Displays project icon, name, frame rate, duration, and resolution per row.
- */
 public class UICatalystProjectList extends UIList<CatalystProject>
 {
     private Consumer<CatalystProject> onOpenCallback;
@@ -48,16 +44,13 @@ public class UICatalystProjectList extends UIList<CatalystProject>
     {
         FontRenderer font = context.batcher.getFont();
 
-        /* Render project icon */
         context.batcher.icon(Icons.FILM, selected ? Colors.WHITE : (hover ? Colors.LIGHTEST_GRAY : Colors.GRAY), x + 6, y + 9);
 
-        /* Render title */
         int textX = x + 26;
         int textY = y + 4;
         int titleColor = RowStyle.textColor(hover || selected);
         context.batcher.text(element.name, textX, textY, titleColor, false);
 
-        /* Render subtitle with fps, duration, resolution */
         String subtitle = String.format("%.1fs (%df @ %d FPS) • %d×%d", element.durationSeconds, element.duration, element.fps, element.width, element.height);
         context.batcher.text(subtitle, textX, textY + font.getHeight() + 2, Colors.GRAY, false);
     }

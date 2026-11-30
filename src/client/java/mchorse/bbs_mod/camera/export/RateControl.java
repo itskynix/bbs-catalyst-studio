@@ -3,9 +3,6 @@ package mchorse.bbs_mod.camera.export;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
 
-/**
- * Rate control methods for video encoding.
- */
 public enum RateControl
 {
     CRF("crf", IKey.raw("CRF / Constant Quality")),
@@ -27,7 +24,6 @@ public enum RateControl
         return this.id;
     }
 
-    /** The label in the current language; the English one written above is the fallback. */
     public IKey getLabel()
     {
         return L10n.lang("bbs.ui.deliver.rate." + this.name().toLowerCase(java.util.Locale.ROOT), this.label.get());

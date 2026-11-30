@@ -28,27 +28,11 @@ import org.joml.Vector3d;
 
 import java.util.List;
 
-/**
- * The actor-eye clip as the client plays it: the camera is put where the actor's bone is (through
- * {@link TrackerFrame}, the same frame the tracker clip stands in, anchors included), turned the way
- * the bone is, and trailed behind it as much as the damping says. An actor whose form has no such
- * bone is looked out of from its eyes instead.
- *
- * <p>On top of that come the camera modes and the replay's point of view: without Head Look the
- * body's facing is followed instead of the head; Hardcore Look (the clip's or the replay's) keeps
- * the head within the turn the body allows; the replay's Vision channels tip the eye and set the
- * lens; its hurt jolts the view when both the replay and the clip let the camera shake; and the
- * perspective steps the camera back behind the actor, or out in front of it facing back, the way
- * the game's F5 does, stopping short of a wall in between.</p>
- */
 public class ActorEyeClientClip extends ActorEyeClip
 {
-    /** How far the game holds the camera from the player in the third person */
     private static final double THIRD_PERSON_DISTANCE = 4D;
-    /** How far the head may turn from the body under Hardcore Look, in degrees */
     private static final float HARDCORE_TURN = 50F;
 
-    /* The damped camera, and the moment it is of: smoothing needs where it was a moment ago */
     private final Position damped = new Position();
     private float dampedTime = Float.NaN;
 
@@ -67,7 +51,6 @@ public class ActorEyeClientClip extends ActorEyeClip
         ReplayPov pov = replay == null ? null : replay.pov;
         float filmTick = context.ticks + context.transition;
         float replayTick = replay == null ? filmTick : replay.getTick(context.ticks) + context.transition;
-        /* Recap Studio's recorded player: its eyes are the game's own, not a bone of a model */
         boolean recorded = entity instanceof mchorse.bbs_mod.recap.RecapActor;
 
         if (recorded && replay != null)
@@ -79,7 +62,6 @@ public class ActorEyeClientClip extends ActorEyeClip
 
         if (pov != null)
         {
-            /* The replay's Vision page moves the eye too, on top of the clip's own offset */
             offset = new Point(offset.x + keyed(pov.eyeOffsetX, replayTick), offset.y + keyed(pov.eyeOffsetY, replayTick), offset.z + keyed(pov.eyeOffsetZ, replayTick));
         }
 
@@ -110,14 +92,11 @@ public class ActorEyeClientClip extends ActorEyeClip
         }
         else
         {
-            /* No such bone (or the head not followed): the actor's eyes, looking where its head
-             * looks - or, without Head Look, level and straight ahead of its body */
             x = Lerps.lerp(entity.getPrevX(), entity.getX(), context.transition) + offset.x;
             y = Lerps.lerp(entity.getPrevY(), entity.getY(), context.transition) + entity.getEyeHeight() + offset.y;
 
             if (recorded)
             {
-                /* The clip's own offset lifts the eyes from a head bone's pivot: already at the eyes here */
                 y -= 0.25D;
             }
 
@@ -147,9 +126,6 @@ public class ActorEyeClientClip extends ActorEyeClip
 
             if (this.outCameraShake.get() && pov.cameraShake.get())
             {
-                /* The replay's own hurt, off its damage channel (the take keys the game's hurt time
-                 * there, 10 counting down to 0): the actor body's timer only where the channel is empty,
-                 * as a body driven by the film does not always keep one */
                 float hurt = replay.keyframes.damage.isEmpty()
                     ? entity.getHurtTimer() - context.transition
                     : replay.keyframes.damage.interpolate(replayTick, 0D).floatValue();
@@ -157,7 +133,6 @@ public class ActorEyeClientClip extends ActorEyeClip
                 roll += PovActions.hurtRoll(hurt, PovActions.HURT_TICKS);
             }
 
-            /* The POV action clips: the shake clips' hurt, death tilt and tremble, the freeze's narrowing */
             float[] tilt = PovActions.viewTilt(replay, replayTick, this.outPovActions.get() && this.outCameraShake.get(), this.outScreenEffects.get());
 
             pitch += tilt[0];
@@ -167,7 +142,6 @@ public class ActorEyeClientClip extends ActorEyeClip
 
         if (this.outCameraShake.get() && (pov == null || pov.cameraShake.get()))
         {
-            /* Walking and running view bobbing (GameRenderer#bobView): added to pitch and roll */
             float[] bob = PovHands.bob(replay, entity, replayTick, context.transition);
             float p = bob[0] * (float) Math.PI;
             float h = bob[1];
@@ -176,7 +150,6 @@ public class ActorEyeClientClip extends ActorEyeClip
             roll += (float) Math.sin(p) * h * 3.0F;
         }
 
-        /* Bow and crossbow draw FOV narrowing (AbstractClientPlayerEntity#getFovMultiplier) */
         float pullProgress = pullProgress(replay, entity, replayTick);
 
         if (pullProgress > 0.0F)
@@ -195,7 +168,6 @@ public class ActorEyeClientClip extends ActorEyeClip
 
         if (perspective != PERSPECTIVE_FIRST)
         {
-            /* The game's yaw is the camera's turned half way round */
             Vec3d eye = new Vec3d(px, py, pz);
             Vec3d forward = Vec3d.fromPolar(ppitch, pyaw - 180F);
             Vec3d away = perspective == PERSPECTIVE_BACK ? forward.negate() : forward;
@@ -237,10 +209,6 @@ public class ActorEyeClientClip extends ActorEyeClip
         return channel.isEmpty() ? 0D : channel.interpolate(tick, 0D);
     }
 
-    /**
-     * How far along a bow or crossbow draw the actor is ({@code 0..1}): squared for a bow as in
-     * {@code AbstractClientPlayerEntity#getFovMultiplier}, linear over the charge window for a crossbow.
-     */
     private static float pullProgress(Replay replay, IEntity entity, float tick)
     {
         for (int i = 0; i < 2; i++)
@@ -274,11 +242,6 @@ public class ActorEyeClientClip extends ActorEyeClip
         return 0.0F;
     }
 
-    /**
-     * Trail the camera behind the bone: each tick it closes {@code 1 - damping} of the gap. A jump in
-     * time (a scrub, a cut, the first look) starts it on the bone, so scrubbing never shows a camera
-     * catching up from somewhere else.
-     */
     private void damp(float time, double x, double y, double z, float yaw, float pitch, float roll)
     {
         float damping = Math.min(this.damping.get(), 0.98F);
@@ -310,7 +273,6 @@ public class ActorEyeClientClip extends ActorEyeClip
         this.dampedTime = time;
     }
 
-    /** The shortest way round between two angles, in degrees */
     private static float wrap(float degrees)
     {
         degrees %= 360F;

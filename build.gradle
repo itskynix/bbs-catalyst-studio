@@ -11,11 +11,6 @@ base {
 }
 
 repositories {
-	// Add repositories to retrieve artifacts from in here.
-	// You should only use this when depending on other mods because
-	// Loom adds the essential maven repositories to download Minecraft and libraries from automatically.
-	// See https://docs.gradle.org/current/userguide/declaring_repositories.html
-	// for more information about repositories.
 	exclusiveContent {
 		forRepository {
 			maven {
@@ -47,9 +42,6 @@ loom {
 	accessWidenerPath.set(getRootProject().file("src/main/resources/bbs.accesswidener"))
 }
 
-/* Windows Java can fail to connect its selector's Unix-domain socket in the user temp
- * directory (PipeImpl: Invalid argument: connect). Keep these short-lived sockets local
- * to the development checkout; this also covers the integrated server started by the client. */
 tasks.named('runClient', JavaExec) {
 	if (System.getProperty('os.name').startsWith('Windows')) {
 		def socketDir = layout.projectDirectory.dir('.gradle/sockets').asFile
@@ -60,11 +52,8 @@ tasks.named('runClient', JavaExec) {
 	}
 }
 
-// Apply version-specific build script (1.20.1 / 1.20.4 / 1.21.1)
 apply from: rootProject.file("versions/${project.name}/build.gradle")
 
-/* The stage this jar is built as: -Pstage=TESTER|DEVELOPMENT|PRIVATE|UNDERRATING|PUBLIC, PUBLIC without it.
- * It ends up in assets/bbs/build_info.json, which the game reads when no local bbs/dev_state.json says otherwise. */
 def buildStage = (project.findProperty("stage") ?: "PUBLIC").toString().trim().toUpperCase()
 
 if (!["TESTER", "DEVELOPMENT", "PRIVATE", "UNDERRATING", "PUBLIC"].contains(buildStage)) {
@@ -79,9 +68,6 @@ dependencies {
 	implementation "javazoom:jlayer:1.0.1"
 	include "javazoom:jlayer:1.0.1"
 
-	/* The physics studio: Jolt through jolt-jni. Every platform artifact carries the same Java classes, so the
-	 * Windows one is the API and the rest bring only their native library, which rides into the jar through
-	 * jar-in-jar. A platform that is not in the list still starts: physics reports itself unavailable. */
 	def joltVersion = "6.0.0"
 	def joltArmVersion = "6.0.2"
 
@@ -111,8 +97,6 @@ def generateBuildInfo = tasks.register("generateBuildInfo") {
 	inputs.property("mcVersion", mcVersion)
 	outputs.dir(outDir)
 
-	/* The commit count and hash move with every commit and the date with every day, none of which are inputs Gradle
-	 * could see: so the task always runs, and processResources only reruns when what it wrote actually changed. */
 	outputs.upToDateWhen { false }
 
 	doLast {
@@ -163,7 +147,6 @@ tasks.withType(JavaCompile).configureEach {
 	it.options.release = (project.findProperty('java_version') ?: '17').toInteger()
 }
 
-// src/test holds manual sanity mains (no JUnit); they are compiled, not discovered as tests.
 test {
 	failOnNoDiscoveredTests = false
 }
@@ -190,9 +173,6 @@ tasks.named('check') {
 }
 
 java {
-	// Loom will automatically attach sourcesJar to a RemapSourcesJar task and to the "build" task
-	// if it is present.
-	// If you remove this line, sources will not be generated.
 	withSourcesJar()
 
 	sourceCompatibility = JavaVersion.toVersion(project.findProperty('java_version') ?: '17')
@@ -205,34 +185,19 @@ jar {
 	}
 }
 
-// configure the maven publication
 publishing {
 	publications {
 		mavenJava(MavenPublication) {
-			/* The project's name has a space in it, and Maven coordinates can't, so the
-			 * artifact id is taken from the archives name instead of the default. */
 			artifactId = project.base.archivesName.get()
 
 			from components.java
 		}
 	}
 
-	// See https://docs.gradle.org/current/userguide/publishing_maven.html for information on how to set up publishing.
 	repositories {
-		// Add repositories to publish to here.
-		// Notice: This block does NOT have the same function as the block in the top level.
-		// The repositories here will be used for publishing your artifact, not for
-		// retrieving dependencies.
 	}
 }
 
-/* Addon API snapshot.
- *
- * The API's promise is only as good as the ability to notice it being broken, and nothing about a
- * Java signature says "an addon depends on this". So the whole public surface of
- * mchorse.bbs_mod.api is dumped into api/bbs-api.txt, which lives in the repository: a change to
- * it shows up in the diff of the commit that made it, and an accidental one is caught by apiCheck
- * before it ever reaches an addon. See ADDONS.md. */
 def apiSnapshotFile = rootProject.file("api/bbs-api.txt")
 
 def collectApiSignatures = {
@@ -241,8 +206,6 @@ def collectApiSignatures = {
 	dirs.addAll(sourceSets.main.output.classesDirs.files)
 	dirs.addAll(sourceSets.client.output.classesDirs.files)
 
-	/* javap rather than a bytecode library: it comes with the JDK that is already running the
-	 * build, and Gradle 9 took Project.exec away, so this is plain ProcessBuilder. */
 	def javap = new File(new File(System.getProperty("java.home"), "bin"), "javap")
 	def entries = [:]
 
@@ -355,7 +318,6 @@ tasks.named("build") {
 	dependsOn tasks.named("apiCheck")
 }
 
-// Public addon contracts spanning common data and client evaluation, without a game window.
 sourceSets {
     addonApiChecks {
         compileClasspath += sourceSets.main.output + sourceSets.client.output + sourceSets.client.compileClasspath
@@ -386,8 +348,6 @@ tasks.register('addonApiCheck') {
 tasks.named('check') { dependsOn 'addonApiCheck' }
 
 
-/* A version can leave mixins out of the configs (excluded_mixins in its gradle.properties, the
- * names as they are written in the config): the classes may target something that is gone there. */
 def excludedMixins = (project.findProperty('excluded_mixins') ?: '').toString().split(',').collect { it.trim() }.findAll { !it.isEmpty() }
 
 if (!excludedMixins.isEmpty()) {
@@ -399,8 +359,6 @@ if (!excludedMixins.isEmpty()) {
 }
 
 
-/* The remapped jar lands in versions/<mc version>/build/libs under the name of its stage: bbs-cs-1.0-1.20.4.jar for
- * PUBLIC, the stage appended for every other one (bbs-cs-1.0-1.20.4-TESTER.jar). */
 if (buildStage != "PUBLIC") {
 	tasks.named("remapJar") { archiveClassifier = buildStage }
 }

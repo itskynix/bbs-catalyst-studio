@@ -24,7 +24,6 @@ public class L10nUtils
         Map<String, LangKey> strings = l10n.getStrings();
         StringBuilder builder = new StringBuilder();
 
-        /* Calculate per language file count of strings */
         Map<Link, Integer> perFile = new HashMap<>();
 
         for (LangKey value : strings.values())
@@ -51,7 +50,6 @@ public class L10nUtils
             }
         }
 
-        /* Calculate missing and surplus strings */
         List<LangKey> missing = findMissing(strings);
         List<LangKey> surplus = findSurplus(strings);
 
@@ -89,15 +87,11 @@ public class L10nUtils
             }
         }
 
-        /* Misc */
         builder.append("\nTotal language keys: ").append(strings.size());
 
         return builder.toString();
     }
 
-    /**
-     * Find language keys that aren't used by the system
-     */
     public static List<LangKey> findSurplus(Map<String, LangKey> strings)
     {
         List<LangKey> surplus = new ArrayList<>();
@@ -115,9 +109,6 @@ public class L10nUtils
         return surplus;
     }
 
-    /**
-     * Find language keys that are missing in the given language map
-     */
     public static List<LangKey> findMissing(Map<String, LangKey> strings)
     {
         List<LangKey> missing = new ArrayList<>();

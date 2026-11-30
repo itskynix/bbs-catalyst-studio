@@ -34,10 +34,6 @@ public class Draw
         renderBox(stack, x, y, z, w, h, d, r, g, b, a, 1 / 96F + (float) (Math.sqrt(w * w + h + h + d + d) / 2000));
     }
 
-    /**
-     * The same box of bars with their half-thickness given, in the units of the box — for an
-     * outline that has to sit finer than the default bars on a small box.
-     */
     public static void renderBox(MatrixStack stack, double x, double y, double z, double w, double h, double d, float r, float g, float b, float a, float t)
     {
         stack.push();
@@ -51,19 +47,16 @@ public class Draw
 
         builder = Bufs.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
 
-        /* Pillars: fillBox(builder, -t, -t, -t, t, t, t, r, g, b, a); */
         fillBox(builder, stack, -t, -t, -t, t, t + fh, t, r, g, b, a);
         fillBox(builder, stack, -t + fw, -t, -t, t + fw, t + fh, t, r, g, b, a);
         fillBox(builder, stack, -t, -t, -t + fd, t, t + fh, t + fd, r, g, b, a);
         fillBox(builder, stack, -t + fw, -t, -t + fd, t + fw, t + fh, t + fd, r, g, b, a);
 
-        /* Top */
         fillBox(builder, stack, -t, -t + fh, -t, t + fw, t + fh, t, r, g, b, a);
         fillBox(builder, stack, -t, -t + fh, -t + fd, t + fw, t + fh, t + fd, r, g, b, a);
         fillBox(builder, stack, -t, -t + fh, -t, t, t + fh, t + fd, r, g, b, a);
         fillBox(builder, stack, -t + fw, -t + fh, -t, t + fw, t + fh, t + fd, r, g, b, a);
 
-        /* Bottom */
         fillBox(builder, stack, -t, -t, -t, t + fw, t, t, r, g, b, a);
         fillBox(builder, stack, -t, -t, -t + fd, t + fw, t, t + fd, r, g, b, a);
         fillBox(builder, stack, -t, -t, -t, t, t, t + fd, r, g, b, a);
@@ -74,24 +67,10 @@ public class Draw
         stack.pop();
     }
 
-    /**
-     * Fill a quad for {@link net.minecraft.client.render.VertexFormats#POSITION_TEXTURE_COLOR_NORMAL}. Points should
-     * be supplied in this order:
-     *
-     *     3 -------> 4
-     *     ^
-     *     |
-     *     |
-     *     2 <------- 1
-     *
-     * I.e. bottom left, bottom right, top left, top right, where left is -X and right is +X,
-     * in case of a quad on fixed on Z axis.
-     */
     public static void fillTexturedNormalQuad(BufferBuilder builder, MatrixStack stack, float x1, float y1, float z1, float x2, float y2, float z2, float x3, float y3, float z3, float x4, float y4, float z4, float u1, float v1, float u2, float v2, float r, float g, float b, float a, float nx, float ny, float nz)
     {
         Matrix4f matrix4f = stack.peek().getPositionMatrix();
 
-        /* 1 - BL, 2 - BR, 3 - TR, 4 - TL */
         builder.vertex(matrix4f, x2, y2, z2).texture(u1, v2).color(r, g, b, a).normal(nx, ny, nz)/*$ nx*/.next()/**/;
         builder.vertex(matrix4f, x1, y1, z1).texture(u2, v2).color(r, g, b, a).normal(nx, ny, nz)/*$ nx*/.next()/**/;
         builder.vertex(matrix4f, x4, y4, z4).texture(u2, v1).color(r, g, b, a).normal(nx, ny, nz)/*$ nx*/.next()/**/;
@@ -105,7 +84,6 @@ public class Draw
     {
         Matrix4f matrix4f = stack.peek().getPositionMatrix();
 
-        /* 1 - BR, 2 - BL, 3 - TL, 4 - TR */
         builder.vertex(matrix4f, x1, y1, z1).color(r, g, b, a)/*$ nx*/.next()/**/;
         builder.vertex(matrix4f, x2, y2, z2).color(r, g, b, a)/*$ nx*/.next()/**/;
         builder.vertex(matrix4f, x3, y3, z3).color(r, g, b, a)/*$ nx*/.next()/**/;
@@ -152,15 +130,12 @@ public class Draw
 
     public static void fillBox(BufferBuilder builder, MatrixStack stack, float x1, float y1, float z1, float x2, float y2, float z2, float r, float g, float b, float a)
     {
-        /* X */
         fillQuad(builder, stack, x1, y1, z2, x1, y2, z2, x1, y2, z1, x1, y1, z1, r, g, b, a);
         fillQuad(builder, stack, x2, y1, z1, x2, y2, z1, x2, y2, z2, x2, y1, z2, r, g, b, a);
 
-        /* Y */
         fillQuad(builder, stack, x1, y1, z1, x2, y1, z1, x2, y1, z2, x1, y1, z2, r, g, b, a);
         fillQuad(builder, stack, x2, y2, z1, x1, y2, z1, x1, y2, z2, x2, y2, z2, r, g, b, a);
 
-        /* Z */
         fillQuad(builder, stack, x2, y1, z1, x1, y1, z1, x1, y2, z1, x2, y2, z1, r, g, b, a);
         fillQuad(builder, stack, x1, y1, z2, x2, y1, z2, x2, y2, z2, x1, y2, z2, r, g, b, a);
     }
@@ -198,25 +173,16 @@ public class Draw
         arc3D(builder, stack, axis, radius, thickness, r, g, b, 0F, 360F);
     }
 
-    /**
-     * Based on ElGatoPro300's code from BBS mod CML edition
-     */
     public static void arc3D(BufferBuilder builder, MatrixStack stack, Axis axis, float radius, float thickness, float r, float g, float b, float startDeg, float sweepDeg)
     {
         arc3D(builder, stack, axis, radius, thickness, r, g, b, startDeg, sweepDeg, 64, 12);
     }
 
-    /**
-     * Tessellate an arc of a torus. The tube's cross-section circle is precomputed once and the
-     * ring-angle trig lives outside the inner loop — the old shape recomputed both per quad,
-     * which put ~18k trig calls into a single ring.
-     */
     public static void arc3D(BufferBuilder builder, MatrixStack stack, Axis axis, float radius, float thickness, float r, float g, float b, float startDeg, float sweepDeg, int segU, int segV)
     {
         arc3D(builder, stack, axis, radius, thickness, r, g, b, startDeg, sweepDeg, segU, segV, 0F);
     }
 
-    /** Tessellates an arc with its tube tapering to a point over taperDeg at either end. */
     public static void arc3D(BufferBuilder builder, MatrixStack stack, Axis axis, float radius, float thickness, float r, float g, float b, float startDeg, float sweepDeg, int segU, int segV, float taperDeg)
     {
         double u0 = Math.toRadians(startDeg);
@@ -231,7 +197,6 @@ public class Draw
         float tubeR = thickness * 0.5F;
         Matrix4f mat = stack.peek().getPositionMatrix();
 
-        /* The tube cross-section: ring-of-the-tube radii and heights, shared by every u step. */
         double[] ringR = new double[segV + 1];
         float[] ringY = new float[segV + 1];
 

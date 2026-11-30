@@ -30,9 +30,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(GameRenderer.class)
 public abstract class GameRendererMixin
 {
-    /**
-     * This injection cancels bobbing when camera controller takes over
-     */
     @Inject(method = "bobView", at = @At("HEAD"), cancellable = true)
     public void onBob(CallbackInfo ci)
     {
@@ -42,9 +39,6 @@ public abstract class GameRendererMixin
         }
     }
 
-    /**
-     * This injection replaces the camera FOV when camera controller takes over
-     */
     @Inject(method = "getFov", at = @At("RETURN"), cancellable = true)
     public void onGetFov(CallbackInfoReturnable<Double> info)
     {
@@ -65,9 +59,6 @@ public abstract class GameRendererMixin
         }
     }
 
-    /**
-     * This injection replaces the camera roll when camera controller takes over
-     */
     @Inject(method = "tiltViewWhenHurt", at = @At("HEAD"), cancellable = true)
     public void onTiltViewWhenHurt(MatrixStack matrices, float tickDelta, CallbackInfo info)
     {
@@ -77,7 +68,6 @@ public abstract class GameRendererMixin
         {
             matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(controller.getRoll()));
 
-            /* The nausea of a replay looked out of, on the same projection, as the game warps it */
             mchorse.bbs_mod.film.eye.PovActions.applyNausea(matrices);
 
             info.cancel();
@@ -92,7 +82,6 @@ public abstract class GameRendererMixin
     public void onRenderHand(MatrixStack matrices, net.minecraft.client.render.Camera camera, float tickDelta, CallbackInfo info)
     //?}
     {
-        /* Recap Studio's hand pass first: the recorded player's hands while looking out of its eyes */
         if (mchorse.bbs_mod.recap.RecapScene.renderPovHands(camera, tickDelta))
         {
             info.cancel();
@@ -115,7 +104,6 @@ public abstract class GameRendererMixin
         }
     }
 
-    /** The floating item the game pops up (a totem of undying saving the player) goes into a live take */
     @Inject(method = "showFloatingItem", at = @At("HEAD"))
     private void bbs$recordFloatingItem(net.minecraft.item.ItemStack floatingItem, CallbackInfo info)
     {
@@ -129,7 +117,6 @@ public abstract class GameRendererMixin
         }
     }
 
-    /** Once a frame, before the world and its camera: the Point of View reports of the last frame are done with */
     @Inject(method = "render", at = @At("HEAD"))
     private void bbs$beginPovFrame(/*$ hudp*/float tickDelta, long startTime, boolean tick/**/, CallbackInfo info)
     {
@@ -142,12 +129,6 @@ public abstract class GameRendererMixin
         BBSRendering.onWorldRenderBegin();
     }
 
-    /**
-     * These two injections hand text over to the pixel art shaders while BBS's
-     * UI is drawing, so glyphs stay even at a fractional ui_scale. Both text
-     * programs are shared with the world's text, hence PixelArt gating them on
-     * the UI actually being on screen.
-     */
     @Inject(method = "getRenderTypeTextProgram", at = @At("HEAD"), cancellable = true)
     private static void onGetRenderTypeTextProgram(CallbackInfoReturnable<ShaderProgram> info)
     {
@@ -170,14 +151,6 @@ public abstract class GameRendererMixin
         }
     }
 
-    /**
-     * These two injections substitute an orthographic projection when the film
-     * editor's orbit camera asks for one (see BBSRendering#getOrthoProjection).
-     * The frustum culling matrix gets a loose lower bound on the frame size so
-     * culling stays conservative when zoomed all the way in; the same bound
-     * pushes its near plane back, so the frustum never culls a section the
-     * render would still have drawn.
-     */
     //? if >=1.21 {
     /*@ModifyArg(
         method = "renderWorld",

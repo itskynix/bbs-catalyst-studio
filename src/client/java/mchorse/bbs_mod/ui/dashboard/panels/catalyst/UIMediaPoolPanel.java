@@ -48,10 +48,6 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-/**
- * UIMediaPoolPanel - Professional Media Pool (Asset Manager) for Catalyst Studio.
- * Provides file import, visual asset browser, metadata inspection, and drag-to-timeline capability.
- */
 public class UIMediaPoolPanel extends UIElement
 {
     public enum ViewMode
@@ -77,7 +73,6 @@ public class UIMediaPoolPanel extends UIElement
 
     public CatalystMediaAsset selectedAsset = null;
 
-    /** The folder picked in the library's side column: only media of this type, or everything when null */
     public CatalystMediaAsset.MediaType typeFilter = null;
     private CatalystMediaAsset pressedAsset = null;
     private int pressX = 0;
@@ -98,7 +93,6 @@ public class UIMediaPoolPanel extends UIElement
         this.onAssetDoubleClicked = onAssetDoubleClicked;
         this.onAssetDragStarted = onAssetDragStarted;
 
-        /* Panel background */
         this.add(new UIRenderable((context) ->
         {
             Area a = this.area;
@@ -106,7 +100,6 @@ public class UIMediaPoolPanel extends UIElement
             context.batcher.box(a.ex() - 1, a.y, a.ex(), a.ey(), BBSSettings.dividerColor());
         }));
 
-        /* ── Header ── */
         this.header = new UIElement();
         this.header.relative(this).w(1F).h(20);
         this.header.add(new UIRenderable((context) ->
@@ -136,7 +129,6 @@ public class UIMediaPoolPanel extends UIElement
 
         this.header.add(this.importBtn, this.cleanBtn, this.openFolderBtn);
 
-        /* ── Search bar & view toggle buttons ── */
         this.search = new UITextbox(120, (text) -> this.rebuildList());
         this.search.placeholder(mchorse.bbs_mod.ui.UIKeys.CATALYST_NLE_SEARCH);
         this.search.relative(this).y(22).x(4).w(1F, -46).h(16);
@@ -151,7 +143,6 @@ public class UIMediaPoolPanel extends UIElement
         this.gridViewBtn.highlight(() -> currentViewMode == ViewMode.GRID, Direction.BOTTOM);
         this.gridViewBtn.relative(this).y(22).x(1F, -20).w(18).h(16);
 
-        /* ── Scroll view for media items ── */
         this.scroll = new UIScrollView(ScrollDirection.VERTICAL)
         {
             private boolean handleAssetClick(UIContext context, CatalystMediaAsset asset)
@@ -246,7 +237,6 @@ public class UIMediaPoolPanel extends UIElement
             @Override
             public void render(UIContext context)
             {
-                /* Check if mouse moved enough to start drag */
                 if (pressedAsset != null && Window.isMouseButtonPressed(0))
                 {
                     if (Math.abs(context.mouseX - pressX) > 4 || Math.abs(context.mouseY - pressY) > 4)
@@ -319,7 +309,6 @@ public class UIMediaPoolPanel extends UIElement
 
     public void rebuildList()
     {
-        /* Dynamic scroll bounds update handled in renderMediaList */
     }
 
     public Texture getOrLoadAssetTexture(CatalystMediaAsset asset)
@@ -386,7 +375,6 @@ public class UIMediaPoolPanel extends UIElement
                     boolean isHovered = context.mouseX >= a.x + 2 && context.mouseX < a.ex() - 2
                         && context.mouseY >= itemY && context.mouseY < itemY + 36;
 
-                    /* Offline: the file is not where the project says - dark red, and labelled so */
                     boolean offline = CatalystMedia.isOffline(asset.path);
                     int bg = offline ? (isSelected ? 0xEE6A1820 : (isHovered ? 0xDD561218 : 0xCC451016))
                         : (isSelected ? 0xDD2A3A55 : (isHovered ? 0xAA222834 : 0x66181C24));
@@ -401,27 +389,25 @@ public class UIMediaPoolPanel extends UIElement
                         context.batcher.box(a.x + 2, itemY + 35, a.ex() - 2, itemY + 36, 0x33FFFFFF);
                     }
 
-                    /* Media Icon */
                     Icon icon = Icons.IMAGE;
-                    int iconColor = 0xFFEEAA44; // Image orange
+                    int iconColor = 0xFFEEAA44;
                     String extBadge = "IMG";
 
                     if (asset.type == CatalystMediaAsset.MediaType.VIDEO)
                     {
                         icon = Icons.FILM;
-                        iconColor = 0xFF5599FF; // Video blue
+                        iconColor = 0xFF5599FF;
                         extBadge = "VID";
                     }
                     else if (asset.type == CatalystMediaAsset.MediaType.AUDIO)
                     {
                         icon = Icons.SOUND;
-                        iconColor = 0xFF44DD88; // Audio green
+                        iconColor = 0xFF44DD88;
                         extBadge = "AUD";
                     }
 
                     context.batcher.icon(icon, iconColor, a.x + 6, itemY + 10);
 
-                    /* Title */
                     String displayName = asset.name;
                     int maxTextW = a.w - 75;
                     if (font.getWidth(displayName) > maxTextW)
@@ -443,7 +429,6 @@ public class UIMediaPoolPanel extends UIElement
                         context.batcher.text(tag, a.ex() - 3 - tagW, itemY + 5, Colors.WHITE, false);
                     }
 
-                    /* Subtitle: Size & Duration */
                     String subtitle = asset.formatSize();
                     String dur = asset.formatDuration(project.fps);
                     if (!dur.isEmpty() && asset.type != CatalystMediaAsset.MediaType.IMAGE)
@@ -452,7 +437,6 @@ public class UIMediaPoolPanel extends UIElement
                     }
                     context.batcher.text(subtitle, a.x + 26, itemY + 19, 0xFF8899AA, false);
 
-                    /* Extension Badge */
                     int badgeW = font.getWidth(extBadge) + 6;
                     int badgeX = a.ex() - badgeW - 6;
                     int badgeY = itemY + 11;
@@ -465,7 +449,6 @@ public class UIMediaPoolPanel extends UIElement
         }
         else
         {
-            /* GRID / THUMBNAIL MODE */
             int availableW = a.w - 12;
             int spacing = 4;
             int cols = Math.max(1, availableW / 70);
@@ -490,7 +473,6 @@ public class UIMediaPoolPanel extends UIElement
                     boolean isHovered = context.mouseX >= cardX && context.mouseX < cardX + cardW
                         && context.mouseY >= cardY && context.mouseY < cardY + cardH;
 
-                    /* Offline: the file is not where the project says - dark red, and labelled so */
                     boolean offline = CatalystMedia.isOffline(asset.path);
                     int bg = offline ? (isSelected ? 0xEE6A1820 : (isHovered ? 0xDD561218 : 0xCC451016))
                         : (isSelected ? 0xDD2A3A55 : (isHovered ? 0xAA222834 : 0x66181C24));
@@ -517,19 +499,19 @@ public class UIMediaPoolPanel extends UIElement
                     context.batcher.box(thumbX, thumbY, thumbX + thumbW, thumbY + thumbH, 0x55000000);
 
                     Icon icon = Icons.IMAGE;
-                    int iconColor = 0xFFEEAA44; // Image orange
+                    int iconColor = 0xFFEEAA44;
                     String extBadge = "IMG";
 
                     if (asset.type == CatalystMediaAsset.MediaType.VIDEO)
                     {
                         icon = Icons.FILM;
-                        iconColor = 0xFF5599FF; // Video blue
+                        iconColor = 0xFF5599FF;
                         extBadge = "VID";
                     }
                     else if (asset.type == CatalystMediaAsset.MediaType.AUDIO)
                     {
                         icon = Icons.SOUND;
-                        iconColor = 0xFF44DD88; // Audio green
+                        iconColor = 0xFF44DD88;
                         extBadge = "AUD";
                     }
 
@@ -566,12 +548,10 @@ public class UIMediaPoolPanel extends UIElement
                         context.batcher.icon(icon, iconColor, iconX, iconY);
                     }
 
-                    /* Small Type Badge in top-left corner of thumbnail */
                     int badgeW = font.getWidth(extBadge) + 4;
                     context.batcher.box(thumbX + 2, thumbY + 2, thumbX + 2 + badgeW, thumbY + 12, 0x88000000 | (iconColor & 0x00FFFFFF));
                     context.batcher.text(extBadge, thumbX + 4, thumbY + 3, iconColor, false);
 
-                    /* File Name under thumbnail */
                     String displayName = asset.name;
                     int maxNameW = cardW - 4;
                     if (font.getWidth(displayName) > maxNameW)
@@ -587,7 +567,6 @@ public class UIMediaPoolPanel extends UIElement
 
                     if (offline)
                     {
-                        /* Over the thumbnail, last, so nothing covers it */
                         String tag = font.limitToWidth(mchorse.bbs_mod.ui.UIKeys.CATALYST_NLE_OFFLINE.get(), thumbW - 4);
                         int tagW = font.getWidth(tag) + 6;
                         int tagX = thumbX + (thumbW - tagW) / 2;
@@ -681,7 +660,6 @@ public class UIMediaPoolPanel extends UIElement
             return;
         }
 
-        /* Media stays where it is on disk: the dialog opens on the user's own folders */
         File folder = new File(System.getProperty("user.home", "."));
 
         String[] filters = new String[]{"*.mp4", "*.mov", "*.wav", "*.mp3", "*.ogg", "*.png", "*.jpg", "*.jpeg"};
@@ -712,8 +690,6 @@ public class UIMediaPoolPanel extends UIElement
             return;
         }
 
-        /* The project keeps the file's own full path: nothing is copied into the assets. Projects from
-         * before, whose media was copied there, still open - those paths are just as real. */
         CatalystMediaAsset asset = project.addAsset(file);
 
         if (asset != null)

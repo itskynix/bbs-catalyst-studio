@@ -26,8 +26,6 @@ public abstract class DeathRecordingUndoMixin implements DeathRecordingUndo
     {
         this.submitUndo(true);
         this.undoManager.markLastUndoNoMerging();
-        // Death events also edit other actors. Capture their common parent before the take,
-        // not after the shooter's first samples have already been written.
         BaseValue root = replay.getParent() != null
             ? replay.getParent() : replay;
         root.preNotify(IValueListener.FLAG_BATCH | IValueListener.FLAG_UNMERGEABLE);

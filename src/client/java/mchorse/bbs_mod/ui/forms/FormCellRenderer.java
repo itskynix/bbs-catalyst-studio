@@ -9,14 +9,8 @@ import mchorse.bbs_mod.ui.utils.cells.CellState;
 import mchorse.bbs_mod.ui.utils.keys.KeyCodes;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-/**
- * How a single form cell looks: the picture of the form on the shared {@link CellPainter
- * cell ground}, its name once the cell is wide enough, its hotkey, and the quick action bar
- * while hovered.
- */
 public class FormCellRenderer
 {
-    /** Cell width from which a name strip is drawn along the bottom edge. */
     public static final int NAME_THRESHOLD = 80;
 
     public static boolean hasName(int cellWidth)
@@ -24,10 +18,6 @@ public class FormCellRenderer
         return cellWidth >= NAME_THRESHOLD;
     }
 
-    /**
-     * Whether the cell says the form's whole name — it has a strip and the name fits in it.
-     * What the cell can't say, the grid says by the cursor instead.
-     */
     public static boolean showsWholeName(UIContext context, Form form, int w)
     {
         return hasName(w) && CellPainter.captionFits(context, form.getDisplayName(), w);

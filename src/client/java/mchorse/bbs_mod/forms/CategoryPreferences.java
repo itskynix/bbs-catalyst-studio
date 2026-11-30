@@ -11,11 +11,6 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * What the user set on a form category that isn't the category's own content: whether it's
- * expanded. Keyed by category id and kept in one file, so the asset categories (models,
- * particles, mobs), which have no file of their own, remember it too.
- */
 public class CategoryPreferences
 {
     private final List<ValueBoolean> visibility = new ArrayList<>();
@@ -71,8 +66,6 @@ public class CategoryPreferences
                 for (String key : map.keys())
                 {
                     BaseType entry = map.get(key);
-                    /* The file briefly held a map of settings per category; only visibility
-                     * was ever kept in it */
                     boolean visible = entry.isMap() ? entry.asMap().getBool("visible", true) : map.getBool(key);
 
                     this.visible(key, visible).set(visible, 1);

@@ -20,19 +20,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
-/**
- * The right click every property answers with: one verb putting the value back
- * to what its declaration says it should be.
- *
- * <p>The verb is offered only when there is something to undo — a property
- * already sitting at its default gets no entry, and an element left with an
- * otherwise empty menu opens none. The menu is assembled on every right click,
- * so that check is always current.</p>
- *
- * <p>The value arrives as a supplier rather than a reference: panels outlive
- * the object they edit, and a widget that grabbed a value once would keep
- * resetting the form the user has already moved on from.</p>
- */
 public class UIValues
 {
     public static <T extends UIElement> T resettable(T element, BaseValue value, Runnable refresh)
@@ -67,16 +54,6 @@ public class UIValues
         return element;
     }
 
-    /**
-     * A color swatch never sees the ordinary menu — a right click on it opens
-     * the presets — so the verb is handed to that popup instead, as the value's
-     * declared color standing apart from the preset grid.
-     *
-     * <p>The swatch is looked for in the whole subtree because the settings hang
-     * the reset on the row, not on the control inside it. More than one swatch
-     * under an element means the property behind them is ambiguous, so nothing
-     * is wired and the row's own menu stays the only way.</p>
-     */
     private static void resettableColor(UIElement element, Supplier<? extends BaseValue> value, Runnable refresh)
     {
         List<UIColor> colors = element.getChildren(UIColor.class, new ArrayList<>(), true);
@@ -119,24 +96,6 @@ public class UIValues
         });
     }
 
-    /* Widgets bound to a value */
-
-    /**
-     * A widget bound to its value in both directions: it writes through its callback, and the
-     * step handed here reads the value back into it on every frame the widget is drawn.
-     *
-     * <p>The reading step is not new — it was already written for the reset verb above, and was
-     * simply never run except on a reset. Panels poured values into their widgets by hand
-     * instead, which is why a field could sit showing what the property held some time ago.</p>
-     *
-     * <p>Only the factories below bind. {@link #resettable} deliberately does not: panels hand it
-     * refresh steps of their own, and some of those rebuild a whole section — running that on
-     * every frame is a different thing entirely.</p>
-     *
-     * <p>Every reading step must survive a supplier answering null (a property that does not
-     * exist on this object) and must leave the widget alone when nothing changed — it runs
-     * hundreds of times a second.</p>
-     */
     private static <T extends UIElement> T bound(T element, Supplier<? extends BaseValue> value, Runnable read)
     {
         resettable(element, value, read);
@@ -145,11 +104,6 @@ public class UIValues
         return element;
     }
 
-    /**
-     * A numeric field writing straight into the value it is pointed at. Range,
-     * step and the rest stay the caller's business — chain them onto the field
-     * as before.
-     */
     public static UITrackpad trackpad(Supplier<? extends BaseValueNumber<?>> value)
     {
         UITrackpad trackpad = new UITrackpad(null);
@@ -192,9 +146,6 @@ public class UIValues
     public static UIColor color(Supplier<ValueColor> value)
     {
         UIColor[] self = new UIColor[1];
-        /* A picker that does not edit alpha hands back the colour with its alpha bits clear; read as
-         * it was, that stored a fully transparent colour, which then never came back however it was
-         * picked again (a dissolve's burn, an outline). Without alpha editing it is opaque. */
         UIColor color = new UIColor((v) -> value.get().set(Color.rgba(self[0] != null && !self[0].picker.editAlpha ? 0xFF000000 | v : v)));
 
         self[0] = color;

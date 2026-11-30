@@ -162,21 +162,17 @@ public class BBSMod implements ModInitializer
 
     private static ActionManager actions;
 
-    /* Important folders */
     private static File gameFolder;
     private static File assetsFolder;
     private static File settingsFolder;
 
-    /* Core services */
     private static AssetProvider provider;
     private static DynamicSourcePack dynamicSourcePack;
     private static ExternalAssetsSourcePack originalSourcePack;
 
-    /* Foundation services */
     private static SettingsManager settings;
     private static FormArchitect forms;
 
-    /* Data */
     private static FilmManager films;
 
     private static List<Runnable> runnables = new ArrayList<>();
@@ -210,8 +206,6 @@ public class BBSMod implements ModInitializer
         .nonOpaque()
         .notSolid()
         .strength(0F)
-        /* The hitbox comes from the block entity, so the state's shape cache
-         * must stay off — with it on, the per-block shape would never be asked. */
         .dynamicBounds()
         .luminance((state) -> state.get(ModelBlock.LIGHT_LEVEL)));
     public static final Block CHROMA_RED_BLOCK = createChromaBlock();
@@ -223,7 +217,6 @@ public class BBSMod implements ModInitializer
     public static final Block CHROMA_BLACK_BLOCK = createChromaBlock();
     public static final Block CHROMA_WHITE_BLOCK = createChromaBlock();
 
-    /** An invisible volume that runs a flow when something walks in, stays or leaves; see TriggerBoxBlockEntity */
     public static final Block TRIGGER_BOX_BLOCK = new mchorse.bbs_mod.blocks.TriggerBoxBlock(FabricBlockSettings.create()
         .noBlockBreakParticles()
         .noCollision()
@@ -235,10 +228,7 @@ public class BBSMod implements ModInitializer
     public static final BlockItem MODEL_BLOCK_ITEM = new BlockItem(MODEL_BLOCK, new Item.Settings());
     public static final BlockItem TRIGGER_BOX_ITEM = new BlockItem(TRIGGER_BOX_BLOCK, new Item.Settings());
     public static final GunItem GUN_ITEM = new GunItem(new Item.Settings().maxCount(1));
-    /* Plain vanilla item on purpose: the region selection it drives lives entirely on the client,
-     * so there is nothing for a custom Item subclass to hold (see StructureSelection). */
     public static final Item STRUCTURE_WAND_ITEM = new Item(new Item.Settings().maxCount(1));
-    /* The same for the navigation wand: its boxes and painted paths are the client's (see NavigationWandController) */
     public static final Item NAVIGATION_WAND_ITEM = new Item(new Item.Settings().maxCount(1));
     public static final mchorse.bbs_mod.items.PhysicsToolItem PHYSICS_GUN_ITEM = new mchorse.bbs_mod.items.PhysicsToolItem(mchorse.bbs_mod.items.PhysicsToolItem.Kind.PHYSICS, new Item.Settings().maxCount(1));
     public static final mchorse.bbs_mod.items.PhysicsToolItem GRAVITY_GUN_ITEM = new mchorse.bbs_mod.items.PhysicsToolItem(mchorse.bbs_mod.items.PhysicsToolItem.Kind.GRAVITY, new Item.Settings().maxCount(1));
@@ -324,9 +314,6 @@ public class BBSMod implements ModInitializer
         return stack;
     }
 
-    /**
-     * Main folder, where all the other folders are located.
-     */
     public static File getGameFolder()
     {
         return gameFolder;
@@ -337,10 +324,6 @@ public class BBSMod implements ModInitializer
         return new File(gameFolder, path);
     }
 
-    /**
-     * Assets folder within game's folder. It's used to store any assets that can
-     * be loaded by {@link #provider}.
-     */
     public static File getAssetsFolder()
     {
         ISourcePack sourcePack = getDynamicSourcePack().getSourcePack();
@@ -368,10 +351,6 @@ public class BBSMod implements ModInitializer
         return getSettingsPath("audio_cache");
     }
 
-    /**
-     * Config folder within game's folder. It's used to store any configuration
-     * files.
-     */
     public static File getSettingsFolder()
     {
         return settingsFolder;
@@ -432,7 +411,6 @@ public class BBSMod implements ModInitializer
         return factoryActionClips;
     }
 
-    /** The overlay clips of a replay's point of view, on the POV action timeline. */
     public static MapFactory<Clip, ClipFactoryData> getFactoryPovActionClips()
     {
         return factoryPovActionClips;
@@ -441,7 +419,6 @@ public class BBSMod implements ModInitializer
     @Override
     public void onInitialize()
     {
-        /* Core */
         gameFolder = FabricLoader.getInstance().getGameDir().toFile();
         assetsFolder = new File(gameFolder, "config/bbs/assets");
         settingsFolder = new File(gameFolder, "config/bbs/settings");
@@ -471,8 +448,6 @@ public class BBSMod implements ModInitializer
 
         events.post(new RegisterSourcePacksEvent(provider));
 
-        /* Before the forms, because a form of an addon's may well animate a value type of
-         * the same addon's. */
         KeyframeFactories.setup();
 
         events.post(new RegisterKeyframeFactoriesEvent());
@@ -511,7 +486,6 @@ public class BBSMod implements ModInitializer
 
         films = new FilmManager(() -> new File(worldFolder, "bbs/films"));
 
-        /* Register camera clips */
         factoryCameraClips = new ClipFactory()
             .register(Link.bbs("idle"), IdleClip.class, new ClipFactoryData(Icons.FRUSTUM, 0x159e64)
                 .withConverter(Link.bbs("dolly"), new IdleToDollyConverter())
@@ -580,7 +554,6 @@ public class BBSMod implements ModInitializer
 
         events.post(new RegisterActionClipsEvent(factoryActionClips));
 
-        /* The POV action clips: what is laid over a replay's own view, or done to it */
         factoryPovActionClips = new ClipFactory()
             .register(Link.bbs("pov_gui"), mchorse.bbs_mod.film.pov.PovGuiClip.class, new ClipFactoryData(Icons.FULLSCREEN, 0x3d8eff))
             .register(Link.bbs("pov_camera_shake"), mchorse.bbs_mod.film.pov.PovShakeClip.class, new ClipFactoryData(Icons.EXCHANGE, 0xc2562f))
@@ -596,11 +569,9 @@ public class BBSMod implements ModInitializer
 
         events.post(new RegisterSettingsEvent());
 
-        /* Networking */
         ServerNetwork.setup();
         mchorse.bbs_mod.network.TriggerBoxNetwork.setup();
 
-        /* Trigger boxes hear of uses and breaks inside them */
         net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register((player, world, hand, hit) ->
         {
             if (!world.isClient() && hand == net.minecraft.util.Hand.MAIN_HAND)
@@ -615,16 +586,12 @@ public class BBSMod implements ModInitializer
             mchorse.bbs_mod.blocks.entities.TriggerBoxBlockEntity.onWorldEvent(world, player, pos, mchorse.bbs_mod.triggers.FlowNodeTypes.ON_BLOCK_BREAK);
         });
 
-        /* Commands */
         CommandRegistrationCallback.EVENT.register(BBSCommands::register);
 
-        /* Event listener */
         registerEvents();
 
-        /* Entities */
         FabricDefaultAttributeRegistry.register(ACTOR_ENTITY, ActorEntity.createActorAttributes());
 
-        /* Blocks */
         Registry.register(Registries.BLOCK, Ids.of(MOD_ID, "model"), MODEL_BLOCK);
         Registry.register(Registries.BLOCK, Ids.of(MOD_ID, "trigger_box"), TRIGGER_BOX_BLOCK);
         Registry.register(Registries.BLOCK, Ids.of(MOD_ID, "chroma_red"), CHROMA_RED_BLOCK);
@@ -672,7 +639,6 @@ public class BBSMod implements ModInitializer
         ServerLifecycleEvents.SERVER_STARTED.register((event) -> worldFolder = event.getSavePath(WorldSavePath.ROOT).toFile());
         ServerPlayConnectionEvents.JOIN.register((a, b, c) ->
         {
-            /* Every connection is an editing session of its own (see EditSessions) */
             mchorse.bbs_mod.network.EditSessions.start(a.getPlayer());
             ServerNetwork.sendHandshake(c, b);
 

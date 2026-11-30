@@ -1342,7 +1342,6 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODEL_JITTER_TARGET_ARMS_AND_HEAD = L10n.lang("bbs.ui.forms.editors.model.jitter.target_arms_and_head");
     public static final IKey FORMS_EDITORS_MODEL_POSE = L10n.lang("bbs.ui.forms.editors.model.pose");
 
-    /* Material tab */
     public static final IKey FORMS_EDITORS_MATERIAL = L10n.lang("bbs.ui.forms.editors.material");
     public static final IKey FORMS_EDITORS_MATERIAL_WHOLE_FORM = L10n.lang("bbs.ui.forms.editors.material.whole_form");
     public static final IKey FORMS_EDITORS_MATERIAL_SECTION_COLOR = L10n.lang("bbs.ui.forms.editors.material.section_color");
@@ -1411,7 +1410,6 @@ public class UIKeys
     public static final IKey FORMS_EDITOR_FRAMEBUFFER_GLOW = L10n.lang("bbs.ui.forms.editor.framebuffer.glow");
     public static final IKey FORMS_EDITOR_FRAMEBUFFER_SACCADE_MAX_OFFSET = L10n.lang("bbs.ui.forms.editor.framebuffer.saccade_max_offset");
 
-    /* Decal Form */
     public static final IKey FORMS_EDITORS_DECAL_TITLE = L10n.lang("bbs.ui.forms.editors.decal.title");
     public static final IKey FORMS_EDITORS_DECAL_PICK_TEXTURE = L10n.lang("bbs.ui.forms.editors.decal.pick_texture");
     public static final IKey FORMS_EDITORS_DECAL_SIZE = L10n.lang("bbs.ui.forms.editors.decal.size");
@@ -1422,7 +1420,6 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_DECAL_OPACITY = L10n.lang("bbs.ui.forms.editors.decal.opacity");
     public static final IKey FORMS_EDITORS_DECAL_OFFSET = L10n.lang("bbs.ui.forms.editors.decal.offset");
 
-    /* Height Fog Form */
     public static final IKey FORMS_EDITORS_HEIGHT_FOG_TITLE = L10n.lang("bbs.ui.forms.editors.height_fog.title");
     public static final IKey FORMS_POST_VOLUME_TITLE = L10n.lang("bbs.ui.forms.editors.post_volume.title");
     public static final IKey FORMS_POST_VOLUME_BOX = L10n.lang("bbs.ui.forms.editors.post_volume.box");
@@ -1455,7 +1452,6 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_HEIGHT_FOG_WIND_SPEED_TOOLTIP = L10n.lang("bbs.ui.forms.editors.height_fog.wind_speed_tooltip");
     public static final IKey FORMS_EDITORS_HEIGHT_FOG_FOLLOW_CAMERA = L10n.lang("bbs.ui.forms.editors.height_fog.follow_camera");
 
-    /* Compound FX Clip */
     public static final IKey CAMERA_CLIPS_COMPOUND_FX_TITLE = L10n.lang("bbs.ui.camera.clips.bbs:compound_fx");
     public static final IKey CAMERA_CLIPS_COMPOUND_FX_PRESETS = L10n.lang("bbs.ui.camera.compound_fx.presets");
     public static final IKey CAMERA_CLIPS_COMPOUND_FX_PRESET_TERMINAL_NIGHT = L10n.lang("bbs.ui.camera.compound_fx.terminal_night");
@@ -1625,7 +1621,6 @@ public class UIKeys
     public static final IKey GENERAL_RESET = L10n.lang("bbs.ui.reset");
     public static final IKey GENERAL_RIGHT_CLICK = L10n.lang("bbs.ui.right_click");
 
-    /* First run: the welcome screen and the tours */
     public static final IKey ONBOARDING_LAYOUT_DEFAULT = L10n.lang("bbs.ui.onboarding.layout.default");
     public static final IKey ONBOARDING_LAYOUT_DEFAULT_DESCRIPTION = L10n.lang("bbs.ui.onboarding.layout.default-description");
     public static final IKey ONBOARDING_LAYOUT_BBS_OLD = L10n.lang("bbs.ui.onboarding.layout.bbs_old");
@@ -1787,7 +1782,6 @@ public class UIKeys
     public static final IKey CENTRAL_HUB_BADGE_NEW = L10n.lang("bbs.central_hub.badge.new");
     public static final IKey CENTRAL_HUB_TAB = L10n.lang("bbs.central_hub.tab");
 
-    /* Application menu bar and the About window */
     public static final IKey MENU_FILE = L10n.lang("bbs.ui.menu.file");
     public static final IKey MENU_EDIT = L10n.lang("bbs.ui.menu.edit");
     public static final IKey MENU_WINDOW = L10n.lang("bbs.ui.menu.window");
@@ -2489,7 +2483,6 @@ public class UIKeys
     public static final IKey TEXTURES_PLAYER_SKIN_REFRESH = L10n.lang("bbs.ui.textures.player_skin.refresh");
     public static final IKey TEXTURES_PLAYER_SKIN_TITLE = L10n.lang("bbs.ui.textures.player_skin-title");
 
-    /* Structure wand */
     public static final IKey STRUCTURE_CUT_TITLE = L10n.lang("bbs.ui.structure_cut.title");
     public static final IKey STRUCTURE_CUT_CONFIRM = L10n.lang("bbs.ui.structure_cut.confirm");
     public static final IKey STRUCTURE_CUT_DONE = L10n.lang("bbs.ui.structure_cut.done");
@@ -2743,7 +2736,6 @@ public class UIKeys
     public static final IKey VIDEO_SETTINGS_WIDTH = L10n.lang("bbs.ui.video_settings.width");
     public static final IKey WORLD_KEYS_CYCLE_PANELS = L10n.lang("bbs.ui.world.keys.cycle_panels");
 
-    /* Community Hub / Marketplace */
     public static final IKey COMMUNITY_ASSETS_TITLE = L10n.lang("bbs.ui.community_assets.title");
     public static final IKey HUB_CATEGORY_ALL = L10n.lang("bbs.ui.hub.category.all");
     public static final IKey HUB_CATEGORY_MODELS = L10n.lang("bbs.ui.hub.category.models");
@@ -2771,7 +2763,6 @@ public class UIKeys
 
     public static final IKey HUB_SEARCHING = L10n.lang("bbs.ui.hub.searching");
 
-    /* Particles Hub */
     public static final IKey PARTICLES_HUB_SEARCH = L10n.lang("bbs.ui.particles.hub.search");
     public static final IKey PARTICLES_HUB_BADGE = L10n.lang("bbs.ui.particles.hub.badge");
     public static final IKey PARTICLES_HUB_ADD = L10n.lang("bbs.ui.particles.hub.add");
@@ -2780,7 +2771,6 @@ public class UIKeys
     public static final IKey PARTICLES_HUB_EMPTY_RECENT = L10n.lang("bbs.ui.particles.hub.empty_recent");
     public static final IKey PARTICLES_HUB_NO_SEARCH_RESULTS = L10n.lang("bbs.ui.particles.hub.no_search_results");
 
-    /* Model Hub */
     public static final IKey MODEL_HUB_SEARCH = L10n.lang("bbs.ui.model.hub.search");
     public static final IKey MODEL_HUB_BADGE = L10n.lang("bbs.ui.model.hub.badge");
     public static final IKey MODEL_HUB_ADD = L10n.lang("bbs.ui.model.hub.add");
@@ -2789,7 +2779,6 @@ public class UIKeys
     public static final IKey MODEL_HUB_EMPTY_RECENT = L10n.lang("bbs.ui.model.hub.empty_recent");
     public static final IKey MODEL_HUB_NO_SEARCH_RESULTS = L10n.lang("bbs.ui.model.hub.no_search_results");
 
-    /* Audio Hub */
     public static final IKey AUDIO_HUB_SEARCH = L10n.lang("bbs.ui.audio.hub.search");
     public static final IKey AUDIO_HUB_BADGE = L10n.lang("bbs.ui.audio.hub.badge");
     public static final IKey AUDIO_HUB_RECENT = L10n.lang("bbs.ui.audio.hub.recent");
@@ -2797,7 +2786,6 @@ public class UIKeys
     public static final IKey AUDIO_HUB_EMPTY_RECENT = L10n.lang("bbs.ui.audio.hub.empty_recent");
     public static final IKey AUDIO_HUB_NO_SEARCH_RESULTS = L10n.lang("bbs.ui.audio.hub.no_search_results");
 
-    /* Textures Hub */
     public static final IKey TEXTURES_HUB_SEARCH = L10n.lang("bbs.ui.textures.hub.search");
     public static final IKey TEXTURES_HUB_BADGE = L10n.lang("bbs.ui.textures.hub.badge");
     public static final IKey TEXTURES_HUB_ADD = L10n.lang("bbs.ui.textures.hub.add");
@@ -2815,7 +2803,6 @@ public class UIKeys
     public static final IKey TEXTURES_HUB_SHOW_IN_EXPLORER = L10n.lang("bbs.ui.textures.hub.show_in_explorer");
     public static final IKey TEXTURES_HUB_RETURN = L10n.lang("bbs.ui.textures.hub.return");
 
-    /* Community Store Hub */
     public static final IKey COMMUNITY_HUB_SEARCH = L10n.lang("bbs.ui.community.hub.search");
     public static final IKey COMMUNITY_HUB_BADGE = L10n.lang("bbs.ui.community.hub.badge");
     public static final IKey COMMUNITY_HUB_ALL = L10n.lang("bbs.ui.community.hub.all");
@@ -3165,7 +3152,6 @@ public class UIKeys
     public static final IKey MORPH_NAME_MODEL = L10n.lang("bbs.ui.morph_studio.name.model");
     public static final IKey MORPH_NAME_MOB = L10n.lang("bbs.ui.morph_studio.name.mob");
 
-    /* Key collections */
     public static final KeyCollection C_CLIP = new KeyCollection("bbs.ui.camera.clips.^")
         .load(BBSMod.getFactoryCameraClips().getStringKeys())
         .load(BBSMod.getFactoryActionClips().getStringKeys())

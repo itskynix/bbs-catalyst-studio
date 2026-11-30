@@ -18,16 +18,6 @@ import java.util.Collection;
 import java.util.List;
 import java.util.function.Consumer;
 
-/**
- * Self-contained bone list: the multi-select {@link UIPoseBoneStringList} plus the header that
- * belongs to it &mdash; a name search and the mirror-edit / alternate-invert toggles. Bundling
- * them here means wherever the list is placed (form pose editor, film pose keyframe editor) the
- * header travels with it, instead of every host re-assembling the row by hand.
- *
- * <p>The host wires {@link #onFiltered} to react after each (re)fill: pick a bone and show or hide
- * the dependent editors. Mirror/invert are global {@link BBSSettings} flags, so the buttons just
- * flip them and the highlight reflects their state.</p>
- */
 public class UIBoneList extends UIElement
 {
     public final UIPoseBoneStringList list;
@@ -37,13 +27,9 @@ public class UIBoneList extends UIElement
     private final UIIcon invert;
     private final UIIcon presets;
 
-    /** Unfiltered source kept so the list can be re-filtered as the query changes; {@link #sort}
-     *  remembers whether that source should be sorted alphabetically. */
     private final List<String> allGroups = new ArrayList<>();
     private boolean sort;
 
-    /** Fired after each filter pass with the fill's {@code reset} flag, so the host can re-pick a
-     *  bone and toggle its dependent editors. */
     public Consumer<Boolean> onFiltered;
 
     public UIBoneList(Consumer<List<String>> callback)
@@ -91,7 +77,6 @@ public class UIBoneList extends UIElement
 
         UIElement header = new UIElement();
         header.h(20).row(0).height(20);
-        /* The search fills the row; the toggles sit fixed-width at the right (all 20px tall). */
         header.add(this.search, this.mirror, this.invert, this.presets);
 
         this.keys().register(Keys.TRANSFORMATIONS_MIRROR_EDIT, this::toggleMirrorEdit).category(UIKeys.TRANSFORMS_KEYS_CATEGORY);
@@ -100,7 +85,6 @@ public class UIBoneList extends UIElement
         this.add(header, this.list.marginTop(-UIConstants.MARGIN));
     }
 
-    /** Whether the source holds any bones at all (independent of the current search query). */
     public boolean hasBones()
     {
         return !this.allGroups.isEmpty();
@@ -113,18 +97,11 @@ public class UIBoneList extends UIElement
         this.sort = sort;
     }
 
-    /**
-     * Repopulate the visible list from the source, keeping only bones whose name contains the search
-     * query, then hand control back to {@link #onFiltered}. Runs on a fresh fill and on every
-     * keystroke in the search box.
-     */
     public void filter(boolean reset)
     {
         String query = this.search.getText().trim().toLowerCase();
         List<String> visible = new ArrayList<>();
 
-        /* This list is refilled per keystroke instead of using UIList's own filter,
-         * so tell the tree renderer explicitly when matches should draw flat. */
         this.list.flat(!query.isEmpty());
 
         for (String bone : this.allGroups)

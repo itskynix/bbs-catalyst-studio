@@ -4,12 +4,6 @@ import mchorse.bbs_mod.math.Constant;
 import mchorse.bbs_mod.math.IExpression;
 import mchorse.bbs_mod.math.MathBuilder;
 
-/**
- * Abstract function class
- * 
- * This class provides function capability (i.e. giving it arguments and 
- * upon {@link #get()} method you receive output).
- */
 public abstract class Function implements IExpression
 {
     protected MathBuilder builder;
@@ -48,9 +42,6 @@ public abstract class Function implements IExpression
     public void set(String value)
     {}
 
-    /**
-     * Get the value of nth argument 
-     */
     public IExpression getArg(int index)
     {
         if (index < 0 || index >= this.args.length)
@@ -79,17 +70,11 @@ public abstract class Function implements IExpression
         return this.getName() + "(" + args + ")";
     }
 
-    /**
-     * Get name of this function 
-     */
     public String getName()
     {
         return this.name;
     }
 
-    /**
-     * Get minimum count of arguments this function needs
-     */
     public int getRequiredArguments()
     {
         return 0;

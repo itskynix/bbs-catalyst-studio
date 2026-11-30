@@ -13,7 +13,6 @@ out vec4 fragColor;
 
 const int R = 3;
 
-/* Highest gizmo handle id (Gizmo.STENCIL_MAX): form / actor ids begin right after it */
 const int GIZMO_MAX = 19;
 
 int idAt(ivec2 p, ivec2 size)
@@ -40,14 +39,11 @@ void main()
 
     int ownId = idAt(p, size);
 
-    /* Only the rim around the target: its own pixels stay untouched */
     if (ownId == Target)
     {
         discard;
     }
 
-    /* Gizmo handles are drawn over the actor in the id buffer, so they punch holes in its
-     * mask; the rim must not follow those holes, or the gizmo gets painted in the actor colour */
     if (Target > GIZMO_MAX && ownId >= 1 && ownId <= GIZMO_MAX)
     {
         discard;

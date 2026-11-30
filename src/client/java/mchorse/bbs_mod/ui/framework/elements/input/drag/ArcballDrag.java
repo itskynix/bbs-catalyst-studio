@@ -8,39 +8,20 @@ import org.joml.Quaternionf;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
-/**
- * Arcball rotation: the point picked on the ball at grab time stays under
- * the fingertip as it drags. Inside the ball the cursor offset lifts onto
- * the sphere's surface, outside it follows Bell's hyperbola, so the turn
- * degrades into a view-axis roll smoothly — no seam at the silhouette.
- *
- * <p>Within one anchor the rotation is a pure function of the cursor
- * position, so backtracking the drag restores the exact starting rotation.
- * A cursor wrap folds the arc swept so far into {@link #accum} first, so
- * the fresh anchor continues from the current orientation instead of
- * jumping back to the start.
- */
 public class ArcballDrag extends SphereDrag
 {
-    /** World-space unit axis from the sphere centre toward the camera, captured at start. */
     private final Vector3f viewWorld = new Vector3f();
 
-    /** World→parent-frame rotation captured at start (constant for the drag). */
     private final Matrix3f parentInverse = new Matrix3f();
 
-    /** Grab direction on the ball (parent frame) at the current anchor. */
     private final Vector3f startLocal = new Vector3f();
 
-    /** Cursor's current direction on the ball (parent frame). */
     private final Vector3f currentLocal = new Vector3f();
 
-    /** Arc segments folded in by re-anchors (cursor wraps), parent frame. */
     private final Quaternionf accum = new Quaternionf();
 
-    /** World-space radius of the rendered sphere, captured at start. */
     private float radius;
 
-    /** Whether the anchor state is valid (guards the re-anchor fold). */
     private boolean anchored;
 
     public ArcballDrag(DragContext ctx)
@@ -100,8 +81,6 @@ public class ArcballDrag extends SphereDrag
         this.radius = radius;
         this.parentInverse.set(parentInverse);
 
-        /* Screen axes in the parent frame, for the typed-angle input and the
-         * wheel roll — captured exactly like the trackball's. */
         if (!this.captureScreenAxes(drag, parentInverse))
         {
             this.hasStart = false;
@@ -124,13 +103,6 @@ public class ArcballDrag extends SphereDrag
         this.hasStart = true;
     }
 
-    /**
-     * Map the cursor to a unit direction from the sphere's centre, in world
-     * space. The cursor ray is dropped onto the camera-facing plane through
-     * the centre; inside the ball the offset lifts onto the sphere's surface,
-     * outside it follows Bell's hyperbola. Returns {@code null} when the ray
-     * misses the plane entirely.
-     */
     private Vector3f mapArcball(int mouseX, int mouseY, Vector3f out)
     {
         GizmoDrag drag = this.ctx.drag();
@@ -155,7 +127,6 @@ public class ArcballDrag extends SphereDrag
         return out.normalize();
     }
 
-    /** Turn the grabbed point to follow the cursor. */
     @Override
     public void update(int mouseX, int mouseY)
     {
@@ -175,12 +146,6 @@ public class ArcballDrag extends SphereDrag
         this.updateRotation();
     }
 
-    /**
-     * Rebuild the rotation from the cached start orientation plus the single
-     * shortest arc from the anchored grab direction to the cursor's current
-     * one (the folded {@link #accum} segments and the wheel roll on top).
-     * Shared by the cursor drag and the mouse-wheel roll.
-     */
     @Override
     protected void updateRotation()
     {

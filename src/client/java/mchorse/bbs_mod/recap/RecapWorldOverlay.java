@@ -27,60 +27,24 @@ import java.lang.ref.SoftReference;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * The one owner of the blocks Recap Studio puts on the world: while a recap is shown, every block
- * it changed stands as it was at the cursor, and when it is no longer shown every one of them is
- * as the world really has it now, never as the recording started.
- *
- * <p><b>Client only.</b> The blocks are set in the client's own world and nowhere else; the server,
- * and in single player the world on disk, never hear of them. Nothing of it can outlive the client
- * world it was put on: that world going (a world left, a dimension changed) takes it along, and the
- * server sends the real blocks of the next one.</p>
- *
- * <p><b>The real blocks.</b> What each block the recap touched really is, is taken the first time
- * the overlay sets it, and kept up to date after: a change the server sends for one of them while
- * the recap is shown (another player, a piston, an explosion) becomes its real state, and the
- * recap's block goes back over it; a chunk let go of forgets its real blocks, a chunk sent again
- * brings them back. Putting them back ({@link #detach}) therefore gives the world as it is, all at
- * once.</p>
- *
- * <p><b>Dimensions.</b> Only the changes of the dimension the client is in are put on the world;
- * a change made in another dimension is never put at the same coordinates here.</p>
- *
- * <p><b>Cost.</b> Moving the cursor from one tick to another only touches the blocks changed
- * between the two, in either direction. Those blocks wait in a queue, by chunk section, and a
- * frame sets no more than {@link #BUDGET} of them, whole sections at a time so each section is
- * rebuilt once: a tick that blew up fifty thousand blocks comes in over a few frames instead of
- * stopping one. What a queued block is set to is read when it is set, from the latest cursor, so
- * the queue is never behind the picture by more than its length.</p>
- *
- * <p><b>Video.</b> While a video is being recorded every frame is whole: the queue is emptied with
- * no budget, sections are rebuilt on the spot and the light is brought up to date before the
- * frame is drawn, and a frame is not taken until all of it is done ({@link #isSettled}).</p>
- */
 public final class RecapWorldOverlay
 {
-    /** How many blocks a frame sets while playing or scrubbing. */
     public static final int BUDGET = 2000;
 
     private static RecapEvents source;
     private static int sourceRevision;
 
-    /* The client world the blocks are on, its dimension, and the index of its changes */
     private static ClientWorld world;
     private static String dimension;
     private static Index index;
 
-    /** The real state of every block set, by position. */
     private static final Long2ObjectOpenHashMap<BlockState> live = new Long2ObjectOpenHashMap<>();
-    /** The real BlockEntity NBT of every block set (empty compound when none existed). */
     private static final Long2ObjectOpenHashMap<NbtCompound> liveNbt = new Long2ObjectOpenHashMap<>();
     private static final NbtCompound NO_NBT = new NbtCompound();
     private static final Map<String, SoftReference<CachedIndex>> indexCache = new HashMap<>();
 
     private record CachedIndex(RecapEvents events, int revision, Index index)
     {}
-    /** The blocks waiting to be set to the cursor's state, by chunk section, oldest section first. */
     private static final Long2ObjectLinkedOpenHashMap<LongOpenHashSet> queue = new Long2ObjectLinkedOpenHashMap<>();
     private static int queued;
     private static final LongOpenHashSet changed = new LongOpenHashSet();
@@ -92,7 +56,6 @@ public final class RecapWorldOverlay
     private RecapWorldOverlay()
     {}
 
-    /** Whether the overlay itself is setting blocks right now, which is not play and not the server. */
     public static boolean isApplying()
     {
         return applying;
@@ -103,22 +66,16 @@ public final class RecapWorldOverlay
         return source != null;
     }
 
-    /** The world the blocks are on, or null. */
     public static ClientWorld getWorld()
     {
         return world;
     }
 
-    /** How many blocks still wait to be set. */
     public static int getQueued()
     {
         return queued;
     }
 
-    /**
-     * Whether the world shows the cursor's blocks fully: none waiting, and the client's light done
-     * with them. A video frame is only taken then.
-     */
     public static boolean isSettled()
     {
         if (source == null || world == null)
@@ -129,15 +86,9 @@ public final class RecapWorldOverlay
         return queued == 0 && !world.getLightingProvider().hasUpdates();
     }
 
-    /* Holding a video frame: a frame drawn before the cursor's blocks and light were all in is not
-     * taken, and the next frame draws the same moment again, the clock held, until they are */
     private static boolean hold;
     private static int holds;
 
-    /**
-     * A video frame of a shown recap was not settled: true when it is held, not taken, the next
-     * frame repeating its moment; false once it has waited long enough and is to be taken anyway.
-     */
     public static boolean holdFrame()
     {
         if (holds < 200)
@@ -148,7 +99,6 @@ public final class RecapWorldOverlay
             return true;
         }
 
-        /* Light that never ends (something outside keeps changing it) must not stop a video */
         BBSMod.LOGGER.warn("A recap video frame waited too long for the world to settle; it is taken as it is");
         holds = 0;
         hold = false;
@@ -156,14 +106,12 @@ public final class RecapWorldOverlay
         return false;
     }
 
-    /** A settled video frame was taken: the next one may move on. */
     public static void frameTaken()
     {
         holds = 0;
         hold = false;
     }
 
-    /** Asked as a video frame begins: true once when the frame must repeat the last moment instead of moving on. */
     public static boolean takeHold()
     {
         if (!hold)
@@ -176,7 +124,6 @@ public final class RecapWorldOverlay
         return true;
     }
 
-    /** Shows these changes; the ones shown before are taken off first, unless they are these. */
     public static void attach(RecapEvents events)
     {
         if (events == source)
@@ -190,10 +137,6 @@ public final class RecapWorldOverlay
         sourceRevision = events == null ? 0 : events.getRevision();
     }
 
-    /**
-     * Takes everything off: the blocks go back to what the world really has, all at once, when the
-     * world they were put on is still the one the client is in; else they are simply let go of.
-     */
     public static void detach()
     {
         ClientWorld current = MinecraftClient.getInstance().world;
@@ -207,7 +150,6 @@ public final class RecapWorldOverlay
         source = null;
     }
 
-    /** Lets go of everything without setting a block: for a world that is gone or going. */
     public static void drop()
     {
         release();
@@ -227,7 +169,6 @@ public final class RecapWorldOverlay
         appliedTick = Integer.MIN_VALUE;
     }
 
-    /** Once a client tick: the world the blocks were put on gone, they go with it, unset. */
     public static void tick(MinecraftClient mc)
     {
         if (world != null && mc.world != world)
@@ -246,10 +187,6 @@ public final class RecapWorldOverlay
         return mchorse.bbs_mod.BBSModClient.getVideoRecorder().isRecording();
     }
 
-    /**
-     * Once a frame: puts the recap's blocks of {@code tick} on {@code into}, the client's world, as
-     * many as the frame's budget allows, all of them while a video is being recorded.
-     */
     public static void update(ClientWorld into, int tick)
     {
         if (source == null || into == null)
@@ -259,7 +196,6 @@ public final class RecapWorldOverlay
 
         if (into != world)
         {
-            /* Another world than the one the blocks are on: the last one is gone, so no write back */
             release();
             world = into;
             dimension = dimensionOf(into);
@@ -279,7 +215,6 @@ public final class RecapWorldOverlay
 
         if (appliedTick == Integer.MIN_VALUE)
         {
-            /* The first moment: every block of this dimension the recap touched, chunk by chunk */
             for (Long2ObjectMap.Entry<long[]> entry : index.byChunk.long2ObjectEntrySet())
             {
                 if (isLoaded(entry.getLongKey()))
@@ -293,7 +228,6 @@ public final class RecapWorldOverlay
         }
         else if (tick != appliedTick)
         {
-            /* Only the blocks changed between the last moment and this one */
             index.changedBetween(appliedTick, tick, changed);
 
             LongIterator it = changed.iterator();
@@ -318,7 +252,6 @@ public final class RecapWorldOverlay
         }
     }
 
-    /** Immediately applies all queued block and BlockEntity changes at {@code tick} and settles lighting. */
     public static void settleImmediate(ClientWorld into, int tick)
     {
         update(into, tick);
@@ -330,7 +263,6 @@ public final class RecapWorldOverlay
         }
     }
 
-    /** Replays synced block events (chest lids, bells, note blocks, pistons) between {@code fromTick} and {@code toTick}. */
     public static void playActions(int fromTick, int toTick, String activeDimension)
     {
         if (source == null || world == null || toTick <= fromTick || activeDimension == null || !activeDimension.equals(dimension))
@@ -388,7 +320,6 @@ public final class RecapWorldOverlay
         }
     }
 
-    /** Sets queued blocks, whole sections at a time, until {@code budget} blocks were looked at. */
     private static void drain(int budget, boolean onTheSpot)
     {
         if (queue.isEmpty())
@@ -430,7 +361,6 @@ public final class RecapWorldOverlay
         }
     }
 
-    /** Brings the client's light up to date with the blocks set, before the frame is drawn. */
     private static void settleLight()
     {
         LightingProvider light = world.getLightingProvider();
@@ -441,7 +371,6 @@ public final class RecapWorldOverlay
         }
     }
 
-    /** Sets one block to the recap's state at {@code tick}, its real state and BlockEntity NBT kept first. */
     private static void put(long packed, int tick, int flags)
     {
         BlockState wanted = index.stateAt(packed, tick);
@@ -534,7 +463,6 @@ public final class RecapWorldOverlay
         }
         catch (RuntimeException e)
         {
-            /* One block the world will not take does not stop the others */
             if (!warned)
             {
                 warned = true;
@@ -543,7 +471,6 @@ public final class RecapWorldOverlay
         }
     }
 
-    /** Every block set goes back to its real state, all at once, with no budget. */
     private static void writeBack()
     {
         if (live.isEmpty())
@@ -601,17 +528,11 @@ public final class RecapWorldOverlay
         }
     }
 
-    /* What comes from outside while the recap is shown */
-
     public static void onBlockChanged(ClientWorld in, BlockPos pos, BlockState to)
     {
         onBlockChanged(in, pos, to, null);
     }
 
-    /**
-     * A block of a client world changed, not by the overlay: when it is one the recap touched, the
-     * change is what the world really has there now, and the recap's state goes back over it.
-     */
     public static void onBlockChanged(ClientWorld in, BlockPos pos, BlockState to, NbtCompound toNbt)
     {
         if (applying || in != world || index == null)
@@ -629,7 +550,6 @@ public final class RecapWorldOverlay
         }
     }
 
-    /** A chunk came in: its blocks are the real ones, so the recap's go over them again. */
     public static void onChunkLoad(ClientWorld in, WorldChunk chunk)
     {
         if (in != world || index == null)
@@ -658,7 +578,6 @@ public final class RecapWorldOverlay
         }
     }
 
-    /** A chunk was let go of: its real blocks will come with it, if it comes again. */
     public static void onChunkUnload(ClientWorld in, WorldChunk chunk)
     {
         if (in != world || index == null)
@@ -703,14 +622,9 @@ public final class RecapWorldOverlay
         return world.getChunkManager().isChunkLoaded(ChunkPos.getPackedX(chunk), ChunkPos.getPackedZ(chunk));
     }
 
-    /**
-     * The changes of one dimension, laid out for quick lookups: all of them by tick, each block's
-     * changes in the order of their ticks, and the blocks of each chunk.
-     */
     static final class Index
     {
         private final RecapEvents events;
-        /** The dimension's changes, as places in the (sorted) events. */
         private final int[] order;
         private final int[] orderTicks;
         private final Long2ObjectOpenHashMap<int[]> byPos = new Long2ObjectOpenHashMap<>();
@@ -777,7 +691,6 @@ public final class RecapWorldOverlay
             return this.byPos.containsKey(pos);
         }
 
-        /** The block at {@code pos} at {@code tick}: its last change at or before it, else what it was before the first. */
         BlockState stateAt(long pos, int tick)
         {
             int[] list = this.byPos.get(pos);
@@ -809,7 +722,6 @@ public final class RecapWorldOverlay
             return found < 0 ? this.events.from(list[0]) : this.events.to(list[found]);
         }
 
-        /** The BlockEntity NBT string at {@code pos} at {@code tick}, or empty when none was recorded. */
         String nbtAt(long pos, int tick)
         {
             int[] list = this.byPos.get(pos);
@@ -841,7 +753,6 @@ public final class RecapWorldOverlay
             return found < 0 ? this.events.fromNbt(list[0]) : this.events.toNbt(list[found]);
         }
 
-        /** The blocks with a change after the earlier of two ticks and up to the later one: what differs between the two. */
         void changedBetween(int a, int b, LongOpenHashSet out)
         {
             int from = Math.min(a, b);
@@ -853,7 +764,6 @@ public final class RecapWorldOverlay
             }
         }
 
-        /** The first change with a tick after {@code tick}. */
         private int firstAfter(int tick)
         {
             int low = 0;

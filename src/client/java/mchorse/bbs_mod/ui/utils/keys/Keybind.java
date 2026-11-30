@@ -7,9 +7,6 @@ import org.lwjgl.glfw.GLFW;
 import java.util.Objects;
 import java.util.function.Supplier;
 
-/**
- * Keybind class
- */
 public class Keybind
 {
     private IKey label;
@@ -34,12 +31,6 @@ public class Keybind
         return this;
     }
 
-    /**
-     * Require an exact modifier match: the keybind won't fire if a shift/ctrl/alt
-     * key is held that isn't part of its combo. Use this on a plain-key bind that
-     * would otherwise shadow a longer combo on the same key living in another
-     * element (e.g. plain {@code T} vs {@code Shift + T}).
-     */
     public Keybind strict()
     {
         this.strict = true;
@@ -116,10 +107,6 @@ public class Keybind
         return this.inside ? inside : true;
     }
 
-    /**
-     * Whether a modifier (shift/ctrl/alt) is currently held that the combo does
-     * not list — used by {@link #strict} binds to step aside for longer combos.
-     */
     private boolean hasExtraModifier()
     {
         if (Window.isShiftPressed() && !this.comboHas(GLFW.GLFW_KEY_LEFT_SHIFT, GLFW.GLFW_KEY_RIGHT_SHIFT))

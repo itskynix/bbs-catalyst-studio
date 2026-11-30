@@ -12,10 +12,6 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 import net.minecraft.client.util.math.MatrixStack;
 
-/**
- * "About BBS CS": the same small window whichever editor it is opened from. It cannot be sized — there
- * is nothing in it to give more room — and closes with the X or Escape.
- */
 public class UIAboutModal extends UIOverlayPanel
 {
     public static final int WIDTH = 340;
@@ -54,7 +50,6 @@ public class UIAboutModal extends UIOverlayPanel
         int cx = this.content.area.mx();
         int y = this.content.area.y + 14;
 
-        /* The emblem and the name */
         context.batcher.icon(Icons.FIVE_STAR, 0xFF4C9CFF, cx, y + 12, 0.5F, 0.5F);
         y += 34;
 
@@ -72,7 +67,6 @@ public class UIAboutModal extends UIOverlayPanel
         y = this.row(context, UIKeys.ABOUT_VERSION.get(), info.versionLine(UIKeys.ABOUT_MINECRAFT.get()), x, right, y);
         y = this.row(context, UIKeys.ABOUT_BUILD.get(), "Build " + info.buildLine(), x, right, y);
 
-        /* The channel as a badge */
         context.batcher.text(UIKeys.ABOUT_CHANNEL.get(), x, y + 3, Colors.setA(Colors.WHITE, 0.55F), false);
 
         int color = stageColor(info.stage);

@@ -13,15 +13,12 @@ import net.minecraft.registry.Registries;
 
 public class ItemForm extends Form implements ILatticeForm
 {
-    /** Also what its main tab in the form editor wears — see {@link Form#getIcon()}. */
     public static final Icon ICON = Icons.LINE;
 
     public final ValueItemStack stack = new ValueItemStack("item_stack");
     public final ValueModelTransformationMode modelTransform = new ValueModelTransformationMode("modelTransform", ModelTransformationMode.NONE);
     public final ValueColor color = new ValueColor("color", Color.white());
-    /** Dissolve and shatter: the item burning away or breaking apart. */
     public final FormFxValues fx = new FormFxValues(this);
-    /** Free-form deformation: the item bent, crushed or stretched by a lattice of control points */
     public final FormLatticeValues latticeValues = new FormLatticeValues(this);
 
     @Override

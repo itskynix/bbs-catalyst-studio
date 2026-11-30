@@ -15,32 +15,22 @@ import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.EventFactory;
 import org.joml.Matrix4f;
 
-/** Client-thread pose extension points shared by drawing and attachment matrix walks.
- * Never advance a simulation here: a frame may evaluate the same form several times.
- * Matrices supplied to observers are borrowed read-only values. Transform and model pose
- * callbacks may modify their output, but must not edit the form's saved animation.
- * Listeners run in registration order. */
 public final class FormPoseEvents
 {
     public enum Pass { RENDER, MATRICES }
 
-    /** Mutable local transform, after overlays, before either matrix-stack path uses it. */
     public static final Event<TransformPose> TRANSFORM = EventFactory.createArrayBacked(TransformPose.class,
         listeners -> (form, transform, transition) ->
         { for (TransformPose listener : listeners) listener.apply(form, transform, transition); });
 
-    /** Parent frame before the form's own transform, for each matrix walk (including models). */
     public static final Event<ParentFrame> PARENT_FRAME = EventFactory.createArrayBacked(ParentFrame.class,
         listeners -> (form, entity, parent, path, transition) ->
         { for (ParentFrame listener : listeners) listener.capture(form, entity, parent, path, transition); });
 
-    /** After animation and IK, before built-in chain physics in render and bone capture in a walk. */
     public static final Event<ModelPose> MODEL_POSE = EventFactory.createArrayBacked(ModelPose.class,
         listeners -> (form, entity, model, transition, base, pass) ->
         { for (ModelPose listener : listeners) listener.apply(form, entity, model, transition, base, pass); });
 
-    /** A claimed chain is excluded from the built-in solver. Any listener may claim it.
-     * Called during compilation; change ownership together with the form's physics settings. */
     public static final Event<ChainClaim> CLAIM_CHAIN = EventFactory.createArrayBacked(ChainClaim.class,
         listeners -> (form, model, bone) ->
         {
@@ -48,7 +38,6 @@ public final class FormPoseEvents
             return false;
         });
 
-    /** Include externally authored bone offsets when collecting default pivot frames. */
     public static final Event<PivotOffsets> PIVOT_OFFSETS = EventFactory.createArrayBacked(PivotOffsets.class,
         listeners -> model ->
         {
@@ -56,7 +45,6 @@ public final class FormPoseEvents
             return false;
         });
 
-    /** Resolve a temporary anchor without changing the stored one. Return a non-null anchor. */
     public static final Event<ResolveAnchor> ANCHOR = EventFactory.createArrayBacked(ResolveAnchor.class,
         listeners -> anchor ->
         {
@@ -64,7 +52,6 @@ public final class FormPoseEvents
             return anchor;
         });
 
-    /** Actor context is established, before anchors and form transforms are resolved. */
     public static final Event<ActorPrepare> ACTOR_BEFORE = EventFactory.createArrayBacked(ActorPrepare.class,
         listeners -> context ->
         { for (ActorPrepare listener : listeners) listener.prepare(context); });

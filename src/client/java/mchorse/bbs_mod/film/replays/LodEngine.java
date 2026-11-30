@@ -20,33 +20,14 @@ import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 
-/**
- * Caps how many of a scene's forms get drawn per frame with focus-distance support.
- *
- * <p>Uses camera look-direction (frustum weighting) so that actors in the camera's field of view
- * are prioritized over actors behind the camera, eliminating ghost renders and missing replays.
- * Tracks both position and rotation with a sensitive deadband for smooth, responsive movement.
- * The model of a selected replay obeys LOD and focus culling rules, while its transform gizmo
- * remains visible in the editor.</p>
- *
- * <p>Every film controller owns its own {@link State}, so concurrent films and previews never
- * overwrite each other's culling data.</p>
- */
 public class LodEngine
 {
     private static final Map<BaseFilmController, State> states = new WeakHashMap<>();
 
-    /** Movement deadband: ~0.1 blocks. */
     private static final double MOVE_THRESHOLD_SQ = 0.01D;
 
-    /** Rotation deadband: 0.5 degrees. */
     private static final float ROTATION_THRESHOLD = 0.5F;
 
-    /**
-     * The actors move on their own while the camera stands still (a locked-off shot of a film
-     * playing), and the ranking is by their distance: it is redone at least this often (frames)
-     * whatever the camera does, or an actor walking up to a still camera stayed hidden.
-     */
     private static final int RERANK_FRAMES = 10;
 
     public static void register()
@@ -56,13 +37,8 @@ public class LodEngine
         FilmEvents.SHUTDOWN.register(LodEngine::onShutdown);
     }
 
-    /**
-     * Intercepts form rendering: if this form was ranked as culled for the current frame,
-     * set its visible runtime value to false so its model, shadow and nametag are skipped.
-     */
     private static void before(Form form, FormRenderingContext context)
     {
-        /* Never cull in UI previews, when LOD is disabled, or during video recording/export */
         if (context.ui || BBSSettings.replayLod == null || !BBSSettings.replayLod.get() || !form.visible.get())
         {
             return;
@@ -85,9 +61,6 @@ public class LodEngine
         }
     }
 
-    /**
-     * Ranks this controller's forms by distance/focus to the camera with view-direction weighting.
-     */
     private static void onRenderAfter(BaseFilmController controller, WorldRenderContext context)
     {
         State state = states.computeIfAbsent(controller, (c) -> new State());
@@ -97,7 +70,6 @@ public class LodEngine
         boolean enabled = BBSSettings.replayLod != null && BBSSettings.replayLod.get();
         int limit = BBSSettings.replayLodLimit != null ? BBSSettings.replayLodLimit.get() : 100;
 
-        /* If video recorder is active, never cull */
         if (BBSModClient.getVideoRecorder() != null && BBSModClient.getVideoRecorder().isRecording())
         {
             state.reset();
@@ -109,7 +81,6 @@ public class LodEngine
 
         if (!state.budgetValid)
         {
-            /* LOD went off: every form it hid gets its default visibility back before the sets go */
             state.reset();
 
             return;
@@ -142,8 +113,6 @@ public class LodEngine
 
         state.framesSinceRank++;
 
-        /* Skip re-ranking only when camera is completely stationary, settings are unchanged and
-         * the last ranking is recent enough to still hold for actors that moved */
         if (!settingsChanged && !camMoved && !camRotated && !state.candidates.isEmpty() && state.framesSinceRank < RERANK_FRAMES)
         {
             return;
@@ -161,7 +130,6 @@ public class LodEngine
         state.lastEnabled = enabled;
         state.lastEntityCount = entityCount;
 
-        /* Compute forward gaze direction from camera yaw and pitch */
         float yawRad = (float) Math.toRadians(yaw);
         float pitchRad = (float) Math.toRadians(pitch);
         double cosPitch = Math.cos(pitchRad);
@@ -175,9 +143,6 @@ public class LodEngine
         {
             Form form = entity.getForm();
 
-            /* A form that carries a sound is never hidden: hiding it takes its sound off the draw that
-             * places it, and the rank flips with every turn of the head - the sound jumped between
-             * two places and stuttered as the actor went in and out of the budget */
             if (form == null || form.anchor.get().hasTarget() || carriesSound(form))
             {
                 continue;
@@ -193,9 +158,6 @@ public class LodEngine
             double err = focus > 0D ? Math.abs(dist - focus) : dist;
             double score;
 
-            /* Frustum weighting:
-             * dot < 0.1 means actor is behind or outside view frustum — heavy penalty.
-             * dot >= 0.1 slightly favors actors toward screen center. */
             if (dot < 0.1D)
             {
                 score = err + 1000.0D * (0.1D - dot);
@@ -224,7 +186,6 @@ public class LodEngine
 
         state.candidates.sort(null);
 
-        /* Update state.culled set for next frame's BEFORE pass */
         state.culled.clear();
         int effectiveLimit = Math.min(limit, count);
 
@@ -262,13 +223,10 @@ public class LodEngine
         }
     }
 
-    /** Per-controller LOD state. */
     private static class State
     {
-        /** Forms whose visible runtimeValue was set to false this frame, restored on RENDER_AFTER. */
         final Set<Form> touched = Collections.newSetFromMap(new IdentityHashMap<>());
 
-        /** Forms determined by the latest ranking to be outside the render limit / focus window. */
         final Set<Form> culled = Collections.newSetFromMap(new IdentityHashMap<>());
 
         final List<Candidate> candidates = new ArrayList<>();
@@ -285,7 +243,6 @@ public class LodEngine
         int framesSinceRank;
         boolean budgetValid = false;
 
-        /** Gives every form this state hid its default visibility back. */
         void restore()
         {
             for (Form form : this.touched)

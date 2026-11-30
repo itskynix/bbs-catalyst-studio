@@ -14,22 +14,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
-/**
- * Applies an {@link IrlPatch} to a clean source shaderpack (a folder or a
- * .zip) producing a fresh output folder. Never touches the source.
- *
- * All ops are first played in memory by {@link PatchEngine} against the
- * source; nothing is written (and any existing output is left alone) unless
- * EVERY op resolves, and all failures are reported together. A successful
- * output gets a {@code irlite_patched.txt} marker stamped into its root, which
- * the engine refuses to patch again — patch a clean copy instead.
- */
 public final class IrlPatchApplier
 {
     private IrlPatchApplier()
     {}
 
-    /** Checks the patch against the source pack without writing anything. */
     public static PatchResult validate(Path sourcePack, IrlPatch patch)
     {
         PatchResult result = new PatchResult();
@@ -123,7 +112,6 @@ public final class IrlPatchApplier
         return result;
     }
 
-    /** A source pack root: the folder itself, or the shaders-containing root inside a zip. */
     private static final class SourceRoot implements Closeable
     {
         final Path root;
@@ -160,7 +148,6 @@ public final class IrlPatchApplier
             throw new PatchException("source pack is not a folder or .zip: " + sourcePack);
         }
 
-        /** The pack root is wherever shaders/ lives: the zip root, or a single top-level folder. */
         private static Path findZipRoot(FileSystem zip, Path sourcePack) throws IOException, PatchException
         {
             Path root = zip.getPath("/");
@@ -210,7 +197,6 @@ public final class IrlPatchApplier
         return true;
     }
 
-    /** Copies the engine's log into the result; on failures, summarizes ALL of them. */
     private static void report(PatchEngine engine, PatchResult result)
     {
         for (String info : engine.infos)
@@ -267,7 +253,6 @@ public final class IrlPatchApplier
         }
     }
 
-    /** Deletes the tree; fails loudly when something survives (e.g. locked by another program). */
     private static void deleteRecursive(Path path) throws IOException
     {
         List<Path> failed = new ArrayList<>();

@@ -9,9 +9,6 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Registry and persistence manager for video export profiles.
- */
 public class ExportProfiles
 {
     private static final List<VideoExportProfile> profiles = new ArrayList<>();

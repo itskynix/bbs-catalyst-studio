@@ -28,8 +28,6 @@ public class UICameraUtils
 {
     public static final IKey KEYS_CATEGORY = UIKeys.INTERPOLATIONS_KEY_CATEGORY;
 
-    /* Interpolations context menu */
-
     public static void interps(UIContext context, Collection<IInterp> values, IInterp current, Consumer<IInterp> consumer)
     {
         context.replaceContextMenu((menu) ->
@@ -42,8 +40,6 @@ public class UICameraUtils
             }
         });
     }
-
-    /* Position UX context menu */
 
     public static void positionContextMenu(ContextMenuManager menu, IUIClipsDelegate editor, ValuePosition value)
     {

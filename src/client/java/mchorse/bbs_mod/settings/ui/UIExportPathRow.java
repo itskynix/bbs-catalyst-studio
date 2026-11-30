@@ -11,11 +11,6 @@ import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 
-/**
- * The folder exported videos land in. Empty means the default movies folder, so
- * both picking and opening work off wherever the videos actually go rather than
- * off what the field says.
- */
 public class UIExportPathRow extends UIPathRow
 {
     public UIExportPathRow(ValueString path)

@@ -7,9 +7,6 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * Output container formats supported by the export pipeline.
- */
 public enum ExportFormat
 {
     MP4("mp4", ".mp4", IKey.raw("MP4 (MPEG-4 Part 14)"), true,
@@ -57,7 +54,6 @@ public enum ExportFormat
         return this.extension;
     }
 
-    /** The label in the current language; the English one written above is the fallback. */
     public IKey getLabel()
     {
         return L10n.lang("bbs.ui.deliver.format." + this.name().toLowerCase(java.util.Locale.ROOT), this.label.get());
@@ -93,9 +89,6 @@ public enum ExportFormat
         return this == GIF;
     }
 
-    /**
-     * Formats the output filename or file pattern given a base name (e.g., "my_video").
-     */
     public String getOutputPattern(String baseName)
     {
         if (this == PNG_SEQUENCE)

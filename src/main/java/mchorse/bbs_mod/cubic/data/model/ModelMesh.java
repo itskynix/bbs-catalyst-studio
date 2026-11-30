@@ -17,11 +17,6 @@ public class ModelMesh implements IMapSerializable
     public ModelData baseData = new ModelData();
     public Map<String, ModelData> data = new HashMap<>();
 
-    /**
-     * Name of the material this mesh belongs to (OBJ material name, BOBJ mesh name).
-     * Empty string means the model's default texture. Drives per-material texture
-     * selection at render time.
-     */
     public String material = "";
 
     @Override

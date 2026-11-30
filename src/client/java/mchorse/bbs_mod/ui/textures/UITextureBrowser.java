@@ -47,28 +47,15 @@ import java.util.Collections;
 import java.util.Deque;
 import java.util.List;
 
-/**
- * The browsing half of a {@link UITexturePicker}: a strip of search and actions along the
- * top, the path as breadcrumbs under it, a side panel down the left (the folder tree, or the
- * multiskin's list of skins), the grid of the folder in the middle and the chosen texture's
- * facts on the right.
- *
- * <p>It owns everything that spans those parts — the folder on show, the listing, the
- * search, the multi-selection, a drag, the file operations — and leaves to the picker what a
- * choice means (its callback, the multiskin, the editor tabs). The grid and the tree paint and
- * hit-test their own rows and call back here with what was pressed.</p>
- */
 public class UITextureBrowser extends UIElement implements IFolderTreeHost
 {
     public static final int BAR_HEIGHT = 20;
 
-    /** The status line along the bottom: what's in the folder, what's picked, what's on the clipboard. */
     public static final int STATUS_HEIGHT = 16;
     private static final int SEARCH_CAP = 400;
     private static final int MIN_SIDE = 100;
     private static final int MAX_SIDE = 400;
 
-    /* Side panel widths, dragged by the user; each is capped by what the other leaves of the row */
     private final UISplitter leftHandle = UISplitter.pixels("texture_browser.left", 140, MIN_SIDE, MAX_SIDE);
     private final UISplitter infoHandle = UISplitter.pixels("texture_browser.info", 150, MIN_SIDE, MAX_SIDE);
 
@@ -83,20 +70,16 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
     public UIIcon everywhere;
     public UIIcon newTexture;
 
-    /** The path typed by hand — shown in place of the breadcrumbs while editing. */
     public UITextbox text;
     public UIBreadcrumbs crumbs;
 
-    /** The side panel: the folder tree, or the picker's multiskin list while a multiskin is edited. */
     public UIElement left;
     public UIFolderTree tree;
     public UITextureGrid grid;
     public UITextureInfoPanel info;
 
-    /** Which of the two the side panel shows. It's a view, not the choice: the tree doesn't end a multiskin. */
     private boolean multiskin;
 
-    /* Files taken by Ctrl+C / Ctrl+X, put down by Ctrl+V; shown on the status line until then */
     private final List<Link> clipboard = new ArrayList<>();
     private boolean cut;
     public UIIcon clearClipboard;
@@ -106,14 +89,8 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
     private String query = "";
     private boolean searchEverywhere;
 
-    /**
-     * A file operation Ctrl+Z reverses. Only what the browser itself produced is reversible:
-     * a move goes back, a copy is deleted (the original never moved). Deletions and renames
-     * of the user's own files stay out — undoing those would mean guessing.
-     */
     private interface Change
     {
-        /** Whether the file is still where this change left it, and got put back. */
         public boolean undo(UITextureBrowser browser);
 
         public boolean redo(UITextureBrowser browser);
@@ -193,7 +170,6 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         }
     }
 
-    /** Several textures made into one animated texture: undone by deleting it, redone by making it again. */
     private static class CombineChange implements Change
     {
         private final List<Link> frames;
@@ -234,14 +210,12 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         }
     }
 
-    /* Changes done and undone, most recent last */
     private final Deque<Change> undos = new ArrayDeque<>();
     private final Deque<Change> redos = new ArrayDeque<>();
 
     private int seenVersion = -1;
     private TextureEntry contextEntry;
 
-    /* Type-to-pick, the way the old list did it */
     private final Timer lastTyped = new Timer(1000);
     private String typed = "";
 
@@ -296,7 +270,6 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         this.grid = new UITextureGrid(this);
         this.info = new UITextureInfoPanel(this);
 
-        /* The multiskin column is the picker's; it only lives in the side panel here */
         picker.multiList.relative(this.left).xy(0, 0).w(1F).h(1F, -20);
         picker.buttons.relative(this.left).y(1F, -20).w(1F).h(20);
         this.tree.relative(this.left).xy(0, 0).w(1F).h(1F);
@@ -312,8 +285,6 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
 
         this.bar.relative(this).xy(0, 0).w(1F).h(BAR_HEIGHT);
         this.bar.add(this.back, this.treeToggle, this.multiToggle, this.search, this.everywhere, this.sort, this.newTexture, picker.close);
-        /* The grid goes before the tree: it clears the drag's target as its frame begins, and
-         * the tree reports a folder of its own while painting after it */
         this.add(this.bar, this.crumbs, this.text, this.grid, this.left, this.info, picker.editor, this.leftHandle, this.infoHandle, this.clearClipboard);
         this.add(new UIUndoKeys(this::undo, this::redo).full(this));
 
@@ -332,7 +303,6 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         return TextureFiles.isFolder(textures) ? textures : new Link("", "");
     }
 
-    /** Place the parts for the current side panel widths: the info column reaches up beside the breadcrumbs. */
     private void layout()
     {
         int top = BAR_HEIGHT * 2;
@@ -353,14 +323,12 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         }
     }
 
-    /** Which the side panel shows: the multiskin's skins while one is edited, the folder tree otherwise. */
     public void setMultiskin(boolean multiskin)
     {
         this.multiskin = multiskin && this.picker.multiLink != null;
 
         if (!this.multiskin)
         {
-            /* The skin's own editor stands where the grid does, so it goes together with the column */
             this.picker.closeEditor();
         }
 
@@ -369,7 +337,6 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         this.picker.buttons.setVisible(this.multiskin);
     }
 
-    /** The multiskin editor takes the place of the grid, the breadcrumbs and the info column. */
     public void setEditing(boolean editing)
     {
         this.crumbs.setVisible(!editing);
@@ -377,8 +344,6 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         this.grid.setVisible(!editing);
         this.info.setVisible(!editing);
     }
-
-    /* Listing */
 
     public Link getPath()
     {
@@ -406,7 +371,6 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         return link.equals(this.getCurrent());
     }
 
-    /** A pinned texture was clicked in the tree: it becomes the chosen one, folder and all. */
     @Override
     public void openPinned(Link link)
     {
@@ -430,7 +394,6 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         return TextureSort.byId(BBSSettings.textureSort.get());
     }
 
-    /** The entry the keyboard acts on: the current texture, or the first entry. */
     public TextureEntry getCurrentEntry()
     {
         int index = this.indexOf(this.getCurrent());
@@ -468,7 +431,6 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         this.info.set(this.path.source.isEmpty() ? null : this.path);
     }
 
-    /** One step up the breadcrumbs — the ".." of the old file list. */
     private void up()
     {
         if (this.path.source.isEmpty())
@@ -479,15 +441,12 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         this.navigate(this.path.path.isEmpty() ? new Link("", "") : this.path.parent());
     }
 
-    /* Undo of moves */
-
     private void record(Change change)
     {
         this.undos.addLast(change);
         this.redos.clear();
     }
 
-    /** A copy just made (or null when it failed) goes on the undo stack; tells whether it was made. */
     private boolean copied(Link source, Link created)
     {
         if (created != null)
@@ -498,7 +457,6 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         return created != null;
     }
 
-    /** Say what just happened at the bottom of the screen — "Copied: 3" — unless nothing did. */
     private void notify(IKey what, int count)
     {
         if (count > 0 && this.getContext() != null)
@@ -531,7 +489,6 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         }
     }
 
-    /** Relist the folder (or rerun the search) from the disk as it is now. */
     public void refresh()
     {
         this.entries.clear();
@@ -638,8 +595,6 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
             });
     }
 
-    /* Path by hand */
-
     public void editPath()
     {
         Link current = this.getCurrent();
@@ -676,7 +631,6 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
 
         if (TextureFiles.isFolder(link) || link.path.isEmpty())
         {
-            /* Entering a folder while the path is still being typed keeps the field open */
             this.navigate(link);
             this.text.setVisible(true);
             this.crumbs.setVisible(false);
@@ -689,12 +643,8 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         }
     }
 
-    /* Selection */
-
-    /** Show a texture as the chosen one: enter its folder when needed, and bring it into view. */
     public void setCurrent(Link link, boolean scroll)
     {
-        /* A multiskin ("multi:…") isn't a file anywhere: nothing to enter, nothing to show */
         if (link != null && !BBSMod.getProvider().getSourceKeys().contains(link.source))
         {
             return;
@@ -718,7 +668,6 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         }
     }
 
-    /** The picked entries as links — what the file operations act on. */
     private List<Link> pickedLinks()
     {
         List<Link> links = new ArrayList<>();
@@ -731,10 +680,6 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         return links;
     }
 
-    /**
-     * The picked textures in the order they are shown — the frames a combined animation is made
-     * of. Folders are left out: only pictures become frames.
-     */
     private List<Link> pickedFrames()
     {
         List<Link> links = new ArrayList<>();
@@ -755,15 +700,11 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         return this.grid.selection.contains(TextureEntry.of(link));
     }
 
-    /** Whether a link is one of several picked — the state in which an action on it acts on the whole pick. */
     private boolean isGrouped(Link link)
     {
         return this.grid.selection.isGroup() && this.isPicked(link);
     }
 
-    /* Clipboard */
-
-    /** What Ctrl+C / Ctrl+X take: the pick, or the current texture when nothing is picked. */
     private List<Link> subjects()
     {
         if (!this.grid.selection.isEmpty())
@@ -776,13 +717,11 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         return current == null || current.path.endsWith("/") ? Collections.emptyList() : Collections.singletonList(current);
     }
 
-    /** The subjects that live on disk — the ones a rename or a move can touch. */
     private List<Link> modifiableSubjects()
     {
         return this.keep(this.subjects(), true);
     }
 
-    /** The subjects a deletion can touch: those on disk, plus the player skins fetched here. */
     private List<Link> deletableSubjects()
     {
         return this.keep(this.subjects(), false);
@@ -818,7 +757,6 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         return kept;
     }
 
-    /** Whether the drag in progress copies rather than moves: Ctrl is held, or the files can't be moved anyway. */
     private boolean isCopyDrag()
     {
         if (this.grid.drag.isCopy())
@@ -837,11 +775,6 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         return true;
     }
 
-    /**
-     * Whether dropping what's carried into {@code folder} would do anything: it's on disk and,
-     * for a move, isn't where the files already are. A copy is fine into their own folder —
-     * that's how a duplicate is made by hand.
-     */
     private boolean accepts(Link folder, boolean copy)
     {
         if (folder == null || !TextureFiles.isFolder(folder))
@@ -887,7 +820,6 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         this.clearClipboard.setVisible(!links.isEmpty());
     }
 
-    /** Put the clipboard down in the folder on show: copies, or moves after a cut (once). */
     private boolean paste()
     {
         if (this.clipboard.isEmpty() || !TextureFiles.isFolder(this.path) || this.isSearching())
@@ -900,7 +832,6 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
 
         for (Link link : this.clipboard)
         {
-            /* A cut of something read-only can only ever be a copy */
             if (this.cut && TextureFiles.canModify(link))
             {
                 Link moved = TextureFiles.move(link, this.path);
@@ -967,7 +898,6 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         this.contextEntry = entry;
     }
 
-    /** Make a {@code _copy} of each beside the original — those that live on disk. */
     private void duplicate(List<Link> links)
     {
         int made = 0;
@@ -984,13 +914,11 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         this.refresh();
     }
 
-    /** The links an action on {@code link} touches: the whole pick when it's one of several picked. */
     private List<Link> group(Link link)
     {
         return this.isGrouped(link) ? this.pickedLinks() : Collections.singletonList(link);
     }
 
-    /** Delete went down over the pick: the picked files that live on disk go, after asking. */
     public void deleteEntries(List<TextureEntry> entries)
     {
         List<Link> links = new ArrayList<>();
@@ -1003,7 +931,6 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         this.confirmDelete(this.deletable(links));
     }
 
-    /** Put the links in or take them out of the pins, and let the tree show what changed. */
     private void togglePins(List<Link> links)
     {
         TexturePins.toggle(links);
@@ -1028,9 +955,6 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         }
     }
 
-    /* Drop */
-
-    /** The carried entries were let go over a folder — in the grid or in the tree. */
     public void drop(Link target, List<TextureEntry> entries)
     {
         boolean copy = this.isCopyDrag();
@@ -1101,12 +1025,6 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         }));
     }
 
-    /* Combining several textures into one animated texture */
-
-    /**
-     * Where a combined animation is written: the folder on show, or — when that isn't one on
-     * disk, as while searching from the root — the folder the first frame lives in.
-     */
     private Link combineFolder(List<Link> frames)
     {
         if (TextureFiles.isFolder(this.path))
@@ -1119,11 +1037,6 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         return TextureFiles.isFolder(parent) ? parent : null;
     }
 
-    /**
-     * What the animation is called by default: what the frames' names have in common, without
-     * whatever separated the numbering ("fire_1", "fire_2" → "fire"), and free in the folder.
-     * When they have nothing in common, the first frame's name stands in.
-     */
     private static String defaultAnimationName(List<Link> frames, Link folder)
     {
         String first = StringUtils.removeExtension(StringUtils.fileName(frames.get(0).path));
@@ -1150,7 +1063,6 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         return TextureFiles.freeName(folder, prefix.isEmpty() ? first : prefix);
     }
 
-    /** Ask what the animation the picked textures are about to become is called, then make it. */
     private void promptCombine(List<Link> frames)
     {
         if (frames.size() < TextureFiles.MIN_COMBINE_FRAMES)
@@ -1160,7 +1072,6 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
 
         Link folder = this.combineFolder(frames);
 
-        /* Both the folder on show and the frames' own are inside the mod: there is nothing to write to */
         if (folder == null)
         {
             this.getContext().notifyError(UIKeys.TEXTURES_BROWSER_COMBINE_NO_FOLDER);
@@ -1180,7 +1091,6 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         }));
     }
 
-    /** Stack the frames into the folder, then show what came out of it: picked, listed and open in the editor. */
     private void combine(List<Link> frames, Link folder, String name, int frametime)
     {
         Link created = TextureFiles.combine(frames, folder, name, frametime);
@@ -1200,8 +1110,6 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         this.picker.selectCurrent(created);
         this.picker.openTexture(created);
     }
-
-    /* File operations */
 
     private void promptNewFolder()
     {
@@ -1283,18 +1191,12 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         UIOverlay.addOverlay(this.getContext(), panel);
     }
 
-    /**
-     * The menu comes in two halves: what the click landed on, then where the browser stands.
-     * Inside each half the order is always the same — open it, mark it, make another of it,
-     * rename it, hand it to the system, and destroy it last, well away from the rest.
-     */
     private void buildContextMenu(ContextMenuManager menu)
     {
         this.buildEntryActions(menu, this.contextEntry);
         this.buildFolderActions(menu, this.contextEntry);
     }
 
-    /** What can be done to the entry pressed; nothing at all when the press was on empty space. */
     private void buildEntryActions(ContextMenuManager menu, TextureEntry entry)
     {
         if (entry == null)
@@ -1347,12 +1249,10 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
             File file = TextureFiles.file(link);
             List<Link> frames = group ? this.pickedFrames() : Collections.emptyList();
 
-            /* Several pictures picked: they become the frames of one animated texture */
             if (frames.size() >= TextureFiles.MIN_COMBINE_FRAMES)
             {
                 menu.action(Icons.FILM, UIKeys.TEXTURES_BROWSER_COMBINE.format(String.valueOf(frames.size())), () -> this.promptCombine(frames));
             }
-            /* A texture on disk that isn't animated yet (a GIF always is): into the editor with the animation on */
             else if (file != null && file.isFile() && !GifFrames.isGif(link) && !TextureAnimation.file(file).isFile())
             {
                 menu.action(Icons.FILM, UIKeys.TEXTURES_MAKE_ANIMATED, () -> this.picker.openTextureAnimated(link));
@@ -1367,13 +1267,10 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         }
     }
 
-    /** What can be done where the browser stands, pressed on something or not. */
     private void buildFolderActions(ContextMenuManager menu, TextureEntry entry)
     {
         if (TextureFiles.isFolder(this.path))
         {
-            /* Pressed on a cell, the pin entry above is about that cell — this one would only
-             * ask which of the two is meant */
             if (entry == null && TexturePins.canPin(this.path))
             {
                 menu.action(Icons.BOOKMARK, TexturePins.isPinned(this.path) ? UIKeys.TEXTURES_BROWSER_UNPIN : UIKeys.TEXTURES_BROWSER_PIN_FOLDER, () -> this.togglePins(Collections.singletonList(this.path)));
@@ -1402,7 +1299,6 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         }
     }
 
-    /** Asks for a nickname and fetches that player's skin into the <code>player:</code> source. */
     private void promptPlayerSkin()
     {
         UIPromptOverlayPanel panel = new UIPromptOverlayPanel(UIKeys.TEXTURES_PLAYER_SKIN_TITLE, UIKeys.TEXTURES_PLAYER_SKIN_DESCRIPTION, (nickname) ->
@@ -1431,7 +1327,6 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         {
             if (loaded)
             {
-                /* The relist comes off the assets version the fetch bumped */
                 this.picker.selectCurrent(link);
             }
             else if (this.getContext() != null)
@@ -1440,8 +1335,6 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
             }
         });
     }
-
-    /* Keyboard */
 
     public boolean handleKey(UIContext context)
     {
@@ -1459,7 +1352,6 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         }
         else if (context.isPressed(Keys.PASTE))
         {
-            /* With nothing taken, Ctrl+V falls through to the picker, which downloads a URL from the clipboard */
             return this.paste();
         }
         else if (context.isPressed(Keys.DELETE))
@@ -1572,7 +1464,6 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         this.grid.scrollTo(this.indexOf(entry.link()));
     }
 
-    /** The keyboard stands on an entry: a texture becomes the current one, a folder shows its facts. */
     public void show(TextureEntry entry)
     {
         if (entry.folder())
@@ -1608,8 +1499,6 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         return true;
     }
 
-    /* Rendering */
-
     @Override
     public void render(UIContext context)
     {
@@ -1619,7 +1508,6 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
             this.tree.refresh();
         }
 
-        /* The typed path gives way to the breadcrumbs as soon as it loses focus (Escape, a click elsewhere) */
         if (this.text.isVisible() && !this.text.isFocused())
         {
             this.hidePathEditor();
@@ -1655,11 +1543,6 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         }
     }
 
-    /**
-     * The line along the bottom. Left: how many textures the folder holds and how many are
-     * picked. Right: what's on the clipboard — it stays there until pasted or cleared, so the
-     * user always knows something is waiting to be put down.
-     */
     private void renderStatus(UIContext context, int strip)
     {
         Batcher2D batcher = context.batcher;
@@ -1699,10 +1582,6 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         }
     }
 
-    /**
-     * What's being carried, beside the cursor: a stack of the textures and their count. Drawn
-     * here rather than by the grid, so it rides over the folder tree and the info column too.
-     */
     private void renderGhost(UIContext context)
     {
         boolean copy = this.isCopyDrag();

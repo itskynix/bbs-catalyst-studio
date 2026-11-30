@@ -33,7 +33,6 @@ public class StubEntity implements IEntity
     private int hurtTimer;
     private int deathTime;
 
-    /** Hands every stub its own {@link #getId()}: a number that stays put for the life of the instance. */
     private static int nextId;
 
     private final int id = nextId++;
@@ -234,20 +233,14 @@ public class StubEntity implements IEntity
         return this.armSwing <= 0 ? 0F : 1F - (this.armSwing - tickDelta) / 6F;
     }
 
-    /** This one stands in for an actor; it never spawned. See {@link IEntity#isStandIn()}. */
     @Override
     public boolean isStandIn()
     {
         return true;
     }
 
-    /** Lazily made: an entity that never renders a CEM model never allocates one. */
     private CemVariables cemVariables;
 
-    /**
-     * The CEM variables of this entity, made on first use — every CEM model rendered on it shares them,
-     * which is how a pack's cape follows its body. See {@link CemVariables}.
-     */
     @Override
     public CemVariables getCemVariables()
     {
@@ -536,7 +529,6 @@ public class StubEntity implements IEntity
     public void update()
     {
         float delta = (float) MathHelper.magnitude(this.x - this.prevX, 0D, this.z - this.prevZ);
-        /* A rider is carried, not walking: the legs stay folded on the seat however fast it goes */
         float speed = this.riding ? 0F : Math.min(delta * 4F, 1F);
 
         this.limbAnimator.updateLimbs(speed, 0.4F);
@@ -593,11 +585,6 @@ public class StubEntity implements IEntity
         this.leaningPitch = leaningPitch;
     }
 
-    /**
-     * A stub is never anywhere, so being in water is read off the lean: vanilla only grows it
-     * while swimming, and swimming is what the flag is asked about - it picks whether the body
-     * lies flat or follows the pitch.
-     */
     @Override
     public boolean isTouchingWater()
     {

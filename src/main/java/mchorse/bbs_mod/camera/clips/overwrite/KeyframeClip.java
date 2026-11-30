@@ -13,12 +13,6 @@ import mchorse.bbs_mod.utils.keyframes.KeyframeSegment;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import org.joml.Vector3f;
 
-/**
- * Keyframe fixture
- * 
- * This fixture provides a much flexible control over camera, allowing setting 
- * up different transitions between points with different easing.
- */
 public class KeyframeClip extends CameraClip
 {
     public final KeyframeChannel<Double> x = new KeyframeChannel<>("x", KeyframeFactories.DOUBLE);
@@ -33,8 +27,6 @@ public class KeyframeClip extends CameraClip
 
     public KeyframeChannel<Double>[] channels;
 
-    /* Flight bypasses clip evaluation; retain the last input camera for
-     * converting the edited world position back into an additive offset. */
     private final Position underneath = new Position();
     private boolean evaluated;
 
@@ -129,7 +121,6 @@ public class KeyframeClip extends CameraClip
     {
         super.breakDownClip(original, offset);
 
-        /* Clean up keyframes prior to broken apart */
         for (KeyframeChannel<Double> channel : this.channels)
         {
             channel.moveX(-offset);
@@ -144,7 +135,6 @@ public class KeyframeClip extends CameraClip
 
         KeyframeClip keyframeClip = (KeyframeClip) original;
 
-        /* Clean up keyframes prior to broken apart */
         for (KeyframeChannel<Double> channel : keyframeClip.channels)
         {
             KeyframeSegment<Double> segment = channel.find(offset);

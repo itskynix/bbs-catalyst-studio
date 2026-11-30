@@ -6,19 +6,6 @@ import org.joml.Vector3f;
 
 import java.util.Arrays;
 
-/**
- * What a scene's rigs carry from one tick to the next that neither the recording nor Jolt's own
- * snapshot does, written down at a checkpoint and read back to pick the simulation up there.
- *
- * <p>A plain sequence: every rig writes its memory in one order and reads it back in the same order,
- * a value at a time, bit for bit — a float comes back as the very float that went in, or the run
- * picked up from it would drift from the run that made it. References (a shape's description, say)
- * go into a side list, kept as they are.</p>
- *
- * <p>Each rig opens its part with {@link #mark} and the reader checks it with {@link #expect}: a rig
- * that reads back one value more or less than it wrote fails at the next mark, loudly, instead of
- * handing every rig after it someone else's numbers.</p>
- */
 public final class RigMemory
 {
     private long[] values = new long[64];
@@ -27,8 +14,6 @@ public final class RigMemory
     private int referenceCount;
     private int cursor;
     private int referenceCursor;
-
-    /* Writing */
 
     public RigMemory write(long value)
     {
@@ -81,7 +66,6 @@ public final class RigMemory
         return this.write(value.m30()).write(value.m31()).write(value.m32()).write(value.m33());
     }
 
-    /** Keeps {@code value} as it is — for something immutable, or never changed once handed over. */
     public RigMemory keep(Object value)
     {
         if (this.referenceCount == this.references.length)
@@ -94,15 +78,11 @@ public final class RigMemory
         return this;
     }
 
-    /** Opens one rig's part of the memory; see {@link #expect}. */
     public RigMemory mark(String part)
     {
         return this.write((long) part.hashCode() << 32 | 0x5EC7L);
     }
 
-    /* Reading */
-
-    /** Starts reading from the beginning. */
     public RigMemory rewind()
     {
         this.cursor = 0;
@@ -174,7 +154,6 @@ public final class RigMemory
         return (T) this.references[this.referenceCursor++];
     }
 
-    /** Checks that the next rig's part starts here — that everything before it read back exactly what it wrote. */
     public void expect(String part)
     {
         long mark = (long) part.hashCode() << 32 | 0x5EC7L;
@@ -185,31 +164,26 @@ public final class RigMemory
         }
     }
 
-    /** Whether everything written has been read back. */
     public boolean isDrained()
     {
         return this.cursor == this.size && this.referenceCursor == this.referenceCount;
     }
 
-    /** Roughly what this holds, for the checkpoints' memory budget. */
     public long bytes()
     {
         return this.size * 8L + this.referenceCount * 16L;
     }
 
-    /** The numbers written, in order, marks included — for keeping a checkpoint on disk. */
     public long[] numbers()
     {
         return Arrays.copyOf(this.values, this.size);
     }
 
-    /** The objects kept by reference, in order — for keeping a checkpoint on disk. */
     public Object[] keptObjects()
     {
         return Arrays.copyOf(this.references, this.referenceCount);
     }
 
-    /** A memory holding what {@link #numbers} and {@link #keptObjects} gave out, ready to be read. */
     public static RigMemory of(long[] numbers, Object[] kept)
     {
         RigMemory memory = new RigMemory();
@@ -222,7 +196,6 @@ public final class RigMemory
         return memory;
     }
 
-    /** Drops the spare room left by growing, once nothing more will be written. */
     public RigMemory trim()
     {
         this.values = Arrays.copyOf(this.values, this.size);

@@ -50,41 +50,29 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
     private static final int FOLD_DEPTH_STEP = 4;
     private static final float TRACK_BAR_ALPHA = 0.3F;
 
-    /** Width of the fold arrow's slot in the name column, left of the icon. */
     private static final int LABEL_ARROW_SIZE = 10;
 
-    /** Track-name column layout: left text indent, right padding, right-side icon slot, text/icon gap. */
     private static final int LABEL_TEXT_LEFT = 5;
     private static final int LABEL_RIGHT_PAD = 2;
     private static final int LABEL_ICON_SIZE = 16;
     private static final int LABEL_TEXT_ICON_GAP = 3;
     private static final int LABEL_COMPACT_WIDTH = 60;
 
-    /** Horizontal cull slack: wider than any keyframe shape's radius, so edge keyframes draw whole. */
     private static final int CULL_MARGIN = 20;
 
     private UIKeyframes keyframes;
 
-    /** Every row, parents before their children — the order the catalog handed them over in. */
     private List<UIKeyframeSheet> sheets = new ArrayList<>();
     private Map<UIKeyframeSheet, Integer> sheetYCache = new HashMap<>();
 
-    /** Which row each sheet is, counted down the visible list — what the striped background alternates on. */
     private Map<UIKeyframeSheet, Integer> sheetRowCache = new HashMap<>();
     private UIKeyframeSheet lastSheet;
     private final Map<UIKeyframeSheet.Section, Integer> sectionYCache = new LinkedHashMap<>();
 
-    /**
-     * Which rows the user has unfolded, by address. Owned by whoever built this timeline (so it
-     * outlives a rebuild) and folded in place here — one state, not a copy on each side that has to
-     * be kept in step. Every row starts folded.
-     */
     private FoldState<String> folds = new FoldState<>();
 
-    /** Whether a section header row also draws its tracks' keyframes as a summary; off makes it a pure group title. */
     public boolean sectionSummaries = true;
 
-    /** What to draw when there are no tracks at all - see {@link #setEmptyState(IKey, IKey)}. */
     private IKey emptyLabel;
     private IKey emptyHint;
 
@@ -101,7 +89,6 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         return shape;
     }
 
-    /** What a keyframe is coloured by when nothing is happening to it: its own colour, or its track's. */
     public static int keyframeColor(Keyframe frame, UIKeyframeSheet sheet)
     {
         Color color = frame.getStyle().getColor();
@@ -109,12 +96,6 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         return color != null ? color.getRGBColor() | Colors.A100 : sheet.color;
     }
 
-    /**
-     * A keyframe is drawn twice - a wide shape in its colour, then a narrower one on top - so what
-     * that second pass is painted with decides whether the keyframe reads as a solid blob or as a
-     * ring: repeating the colour fills it, black leaves a core. Selection outranks both, because
-     * seeing what is selected matters more than seeing how it is styled.
-     */
     public static int keyframeCoreColor(Keyframe frame, UIKeyframeSheet sheet, boolean selected)
     {
         if (selected)
@@ -182,20 +163,14 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
         this.dopeSheet.scrollSize = y + TOP_MARGIN;
 
-        /* The content just changed height, so where the view sits may no longer exist — folding the
-         * rows away while scrolled to the bottom used to leave the timeline parked below every
-         * row that was left. Every caller changes the height, so this belongs here and not in each
-         * of them. */
         this.dopeSheet.clamp();
     }
 
-    /** All rows use the same configured track height. */
     public int getTrackHeight(UIKeyframeSheet sheet)
     {
         return (int) this.trackHeight;
     }
 
-    /** A row is drawn while every row it folds under is unfolded. */
     private boolean isVisible(UIKeyframeSheet sheet)
     {
         if (sheet.section != null && !this.folds.isExpanded(sheet.section.id()))
@@ -214,7 +189,6 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         return true;
     }
 
-    /** Whether a row shows what folds under it. */
     private boolean isUnfolded(UIKeyframeSheet sheet)
     {
         return this.folds.isExpanded(sheet.id);
@@ -257,8 +231,6 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         return sheets;
     }
 
-    /* Graphing */
-
     public Scroll getYAxis()
     {
         return this.dopeSheet;
@@ -281,9 +253,6 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         return this.getDopeSheetY() + (y == null ? 0 : y);
     }
 
-    /**
-     * Whether given mouse coordinates are near the given point?
-     */
     public static boolean isNear(double x, double y, int mouseX, int mouseY, boolean checkOnlyX)
     {
         if (checkOnlyX)
@@ -293,8 +262,6 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
         return Math.pow(mouseX - x, 2) + Math.pow(mouseY - y, 2) < 25D;
     }
-
-    /* Sheet management */
 
     @Override
     public void resetView()
@@ -321,11 +288,6 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         return this.sheets;
     }
 
-    /**
-     * Take the fold state the timeline's owner keeps. It is used in place, not copied, so folding a
-     * row here is remembered across rebuilds without anything reading the state back out afterwards
-     * — which is what the old save-and-restore dance existed for.
-     */
     public void setExpanded(FoldState<String> folds)
     {
         this.folds = folds == null ? new FoldState<>() : folds;
@@ -459,8 +421,6 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         this.pickKeyframe(null);
     }
 
-    /* Selection */
-
     @Override
     public void selectByX(int mouseX)
     {
@@ -511,7 +471,6 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         this.pickSelected();
     }
 
-    /** The section header row under the cursor, or null when the cursor is over a track (or nothing). */
     public UIKeyframeSheet.Section getSection(int mouseY)
     {
         int relY = mouseY - this.getDopeSheetY();
@@ -630,8 +589,6 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         this.dopeSheet.clamp();
     }
 
-    /* Input handling */
-
     @Override
     public boolean mouseClicked(UIContext context)
     {
@@ -709,11 +666,6 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         return false;
     }
 
-    /**
-     * Fold or unfold a row. With shift the whole branch below it goes too — a skeleton is nested as
-     * deep as the model is, and opening a hand one joint at a time is not what anyone means by
-     * "show me the fingers".
-     */
     private void toggleFold(UIKeyframeSheet sheet, boolean branch)
     {
         boolean unfold = !this.isUnfolded(sheet);
@@ -728,8 +680,6 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
         if (!unfold)
         {
-            /* Rows that just went out of sight must not keep keyframes selected — a selection nobody
-             * can see still answers to every edit. */
             sheet.selection.clear();
         }
 
@@ -821,8 +771,6 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         this.keyframes.triggerChange();
     }
 
-    /* Rendering */
-
     @Override
     public void render(UIContext context)
     {
@@ -833,10 +781,6 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         this.renderEmptyState(context);
     }
 
-    /**
-     * Say why the sheet is blank. Only the owner knows that - an empty curve clip is empty because it
-     * has no channels, while the film timeline is empty because the track filter hid every last row.
-     */
     public void setEmptyState(IKey label, IKey hint)
     {
         this.emptyLabel = label;
@@ -864,9 +808,6 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         }
     }
 
-    /**
-     * Render the ruler's vertical lines over the tracks at full height (opt-in setting).
-     */
     private void renderTimelineGrid(UIContext context)
     {
         if (!BBSSettings.editorTimelineGrid.get())
@@ -888,9 +829,6 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         );
     }
 
-    /**
-     * Render grid that allows easier to see where are specific ticks
-     */
     protected void renderGrid(UIContext context)
     {
         Area area = this.keyframes.graphArea;
@@ -1045,9 +983,6 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         context.batcher.box(x - r, y - r, x + r, y + r, Colors.setA(color, a));
     }
 
-    /**
-     * Render the graph
-     */
     @SuppressWarnings({"rawtypes", "IntegerDivisionInFloatingPointContext"})
     protected void renderGraph(UIContext context)
     {
@@ -1055,10 +990,6 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         {
             return;
         }
-
-        /* No recomputing row offsets per frame: every mutation that can change them
-         * (addSheet, removeAllSheets, setExpanded, fold toggles, setTrackHeight) already
-         * calls updateScrollSize() itself, and resize() re-clamps the scroll. */
 
         Area area = this.keyframes.graphArea;
         int rulerBottom = TimelineRulerRenderer.getRulerBottom(area);
@@ -1071,13 +1002,6 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         context.batcher.unclip(context);
     }
 
-    /**
-     * Paint over the tracks before the first tick and after the last one.
-     *
-     * <p>The rows run the full width of the view, so the field outside the film is what is left
-     * once they are covered back up — and it drops to the floor of the tonal ladder, below every
-     * surface a keyframe can sit on.</p>
-     */
     private void renderOutOfRangeShading(UIContext context, BufferBuilder builder, Matrix4f matrix, Area area)
     {
         int timelineBottom = TimelineRulerRenderer.getTimelineBottom(area);
@@ -1167,14 +1091,12 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
             return;
         }
 
-        /* Hover: whole row (label + track area) */
         boolean hover = area.isInside(context) && context.mouseY >= y && context.mouseY < y + height;
         int my = y + height / 2;
         int lx = area.x;
 
         RowStyle.row(context.batcher, lx, y, w, height, sheet.color, false, hover, false);
 
-        /* A row that has children keeps its own icon and gets a fold arrow next to it. */
         Icon icon = sheet.getIcon();
         boolean hasIcon = icon != null && height >= 12D;
         boolean foldable = this.hasChildren(sheet);
@@ -1186,7 +1108,6 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
             this.renderFoldArrow(context, this.getArrowX(lx, w, hasIcon) + LABEL_ARROW_SIZE / 2F, my, this.isUnfolded(sheet));
         }
 
-        /* Hide every title together when the column is reduced to its icon controls. */
         if (w > LABEL_COMPACT_WIDTH)
         {
             FontRenderer font = context.batcher.getFont();
@@ -1273,13 +1194,9 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
         builder = Bufs.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
 
-        /* Keyframes sorted by tick map to ascending X, so everything left of the view is
-         * skipped and the first frame past the right edge ends the loop. The margin covers a
-         * shape's visual radius, so a keyframe half over the edge still draws whole. */
         int cullMinX = area.x - CULL_MARGIN;
         int cullMaxX = area.ex() + CULL_MARGIN;
 
-        /* Render bars indicating same values */
         for (int j = 1; j < keyframes.size(); j++)
         {
             Keyframe previous = (Keyframe) keyframes.get(j - 1);
@@ -1315,8 +1232,6 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
         this.renderMotionShiftBars(context, builder, matrix, area, sheet, my, trackWidth + 2);
 
-        /* Render custom duration markers. The keyframe shapes themselves belong to the topmost
-         * pass ({@link #renderSheetKeyframeShapes}), which draws over the out-of-range shading. */
         int forcedIndex = 0;
 
         for (int j = 0; j < keyframes.size(); j++)
@@ -1336,7 +1251,6 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
                 continue;
             }
 
-            /* Keep the duration markers' zigzag parity stable as offscreen ones scroll out. */
             if (Math.max(x1, x2) >= cullMinX)
             {
                 int y1 = my - 8 + (forcedIndex % 2 == 1 ? -4 : 0);
@@ -1355,7 +1269,6 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         Bufs.draw(builder);
     }
 
-    /** Uniform strip from the midpoint handle to the slow-side key; opacity follows shift intensity. */
     private void renderMotionShiftBars(UIContext context, BufferBuilder builder, Matrix4f matrix, Area area, UIKeyframeSheet sheet, int y, int width)
     {
         boolean shifted = false;
@@ -1372,8 +1285,6 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
         Keyframe<?> previousA = null, previousB = null;
         boolean same = false;
-        /* Sample playback in screen space: finite loops use their source shift too, and work
-         * stays bounded by the visible width rather than the film's duration or zoom. */
         for (int x = area.x; x < area.ex(); x += 2)
         {
             int end = Math.min(x + 2, area.ex());
@@ -1386,7 +1297,6 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
                 previousB = segment.b;
                 same = segment.a.getFactory().compare(segment.a.getValue(), segment.b.getValue());
             }
-            /* Equal values already have their hold strip; don't make it darker by drawing twice. */
             if (same) continue;
 
             float shift = segment.a.getMotionShift();
@@ -1561,7 +1471,6 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         context.batcher.unclip(context);
     }
 
-    /** Left edge of the fold arrow's slot: just left of the icon, or where the icon would have been. */
     private int getArrowX(int labelX, int labelWidth, boolean hasIcon)
     {
         int iconX = labelX + labelWidth - LABEL_RIGHT_PAD - LABEL_ICON_SIZE;
@@ -1569,7 +1478,6 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         return hasIcon ? iconX - LABEL_ARROW_SIZE : iconX + (LABEL_ICON_SIZE - LABEL_ARROW_SIZE) / 2;
     }
 
-    /** {@link Icons#ARROW_SMALL}, turned down when the row is unfolded — the same arrow the collapsible sections use. */
     private void renderFoldArrow(UIContext context, float cx, float cy, boolean unfolded)
     {
         MatrixStack matrices = context.batcher.getContext().getMatrices();
@@ -1581,12 +1489,6 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         matrices.pop();
     }
 
-    /**
-     * Whether a click on this row lands on its fold toggle: the arrow, and the icon next to it. The
-     * two sit together at the right end of the name column and read as one control, so hitting either
-     * folds the row — the arrow alone is a 10px target, which is a lot to ask of a mouse.
-     */
-    /** Whether the cursor is on the fold arrow of a visible row that has rows folding under it. */
     public boolean isFoldToggleHit(UIContext context, UIKeyframeSheet sheet)
     {
         if (sheet == null || !this.hasChildren(sheet) || !this.isVisible(sheet))
@@ -1618,8 +1520,6 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
         this.dopeSheet.renderScrollbar(context.batcher);
     }
-
-    /* State recovery */
 
     @Override
     public void saveState(MapType extra)

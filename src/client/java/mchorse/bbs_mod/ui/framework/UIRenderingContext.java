@@ -19,8 +19,6 @@ public class UIRenderingContext
         this.batcher = new Batcher2D(context);
     }
 
-    /* Rendering context implementations */
-
     public TextureManager getTextures()
     {
         return BBSModClient.getTextures();

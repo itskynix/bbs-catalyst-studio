@@ -17,18 +17,12 @@ import org.lwjgl.opengl.GL30;
 
 public class ModelVAORenderer
 {
-    /** Sampler uniform names — setupUniforms runs per draw call, no string building there. */
     private static final String[] SAMPLERS =
     {
         "Sampler0", "Sampler1", "Sampler2", "Sampler3", "Sampler4", "Sampler5",
         "Sampler6", "Sampler7", "Sampler8", "Sampler9", "Sampler10", "Sampler11"
     };
 
-    /**
-     * The full model-view a draw issued right now would use. Deferred translucent commands
-     * capture it at enqueue time, because the global model-view is different by the time
-     * the queue flushes at the end of the frame.
-     */
     public static Matrix4f captureModelView(MatrixStack stack)
     {
         return new Matrix4f(RenderSystem.getModelViewMatrix()).mul(stack.peek().getPositionMatrix());
@@ -89,10 +83,6 @@ public class ModelVAORenderer
 
         FormFx.onVaoDraw(shader, modelView);
 
-        /* NormalMat is present by default in Iris' shaders, but when there is no Iris,
-         * the BBS mod's model.json shader is being used instead that provides NormalMat
-         * uniform.
-         */
         GlUniform normalUniform = shader.getUniform("NormalMat");
 
         if (normalUniform != null)

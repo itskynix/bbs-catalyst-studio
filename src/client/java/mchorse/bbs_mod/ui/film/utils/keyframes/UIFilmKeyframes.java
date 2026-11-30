@@ -28,10 +28,6 @@ public class UIFilmKeyframes extends UIKeyframes
     public IUIClipsDelegate editor;
     public boolean absolute;
 
-    /**
-     * Every film keyframe timeline knows both the film and its own clip offset, so wiring the
-     * markers here covers the replay dope sheet and every nested clip keyframe editor at once.
-     */
     private final UIMarkersController markers = new UIMarkersController(this::getFilmMarkers);
     private final DoubleClick<FilmMarker> doubleClick = new DoubleClick<>(true);
 
@@ -41,7 +37,6 @@ public class UIFilmKeyframes extends UIKeyframes
 
         this.editor = delegate;
 
-        /* Ruler right-click menu for timeline markers */
         this.context((menu) ->
         {
             UIContext context = this.getContext();
@@ -130,10 +125,6 @@ public class UIFilmKeyframes extends UIKeyframes
         return this.editor == null ? 0F : this.editor.getTimelineCursor(context.getTransition()) - this.getClipOffset();
     }
 
-    /**
-     * The playhead in this timeline's own tick space &mdash; {@link #getOffset()} rather than the
-     * raw cursor, so a keyframe clip keys where its cursor is drawn instead of at the film's tick.
-     */
     @Override
     public Float getAutoKeyframeTick()
     {

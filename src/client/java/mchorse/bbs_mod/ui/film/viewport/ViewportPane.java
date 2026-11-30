@@ -8,14 +8,11 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.Framebuffer;
 import net.minecraft.client.gl.SimpleFramebuffer;
 
-/** One pane of the preview: its own camera mode, orbit, picture zoom and the last frame drawn for it */
 public class ViewportPane
 {
     public final int index;
 
-    /** The camera mode of {@link UIFilmController}; the clip at {@link #clip} when there is one */
     public int pov = UIFilmController.CAMERA_MODE_CAMERA;
-    /** The camera clip of the film this pane follows, or null for the film's camera as it is */
     public CameraClip clip;
     public OrbitViewportController.OrbitState orbit;
 
@@ -23,12 +20,10 @@ public class ViewportPane
     public float panX;
     public float panY;
 
-    /** Where the pane is on the screen, its title and the arrow that opens its camera menu */
     public final Area rect = new Area();
     public final Area title = new Area();
     public final Area chevron = new Area();
 
-    /** The last frame rendered for this pane; the world is drawn from one camera at a time */
     private Framebuffer target;
     private boolean hasContent;
 
@@ -57,7 +52,6 @@ public class ViewportPane
         this.hasContent = true;
     }
 
-    /** The picture's buffer, made or grown to the size of the frame it keeps */
     public Framebuffer ensure(int width, int height)
     {
         if (this.target == null)

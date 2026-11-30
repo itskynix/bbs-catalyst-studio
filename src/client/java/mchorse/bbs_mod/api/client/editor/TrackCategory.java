@@ -6,7 +6,6 @@ import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import java.util.Objects;
 
-/** A timeline category. Register addon categories during RegisterTrackCategoriesEvent. */
 public final class TrackCategory
 {
     public static final TrackCategory REPLAY = builtin("replay", Icons.PLAYER);

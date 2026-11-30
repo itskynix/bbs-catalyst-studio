@@ -52,76 +52,17 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-/**
- * The model editor of the model panel: the model itself rather than its configuration. Its groups
- * and their cubes as one tree ({@link UIModelTree}); rows of either kind added, duplicated,
- * removed, renamed and dragged where they belong — and for the picked one its rest,
- * the pivot it turns about and the rotation it rests at, on the viewport gizmo and in a transform
- * editor. For a picked cube, its numbers: where it starts, how big it is, the pivot it turns
- * about, its rotation and its inflate. Edits land in the live model (the preview shows them at
- * once), go on the panel's undo stack as snapshots of the model ({@link ModelEditUndo}), and the
- * panel writes the file on save.
- *
- * <p>The transform editors work in radians on stand-in transforms; the model rests in degrees.
- * A stand-in is loaded from the group or the cube on every fill and pushed back after every edit
- * — and every frame while it's picked, since a gizmo drag's sampling nudges the stand-in and
- * re-evaluates the model through it. The cube's is read as a CHANGE from where the edit began
- * ({@link ModelCubeEdit}), so a move of the cube's corner takes its pivot along (the cube moves as
- * a whole), the pivot on its own row moves the point alone, and every other cube of the pick takes
- * the same change.</p>
- *
- * <p>A group has one point — the pivot it turns about, which is also where it stands in the model
- * — and moving it means one of two things. The gizmo MOVES THE GROUP: its cubes and its whole
- * subtree's go along, since a cubic model's cubes are absolute and the hierarchy passes down
- * rotations alone. The row under the tree moves THE POINT ALONE, leaving the geometry where it
- * stands, so the group turns about somewhere else. The sphere over the tree puts the gizmo on
- * the point too, for when that is what's wanted. A cube's rows read the same way round: its
- * position row moves the cube as a whole, the pivot row below moves its point alone. Its gizmo
- * stands on that pivot and turns as the cube does — the rings turn the cube about it, and the scale
- * handles grow it about the same point. A group's rest has no scale of its own, so a group's scale
- * handles grow its whole branch about the group's pivot instead ({@link ModelBranchScale}).</p>
- *
- * <p>Several rows can be picked at once (ctrl / shift, as in every list here), and a picked group
- * takes the cubes of its whole branch along ({@link #pickedCubes}): the verbs — copy, remove —
- * then work on the whole pick as one undo step, and so does moving it. The fields and the gizmo
- * sit on the FIRST of the pick, and what it is moved by is given to every other picked row, in the
- * same terms — geometry travels with geometry, points with points, keeping the distances between
- * them. A cube's other rows — its size, rotation, pivot and inflate — change every cube of the pick
- * by the same amount, each from its own numbers, the way the pose editor edits a pick of bones; a
- * paste or a reset puts the same numbers on all of them. On a pick of cubes alone the gizmo scales
- * and turns as well, every cube about its own pivot ({@link ModelCubeEdit}). A name is one row's
- * own, so it goes dead while more than one is picked. The picked cubes light up in the viewport
- * ({@link #outlines}).</p>
- *
- * <p>Changed numbers leave their groups' quads and the model's bake behind; they are rebuilt once
- * the numbers have settled ({@link #settle}) — after a typed edit at once, after a gesture at its
- * end.</p>
- *
- * <p>Bound per fill: the tree keeps its pick across one by address, since a save reloads the
- * model and every group object with it — and so does every edit of the structure, which settles
- * the model again through the panel.</p>
- */
 public class UIModelGeometryEditor extends UIElement
 {
-    /** How close a rest already is to the stand-in's numbers to be left alone — the round trip through radians isn't exact. */
     private static final float EPSILON = 1E-4F;
 
-    /** How big a new cube is, in the model's pixels — a quarter of a block, centred on its group's pivot. */
     private static final float NEW_CUBE_SIDE = 4F;
 
-    /** What one picked group can take: moving, turning, and scaling — which scales its whole branch about its pivot. */
     private static final Gizmo.HandleMask ANCHOR_MASK = Gizmo.HandleMask.of(
         EnumSet.of(Gizmo.Op.MOVE, Gizmo.Op.SCREEN, Gizmo.Op.ROTATE, Gizmo.Op.VIEW, Gizmo.Op.TRACKBALL, Gizmo.Op.SCALE, Gizmo.Op.SCALE_ALL),
         EnumSet.allOf(Axis.class)
     );
 
-    /**
-     * What a pick of several with a group in it can take: moving only. One step given to every
-     * picked row is exact, whether it moves their shapes or the points they turn about; a rest
-     * rotation is each bone's own, and a ring dragged over a pick of them has no one answer — so
-     * those handles aren't offered rather than quietly turning only the first. A pick of cubes alone
-     * takes every handle: each cube scales and turns about its own pivot.
-     */
     private static final Gizmo.HandleMask MANY_MASK = Gizmo.HandleMask.of(
         EnumSet.of(Gizmo.Op.MOVE, Gizmo.Op.SCREEN),
         EnumSet.noneOf(Axis.class)
@@ -137,68 +78,41 @@ public class UIModelGeometryEditor extends UIElement
     private final UIElement body;
     private final UITextbox name;
 
-    /** The picked group's rest, edited through the stand-in. */
     private final UIPropTransform transform;
     private final Transform anchor = new Transform();
 
-    /** The group stand-in as it was last carried into the model, so only its own changes are carried. */
     private final Transform anchorApplied = new Transform();
 
-    /**
-     * Set while a change comes from one of the rows' own pads — dragged, typed, scrolled or stepped —
-     * rather than from the gizmo, its hotkeys or its probes, which reach the same stand-ins; and
-     * whether that pad was typed into. The rows and the gizmo mean different things by the same
-     * number: the position row moves the picked cubes, the gizmo the whole pick.
-     */
     private boolean rowEdit;
     private boolean typedEdit;
 
-    /** The picked cube's position, size and rotation, edited through a stand-in of their own. */
     private final UIPropTransform cubeTransform;
     private final Transform standin = new Transform();
 
-    /**
-     * The stand-in as it was last carried into the model: what a picked group's move is stepped
-     * from, and what an edit of the cubes measures its change from when it begins.
-     */
     private final Transform applied = new Transform();
 
-    /** The edit of the picked cubes in progress; null while nothing drives their numbers. */
     private ModelCubeEdit cubeEdit;
 
-    /** The scale of the picked group's branch in progress; null while the gizmo isn't scaling one. */
     private ModelBranchScale branchScale;
 
-    /** The cube's pivot and inflate, on rows of their own; the pivot row's icon centres the pivot on the cube. */
     private final UIElement pivotRow;
     private final UIIcon pivotIcon;
     private final UITrackpad[] pivotFields = new UITrackpad[3];
     private final UITrackpad inflate;
     private final UIElement inflateRow;
 
-    /** The picked cube's unwrap and the texture it sits on — the pane of its own, left of the preview. */
     private final UIModelCubeUV cubeUV;
 
-    /** Groups whose cubes changed numbers, waiting for their quads and their bake to be rebuilt. */
     private final Set<ModelGroup> dirty = Collections.newSetFromMap(new IdentityHashMap<>());
 
-    /** Whether changed numbers were baked group by group and the model as a whole still owes a settling. */
     private boolean unsettled;
 
-    /** The model as it stood before the edit in progress, for the undo step it makes. */
     private MapType before;
 
-    /** The live model the tree is bound to; null with no model open, or one that isn't cubic. */
     private Model model;
 
-    /** The instance behind the model, whose bake changed numbers invalidate. */
     private ModelInstance instance;
 
-    /**
-     * Whether THE GIZMO moves the pivot alone — the sphere over the tree, or its key. The rows under the
-     * tree say what they move on their own and pay it no mind. Kept across picks and across opening
-     * the panel, the way the open editor is: it's a mode of working, not a property of a group.
-     */
     private static boolean pivotOnly;
 
     public UIModelGeometryEditor(UIModelEditorPanel panel)
@@ -213,9 +127,6 @@ public class UIModelGeometryEditor extends UIElement
         this.search.label(UIKeys.GENERAL_SEARCH);
         this.search.h(20 + UIModelTree.ROW * 6).expand();
 
-        /* The verbs over the tree, the list idiom of the panel: adding goes under the picked row —
-         * a group, or a cube in its group. Duplicating and removing work on the pick from the row's
-         * menu and their keys, and take no room here. */
         UIIcon add = new UIIcon(Icons.ADD, (b) -> this.addGroup());
 
         add.tooltip(UIKeys.MODEL_EDITOR_MODEL_GROUP_ADD);
@@ -224,25 +135,15 @@ public class UIModelGeometryEditor extends UIElement
         this.ikBones = new UIIcon(Icons.IK, (b) -> this.pickIKParent());
         this.ikBones.tooltip(UIKeys.MODEL_EDITOR_MODEL_GROUP_IK_BONES);
 
-        /* Last in the strip, apart from the verbs: not something done to the pick but what the gizmo
-         * moves — a group's or a cube's geometry, or its pivot alone. Drawn active as a bar, like
-         * every other toggle. */
         UIIcon pivot = new UIIcon(Icons.SPHERE, (b) -> togglePivotOnly());
 
         pivot.highlight(UIModelGeometryEditor::isPivotOnly, Direction.BOTTOM);
         pivot.tooltip(UIKeys.MODEL_EDITOR_MODEL_PIVOT_ONLY);
 
-        /* The name is committed as a whole (enter, leaving the field): every keystroke would be a rename. */
         this.name = new UITextbox(64, this::rename);
         this.name.delayedInput();
 
-        /* A group's rest has no scale, so there's no row for one: the gizmo's scale handles scale the
-         * group's branch instead, through the stand-in's scale ({@link #applyAnchor}). G/R/S start a
-         * gesture on the picked group without touching a handle, the way every transform editor of
-         * the panel does. */
         this.transform = new UIPropTransform().noScale();
-        /* The translate row of a group's rest is its pivot, and it moves the point alone — while the
-         * gizmo beside it moves the whole group — so it says so instead of the generic "Position". */
         this.transform.labels(UIKeys.MODEL_EDITOR_MODEL_PIVOT, UIKeys.TRANSFORMS_SCALE, UIKeys.MODEL_EDITOR_MODEL_ROTATION);
         this.transform.callbacks(this::beginEdit, this::commitGroupEdit, this::endEdit);
         this.transform.hotkeyDrag(() ->
@@ -251,19 +152,9 @@ public class UIModelGeometryEditor extends UIElement
 
             return target == null ? null : this.modelPanel.renderer.buildGizmoDrag(target);
         });
-        /* The hotkeys answer to the same rule as the gizmo's handles: a group only turns and scales
-         * while it is picked alone. They are the group rows' only while the gizmo stands on the group
-         * — with a group picked together with cubes both editors show, and a key must not reach the
-         * one the gizmo isn't on. */
         this.transform.enableHotkeys(() -> this.targetIs(ModelSlotKind.ANCHOR), (op) -> op == TransformOp.TRANSLATE || this.singleGroup());
-        /* The group's pivot row wears the sphere, as a cube's pivot row does — in a pick of a group
-         * and its cubes it stands right where a cube's pivot row would. */
         this.transform.translateAction(UIKeys.MODEL_EDITOR_MODEL_GROUP_CENTER_ANCHOR, Icons.SPHERE, this::centerAnchor);
 
-        /* A cube's rows: its position (the corner it starts from), its size and its rotation, in
-         * the same editor a group's rest sits in — the pads and the write path are the same — plus
-         * the pivot it turns about on a row of its own, and the inflate below. The sizes stay three
-         * numbers: a cube square on every side is the common case, not a reason to fold the row. */
         this.cubeTransform = new UICubeTransform().noUniformScale();
         this.cubeTransform.labels(UIKeys.MODEL_EDITOR_MODEL_CUBE_POSITION, UIKeys.MODEL_EDITOR_MODEL_CUBE_SIZE, UIKeys.MODEL_EDITOR_MODEL_ROTATION);
         this.cubeTransform.callbacks(this::beginEdit, this::commitCubeEdit, this::endEdit);
@@ -273,9 +164,6 @@ public class UIModelGeometryEditor extends UIElement
 
             return target == null ? null : this.modelPanel.renderer.buildGizmoDrag(target);
         });
-        /* A cube takes all three operations — unlike a group's rest it does have a size — and so does
-         * a pick of cubes alone; a group in the pick leaves moving only. The hotkeys answer to the
-         * same rule as the gizmo's handles. */
         this.cubeTransform.enableHotkeys(() -> this.targetIs(ModelSlotKind.CUBE), (op) -> op == TransformOp.TRANSLATE || this.cubesOnly());
 
         IKey raw = IKey.constant("%s (%s)");
@@ -289,13 +177,10 @@ public class UIModelGeometryEditor extends UIElement
 
             field.tooltip(raw.format(UIKeys.MODEL_EDITOR_MODEL_PIVOT, axes[i]));
             field.textbox.setColor(colors[i]);
-            /* A finished drag of the pad closes its undo step, as the transform's own pads do, and settles the model. */
             field.getEvents().register(UITrackpadDragEndEvent.class, (e) -> this.endEdit());
             this.pivotFields[i] = field;
         }
 
-        /* Drawn like the icons of the rows above it, and a button the way a group's pivot row icon
-         * is: the pivot to the middle of the cube. */
         this.pivotIcon = new UIIcon(Icons.SPHERE, (b) -> this.centerCubePivots());
         this.pivotIcon.disabledColor = this.pivotIcon.hoverColor = Colors.WHITE;
         this.pivotIcon.tooltip(UIKeys.MODEL_EDITOR_MODEL_CUBE_CENTER_PIVOT);
@@ -317,16 +202,10 @@ public class UIModelGeometryEditor extends UIElement
             this.inflate
         );
 
-        /* One panel, the way Blockbench's is: the cube rows on top, the group rows under them. A
-         * pick of cubes shows the cube rows whole; a pick with a group lends its pivot and rotation
-         * rows to the group, so a group and its cubes read as position, size, pivot, rotation,
-         * inflate — the cubes' position and size, the group's pivot and rotation. */
         this.body = new UIElement();
         this.body.column(UIConstants.MARGIN).vertical().stretch();
         this.body.add(UI.labelRow(UIKeys.MODEL_EDITOR_MODEL_GROUP_NAME, this.name), this.cubeTransform, this.transform, this.inflateRow);
 
-        /* The strip over the tree stands at an icon button's size, as the unwrap pane's side icons do:
-         * it is what the page is worked with, not a list's small print. */
         this.page = UI.scrollView(UIConstants.MARGIN, UIConstants.SCROLL_PADDING, UI.strip(UIConstants.ICON_SIZE, add, this.addCube, this.ikBones, pivot), this.search, this.body);
         this.page.full(this);
         this.add(this.page);
@@ -334,12 +213,6 @@ public class UIModelGeometryEditor extends UIElement
         this.registerKeybinds();
     }
 
-    /**
-     * The tree's verbs on the keyboard. Registered on the tree rather than on the editor, and only
-     * while the cursor is over it — the same keys mean other things elsewhere in the panel, and
-     * Delete would otherwise reach the tree from anywhere. Each key answers to the same rule as its
-     * verb in the strip or the menu, so a verb with nothing to act on simply isn't there.
-     */
     private void registerKeybinds()
     {
         IKey category = UIKeys.MODEL_EDITOR_TITLE;
@@ -354,19 +227,11 @@ public class UIModelGeometryEditor extends UIElement
         this.tree.keys().register(Keys.MODEL_EDITOR_GROUP_RENAME, this::editName).inside().active(this::single).category(category);
         this.tree.keys().register(Keys.MODEL_EDITOR_GROUP_IK_BONES, this::pickIKParent).inside().active(this::singleGroup).category(category);
 
-        /* Unfolding is the panel's own key, as it is on the config editor's pages — no need to be
-         * over the tree for it. Nor for what the gizmo moves, which is wanted with the cursor over
-         * the preview, where the gizmo is. */
         this.keys().register(Keys.MODEL_EDITOR_EXPAND_ALL, () -> this.tree.setAllExpanded(true)).active(open).category(category);
         this.keys().register(Keys.MODEL_EDITOR_COLLAPSE_ALL, () -> this.tree.setAllExpanded(false)).active(open).category(category);
         this.keys().register(Keys.MODEL_EDITOR_PIVOT_ONLY, UIModelGeometryEditor::togglePivotOnly).active(open).category(category);
     }
 
-    /**
-     * Mark the changes these pads make as the rows' own ({@link #rowEdit}) — wrapped around their
-     * callbacks, so every way a pad changes its number counts, a drag, a typed digit, the wheel or
-     * its steppers. Typed is told by the pad's text box having the caret while it isn't dragged.
-     */
     private void trackRowEdits(UITrackpad... pads)
     {
         for (UITrackpad pad : pads)
@@ -394,36 +259,26 @@ public class UIModelGeometryEditor extends UIElement
         }
     }
 
-    /** F2: the name field takes the caret, since the tree renames through it rather than in place. */
     private void editName()
     {
         this.getContext().focus(this.name);
     }
 
-    /** Whether the gizmo moves the pivot alone — read by the sphere over the tree. */
     public static boolean isPivotOnly()
     {
         return pivotOnly;
     }
 
-    /** Flip what the gizmo moves; the rows under the tree are unaffected. */
     public static void togglePivotOnly()
     {
         pivotOnly = !pivotOnly;
     }
 
-    /* The pick */
-
-    /** The first of the pick — what the fields, the gizmo and the verbs start from; null with nothing picked. */
     private ModelNode leaderNode()
     {
         return this.model == null ? null : this.tree.getCurrentFirst();
     }
 
-    /**
-     * The picked group, by name — what the viewport marks and the fields edit; null with nothing
-     * picked, with a cube, and with several rows, which belong to no single group.
-     */
     public String getSelected()
     {
         ModelNode node = this.leaderNode();
@@ -431,10 +286,6 @@ public class UIModelGeometryEditor extends UIElement
         return node != null && node.isGroup() && this.tree.getCurrent().size() == 1 ? node.group() : null;
     }
 
-    /**
-     * What the viewport gizmo is on: the leading row's numbers, through its stand-in — a group's
-     * rest, or a cube, which takes all three handles since a cube does have a size.
-     */
     public ModelSlotTarget shownTarget()
     {
         ModelNode leader = this.leaderNode();
@@ -454,7 +305,6 @@ public class UIModelGeometryEditor extends UIElement
         return new ModelSlotTarget(leader.group(), ModelSlotKind.ANCHOR, this.transform, this::applyAnchor, this.single() ? ANCHOR_MASK : MANY_MASK);
     }
 
-    /** The group the fields and the gizmo sit on: the first of the pick, when it is a group, which the rest follows. */
     private String leader()
     {
         ModelNode node = this.leaderNode();
@@ -462,13 +312,11 @@ public class UIModelGeometryEditor extends UIElement
         return node != null && node.isGroup() ? node.group() : null;
     }
 
-    /** Whether the pick is one row, of either kind — what a name, a size and a rotation need to mean anything. */
     private boolean single()
     {
         return this.model != null && this.tree.getCurrent().size() == 1;
     }
 
-    /** Whether every picked row is a cube — a pick the gizmo scales and turns, every cube about its own pivot. */
     private boolean cubesOnly()
     {
         if (this.model == null || this.tree.getCurrent().isEmpty())
@@ -487,7 +335,6 @@ public class UIModelGeometryEditor extends UIElement
         return true;
     }
 
-    /** Whether the pick is one group — what a rest rotation and the IK verbs need. */
     private boolean singleGroup()
     {
         return this.getSelected() != null;
@@ -500,31 +347,26 @@ public class UIModelGeometryEditor extends UIElement
         return id == null ? null : this.model.getGroup(id);
     }
 
-    /** The cube the rows sit on, for the unwrap block under them; null with a group or nothing picked. */
     ModelCube pickedCube()
     {
         return this.leadCube();
     }
 
-    /** The model the tree is bound to, for the unwrap pane; null with none. */
     Model pickedModel()
     {
         return this.model;
     }
 
-    /** The instance behind it, whose texture the unwrap pane draws; null with none. */
     ModelInstance pickedInstance()
     {
         return this.instance;
     }
 
-    /** The unwrap pane, which the panel puts left of the preview. */
     public UIElement uvPanel()
     {
         return this.cubeUV;
     }
 
-    /** The cube the fields sit on: the first of the pick, when it is a cube; null otherwise. */
     private ModelCube leadCube()
     {
         ModelNode node = this.leaderNode();
@@ -533,10 +375,6 @@ public class UIModelGeometryEditor extends UIElement
         return group != null && node.cube() < group.cubes.size() ? group.cubes.get(node.cube()) : null;
     }
 
-    /**
-     * The group the group rows show: the leading row when it is a group, else the first group of
-     * the pick. Null when the pick has no group.
-     */
     private ModelGroup sectionGroup()
     {
         ModelGroup lead = this.leadGroup();
@@ -559,11 +397,6 @@ public class UIModelGeometryEditor extends UIElement
         return null;
     }
 
-    /**
-     * The cube the cube rows show, by address: the leading row when it is a cube — the gizmo stands
-     * on it — else the first cube of the pick, which for a picked group is the first cube of its
-     * branch. Null when the pick has no cube at all.
-     */
     private ModelNode sectionCubeNode()
     {
         ModelNode leader = this.leaderNode();
@@ -590,7 +423,6 @@ public class UIModelGeometryEditor extends UIElement
         return node == null ? null : this.model.getGroup(node.group()).cubes.get(node.cube());
     }
 
-    /** Whether the gizmo stands on a target of this kind — the section whose editor its hotkeys belong to. */
     private boolean targetIs(ModelSlotKind kind)
     {
         ModelSlotTarget target = this.shownTarget();
@@ -598,7 +430,6 @@ public class UIModelGeometryEditor extends UIElement
         return target != null && target.kind() == kind;
     }
 
-    /** Bind to a model (null for none); the tree keeps its pick by address. */
     public void fill(ModelInstance instance)
     {
         this.instance = instance;
@@ -615,11 +446,6 @@ public class UIModelGeometryEditor extends UIElement
         this.fillSelection();
     }
 
-    /**
-     * A click on the model in the preview: the bone, and the cube of it under the cursor (-1 for
-     * the bone itself) — picked in the tree, or added to the pick with ctrl held, as a click on a
-     * row would. Whether the click was taken.
-     */
     public boolean selectPick(String bone, int cube)
     {
         ModelGroup group = this.model == null ? null : this.model.getGroup(bone);
@@ -660,7 +486,6 @@ public class UIModelGeometryEditor extends UIElement
         this.fillSelection();
     }
 
-    /** Pick several groups at once — what a verb on several leaves behind. */
     private void selectGroups(List<String> ids)
     {
         List<ModelNode> nodes = new ArrayList<>();
@@ -673,7 +498,6 @@ public class UIModelGeometryEditor extends UIElement
         this.selectAll(nodes);
     }
 
-    /** Pick several rows at once — what a verb on several leaves behind. */
     private void selectAll(List<ModelNode> nodes)
     {
         if (!nodes.isEmpty())
@@ -692,7 +516,6 @@ public class UIModelGeometryEditor extends UIElement
         return id == null ? null : this.model.getGroup(id);
     }
 
-    /** Every picked group, in the order the tree lists them; empty with nothing picked. Picked cubes aren't groups. */
     private List<ModelGroup> pickedGroups()
     {
         List<ModelGroup> groups = new ArrayList<>();
@@ -715,12 +538,6 @@ public class UIModelGeometryEditor extends UIElement
         return groups;
     }
 
-    /**
-     * Every cube in the pick, in the tree's order: the picked cube rows, and every cube under a
-     * picked group — its own and its groups' all the way down, the way an outliner reads a picked
-     * group. What a group carries is worked out here rather than kept in the tree's pick, so a
-     * folded branch still counts and a rebuilt model can't drop it.
-     */
     private List<ModelNode> pickedCubes()
     {
         List<ModelNode> cubes = new ArrayList<>();
@@ -753,11 +570,6 @@ public class UIModelGeometryEditor extends UIElement
         }
     }
 
-    /**
-     * What the viewport outlines: every cube in the pick ({@link #pickedCubes}) alike, whether
-     * picked itself or carried by a picked group. Built for the frame being drawn; the addresses
-     * are looked up on the model as it stands.
-     */
     public List<UIModelEditorRenderer.Outline> outlines()
     {
         List<UIModelEditorRenderer.Outline> outlines = new ArrayList<>();
@@ -774,8 +586,6 @@ public class UIModelGeometryEditor extends UIElement
             outlines.add(new UIModelEditorRenderer.Outline(node, Colors.A100 | accent));
         }
 
-        /* Last, so it draws over the pick: the row under the cursor in the tree lights up the way a
-         * cube under the cursor in the viewport does — a group as the cubes it carries. */
         ModelNode hovered = this.getContext() == null ? null : this.tree.atCursor(this.getContext());
         ModelGroup owner = hovered == null ? null : this.model.getGroup(hovered.group());
 
@@ -804,18 +614,6 @@ public class UIModelGeometryEditor extends UIElement
         }
     }
 
-    /**
-     * The rows under the tree — one panel, the way Blockbench lays it out. The cube rows (position,
-     * size, rotation, pivot, inflate) while the pick has a cube, its own row or one a picked group
-     * carries; the group rows (pivot, rotation) while it has a group. A pick with a group lends its
-     * pivot and rotation to the group, so the cube rows keep position, size and inflate and the
-     * group rows stand in the middle, sharing the cube rows' space picker: the cubes' position and
-     * size, the group's pivot and rotation. With nothing picked the group rows stand empty and
-     * disabled, so the page keeps its height and the scroll doesn't jump on every pick. With several
-     * picked every row stays live and changes all of them — a drag by the same amount, a typed
-     * number to that number; the name belongs to one row and goes dead. The verbs act on the groups
-     * of the pick, however the pick is mixed.
-     */
     private void fillSelection()
     {
         ModelNode leader = this.leaderNode();
@@ -828,12 +626,9 @@ public class UIModelGeometryEditor extends UIElement
         boolean single = this.single();
         boolean singleGroup = this.singleGroup();
 
-        /* A new pick is a new set of cubes: an edit of the old one has nothing left to say. */
         this.cubeEdit = null;
         this.branchScale = null;
 
-        /* The name is the leading row's. An unnamed cube shows the name it goes by as a hint, so
-         * typing over it names the cube. */
         this.name.setText(lead != null ? lead.id : leadCube != null ? leadCube.name : "");
         this.name.textbox.setPlaceholder(leadCube != null && leadCube.name.isEmpty() ? IKey.constant(UIModelTree.cubeLabel(leadCube, leader.cube())) : IKey.EMPTY);
         this.loadAnchor(group);
@@ -864,11 +659,6 @@ public class UIModelGeometryEditor extends UIElement
         this.page.scroll.clamp();
     }
 
-    /**
-     * The row's menu offers the verbs of the strip, and duplicating and removing, which only live
-     * here and on their keys. A row outside the pick becomes the pick; a row already in it leaves
-     * the pick alone, so a menu opened on several rows acts on all of them.
-     */
     private void fillNodeMenu(ContextMenuManager menu)
     {
         ModelNode node = this.model == null ? null : this.tree.atCursor(this.getContext());
@@ -898,9 +688,6 @@ public class UIModelGeometryEditor extends UIElement
         }
     }
 
-    /* The rest: the stand-in between the transform editor and the group */
-
-    /** The stand-in takes the group's rest: the pivot as it is, the rotation in radians. */
     private void loadAnchor(ModelGroup group)
     {
         this.anchor.identity();
@@ -916,11 +703,6 @@ public class UIModelGeometryEditor extends UIElement
         this.anchorApplied.copy(this.anchor);
     }
 
-    /**
-     * Whether the group already rests where its stand-in says — within a hair, as the round trip
-     * through radians leaves it — and the stand-in's scale is back at one, where a scale of the
-     * branch starts from.
-     */
     private boolean anchorMatches(ModelGroup group)
     {
         return group.initial.translate.equals(this.anchor.translate, EPSILON)
@@ -928,36 +710,6 @@ public class UIModelGeometryEditor extends UIElement
             && this.anchor.scale.equals(1F, 1F, 1F);
     }
 
-    /**
-     * The leading group takes the stand-in's numbers, and the whole pick takes the same STEP rather
-     * than the leader's pivot — the picked rows move together and keep the distances between them,
-     * which is what makes a controller stay on the tip it was created on.
-     *
-     * <p>What the step moves — the group's geometry, or its pivot alone — is the gizmo's question,
-     * not the call site's: the gizmo pushes the stand-in through {@link ModelSlotTarget#apply()}
-     * while sampling its jacobian, but the move itself lands like any other, read back from the
-     * stand-in on the frame. So "is a gesture doing this" is answered by the editor
-     * ({@link UIPropTransform#isEditing()}), which is on for a gizmo drag and for the G/R hotkeys,
-     * and off while the row is typed or dragged — and a typed pivot is a pivot, as it has always
-     * been.</p>
-     *
-     * <p>A rest already within a hair of the numbers is left alone: the round trip through radians
-     * isn't exact, and the file must not pick up the noise. The gizmo turns one group only (see
-     * {@link #MANY_MASK}); the rotation row turns every picked group, as the pivot row moves every
-     * picked group's point — a drag by the same amount, a typed number to that number, as in
-     * Blockbench.</p>
-     *
-     * <p>Only the stand-in's OWN changes are carried — what it moved by since it was last carried
-     * in ({@link #anchorApplied}). A cube leading the pick moves the picked groups through the cube
-     * rows, and the group rows must not read that as a move of theirs and walk them back; they read
-     * the group again once nothing drives ({@link #syncStandins}). The gizmo moves the whole pick,
-     * cubes and all; the pivot row moves the groups' points, and the cubes have rows of their own.</p>
-     *
-     * <p>The stand-in's scale is the gizmo's scale of the group's branch, as a factor of where the
-     * gesture began ({@link ModelBranchScale}): it stands at one whenever no gesture runs, so a
-     * gesture's scale starts there. Nothing else gets to set it — a transform pasted onto the group
-     * rows would otherwise blow the branch up to a cube's size — and it is put back to one.</p>
-     */
     private void applyAnchor()
     {
         ModelGroup group = this.sectionGroup();
@@ -987,7 +739,6 @@ public class UIModelGeometryEditor extends UIElement
         {
             if (typed)
             {
-                /* A typed pivot is every picked group's pivot on that axis. */
                 for (ModelGroup picked : this.pickedGroups())
                 {
                     for (int i = 0; i < 3; i++)
@@ -1004,10 +755,6 @@ public class UIModelGeometryEditor extends UIElement
                 this.distribute(step, !pivotOnly && gesture, gesture);
             }
 
-            /* The leader's pivot is the number shown, to the bit: the step above is a difference of
-             * floats and lands a hair off it, and the row must not drift from the model over a
-             * drag. Whether the step reached the group directly or through a picked ancestor
-             * carrying it, this is where it was going. */
             group.initial.translate.set(this.anchor.translate);
         }
 
@@ -1016,8 +763,6 @@ public class UIModelGeometryEditor extends UIElement
             group.initial.rotate.set(degrees);
         }
 
-        /* The rotation row turns the other picked groups too — only the row: the gizmo turns one
-         * group, and its probes must not nudge the rest. */
         if (this.rowEdit && euler && (turned.x != 0F || turned.y != 0F || turned.z != 0F))
         {
             for (ModelGroup picked : this.pickedGroups())
@@ -1037,8 +782,6 @@ public class UIModelGeometryEditor extends UIElement
             }
         }
 
-        /* Last: the gizmo's probes move the pivot before a gesture starts, and the step above puts it
-         * back — the branch is taken where it stands once it has. */
         if (scaled)
         {
             if (this.branchScale == null)
@@ -1053,7 +796,6 @@ public class UIModelGeometryEditor extends UIElement
         }
     }
 
-    /** Whether two stand-ins hold the very same numbers, bit for bit — nothing to carry between them. */
     private static boolean sameTransform(Transform a, Transform b)
     {
         return a.translate.equals(b.translate)
@@ -1063,14 +805,6 @@ public class UIModelGeometryEditor extends UIElement
             && a.rotationMode == b.rotationMode;
     }
 
-    /**
-     * A stand-in's rotation in degrees, however its editor stores it. The model rests in euler
-     * angles, but the rotate row can be switched to a quaternion (Shift+Q) for gimbal-free work,
-     * and then the eulers it carries are stale. The quaternion is read back on the branch nearest
-     * the rotation already stored, so a turn keeps its numbers continuous rather than jumping to
-     * a flipped equivalent — and switching the mode alone lands on the same numbers and writes
-     * nothing.
-     */
     private static Vector3f degreesOf(Transform standin, Vector3f stored)
     {
         Vector3f radians = standin.rotate;
@@ -1085,21 +819,6 @@ public class UIModelGeometryEditor extends UIElement
         return new Vector3f(MathUtils.toDeg(radians.x), MathUtils.toDeg(radians.y), MathUtils.toDeg(radians.z));
     }
 
-    /**
-     * Every picked row takes the step the leader took, in the same terms. With {@code geometry},
-     * the shapes move: a group's whole subtree goes with it (a cubic model's cubes are absolute),
-     * a cube moves corner and pivot together. Without it, the points do: a pivot is a point and one
-     * step added to all of them is exact, so the geometry stays and what changes is where the rows
-     * turn about.
-     *
-     * <p>Moving geometry counts only the rows nothing else in the pick carries — a group inside a
-     * picked group, or a cube of one, travels with it already, and moving it again would move it
-     * twice. Points don't nest: a parent's pivot doesn't drag its child's, so every picked row
-     * takes the step itself.</p>
-     *
-     * @param cubes whether the picked cubes take the step too; a cube leading the pick hands them
-     *              theirs through its edit instead ({@link ModelCubeEdit}), from where they began
-     */
     private void distribute(Vector3f step, boolean geometry, boolean cubes)
     {
         for (ModelNode node : geometry ? this.outermostNodes() : this.tree.getCurrent())
@@ -1136,18 +855,11 @@ public class UIModelGeometryEditor extends UIElement
                     cube.pivot.add(step);
                 }
 
-                /* Either way the bake owes a rebuild: a cube's quads are built about its pivot. */
                 this.dirty.add(group);
             }
         }
     }
 
-    /**
-     * The picked rows that no other picked row carries: a group's subtree carries the groups and
-     * the cubes below it, a cube carries nothing. What is carried comes along on its own, whether
-     * the pick is being moved ({@link #distribute}), copied or removed, and doing it again to a
-     * carried row would do it twice.
-     */
     private List<ModelNode> outermostNodes()
     {
         Set<String> picked = new HashSet<>();
@@ -1171,7 +883,6 @@ public class UIModelGeometryEditor extends UIElement
                 continue;
             }
 
-            /* A cube is carried by its own group; a group is carried only by one above it. */
             boolean carried = false;
 
             for (ModelGroup above = node.isGroup() ? group.parent : group; above != null && !carried; above = above.parent)
@@ -1188,16 +899,6 @@ public class UIModelGeometryEditor extends UIElement
         return outer;
     }
 
-    /**
-     * Every picked group's pivot to the middle of what that group draws — each on its own geometry,
-     * not on the pick's — as the translate row's icon. Only the pivot moves: cube and mesh
-     * coordinates are absolute in the model, so the geometry stays exactly where it stands and what
-     * changes is the point the bone turns about. A group with no geometry at all is passed over.
-     *
-     * <p>The leader goes through the stand-in rather than into the group, since the stand-in is what
-     * {@link #render} writes back every frame — the group would take the new pivot and lose it
-     * again on the very next one. The others have no stand-in and take it directly.</p>
-     */
     private void centerAnchor()
     {
         ModelGroup leader = this.sectionGroup();
@@ -1238,8 +939,6 @@ public class UIModelGeometryEditor extends UIElement
             return;
         }
 
-        /* The leader's new pivot is in the stand-in; the step it just took must not drag the others,
-         * which have already been centred on their own geometry — so it counts as carried in. */
         leader.initial.translate.set(this.anchor.translate);
         this.anchorApplied.copy(this.anchor);
 
@@ -1251,9 +950,6 @@ public class UIModelGeometryEditor extends UIElement
         this.modelPanel.closeModelEdit();
     }
 
-    /* The cube: the stand-in between its transform editor and the cube, and its own rows */
-
-    /** The stand-in takes the cube's numbers: its corner, its size, its rotation in radians; the rows below take its pivot and inflate. */
     private void loadCube(ModelCube cube)
     {
         this.standin.identity();
@@ -1271,7 +967,6 @@ public class UIModelGeometryEditor extends UIElement
         this.syncCubeRows(cube);
     }
 
-    /** The cube's own rows take its numbers — the pivot and the inflate, which have no stand-in. */
     private void syncCubeRows(ModelCube cube)
     {
         for (int i = 0; i < 3; i++)
@@ -1282,23 +977,6 @@ public class UIModelGeometryEditor extends UIElement
         this.inflate.setValue(cube == null ? 0D : cube.inflate);
     }
 
-    /**
-     * The leading cube's stand-in carried into the pick: every cube of it takes the change the
-     * stand-in made since the edit began ({@link ModelCubeEdit}) — the leader to the numbers shown,
-     * the rest each from its own — and the picked groups take the move step by step, as a group's
-     * move always has ({@link #distribute}). With nothing changed and no edit running, nothing is
-     * opened; a cube within a hair of its numbers is left alone, as a group's rest is.
-     *
-     * <p>Three things a gesture does that the rows don't. With the sphere over the tree on, a
-     * drag moves the pivots alone, as it does for a group — and then the position row runs ahead of
-     * the corner, which stays put, until {@link #endEdit} reads the cube back. The scale handles
-     * grow each cube FROM ITS PIVOT, which is where they sit, by the leader's factor — the size row
-     * grows them from the corner instead, which is what a corner and a size read as. And the rings
-     * turn each cube by the leader's turn about its own pivot, about the axes the ring is drawn
-     * about — on a ring of the local frame, each cube about its own — where the rotation row adds to
-     * each angle. Everything is taken from where the edit began, so an Escape mid-drag lands every
-     * cube back on its numbers exactly.</p>
-     */
     private void applyCube()
     {
         ModelCube cube = this.sectionCube();
@@ -1308,8 +986,6 @@ public class UIModelGeometryEditor extends UIElement
             return;
         }
 
-        /* Only the stand-in's own changes are carried: a picked group's move from the other section
-         * moves these cubes too, and must not be read as a move of theirs. */
         if (this.cubeEdit == null && (sameTransform(this.standin, this.applied) || this.standinMatches(cube)))
         {
             this.applied.copy(this.standin);
@@ -1319,15 +995,10 @@ public class UIModelGeometryEditor extends UIElement
 
         boolean gesture = this.cubeTransform.isEditing();
 
-        /* The row is the cube's corner, and a corner moved is the cube moved; the toggle only has
-         * a say while the gizmo or a hotkey is what's driving. */
         boolean geometry = !pivotOnly || !gesture;
         ModelCubeEdit edit = this.cubeEdit();
         Vector3f step = new Vector3f(this.standin.translate).sub(this.applied.translate);
 
-        /* The picked groups go with a cube's move only when the gizmo moves it — the gizmo moves the
-         * whole pick. The position row, as in Blockbench, moves the picked cubes alone; the groups
-         * have rows of their own. */
         if (this.cubeLeads() && !this.rowEdit && (step.x != 0F || step.y != 0F || step.z != 0F))
         {
             this.distribute(step, geometry, false);
@@ -1350,12 +1021,6 @@ public class UIModelGeometryEditor extends UIElement
         this.applied.copy(this.standin);
     }
 
-    /**
-     * Whether the gesture on the cube rows turns about the leading cube's own axes — a ring, or R
-     * with an axis key, in the local frame — so every cube of the pick turns about its own, as
-     * Blockbench turns a pick in its local space. The view's ring and the sphere turn about the
-     * scene's axes whatever the frame.
-     */
     private boolean turnsOwnAxes()
     {
         TransformGesture gesture = this.cubeTransform.getGesture();
@@ -1363,7 +1028,6 @@ public class UIModelGeometryEditor extends UIElement
         return gesture.getOp() == TransformOp.ROTATE && !gesture.isViewRotate() && !gesture.isSphereRotate() && gesture.space().isLocal();
     }
 
-    /** Whether the cube already has the numbers its stand-in shows — within a hair, as the round trip through radians leaves them. */
     private boolean standinMatches(ModelCube cube)
     {
         return cube.origin.equals(this.standin.translate, EPSILON)
@@ -1371,14 +1035,6 @@ public class UIModelGeometryEditor extends UIElement
             && cube.rotate.equals(degreesOf(this.standin, cube.rotate), EPSILON);
     }
 
-    /**
-     * The edit of the picked cubes, opened on the first change of their numbers: every cube of the
-     * pick as it stands before that change, and the stand-in as it was last carried in
-     * ({@link #applied}), which the change is measured from — a gizmo probe opens it having
-     * already nudged the stand-in, never the model. Dropped once nothing drives the numbers any
-     * more ({@link #render}), at the end of a drag or a gesture, and whenever the pick or the model
-     * changes under it.
-     */
     private ModelCubeEdit cubeEdit()
     {
         if (this.cubeEdit != null)
@@ -1396,15 +1052,12 @@ public class UIModelGeometryEditor extends UIElement
         {
             ModelGroup group = this.model.getGroup(node.group());
 
-            /* When the gizmo moves a leading cube, the picked groups carry their own cubes along;
-             * the rows move the cubes themselves, every one of them its own. */
             edit.add(group, group.cubes.get(node.cube()), own || picked.contains(node), own || outermost.contains(node), node.equals(shown));
         }
 
         return this.cubeEdit = edit;
     }
 
-    /** Whether the first of the pick is a cube — the gizmo is on the cube rows then, not on the group rows. */
     private boolean cubeLeads()
     {
         ModelNode leader = this.leaderNode();
@@ -1412,12 +1065,6 @@ public class UIModelGeometryEditor extends UIElement
         return leader != null && leader.isCube();
     }
 
-    /**
-     * Every picked cube's pivot to the middle of that cube, as the pivot row's icon — what the
-     * translate row's icon does for a group. Only the point moves: the cube stays exactly where it
-     * stands, and what changes is where it turns about. The cubes a picked group carries count;
-     * the groups' own pivots are left to their own icon.
-     */
     private void centerCubePivots()
     {
         if (this.sectionCube() == null)
@@ -1468,7 +1115,6 @@ public class UIModelGeometryEditor extends UIElement
         this.endEdit();
     }
 
-    /** The pivot alone: the point the cubes turn about, with the cubes left where they stand. */
     private void setCubePivot(int axis, float value)
     {
         ModelNode shown = this.sectionCubeNode();
@@ -1490,7 +1136,6 @@ public class UIModelGeometryEditor extends UIElement
         this.modelPanel.pushModelEdit(new ModelEditUndo(this.modelPanel, this.cubesLabel(UIKeys.MODEL_EDITOR_MODEL_UNDO_CUBE_PIVOT, edit.size()).get(), "pivot:" + shown.key(), before, this.snapshot()));
     }
 
-    /** How far the cubes grow past their corners on every side. */
     private void setInflate(float value)
     {
         ModelNode shown = this.sectionCubeNode();
@@ -1512,7 +1157,6 @@ public class UIModelGeometryEditor extends UIElement
         this.modelPanel.pushModelEdit(new ModelEditUndo(this.modelPanel, this.cubesLabel(UIKeys.MODEL_EDITOR_MODEL_UNDO_CUBE_INFLATE, edit.size()).get(), "inflate:" + shown.key(), before, this.snapshot()));
     }
 
-    /** What an edit of the cubes is called on the undo stack: the shown cube's own label, or how many cubes it took. */
     private IKey cubesLabel(IKey single, int cubes)
     {
         ModelNode shown = this.sectionCubeNode();
@@ -1523,12 +1167,6 @@ public class UIModelGeometryEditor extends UIElement
             : single.format(UIModelTree.cubeLabel(cube, shown.cube()));
     }
 
-    /**
-     * The same numbers on every cube of the pick — a paste or a reset of the cube rows, the one
-     * absolute edit of a pick, as in every editor of a pick in the mod. A pasted corner moves each
-     * cube there whole, pivot along, the way the position row moves one; a null leaves that row as
-     * it is. One undo step, and the rows read the cube back.
-     */
     private void pasteCubes(Vector3d corner, Vector3d size, Vector3d rotation)
     {
         if (this.sectionCube() == null)
@@ -1571,12 +1209,6 @@ public class UIModelGeometryEditor extends UIElement
         this.endEdit();
     }
 
-    /**
-     * Rebuild what changed numbers invalidated so far: the quads of the touched groups, and their
-     * bake alone — once a frame, however many times the numbers moved in it. A drag of a pad or a
-     * gizmo changes the numbers on every step, and re-uploading the whole model each time would be
-     * a drag's worth of needless work; the model as a whole is settled when the drag is over.
-     */
     private void bake()
     {
         if (this.dirty.isEmpty() || this.model == null)
@@ -1595,11 +1227,6 @@ public class UIModelGeometryEditor extends UIElement
         this.unsettled = true;
     }
 
-    /**
-     * Settle the model as a whole after changed numbers: whatever is still unbaked, then — through
-     * the panel — its bake, its welds and its animator, which a group's own bake leaves behind.
-     * Nothing to do while nothing changed.
-     */
     private void settle()
     {
         this.bake();
@@ -1611,17 +1238,11 @@ public class UIModelGeometryEditor extends UIElement
         }
     }
 
-    /** Whether a gizmo or hotkey gesture is driving one of the editors, so the numbers haven't settled yet. */
     private boolean gestureRunning()
     {
         return this.transform.isEditing() || this.cubeTransform.isEditing();
     }
 
-    /**
-     * Whether a pad of the rows under the tree is being dragged — the numbers move on every step of
-     * it, and the model settles when it's let go. The group's own pivot row is in here too: with a
-     * cube picked along with the group, the step it hands out reaches the cube.
-     */
     private boolean padDragging()
     {
         for (UITrackpad pad : new UITrackpad[]{this.transform.tx, this.transform.ty, this.transform.tz, this.cubeTransform.tx, this.cubeTransform.ty, this.cubeTransform.tz, this.cubeTransform.sx, this.cubeTransform.sy, this.cubeTransform.sz, this.cubeTransform.rx, this.cubeTransform.ry, this.cubeTransform.rz, this.pivotFields[0], this.pivotFields[1], this.pivotFields[2], this.inflate})
@@ -1635,12 +1256,6 @@ public class UIModelGeometryEditor extends UIElement
         return this.cubeUV.dragging();
     }
 
-    /**
-     * The stand-ins are the truth of the picked row's numbers for as long as it's picked — see the
-     * class. What they changed is baked once a frame, and the model settles as a whole as soon as
-     * nothing is driving the numbers any more — which is also where an edit of the cubes ends: a
-     * typed number is an edit of its own.
-     */
     @Override
     public void render(UIContext context)
     {
@@ -1662,12 +1277,6 @@ public class UIModelGeometryEditor extends UIElement
         super.render(context);
     }
 
-    /**
-     * The rows read their numbers back once nothing drives them, if something else changed those
-     * numbers meanwhile — the other section's move of the pick, a group's gizmo carrying the cubes
-     * the cube rows show. Only on a real difference, so a stand-in switched to quaternions keeps its
-     * mode while nothing touches it.
-     */
     private void syncStandins()
     {
         ModelGroup group = this.sectionGroup();
@@ -1687,9 +1296,6 @@ public class UIModelGeometryEditor extends UIElement
         }
     }
 
-    /* An edit of the numbers: the model before it, the model after it, one step on the stack — the
-     * steps of a single gesture merge, and its end keeps the next one apart. */
-
     private MapType snapshot()
     {
         return this.model.toData();
@@ -1703,7 +1309,6 @@ public class UIModelGeometryEditor extends UIElement
         }
     }
 
-    /** A change of the group rows: their group's rest, and the pick's step with it. */
     private void commitGroupEdit()
     {
         ModelGroup group = this.sectionGroup();
@@ -1719,8 +1324,6 @@ public class UIModelGeometryEditor extends UIElement
 
         this.applyAnchor();
 
-        /* A scale of the branch is a step of its own, by its own name: the steps of a gesture merge
-         * under the first one's, and a gesture can switch from scaling to moving on the way. */
         boolean scaling = this.transform.isEditing() && this.transform.getGesture().getOp() == TransformOp.SCALE;
         IKey label = scaling
             ? UIKeys.MODEL_EDITOR_MODEL_UNDO_SCALE.format(group.id)
@@ -1732,7 +1335,6 @@ public class UIModelGeometryEditor extends UIElement
         this.before = null;
     }
 
-    /** A change of the cube rows: every cube of the pick by it. */
     private void commitCubeEdit()
     {
         ModelNode shown = this.sectionCubeNode();
@@ -1749,13 +1351,6 @@ public class UIModelGeometryEditor extends UIElement
         this.before = null;
     }
 
-    /**
-     * The end of a gesture or a pad's drag: its undo step closes, and the model settles. The cube's
-     * stand-in is read back from the cube afterwards — a gesture can leave it ahead of the numbers
-     * it shows, growing the cube from its pivot without the position row, or moving the pivot alone
-     * while the row followed the gizmo — and the group rows are read back too if the move they
-     * didn't make shifted their group.
-     */
     private void endEdit()
     {
         this.cubeEdit = null;
@@ -1780,12 +1375,6 @@ public class UIModelGeometryEditor extends UIElement
         }
     }
 
-    /**
-     * An edit of the picked cube's own numbers made from outside — the unwrap rows under it:
-     * snapshot, change, mark what it draws as for rebuilding, one undo step. {@code key} merges the
-     * steps of a drag, with the cube's address added to it, so a drag on one cube never merges into
-     * a drag on another; null for a change that stands on its own.
-     */
     void editCube(IKey label, String key, Runnable mutation)
     {
         ModelNode leader = this.leaderNode();
@@ -1802,17 +1391,11 @@ public class UIModelGeometryEditor extends UIElement
         this.modelPanel.pushModelEdit(new ModelEditUndo(this.modelPanel, label.get(), key == null ? null : key + ":" + leader.key(), before, this.snapshot()));
     }
 
-    /** The end of such an edit: its undo step closes and the model settles. */
     void closeCubeEdit()
     {
         this.endEdit();
     }
 
-    /**
-     * The sheet every unwrap is measured against. It belongs to the model rather than to any one
-     * cube — it is the file's {@code texture}, not the size of the PNG — so the whole model's quads
-     * follow it and every group's bake is rebuilt.
-     */
     void setTextureSize(int width, int height)
     {
         if (this.model == null || width <= 0 || height <= 0 || (this.model.textureWidth == width && this.model.textureHeight == height))
@@ -1827,11 +1410,6 @@ public class UIModelGeometryEditor extends UIElement
         this.modelPanel.pushModelEdit(new ModelEditUndo(this.modelPanel, UIKeys.MODEL_EDITOR_MODEL_UNDO_TEXTURE_SIZE.format(width, height).get(), "texture_size", before, this.snapshot()));
     }
 
-    /* The structure: rows added, copied, removed, renamed, moved — each one undo step, settled and
-     * shown through the panel right after. A verb acts on the rows nothing else in the pick carries
-     * ({@link #outermostNodes}), so a group and a cube of it never get it twice. */
-
-    /** An edit of the model's structure: snapshot, change, push, settle. */
     private void edit(IKey label, Runnable mutation)
     {
         MapType before = this.snapshot();
@@ -1841,13 +1419,11 @@ public class UIModelGeometryEditor extends UIElement
         this.modelPanel.modelStructureChanged();
     }
 
-    /** Where a group sits among its siblings: its parent's children, or the model's roots. */
     private List<ModelGroup> siblings(ModelGroup group)
     {
         return group.parent == null ? this.model.topGroups : group.parent.children;
     }
 
-    /** A name no group has, from {@code base}: the base itself, else with a number after it; {@code taken} holds the names given out before the model knows them. */
     private String uniqueName(String base, Set<String> taken)
     {
         String name = base;
@@ -1862,7 +1438,6 @@ public class UIModelGeometryEditor extends UIElement
         return name;
     }
 
-    /** A new, empty group under the picked one (at its pivot) — under a picked cube's group — or at the root with nothing picked. */
     private void addGroup()
     {
         if (this.model == null)
@@ -1878,7 +1453,6 @@ public class UIModelGeometryEditor extends UIElement
         this.select(name);
     }
 
-    /** A new, empty group under {@code parent} (at the root with none), resting at {@code pivot} — the model's origin for none. */
     private ModelGroup addBone(String name, ModelGroup parent, Vector3f pivot)
     {
         ModelGroup group = new ModelGroup(name);
@@ -1893,15 +1467,6 @@ public class UIModelGeometryEditor extends UIElement
         return group;
     }
 
-    /**
-     * The IK shortcut: ask what the controls should hang off, then make the three bones an IK chain
-     * wants around the picked one. Bones only — what actually solves lives on the FORM (its bones'
-     * IK), which this panel doesn't hold, so the chain is still switched on there; the names are a
-     * convention of the rigger's, nothing in BBS reads them.
-     *
-     * <p>The picked bone and everything under it are refused as the parent: a controller inside the
-     * chain it drives is the one arrangement IK can't solve.</p>
-     */
     private void pickIKParent()
     {
         String id = this.getSelected();
@@ -1919,16 +1484,6 @@ public class UIModelGeometryEditor extends UIElement
         this.getContext().replaceContextMenu(picker);
     }
 
-    /**
-     * The tip inside the picked bone, the controller under {@code parentId} (the root for no bone) and
-     * the pole inside the controller, as one undo step. All three rest at the picked bone's pivot — they
-     * start on the joint they were asked about and are dragged out from there.
-     *
-     * <p>The tip and the controller become the pick, in that order, so the very next drag moves the two
-     * of them together: they have to sit on the same point for the chain to switch on without a jump,
-     * and picked together they can no longer drift apart. The pole is left out — where it goes is the
-     * chain's business, not the tip's.</p>
-     */
     private void addIKBones(String id, String parentId)
     {
         ModelGroup group = this.model == null ? null : this.model.getGroup(id);
@@ -1953,12 +1508,6 @@ public class UIModelGeometryEditor extends UIElement
         this.selectGroups(List.of(end, controller));
     }
 
-    /**
-     * A new cube in the leading row's group — right under a picked cube, else last — sitting on the
-     * group's pivot, four pixels on a side. It comes wrapped in the texture's top left corner
-     * rather than bare: a cube with no faces at all draws nothing, and a new cube you can't see
-     * reads as a bug rather than as a cube waiting to be unwrapped.
-     */
     private void addCube()
     {
         ModelNode leader = this.leaderNode();
@@ -1984,12 +1533,6 @@ public class UIModelGeometryEditor extends UIElement
         this.select(ModelNode.cube(group.id, at));
     }
 
-    /**
-     * A copy of every picked row, each right after its original — a group among its siblings with
-     * everything inside it, a cube among its group's cubes — as one undo step; the copies become
-     * the pick. A row inside a picked group is left out: its copy already comes along inside that
-     * one.
-     */
     private void duplicateNodes()
     {
         List<ModelNode> nodes = this.outermostNodes();
@@ -2033,8 +1576,6 @@ public class UIModelGeometryEditor extends UIElement
                 siblings.add(siblings.indexOf(group) + 1, groupCopies.get(i));
             }
 
-            /* Back to front: a copy slipped in after its original pushes every cube behind it along,
-             * and the numbers of the ones still to be copied must not move under them. */
             for (int i = cubes.size() - 1; i >= 0; i--)
             {
                 ModelNode node = cubes.get(i);
@@ -2063,7 +1604,6 @@ public class UIModelGeometryEditor extends UIElement
         this.selectAll(pick);
     }
 
-    /** A group and its subtree as new groups under new names, the cubes rebuilt from their data. */
     private ModelGroup copy(ModelGroup group, Set<String> taken)
     {
         ModelGroup copy = new ModelGroup(this.uniqueName(group.id, taken));
@@ -2079,7 +1619,6 @@ public class UIModelGeometryEditor extends UIElement
         return copy;
     }
 
-    /** A cube as a new one with the same numbers, its name along: nothing refers to a cube by name. */
     private ModelCube copyCube(ModelCube cube)
     {
         ModelCube copy = new ModelCube();
@@ -2090,10 +1629,6 @@ public class UIModelGeometryEditor extends UIElement
         return copy;
     }
 
-    /**
-     * Removing a group takes its subtree and its cubes with it, so a pick with any group in it is
-     * asked about first. Cubes go without a question, the way a row of any other list goes.
-     */
     private void askRemoveNodes()
     {
         List<ModelNode> nodes = this.outermostNodes();
@@ -2182,14 +1717,12 @@ public class UIModelGeometryEditor extends UIElement
                 this.siblings(group).remove(group);
             }
 
-            /* By the cube itself, not by its number: every cube one of them takes moves the rest. */
             for (int i = 0; i < cubes.size(); i++)
             {
                 owners.get(i).cubes.remove(cubes.get(i));
             }
         });
 
-        /* The row above what went takes the pick, so a run of deletions carries on from there. */
         List<ModelNode> rows = this.tree.getList();
 
         if (rows.isEmpty())
@@ -2202,13 +1735,11 @@ public class UIModelGeometryEditor extends UIElement
         }
     }
 
-    /** The undo label for a verb on one row (what it's called) or on several (how many). */
     private IKey label(IKey one, IKey many, List<ModelNode> nodes)
     {
         return nodes.size() == 1 ? one.format(this.nodeLabel(nodes.get(0))) : many.format(nodes.size());
     }
 
-    /** What a row is called: a group's name, or what the tree calls the cube. */
     private String nodeLabel(ModelNode node)
     {
         ModelGroup group = this.model == null ? null : this.model.getGroup(node.group());
@@ -2217,7 +1748,6 @@ public class UIModelGeometryEditor extends UIElement
         return cube == null ? node.group() : UIModelTree.cubeLabel(cube, node.cube());
     }
 
-    /** The name field, committed: the picked row takes the name, whichever kind it is. */
     private void rename(String to)
     {
         ModelNode leader = this.leaderNode();
@@ -2232,11 +1762,6 @@ public class UIModelGeometryEditor extends UIElement
         }
     }
 
-    /**
-     * Rename the picked group everywhere the model's folder knows it, as one undo step that carries
-     * the config along. A name that's empty, unchanged or taken is refused, and the field goes back
-     * to the name the group has.
-     */
     private void renameGroup(String to)
     {
         ModelGroup group = this.picked();
@@ -2260,10 +1785,6 @@ public class UIModelGeometryEditor extends UIElement
         this.select(to);
     }
 
-    /**
-     * Name the picked cube — or take its name away, so it goes by its number again. Nothing refers
-     * to a cube by name, so any name goes, a repeated one included.
-     */
     private void renameCube(ModelNode node, String to)
     {
         ModelCube cube = this.leadCube();
@@ -2281,9 +1802,6 @@ public class UIModelGeometryEditor extends UIElement
         this.edit(UIKeys.MODEL_EDITOR_MODEL_UNDO_CUBE_RENAME.format(from, named), () -> cube.name = to);
     }
 
-    /* Drops, as the tree reports them */
-
-    /** A row dropped between rows. */
     private void moveNode(ModelNode dragged, ModelNode before)
     {
         if (dragged.isGroup())
@@ -2296,7 +1814,6 @@ public class UIModelGeometryEditor extends UIElement
         }
     }
 
-    /** A row dropped onto a group's row: inside it, last. */
     private void dropNode(ModelNode dragged, String parentId)
     {
         if (dragged.isGroup())
@@ -2309,13 +1826,6 @@ public class UIModelGeometryEditor extends UIElement
         }
     }
 
-    /**
-     * A cube dropped between rows lands in the group the caret is inside of: above another cube, in
-     * its place among that group's cubes; above a group's row, at the end of the cubes of the group
-     * that row sits in — which is exactly where the caret is drawn, after the last cube and before
-     * the first group inside. A cube has nowhere to live at the root, so a caret there, or past the
-     * last row, is the one drop it has no answer for.
-     */
     private void moveCube(ModelNode dragged, ModelNode before)
     {
         ModelGroup target = before == null || this.model == null ? null : this.model.getGroup(before.group());
@@ -2335,7 +1845,6 @@ public class UIModelGeometryEditor extends UIElement
         }
     }
 
-    /** A cube into {@code to} at {@code index} — the end for -1 — as one undo step; it stays picked. */
     private void moveCubeInto(ModelNode dragged, ModelGroup to, int index)
     {
         ModelGroup from = this.model == null ? null : this.model.getGroup(dragged.group());
@@ -2352,8 +1861,6 @@ public class UIModelGeometryEditor extends UIElement
         {
             from.cubes.remove(dragged.cube());
 
-            /* Taking the cube out first pulls everything behind it down a place — the place it was
-             * headed for included, when that is among the cubes it just left. */
             int at = index < 0 ? to.cubes.size() : index - (to == from && dragged.cube() < index ? 1 : 0);
 
             to.cubes.add(Math.max(0, Math.min(at, to.cubes.size())), cube);
@@ -2362,13 +1869,6 @@ public class UIModelGeometryEditor extends UIElement
         this.select(ModelNode.cube(to.id, landed[0]));
     }
 
-    /**
-     * A group dropped between rows becomes the sibling right before {@code before} — at whatever
-     * depth that row sits, since changing a parent is allowed here — or, above a cube's row, the
-     * first group inside that cube's group: that is where the caret sits; {@code before} null sends
-     * it to the end of the roots. A drop inside the group's own subtree is refused: it would take
-     * the group out of the model with it.
-     */
     private void moveGroup(String id, ModelNode before)
     {
         ModelGroup group = this.model == null ? null : this.model.getGroup(id);
@@ -2401,7 +1901,6 @@ public class UIModelGeometryEditor extends UIElement
         this.select(id);
     }
 
-    /** Whether {@code group} is {@code ancestor} itself or sits somewhere under it. */
     private static boolean inside(ModelGroup group, ModelGroup ancestor)
     {
         for (ModelGroup parent = group; parent != null; parent = parent.parent)
@@ -2415,7 +1914,6 @@ public class UIModelGeometryEditor extends UIElement
         return false;
     }
 
-    /** A group dropped onto another goes inside it, last. */
     private void reparentGroup(String id, String parentId)
     {
         ModelGroup group = this.model == null ? null : this.model.getGroup(id);
@@ -2434,7 +1932,6 @@ public class UIModelGeometryEditor extends UIElement
         this.select(id);
     }
 
-    /** Three numbers of a copied transform from {@code offset}; zero where one isn't a number. */
     private static Vector3d copiedVector(ListType list, int offset)
     {
         Vector3d vector = new Vector3d();
@@ -2450,12 +1947,6 @@ public class UIModelGeometryEditor extends UIElement
         return vector;
     }
 
-    /**
-     * The cube rows' editor. What is typed or dragged into it is a change the whole pick takes
-     * ({@link ModelCubeEdit}); a paste or a reset is the one absolute edit of a pick, as in every
-     * editor of a pick in the mod — the same numbers on every cube ({@link #pasteCubes}), and a
-     * whole paste as one undo step rather than three.
-     */
     private class UICubeTransform extends UIPropTransform
     {
         @Override

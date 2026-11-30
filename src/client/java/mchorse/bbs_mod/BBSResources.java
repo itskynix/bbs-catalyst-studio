@@ -9,11 +9,6 @@ public class BBSResources
 {
     private static WatchDog watchDog;
 
-    /**
-     * Bumped on every change the watchdog sees in the assets folder. A browser over the
-     * assets compares it against what it last saw and relists — no per-instance listener
-     * to register and forget, no polling of the disk.
-     */
     private static int assetsVersion;
 
     public static void init()
@@ -43,7 +38,6 @@ public class BBSResources
         return assetsVersion;
     }
 
-    /** For code that changed the assets itself and wants browsers to relist right away. */
     public static void markAssetsChanged()
     {
         assetsVersion += 1;

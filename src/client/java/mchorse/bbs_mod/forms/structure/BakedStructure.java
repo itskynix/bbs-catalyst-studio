@@ -42,43 +42,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Pre-tesselated structure geometry: all blocks + fluids are run through the vanilla renderer
- * ONCE (smooth AO and biome tint get baked into vertex colors), the resulting vertex data is
- * kept per render layer and replayed every frame with just a matrix transform — the same idea
- * as Create's SuperByteBuffer, minus the dependency.
- *
- * <p>A bake is valid for one (structure, biome) pair — the renderer rebakes when its
- * {@link StructureRenderWorld} instance changes — and for one resource generation:
- * {@link #invalidateAll()} is hooked to Fabric's render-state invalidation (resource pack
- * switch, F3+A), because baked sprite UVs go stale when atlases rebuild.</p>
- */
 public class BakedStructure
 {
-    /**
-     * Where the color overlay pass draws. What eliminated the alternatives, in order:
-     *
-     * <ul>
-     * <li>its shader must read the overlay channel. The terrain shaders the structure normally
-     * draws through have no such channel at all, and neither does {@code entity_translucent_cull},
-     * the layer its own translucent blocks go to;</li>
-     * <li>its name must not contain "translucent", or the provider defers it into the frame's
-     * sorted translucent queue — which draws it long after the overlay texture was unbound;</li>
-     * <li>it must cut out on the raw texel alpha, so leaves and plants keep their shape at any
-     * overlay strength (a cutout shader tests the texel before the vertex color reaches it).</li>
-     * </ul>
-     *
-     * <p>Blending and back-face culling are turned back on for the draw by the renderer, through
-     * the same per-layer hook that binds the overlay texture: the pass composites rather than
-     * replaces, and a plant's double-sided cross must not be painted twice.</p>
-     */
     public static final RenderLayer OVERLAY_LAYER = RenderLayer.getEntityCutoutNoCull(SpriteAtlasTexture.BLOCK_ATLAS_TEXTURE, false);
 
     private static int globalGeneration;
 
     private static final Direction[] DIRECTIONS = Direction.values();
 
-    /** Scratch builder reused across bakes (grows once and stays). */
     //? if >=1.21 {
     /*private static BufferAllocator scratchAllocator;
     *///?} else {
@@ -87,7 +58,6 @@ public class BakedStructure
 
     private final List<BakedLayer> layers = new ArrayList<>();
 
-    /** Sprites referenced by the baked geometry — marked active for Sodium every frame. */
     private final Set<Sprite> sprites = new HashSet<>();
 
     private final StructureRenderWorld world;
@@ -150,7 +120,6 @@ public class BakedStructure
                 }
             }
 
-            /* End + repack into a tight POSITION_COLOR_TEXTURE_LIGHT_NORMAL buffer. */
             BakedBuffer baked = endAndNormalize(builder);
 
             if (baked == null)
@@ -160,14 +129,12 @@ public class BakedStructure
 
             if (baked.data() == null)
             {
-                /* Format missed standard block attributes — skip the layer */
                 continue;
             }
 
             ByteBuffer copy = baked.data();
             int vertexCount = baked.vertexCount();
 
-            /* Re-impose vanilla's opaque-block invariant on non-translucent layers (see forceOpaque). */
             if (!isTranslucent(layer))
             {
                 forceOpaque(copy, vertexCount);
@@ -179,7 +146,6 @@ public class BakedStructure
         return result;
     }
 
-    /** Remember which sprites the block/fluid at this position uses (for Sodium animation). */
     private void collectSprites(BlockRenderManager manager, StructureRenderWorld world, BlockPos pos, BlockState state, Random random)
     {
         if (state.getRenderType() == BlockRenderType.MODEL)
@@ -221,14 +187,6 @@ public class BakedStructure
         }
     }
 
-    /** Re-impose vanilla's opaque-block invariant: set every vertex's color alpha to {@code 0xFF}.
-     *
-     * <p>Vanilla's {@code BlockModelRenderer} always writes alpha 1.0 there, but with Continuity
-     * installed the bake is serviced by an FRAPI renderer (Indium), and under Iris with separate-AO
-     * that path stuffs the AO coefficient into the alpha byte instead of opacity. Our blend-enabled
-     * entity-layer replay would otherwise read that as transparency and the whole structure turns
-     * see-through. The form/film tint alpha is applied separately at replay, so resetting the baked
-     * alpha here is safe (opaque layers carry no meaningful per-vertex alpha anyway).</p> */
     private static void forceOpaque(ByteBuffer copy, int count)
     {
         for (int i = 0; i < count; i++)
@@ -237,30 +195,11 @@ public class BakedStructure
         }
     }
 
-    /** Layers whose per-vertex alpha is real opacity; everything else is opaque (alpha ignorable). */
     private static boolean isTranslucent(RenderLayer layer)
     {
         return layer == RenderLayer.getTranslucent() || layer == RenderLayer.getTripwire();
     }
 
-    /**
-     * Map a terrain block layer to the matching BBS-provider entity layer. Both targets are keyed
-     * in {@code FormUtilsClient}'s buffer map, so the provider flushes them in insertion order —
-     * {@code getEntityCutout} (opaque) before {@code getEntityTranslucentCull} (translucent). This
-     * is the route BBS's own block form takes, and the ordering is what makes semi-transparent
-     * blocks/fluids composite over the opaque geometry behind them instead of hiding it.
-     *
-     * <p>{@code getItemEntityTranslucentCull} is deliberately avoided: it is NOT in the provider's
-     * map, so it falls back to the shared buffer that {@code Immediate.draw()} flushes first —
-     * which would draw translucent before opaque and bring the bug back.</p>
-     */
-    /**
-     * Whether the structure's own geometry is routed through entity layers instead of the terrain
-     * ones (see {@link #render}). The color overlay follows from it: an entity layer's shader
-     * mixes the bound overlay into the fragment in place, so {@link #renderOverlay} would double
-     * it there, while the terrain layers have no overlay channel at all and the pass is the only
-     * way to get one.
-     */
     public static boolean usesEntityLayers()
     {
         return BBSRendering.isIrisShadersEnabled();
@@ -276,21 +215,8 @@ public class BakedStructure
         return TexturedRenderLayers.getEntityCutout();
     }
 
-    /**
-     * Replay the baked vertices into the provider's layer buffers, transforming positions and
-     * normals by the given matrices and multiplying colors by {@code tint} (ARGB; the form/film
-     * color — applied here instead of a wrapping consumer, which would also have to survive the
-     * substitute wrapper the block entities use).
-     *
-     * <p>Light: the sky component comes from {@code contextLight} (the form's world/entity
-     * light, already modulated by the {@code lighting} form property), the block component is
-     * the max of context and baked light — so the structure darkens in caves/at night like any
-     * other form, while baked emitters (glowstone, lamps) keep glowing. UI previews pass
-     * {@code MAX_LIGHT_COORDINATE} which makes everything full-bright.</p>
-     */
     public void render(MatrixStack.Entry entry, CustomVertexConsumerProvider consumers, int contextLight, int tint)
     {
-        /* Sodium only animates sprites it saw this frame — baked geometry bypasses it */
         SodiumSpriteHook.markActive(this.sprites);
 
         Matrix4f pose = entry.getPositionMatrix();
@@ -299,21 +225,6 @@ public class BakedStructure
         int contextSky = (contextLight >> 16) & 0xFFFF;
         boolean shaders = usesEntityLayers();
 
-        /* Transparency only needs the right draw ORDER against the shared depth buffer: opaque must
-         * be flushed (writing depth) before translucent draws over it. We exploit that while also
-         * keeping the right SHADING:
-         *
-         * - opaque layers go to the terrain block layers. The vanilla terrain shader applies no
-         *   directional diffuse, so the smooth AO / face-shade already baked into the vertex colors
-         *   shows as-is (entity layers would re-shade and darken the whole structure). The provider
-         *   flushes each terrain layer as it switches, so their depth lands before the translucent
-         *   pass.
-         * - translucent goes to BBS's KEYED entity translucent-cull layer, which the provider draws
-         *   last (after every terrain layer) — so glass/water/ice composite over the opaque blocks
-         *   behind them instead of hiding them.
-         *
-         * Under a shaderpack Iris owns the terrain pipeline and relights everything itself, so the
-         * whole structure is fed through entity layers instead (no double-diffuse there). */
         for (BakedLayer baked : this.layers)
         {
             RenderLayer target;
@@ -335,19 +246,6 @@ public class BakedStructure
         }
     }
 
-    /**
-     * The color overlay pass: the same geometry replayed once more into {@link #OVERLAY_LAYER},
-     * where the fragment takes its color entirely from the overlay texture the caller bound (at
-     * full strength) and {@code strength} rides in the vertex alpha — so the pass composites into
-     * {@code mix(structure, overlay, strength)} over what {@link #render} just drew.
-     *
-     * <p>A second pass is what the overlay costs here: the terrain shaders have no overlay
-     * channel to mix the color in place, and rerouting the structure to an entity layer to get
-     * one would re-shade the whole thing (see {@link #render}). The pass itself is immune to that
-     * re-shading — the overlay texture overwrites the fragment's RGB, so the entity layer's
-     * directional diffuse never reaches it. Only alpha survives, which is why the baked per-vertex
-     * alpha (real opacity on the translucent layer) still scales the strength.</p>
-     */
     public void renderOverlay(MatrixStack.Entry entry, CustomVertexConsumerProvider consumers, int contextLight, float strength)
     {
         int alpha = (int) (MathUtils.clamp(strength, 0F, 1F) * 255F);
@@ -365,8 +263,6 @@ public class BakedStructure
         int contextBlock = contextLight & 0xFFFF;
         int contextSky = (contextLight >> 16) & 0xFFFF;
 
-        /* White RGB: this pass carries the strength and nothing else — the color arrives through
-         * the bound overlay texture, which the layer's shader writes over the fragment */
         int tint = (alpha << 24) | 0xFFFFFF;
 
         for (BakedLayer baked : this.layers)
@@ -412,7 +308,6 @@ public class BakedStructure
         }
     }
 
-    /** Begin a scratch vertex buffer for the given draw mode + format (a single reused builder). */
     private static BufferBuilder beginBuffer(VertexFormat.DrawMode mode, VertexFormat format)
     {
         //? if >=1.21 {
@@ -434,9 +329,6 @@ public class BakedStructure
         //?}
     }
 
-    /** End the builder and copy its vertices into a tight {@code POSITION_COLOR_TEXTURE_LIGHT_NORMAL}
-     *  ({@link BakedBuffer#STRIDE}-byte) template. Returns null if the builder was empty; a
-     *  {@link BakedBuffer} with null data if the format misses standard block attributes. */
     private static BakedBuffer endAndNormalize(BufferBuilder builder)
     {
         var built = builder.endNullable();
@@ -463,18 +355,6 @@ public class BakedStructure
         return new BakedBuffer(copy, count);
     }
 
-    /**
-     * Copy the built vertex data into a tightly packed {@code POSITION_COLOR_TEXTURE_LIGHT_NORMAL}
-     * template. With an Iris shaderpack active the builder's actual format is EXTENDED (bigger
-     * stride, extra attributes appended), so the vanilla attributes are extracted by their real
-     * offsets; returns null if the format misses any of them.
-     *
-     * <p>The copy lives on the heap. It used to be off-heap for the raw replay path, which
-     * bulk-copied it into the builder's own direct buffer; that path is gone and every remaining
-     * reader is an absolute {@code get}, which a heap buffer serves just as well. Off-heap would
-     * now only buy a second memory budget to exhaust and a {@code Cleaner} to wait on — a bake
-     * replaced on every biome change or resource reload is much better left to the GC.</p>
-     */
     private static ByteBuffer normalize(ByteBuffer source, VertexFormat format, int count)
     {
         int stride = format.getVertexSizeByte();
@@ -534,7 +414,6 @@ public class BakedStructure
         return copy;
     }
 
-    /** Emit one fully-specified vertex (the explicit {@code next()} terminator finishes it). */
     private static void emitVertex(VertexConsumer out, float x, float y, float z, int r, int g, int b, int a,
         float u, float v, int overlay, int blockLight, int skyLight, float nx, float ny, float nz)
     {

@@ -50,7 +50,6 @@ public class MorphRenderer
 
                 matrixStack.push();
 
-                /* Locomotion smoothing of the worn form: drawn where the smoothed walk has it, not where the player is */
                 double[] smoothed = mchorse.bbs_mod.film.LocomotionSmoother.morphOffset(player, g);
 
                 if (smoothed != null)
@@ -60,9 +59,6 @@ public class MorphRenderer
 
                 matrixStack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-bodyYaw));
 
-                /* This render replaces LivingEntityRenderer's own transforms,
-                 * so the fall of a dead body has to be repeated here - without
-                 * it a morphed player never went down when they died */
                 DeathPose.apply(matrixStack, player.deathTime, g);
 
                 FormUtilsClient.render(morph.getForm(), new FormRenderingContext()

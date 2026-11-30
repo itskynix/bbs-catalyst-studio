@@ -6,18 +6,6 @@ import mchorse.bbs_mod.forms.forms.utils.FormBone;
 import mchorse.bbs_mod.forms.forms.utils.ValueBones;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 
-/**
- * The IK exchange format: {@code {"chains": {tip: {...}}, "bones": {bone: {...}}}} — chains keyed
- * by their tip bone, per-bone joint freedom keyed by bone. It is what IK presets are saved as, and
- * what forms saved before the bones group stored in their {@code ik} blob — one reader serves both.
- * The form itself now persists IK inside {@link ValueBones}, per bone.
- *
- * <p>Data written before the joints existed was the flat chains map itself (no wrapper); it is
- * still read: a map WITHOUT a "chains" key is taken as the legacy flat form. That missing wrapper
- * doubles as the version marker of the IK redesign: a flat map was authored on the OLD
- * position-level solver, so its chains migrate with {@code classic} ON — a two-bone limb keeps
- * solving the way it was posed and nothing an animator already tuned shifts under them.</p>
- */
 public final class BoneIKIO
 {
     private static final boolean DEFAULT_ENABLED = true;
@@ -27,11 +15,6 @@ public final class BoneIKIO
     {
     }
 
-    /**
-     * Reads the exchange format into the bones group. With {@code reset}, every bone's chain and
-     * joint are neutralized first — a preset is a complete state, so a chain absent from it ends
-     * up gone (legacy form loading passes false: the group is fresh).
-     */
     public static void read(MapType root, ValueBones bones, boolean reset)
     {
         if (reset)
@@ -63,8 +46,6 @@ public final class BoneIKIO
         boolean wrapped = root.has("chains", BaseType.TYPE_MAP);
         MapType chainsMap = wrapped ? root.getMap("chains") : root;
 
-        /* Pre-redesign data: the old solver is what these chains were posed
-         * against, so they come back with it on. */
         boolean defaultClassic = !wrapped;
 
         for (String tip : chainsMap.keys())
@@ -129,7 +110,6 @@ public final class BoneIKIO
         }
     }
 
-    /** Writes every configured chain and non-free joint in the exchange format; empty means none. */
     public static MapType write(ValueBones bones)
     {
         MapType root = new MapType();
@@ -245,17 +225,11 @@ public final class BoneIKIO
         return root;
     }
 
-    /**
-     * Bones that never carry an IK chain: the head stays pure FK (the animation and the look-at own
-     * it). A chain on it — from an old preset, a stored form or a hand edit — is ignored on load and
-     * on compile, so it cannot sway the head while the body walks.
-     */
     public static boolean isFkOnly(String bone)
     {
         return "head".equals(bone);
     }
 
-    /** Neutralizes a bone's chain: the addresses, the modes and the scalars all back to default. */
     public static void clearChain(FormBone bone)
     {
         bone.ikTarget.set("");

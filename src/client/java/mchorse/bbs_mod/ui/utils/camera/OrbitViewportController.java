@@ -22,26 +22,12 @@ import org.joml.Vector3d;
 import org.joml.Vector3f;
 import org.joml.Vector3i;
 
-/**
- * Flying an editor viewport by turning around what is being looked at: the left button swings
- * the camera about a pivot, the middle one slides that pivot along the plane of the screen,
- * the wheel closes in by a share of the distance, and WASD walks the pivot itself. What is
- * drawn chases where the input has put it, so nothing snaps.
- *
- * <p>None of that knows what is being looked at. A host says where its subject is (a replay of
- * a film, a model block in the world), what the viewport and its camera are, and how fast the
- * user asked to move; and it may hand the orbit an <em>anchor</em> to hang off, in which case
- * the pivot and the rotation are kept in the anchor's frame and the subject carries the camera
- * with it. With no anchor the frame is the world's and the same maths passes world values
- * through untouched.</p>
- */
 public abstract class OrbitViewportController implements ICameraController
 {
     public static final float PITCH_LIMIT = MathUtils.PI * 0.5F - 0.01F;
     public static final float MIN_DISTANCE = 0.5F;
     public static final float MAX_DISTANCE = 256F;
 
-    /** How far the cursor must travel before a press counts as a drag rather than a click. */
     private static final int DRAG_THRESHOLD = 3;
 
     public boolean enabled;
@@ -52,26 +38,20 @@ public abstract class OrbitViewportController implements ICameraController
     private final Vector2i pressOrigin = new Vector2i();
     private boolean dragged;
 
-    /* The state the input drives. */
     protected final Vector2f targetRotation = new Vector2f();
     protected final Vector3f targetPivot = new Vector3f();
     protected float targetDistance;
 
-    /* The state that is rendered, smoothly chasing the target above. */
     protected final Vector2f rotation = new Vector2f();
     protected final Vector3f pivot = new Vector3f();
     protected float distance;
 
-    /** Whether the pivot has been placed onto the subject after a reset. */
     protected boolean positioned;
 
     private boolean ortho;
 
-    /* Whether ortho was turned on by an axis snap rather than by the user, in
-     * which case orbiting away from the axis turns it back off (see rotate). */
     private boolean autoOrtho;
 
-    /* The frame the orbit is kept in; identity when it hangs off nothing. */
     protected final Vector3d anchorPosition = new Vector3d();
     protected float anchorYaw;
 
@@ -83,7 +63,6 @@ public abstract class OrbitViewportController implements ICameraController
         this.reset();
     }
 
-    /** Where an orbit stands, for the preview panes that each keep a view of their own */
     public static final class OrbitState
     {
         private final Vector2f targetRotation = new Vector2f();
@@ -157,55 +136,35 @@ public abstract class OrbitViewportController implements ICameraController
         this.anchorYaw = state.anchorYaw;
     }
 
-    /* What a host has to answer */
-
     protected abstract UIContext getContext();
 
-    /** The area the viewport is drawn in, for turning the cursor into a ray. */
     protected abstract Area getViewport();
 
-    /** The camera as it is right now, which panning drags the pivot against. */
     protected abstract Camera getViewportCamera();
 
-    /** How fast WASD walks the pivot; the user's own speed setting. */
     protected abstract float getSpeed();
 
-    /** Where the thing being looked at is, in world space, or null when there is none right now. */
     protected abstract Vector3f getSubjectPivot(float transition);
 
-    /**
-     * Whether there is anything to look at at all. Without one, a reset leaves the pivot in
-     * front of wherever the camera stands instead of at the world origin, which could be
-     * nowhere near the view.
-     */
     protected abstract boolean hasSubject();
 
-    /** Whether the pivot may be walked about right now. */
     protected boolean canMove()
     {
         return true;
     }
 
-    /** Whether the wheel zooms right now. */
     protected boolean canZoom()
     {
         return true;
     }
 
-    /** Which buttons begin an orbit: the left one turns, the middle one pans. */
     protected boolean canStart(UIContext context)
     {
         return context.mouseButton == 0 || context.mouseButton == 2;
     }
 
-    /**
-     * Bring the anchor up to date for this frame. An orbit that hangs off nothing leaves it
-     * alone, and every value below is then already a world value.
-     */
     protected void updateAnchor(float transition)
     {}
-
-    /* Input */
 
     public void start(UIContext context)
     {
@@ -404,18 +363,11 @@ public abstract class OrbitViewportController implements ICameraController
         return rotate;
     }
 
-    /* Panning */
-
     private boolean isPanning()
     {
         return this.orbitButton == 2;
     }
 
-    /**
-     * Panning casts a ray through the camera, and a ray needs the camera's matrices, not just
-     * its position - a host whose camera is only ever given a place to stand (the world camera
-     * of the dashboard) leaves them at identity, and every ray through it goes nowhere.
-     */
     protected void syncRayMatrices(Camera camera)
     {}
 
@@ -467,8 +419,6 @@ public abstract class OrbitViewportController implements ICameraController
         return vector;
     }
 
-    /* Turning */
-
     public void rotate(int dx, int dy)
     {
         if (dx == 0 && dy == 0)
@@ -481,10 +431,6 @@ public abstract class OrbitViewportController implements ICameraController
         this.targetRotation.x = MathUtils.clamp(this.targetRotation.x - dy * orbitSpeed, -PITCH_LIMIT, PITCH_LIMIT);
         this.targetRotation.y -= dx * orbitSpeed;
 
-        /* Orbiting off the axis gives the perspective back: an ortho view is
-         * what an axis snap is for, but away from an axis it only costs the
-         * depth cues. A projection the user picked themselves is left alone
-         * (see autoOrtho). */
         if (this.autoOrtho)
         {
             this.ortho = false;
@@ -492,21 +438,6 @@ public abstract class OrbitViewportController implements ICameraController
         }
     }
 
-    /**
-     * Snap the orbit rotation so the camera ends up on the given axis side of
-     * the pivot, looking at it. The axis is given in the anchor's space: for an
-     * orbit that hangs off nothing that is world space, for an attached one it
-     * is the subject's space, matching the axes the navigation ball displays.
-     * Yaw is unwrapped to the closest turn, so the camera never spins the long
-     * way around.
-     *
-     * The snap turns the orthographic projection on (editorOrbitAxisOrtho): an
-     * axis view is asked for to read the pose as a blueprint (front, side,
-     * top), and perspective skews exactly the alignment it is being read for.
-     * Orbiting away turns it back off, unless the user had turned it on
-     * themselves — and with the setting off nothing arms autoOrtho in the
-     * first place, so the projection is left alone in both directions.
-     */
     public void snapToAxis(int x, int y, int z)
     {
         float pitch;
@@ -544,17 +475,9 @@ public abstract class OrbitViewportController implements ICameraController
     {
         this.ortho = !this.ortho;
 
-        /* Toggling by hand takes the projection away from the axis snap: it
-         * stays whatever the user set until they toggle it again. */
         this.autoOrtho = false;
     }
 
-    /* The frame the orbit is kept in */
-
-    /**
-     * Yaw of the anchor (zero when it hangs off nothing), i.e. the rotation
-     * between the orbit's local space and world space.
-     */
     public float getAnchorYaw()
     {
         return this.anchorYaw;
@@ -570,10 +493,6 @@ public abstract class OrbitViewportController implements ICameraController
         return pivot.sub((float) this.anchorPosition.x, (float) this.anchorPosition.y, (float) this.anchorPosition.z).rotateY(-this.anchorYaw);
     }
 
-    /**
-     * Move the orbit into another anchor without moving the camera: everything is lifted into
-     * the world, the anchor is swapped by {@code write}, and everything is brought back down.
-     */
     protected void rebaseAnchor(Runnable write)
     {
         this.toWorld(this.pivot);
@@ -589,18 +508,9 @@ public abstract class OrbitViewportController implements ICameraController
         this.targetRotation.y -= this.anchorYaw;
     }
 
-    /* Where the camera ends up */
-
     @Override
     public void setup(Camera camera, float transition)
     {
-        /* Re-armed every frame: BBSRendering resets it at the start of every
-         * world render, so ortho turns itself off the moment the orbit stops
-         * driving the camera. Shaderpacks get the ortho matrix too — Iris
-         * captures gbufferProjection from the same WorldRenderer#render
-         * argument the mixin replaces, so pack math built on the matrices
-         * stays consistent (analytic perspective assumptions, e.g. the sky
-         * direction or depth linearization, are up to the pack). */
         BBSRendering.setOrthoDistance(this.ortho ? this.distance : -1F);
 
         this.updateAnchor(transition);
@@ -641,7 +551,6 @@ public abstract class OrbitViewportController implements ICameraController
         return new Vector3d(this.toWorld(new Vector3f(this.pivot)));
     }
 
-    /** Put the pivot back onto the subject, wherever the camera has wandered to. */
     public void teleportPivotToSubject()
     {
         Vector3f subject = this.getSubjectPivot(this.getCurrentTransition());
@@ -658,13 +567,6 @@ public abstract class OrbitViewportController implements ICameraController
         return this.rotateVector(0F, 0F, 1F, this.rotation.y + this.anchorYaw, this.rotation.x, false).mul(this.distance);
     }
 
-    /**
-     * Track a camera somebody else is driving (the editor's flight), instead of driving it.
-     * The pivot is kept the same distance ahead of wherever that camera ended up, so when the
-     * orbit takes over again it is already centred on what is being looked at and the view
-     * doesn't jump. The anchor keeps ticking meanwhile, so a subject that moved underneath
-     * doesn't drag the camera along while it is being flown.
-     */
     public void follow(Camera camera, float transition)
     {
         this.updateAnchor(transition);
@@ -672,15 +574,6 @@ public abstract class OrbitViewportController implements ICameraController
         this.positioned = true;
     }
 
-    /**
-     * Place the orbit center in front of the given camera, keeping its position and rotation.
-     * Used when there is nothing to focus on - leaving the pivot at the world origin could put
-     * it nowhere near the view - and while something else drives the camera (see follow).
-     *
-     * <p>It is the exact inverse of {@link #setup(Camera, float)}: the rotation loses the
-     * anchor's yaw and the pivot is brought down into the anchor's frame, so an attached orbit
-     * seeds just as well as a detached one.</p>
-     */
     private void seedPivotFromCamera(Camera camera)
     {
         this.targetRotation.set(-camera.rotation.x, -camera.rotation.y - this.anchorYaw);

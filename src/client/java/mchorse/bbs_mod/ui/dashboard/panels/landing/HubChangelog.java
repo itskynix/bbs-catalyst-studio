@@ -18,19 +18,9 @@ import net.minecraft.client.util.math.MatrixStack;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * What is new in this version, once, over the Central Hub the first time it opens after the setup
- * wizard: a slideshow of the studio's art across the top, the headline of the release on it, and
- * the features of the release below in categories that fold open and shut, in a list that
- * scrolls as smoothly as the rest of the studio.
- *
- * <p>Drawn by {@link UICentralHubScreen} on top of its cards, and given its clicks and wheel while
- * it is open. Once it is closed it is written down in bbs/config.json and not shown again.</p>
- */
 public class HubChangelog
 {
     public static final String VERSION = "1.0";
-    /** How many features each category holds: Recap Studio, physics, scene and forms, characters, flow, camera and effects, interface */
     public static final int[] CATEGORIES = {9, 3, 5, 5, 3, 3, 5};
 
     private static final Link[] SLIDES = {
@@ -43,7 +33,6 @@ public class HubChangelog
     private static final float CROSSFADE_SECONDS = 1.2F;
     private static final float OPEN_SECONDS = 0.3F;
     private static final float FOLD_SECONDS = 0.28F;
-    /** Below this alpha (of 255) text is not drawn: the text renderer would draw it opaque */
     private static final int MIN_TEXT_ALPHA = 10;
 
     private static final int HEADER_H = 34;
@@ -58,7 +47,6 @@ public class HubChangelog
     private long lastNanos;
     private float slideClock;
 
-    /* The categories: which are open, and how far each one has unfolded */
     private final boolean[] unfolded = new boolean[CATEGORIES.length];
     private final float[] fold = new float[CATEGORIES.length];
 
@@ -75,12 +63,10 @@ public class HubChangelog
 
     public HubChangelog()
     {
-        /* The first category starts open */
         this.unfolded[0] = true;
         this.fold[0] = 1F;
     }
 
-    /** Whether the hub should show it now: the wizard was walked and this version's list was not seen yet */
     public static boolean shouldShow()
     {
         return WelcomeManager.hasSeenWelcomeScreen() && !WelcomeManager.hasSeenChangelog(VERSION);
@@ -141,8 +127,6 @@ public class HubChangelog
             this.targetScroll = Math.max(0F, Math.min(this.maxScroll, this.targetScroll - (float) context.mouseWheel * 30F));
         }
     }
-
-    /* Drawing */
 
     private int fade(int color)
     {
@@ -247,7 +231,6 @@ public class HubChangelog
             return;
         }
 
-        /* Each category folds toward where it was sent */
         for (int i = 0; i < this.fold.length; i++)
         {
             float target = this.unfolded[i] ? 1F : 0F;
@@ -255,7 +238,6 @@ public class HubChangelog
             this.fold[i] = animate ? Math.max(0F, Math.min(1F, this.fold[i] + Math.signum(target - this.fold[i]) * dt / FOLD_SECONDS)) : target;
         }
 
-        /* The list eases toward where the wheel sent it, at the studio's own scroll smoothing */
         float smoothing = BBSSettings.getScrollSmoothingIntensity();
 
         this.scroll = smoothing > 0F ? this.scroll + (this.targetScroll - this.scroll) * Math.min(1F, dt * 20F / (2.5F * smoothing)) : this.targetScroll;
@@ -286,7 +268,6 @@ public class HubChangelog
         this.box(c, cx, cy, cx + cw, cy + ch, frosted ? 0xD0101420 : 0xF5101420);
         c.batcher.outline(cx, cy, cx + cw, cy + ch, this.fade(Colors.setA(Colors.WHITE, 0.14F)));
 
-        /* The slideshow: one picture after another, each slowly panning, crossfading into the next */
         int bandH = Math.min(170, (int) (ch * 0.34F));
 
         this.slides(c, cx + 1, cy + 1, cw - 2, bandH);
@@ -295,7 +276,6 @@ public class HubChangelog
         this.text(c, lang("subtitle"), cx + pad, cy + bandH - 16, Colors.setA(Colors.WHITE, 0.75F), 1F, true);
         this.slideDots(c, cx + cw - pad, cy + bandH - 14, accent);
 
-        /* The categories, folding */
         int buttonH = 24;
         int buttonY = cy + ch - pad - buttonH;
 
@@ -338,7 +318,6 @@ public class HubChangelog
         c.batcher.endBatch();
     }
 
-    /** A category: its header, then its features as far as it has unfolded; where the next one starts */
     private int category(UIContext c, int index, int x, int y, int w)
     {
         FontRenderer font = c.batcher.getFont();
@@ -348,7 +327,6 @@ public class HubChangelog
         boolean hover = this.hover(c, x, Math.max(y, this.listY), x + w, Math.min(y + HEADER_H, this.listY + this.listH));
         float t = smooth(this.fold[index]);
 
-        /* The header: a bar in the category's colour, a chevron that turns as it opens, the count */
         this.box(c, x, y, x + w, y + HEADER_H, hover ? 0xFF222A3C : 0xFF181D2A);
         this.box(c, x, y, x + 3, y + HEADER_H, color);
         this.chevron(c, x + 12, y + HEADER_H / 2, t, hover ? Colors.WHITE : 0xFFB8BCC8);
@@ -376,8 +354,6 @@ public class HubChangelog
             return y;
         }
 
-        /* The features, two columns, revealed from the top as the category unfolds. A row is as
-         * tall as the longer of its two descriptions needs, so a narrow window cuts nothing off */
         int colW = (w - GAP) / 2;
         int[] heights = new int[(count + 1) / 2];
         int full = GAP;
@@ -437,7 +413,6 @@ public class HubChangelog
         return y + shown;
     }
 
-    /** A small triangle pointing right when shut and down once it is more than half open */
     private void chevron(UIContext c, int x, int y, float t, int color)
     {
         boolean down = t >= 0.5F;
@@ -448,12 +423,10 @@ public class HubChangelog
 
             if (down)
             {
-                /* Rows, shrinking downward */
                 this.box(c, x - 3 + i, y - 2 + i, x - 3 + i + length, y - 1 + i, color);
             }
             else
             {
-                /* Columns, shrinking to the right */
                 this.box(c, x - 2 + i, y - 3 + i, x - 1 + i, y - 3 + i + length, color);
             }
         }
@@ -476,7 +449,6 @@ public class HubChangelog
         }
     }
 
-    /** A picture cropped to cover the band, slid across it a little as it is shown (pan from 0 to 1) */
     private void slide(UIContext c, Link link, int x, int y, int w, int h, float pan, float opacity)
     {
         Texture texture = BBSModClient.getTextures().getTexture(link);
@@ -487,7 +459,6 @@ public class HubChangelog
             return;
         }
 
-        /* Cover: the largest piece of the picture with the band's proportions, a tenth narrower to have room to pan */
         float aspect = w / (float) h;
         float spanW = Math.min(texture.width * 0.9F, texture.height * aspect);
         float spanH = spanW / aspect;

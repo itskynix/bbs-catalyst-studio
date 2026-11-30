@@ -12,21 +12,6 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.mob.MobEntity;
 
-/**
- * The vanilla stage of a CEM model: the game's own model of the entity, posed for the frame by the
- * game's own code, read back as the program's starting values.
- *
- * <p>A pack keeps most vanilla parts empty and reads them — the fox's body is pitched flat by
- * {@code FoxEntityModel} and never by the pack, the hoglin measures its attack off a head vanilla holds
- * at fifty degrees, the blaze cancels the orbit vanilla gives its rods, the evoker tells a cast by the
- * flag vanilla sets on the separate arms. Nothing short of vanilla's {@code setAngles} answers those, so
- * this runs it: on a {@link MobStandIn} of the entity's kind, kept in step with the actor, through the
- * very model the world's entities of that kind draw with ({@link VanillaPose}). The parts are then read
- * under the names the pack uses ({@link CemPartNames}).</p>
- *
- * <p>There is no stage for a file that names no entity the game has — a skull, a pack's own invention —
- * or outside a world; the program then starts from the rest pose, as before.</p>
- */
 public class CemVanillaStage implements ICemVanillaStage
 {
     private static final String PLAYER = "player";
@@ -42,7 +27,6 @@ public class CemVanillaStage implements ICemVanillaStage
     private final CemVanillaSeed seed = new CemVanillaSeed();
     private Entity last;
 
-    /** @param jem the model file's name, {@code cold_cow_baby}: the entity, and whether it is young or a slim player. */
     public CemVanillaStage(String jem)
     {
         this.entity = CemNames.entity(jem);
@@ -52,7 +36,6 @@ public class CemVanillaStage implements ICemVanillaStage
         this.names = CemPartNames.of(this.entity);
     }
 
-    /** The stand-in, dressed as the file asks the first time it appears. */
     private Entity entity()
     {
         Entity entity = this.standIn.ensure(this.player ? PLAYER : this.entity, "", this.slim, this.player);
@@ -102,11 +85,6 @@ public class CemVanillaStage implements ICemVanillaStage
         return this.seed;
     }
 
-    /**
-     * Note a part and everything under it, under the pack's name for it and — where that differs —
-     * vanilla's, since a pack sometimes uses the vanilla one. {@code ox/oy/oz} is the parent's absolute
-     * pivot, carried down the walk.
-     */
     private void read(MobRig rig, String name, float ox, float oy, float oz)
     {
         ModelPart part = rig.part(name);

@@ -6,7 +6,6 @@ import mchorse.bbs_mod.ui.framework.elements.IUIElement;
 
 import java.util.function.Supplier;
 
-/** An element that only listens for keys: the orbit camera's keybinds, above the open panel's own. */
 public class UIOrbitCameraKeys implements IUIElement
 {
     private UIDashboard dashboard;

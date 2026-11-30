@@ -33,12 +33,6 @@ public abstract class UIKeyframeFactory<T> extends UIElement
 {
     private static final Map<IKeyframeFactory, IUIKeyframeFactoryFactory> FACTORIES = new HashMap<>();
 
-    /**
-     * Editors bound to one form property rather than to a value type, keyed the same way a track's
-     * colour and icon are - by the last segment of its channel id. A property whose value type says
-     * nothing about how it should be edited (a model is a string, but picking one is not typing)
-     * takes its editor from here, and everything else falls through to {@link #FACTORIES}.
-     */
     private static final Map<String, IUIKeyframeFactoryFactory> PROPERTIES = new HashMap<>();
 
     private static final ScrollMemory<IKeyframeFactory> SCROLLS = new ScrollMemory<>();
@@ -53,13 +47,6 @@ public abstract class UIKeyframeFactory<T> extends UIElement
     protected Keyframe<T> keyframe;
     protected UIKeyframes editor;
 
-    /**
-     * Fills the registry. Called by BBS while it initialises, and followed by the event that
-     * lets addons add to it.
-     *
-     * <p>This used to be a static initialiser, which ran whenever something first touched the
-     * class — a moment nobody chose and an addon could not aim at.</p>
-     */
     public static void setup()
     {
         register(KeyframeFactories.ANCHOR, UIAnchorKeyframeFactory::new);
@@ -128,10 +115,6 @@ public abstract class UIKeyframeFactory<T> extends UIElement
         return factory == null ? null : factory.create(keyframe, editor);
     }
 
-    /**
-     * The editor registered for the track's property, if there is one. Bone tracks are left out: their
-     * channels end in a bone's name, which is model data and could land on a property's id by accident.
-     */
     private static <T> IUIKeyframeFactoryFactory<T> getPropertyFactory(Keyframe<T> keyframe, UIKeyframes editor)
     {
         IUIKeyframeGraph graph = editor == null ? null : editor.getGraph();
@@ -205,7 +188,6 @@ public abstract class UIKeyframeFactory<T> extends UIElement
 
         this.add(this.scroll);
 
-        /* Fill data */
         this.tick.setValue(TimeUtils.toTime(keyframe.getTick()));
         this.duration.setValue(TimeUtils.toTime(keyframe.getDuration()));
     }
@@ -215,31 +197,16 @@ public abstract class UIKeyframeFactory<T> extends UIElement
         return this.keyframe;
     }
 
-    /**
-     * The keyframe an edit made in this panel should land on: the one the panel was opened for,
-     * or &mdash; with auto-keyframing on &mdash; the keyframe of the same track at the playhead,
-     * made from the track's interpolated value if there is none there yet.
-     */
     public Keyframe<T> getEditTarget()
     {
         return this.editor.getGraph().getEditTarget(this.keyframe);
     }
 
-    /**
-     * Whether this panel's fields should follow the playhead rather than the keyframe they were
-     * opened for. They have to when auto-keyframing, because that is where the next edit lands:
-     * a field showing a keyframe at another tick would start a drag from the wrong number.
-     */
     protected boolean followsPlayhead()
     {
         return this.editor.getGraph().getAutoKeyframeTick() != null;
     }
 
-    /**
-     * What the fields should show: the edited keyframe's value, or what the track reads at the
-     * playhead while {@link #followsPlayhead()}. Read-only &mdash; a keyframe is only brought into
-     * being once something is actually edited.
-     */
     protected T getDisplayValue()
     {
         IUIKeyframeGraph graph = this.editor.getGraph();

@@ -17,7 +17,6 @@ import java.util.List;
 
 public class ModelGroup implements IMapSerializable, RigBone
 {
-    /** The group's name; the model's maps of it are rebuilt by {@link Model#initialize()} after a rename. */
     public String id;
     public Model owner;
     public ModelGroup parent;
@@ -30,39 +29,14 @@ public class ModelGroup implements IMapSerializable, RigBone
 
     public float lighting = 0F;
     public Color color = new Color().set(1F, 1F, 1F);
-    /* The bone's color overlay from the pose (RGB = color, A = strength); neutral at zero strength. */
     public Color overlay = new Color(1F, 1F, 1F, 0F);
     public Transform initial = new Transform();
     public Transform current = new Transform();
 
-    /* Transient full local orientation for this bone, applied raw in the render matrix IN PLACE OF the
-     * channel rotation — the evaluated rotation of the pipeline `rest → channels → constraint stack →
-     * render`. Its lifecycle is two-phased:
-     *
-     * CHANNELS phase (reset → actions → pose): layer composers keep it in lockstep with their additive
-     * euler readbacks via composeOrient (quat-true composition of stacked layers); null here means "the
-     * channels compose trivially" and a composer may reset it to null when it re-authors the channels
-     * outright (fix-blend, the sneaking pose).
-     *
-     * CONSTRAINT phase (IK → physics → limits): the channels are READ-ONLY FK truth (the gizmo/keyframe
-     * domain). Every stage reads the evaluated-so-far rotation through evaluatedRotation(), blends its
-     * result against that base by its weight, and writes the outcome HERE — never to current.rotate, and
-     * never null. */
     public Quaternionf orient;
 
-    /* Transient translation for this bone, applied in the render matrix BEFORE its own translate — in the
-     * bone's parent world frame, so it shifts this bone and everything below it without touching the pose.
-     * The IK stretch writes it: a bone that lengthened pushes its children out along the limb by the extra
-     * length, which is how a cubic chain reaches past its rest length (its cubes do not deform, so the
-     * joints between them open — welds seal that seam). Part of the constraint stack's write set alongside
-     * orient, never a channel; null when the bone has no shift this frame. */
     public Vector3f offset;
 
-    /* Snapshot of orient/offset as they stood at the END of the channels phase, so a skipped
-     * re-evaluation (see ModelFormRenderer#evaluateChannels) can rewind the constraint stack's
-     * writes: IK/physics blend FROM evaluatedRotation(), and running them on top of their own
-     * previous output would double-apply. Holders are lazy and reused; the booleans say whether
-     * the snapshot value was present (null is a meaningful state for both fields). */
     private Quaternionf channelOrient;
     private Vector3f channelOffset;
     private boolean channelOrientSet;
@@ -73,7 +47,6 @@ public class ModelGroup implements IMapSerializable, RigBone
         this.id = id;
     }
 
-    /** Record the channels-phase orient/offset (called right after the channels evaluate). */
     public void snapshotChannels()
     {
         this.channelOrientSet = this.orient != null;
@@ -101,10 +74,6 @@ public class ModelGroup implements IMapSerializable, RigBone
         }
     }
 
-    /**
-     * Rewind orient/offset to the channels-phase snapshot. Fresh instances are handed out where
-     * a value existed — constraint stages mutate what they find in place.
-     */
     public void restoreChannels()
     {
         this.orient = this.channelOrientSet ? new Quaternionf(this.channelOrient) : null;
@@ -122,7 +91,6 @@ public class ModelGroup implements IMapSerializable, RigBone
         this.offset = null;
     }
 
-    /** Rebuild what the group's own cubes draw as, after their numbers changed. */
     public void generateQuads(int textureWidth, int textureHeight)
     {
         for (ModelCube cube : this.cubes)
@@ -136,15 +104,6 @@ public class ModelGroup implements IMapSerializable, RigBone
         return this.visible && this.poseVisible;
     }
 
-    /**
-     * The box the group's geometry stands in, in the model's pixel space — the very frame
-     * {@link #initial}'s pivot lives in, so the box's middle can be handed straight to it.
-     *
-     * <p>What counts is the group's OWN cubes and meshes: a bone turns about the mass it carries.
-     * A bare organising group carries none of its own and takes its whole branch's box instead, so
-     * the question has an answer wherever there is geometry below it at all. Returns false — and
-     * leaves both vectors untouched — when there is none.</p>
-     */
     public boolean getGeometryBounds(Vector3f min, Vector3f max)
     {
         Vector3f a = new Vector3f(Float.POSITIVE_INFINITY);
@@ -168,7 +127,6 @@ public class ModelGroup implements IMapSerializable, RigBone
         return any;
     }
 
-    /** This group's box and every box below it. */
     private boolean collectBranchBounds(Vector3f min, Vector3f max)
     {
         boolean any = this.collectOwnBounds(min, max);
@@ -181,10 +139,6 @@ public class ModelGroup implements IMapSerializable, RigBone
         return any;
     }
 
-    /**
-     * The group's own cubes and meshes into the box, each turned about its own pivot the way the
-     * renderer turns it — a rotated cube reaches further than its raw corners say.
-     */
     private boolean collectOwnBounds(Vector3f min, Vector3f max)
     {
         Vector3f point = new Vector3f();
@@ -214,7 +168,6 @@ public class ModelGroup implements IMapSerializable, RigBone
 
             for (Vector3f vertex : mesh.baseData.vertices)
             {
-                /* Mesh vertices are in blocks, and this box — like every pivot here — is in pixels. */
                 point.set(vertex).mul(16F);
                 extendBounds(min, max, point, rotation, mesh.origin);
 
@@ -225,7 +178,6 @@ public class ModelGroup implements IMapSerializable, RigBone
         return any;
     }
 
-    /** A cube's or a mesh's own rotation, or null when it has none — which is the common case. */
     private static Quaternionf boxRotation(Vector3f rotate)
     {
         return rotate.x == 0F && rotate.y == 0F && rotate.z == 0F
@@ -233,7 +185,6 @@ public class ModelGroup implements IMapSerializable, RigBone
             : Matrices.toLocalRotationZYXDegrees(rotate);
     }
 
-    /** Grow the box by one corner, turned about {@code pivot} first when there is a rotation. */
     private static void extendBounds(Vector3f min, Vector3f max, Vector3f point, Quaternionf rotation, Vector3f pivot)
     {
         if (rotation != null)
@@ -245,13 +196,6 @@ public class ModelGroup implements IMapSerializable, RigBone
         max.max(point);
     }
 
-    /**
-     * The bone's evaluated local rotation as of this point in the pipeline — {@link #orient} when a layer
-     * or constraint stage has composed one, otherwise the rotation the renderer would reconstruct from the
-     * channels (mode-aware; cubic channels are degrees). THE read for every constraint-stack stage: blend
-     * bases, twist references, clamp inputs all start from this, so stages stack instead of overwriting
-     * each other. Returns a fresh instance safe to mutate.
-     */
     @Override
 
     public Quaternionf evaluatedRotation()
@@ -269,13 +213,6 @@ public class ModelGroup implements IMapSerializable, RigBone
         return Matrices.toLocalRotationZYXDegrees(this.current.rotate);
     }
 
-    /**
-     * Composes one rotation layer into {@link #orient}, the quaternion the renderer applies in place of the
-     * euler triples. The FIRST layer on a bone seeds orient from the euler accumulated so far (this layer's
-     * own {@code +=} included), so a single layer renders byte-identically to the euler path; every later
-     * layer multiplies its delta as a quaternion, so stacked layers compose without the euler-pole flip.
-     * Call this AFTER the layer has applied its additive euler readback to {@code current.rotate}.
-     */
     @Override
     public String getBoneName()
     {
@@ -288,21 +225,18 @@ public class ModelGroup implements IMapSerializable, RigBone
         return this.parent;
     }
 
-    /** The cubic group's editable transform is {@code current}. */
     @Override
     public Transform getBoneTransform()
     {
         return this.current;
     }
 
-    /** A cubic group rests where its bind transform puts it. */
     @Override
     public Vector3f getRestTranslation()
     {
         return this.initial.translate;
     }
 
-    /** Cubic channels are degrees. */
     @Override
     public boolean isRotationInDegrees()
     {
@@ -349,11 +283,9 @@ public class ModelGroup implements IMapSerializable, RigBone
     @Override
     public void fromData(MapType data)
     {
-        /* Setup initial transformations */
         if (data.has("origin")) this.initial.translate.set(DataStorageUtils.vector3fFromData(data.getList("origin")));
         if (data.has("rotate")) this.initial.rotate.set(DataStorageUtils.vector3fFromData(data.getList("rotate")));
 
-        /* Setup cubes and meshes */
         if (data.has("cubes"))
         {
             for (BaseType element : data.getList("cubes"))
@@ -390,8 +322,6 @@ public class ModelGroup implements IMapSerializable, RigBone
         {
             ListType list = new ListType();
 
-            /* In the order the cube writes its keys, so a saved file keeps reading the same way
-             * and a save that changed one number changes one line. */
             for (ModelCube cube : this.cubes)
             {
                 MapType cubeData = new MapType(false);

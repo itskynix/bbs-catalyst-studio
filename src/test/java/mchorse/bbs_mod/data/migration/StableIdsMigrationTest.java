@@ -11,7 +11,6 @@ import mchorse.bbs_mod.settings.values.core.ValueStableList;
 import java.util.Collections;
 import java.util.Map;
 
-/** Raw 2.5 save shapes, deliberately independent of Minecraft's registries. */
 public class StableIdsMigrationTest
 {
     private static int failures;

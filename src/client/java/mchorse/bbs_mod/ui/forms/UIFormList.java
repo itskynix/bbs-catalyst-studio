@@ -46,15 +46,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 
-/**
- * The list of form categories with the search bar under it.
- *
- * <p>Besides the categories themselves it owns everything that spans them: the cell size
- * (Ctrl + wheel zooms it), the {@link #selection multi-selection} and the {@link #drag} of
- * forms, which every category grid shares (so a pick runs across categories and a drag
- * started in one drops into another), the {@link #marquee band} stretched over several of
- * them, and the {@link #categoryDrag drag} of user categories among themselves.</p>
- */
 public class UIFormList extends UIElement
 {
     public static final int ZOOM_STEP = 8;
@@ -73,21 +64,16 @@ public class UIFormList extends UIElement
     public UIIcon collapseAll;
     public UIIcon expandAll;
 
-    /* Forms are matched by identity: two equal-looking forms in different categories are different picks */
     public final Selection<Form> selection = new Selection<>((a, b) -> a == b);
     public final ItemDrag<Form> drag = new ItemDrag<>((a, b) -> a == b);
 
-    /** A user category carried by its header to a new place among the others. */
     public final ItemDrag<UserFormCategory> categoryDrag = new ItemDrag<>();
 
-    /** Shift + drag band, in the scroll view's content coordinates. */
     public final Marquee marquee = new Marquee();
 
-    /* Where a Shift-press landed: a band that goes nowhere extends the pick to that form */
     private UIFormCategory marqueeCategory;
     private Form marqueeForm;
 
-    /* What was picked before the band started; the band adds to it */
     private final List<Form> marqueeBase = new ArrayList<>();
 
     private UIFormCategory recent;
@@ -97,7 +83,6 @@ public class UIFormList extends UIElement
     private int lastScroll;
     private boolean pendingScrollToSelected;
 
-    /** A header pressed but not yet released: a release without a drag collapses it. */
     private UIFormCategory pressedHeader;
 
     public UIFormList(IUIFormList palette)
@@ -112,8 +97,6 @@ public class UIFormList extends UIElement
         this.edit.tooltip(UIKeys.FORMS_LIST_EDIT, Direction.TOP);
         this.close = new UIIcon(Icons.CLOSE, this::close);
 
-        /* The bar sits along the top, as dark as the category headers, with a status line
-         * about the chosen form under it; the list scrolls under both */
         this.bar.relative(this).xy(0, 0).w(1F).h(BAR_HEIGHT);
         this.forms.relative(this).xy(0, BAR_HEIGHT + STATUS_HEIGHT).w(1F).h(1F, -BAR_HEIGHT - STATUS_HEIGHT);
         this.close.w(20);
@@ -229,7 +212,6 @@ public class UIFormList extends UIElement
         this.afterSearchLayout();
     }
 
-    /** Lay every category out again — the cell size, the search or the width changed. */
     private void afterSearchLayout()
     {
         for (UIFormCategory category : this.categories)
@@ -237,11 +219,6 @@ public class UIFormList extends UIElement
             category.setCellSize(this.getCellSize());
         }
 
-        /* Two passes: a category can only measure itself once it has been placed (it needs its
-         * real width), and it reports the new height as a layout to run later rather than
-         * resizing this list from inside the pass. The second pass places them at those
-         * heights, so whoever reads a category's area right after this — scrollToSelectedForm()
-         * — reads final offsets. */
         this.resize();
         this.resize();
     }
@@ -256,8 +233,6 @@ public class UIFormList extends UIElement
         this.palette.exit();
     }
 
-    /* Zoom */
-
     @Override
     protected IUIElement childrenMouseScrolled(UIContext context)
     {
@@ -271,10 +246,6 @@ public class UIFormList extends UIElement
         return super.childrenMouseScrolled(context);
     }
 
-    /**
-     * Grow or shrink the cells, keeping whatever row is under the cursor where it is on
-     * screen — zooming that jumps the list around is worse than no zoom at all.
-     */
     private void zoom(UIContext context, int delta)
     {
         int old = this.getCellSize();
@@ -292,7 +263,6 @@ public class UIFormList extends UIElement
         });
     }
 
-    /** A row of cells, or a category's header (row -1) — what the zoom keeps under the cursor. */
     private record Row(UIFormCategory category, int row)
     {}
 
@@ -334,8 +304,6 @@ public class UIFormList extends UIElement
         return new ScrollZoomAnchor.Placement(top + layout.getRowY(row.row()), layout.getCellHeight());
     }
 
-    /* Collapsing */
-
     private void setAllExpanded(boolean expanded)
     {
         for (UIFormCategory category : this.categories)
@@ -343,8 +311,6 @@ public class UIFormList extends UIElement
             category.category.visible.set(expanded);
         }
     }
-
-    /* Selection */
 
     public void selectCategory(UIFormCategory category, Form form, boolean notify)
     {
@@ -417,7 +383,6 @@ public class UIFormList extends UIElement
         }
     }
 
-    /** The category that holds a form, or null once it's been removed. */
     public FormCategory categoryOf(Form form)
     {
         for (UIFormCategory category : this.categories)
@@ -431,7 +396,6 @@ public class UIFormList extends UIElement
         return null;
     }
 
-    /** Whether every picked form lives in a category the user may take it out of. */
     public boolean canModifySelection()
     {
         for (Form form : this.selection.getItems())
@@ -482,10 +446,6 @@ public class UIFormList extends UIElement
         this.reconcile();
     }
 
-    /**
-     * Drop marks that point at forms no longer in any category — after a removal, a move,
-     * or a rebuild of the categories.
-     */
     public void reconcile()
     {
         for (UIFormCategory category : this.categories)
@@ -499,9 +459,6 @@ public class UIFormList extends UIElement
         this.selection.retain((form) -> this.categoryOf(form) != null);
     }
 
-    /* Pointer, reported by categories */
-
-    /** Shift went down in a category: arm a band from the cursor, in the scroll view's content space. */
     public void pressMarquee(UIFormCategory category, Form form, UIContext context)
     {
         this.marqueeCategory = category;
@@ -511,10 +468,6 @@ public class UIFormList extends UIElement
         this.marquee.press(context.mouseX - this.forms.area.x, context.mouseY - this.forms.area.y);
     }
 
-    /**
-     * While the band is stretched, the pick follows it live — what was picked before the
-     * press stays, every form the band covers, in any category, joins.
-     */
     private void applyMarquee()
     {
         if (!this.marquee.isActive())
@@ -547,8 +500,6 @@ public class UIFormList extends UIElement
 
     private void releaseMarquee()
     {
-        /* An active band has already applied itself while stretching; a press that went
-         * nowhere is a Shift-click, which extends the pick to that form */
         if (!this.marquee.isActive() && this.marqueeForm != null && this.marqueeCategory != null)
         {
             this.selection.range(this.marqueeForm, this.marqueeCategory.category, this.marqueeCategory.getForms());
@@ -560,11 +511,6 @@ public class UIFormList extends UIElement
         this.marqueeBase.clear();
     }
 
-    /**
-     * A header went down: on release it collapses, unless the cursor travelled — then a user
-     * category is carried. The gesture is tracked in global coordinates, as the list (not
-     * the category, whose mouse is shifted by the scrolling) feeds it every frame.
-     */
     public void pressHeader(UIFormCategory category, UIContext context)
     {
         this.pressedHeader = category;
@@ -580,11 +526,6 @@ public class UIFormList extends UIElement
         return this.pressedHeader;
     }
 
-    /**
-     * The button went up: finish what the list itself tracks — the band and a carried
-     * category — and forget whatever was pressed. A drag of forms is the grids' own; the one
-     * that sees the release resolves it through {@link #dropForms}.
-     */
     private void release()
     {
         if (this.marquee.isPressed())
@@ -609,14 +550,6 @@ public class UIFormList extends UIElement
         return false;
     }
 
-    /* Drop */
-
-    /**
-     * Forms dropped into a category land before the form that was at the caret — the same
-     * form for every one of them, so a group keeps its order. Within their own category they
-     * are rearranged (when its order is manual); from another they move if that category can
-     * let them go and copy otherwise. Ctrl always copies.
-     */
     public void dropForms(UIFormCategory target, int insertion, List<Form> forms)
     {
         FormCategory into = target.category;
@@ -667,7 +600,6 @@ public class UIFormList extends UIElement
         this.reconcile();
     }
 
-    /** The carried category lands above (insertion 0) or below (1) the category it was dropped on. */
     private void dropCategory()
     {
         if (!(this.categoryDrag.getTarget() instanceof UIFormCategory target) || !(target.category instanceof UserFormCategory user))
@@ -680,14 +612,6 @@ public class UIFormList extends UIElement
         section.moveUserCategory(this.categoryDrag.getItems().get(0), section.categories.indexOf(user) + this.categoryDrag.getInsertion());
     }
 
-    /* Scrolling */
-
-    /**
-     * Request the list to scroll so that the currently selected form becomes
-     * visible. The actual scrolling is deferred to {@link #render(UIContext)}
-     * because it needs the list's real (resized) width to lay the categories
-     * out at their final height.
-     */
     public void scrollToSelected()
     {
         this.pendingScrollToSelected = true;
@@ -702,10 +626,6 @@ public class UIFormList extends UIElement
             return;
         }
 
-        /* Categories only learn their real height once they render (until then
-         * they keep the inflated, width-0 height from setupForms), so the bounds
-         * of off-screen categories above the selection are stale. Lay them all
-         * out at the real width first so the offsets below are final. */
         this.afterSearchLayout();
 
         int contentY = category.area.y - this.forms.area.y;
@@ -718,8 +638,6 @@ public class UIFormList extends UIElement
             itemHeight = category.getLayout().getCellHeight();
         }
 
-        /* Center the selected form (or the category header when it's collapsed)
-         * within the visible area; scrollTo() clamps to the scroll bounds. */
         this.forms.scroll.setScroll(contentY - (this.forms.area.h - itemHeight) / 2);
     }
 
@@ -730,8 +648,6 @@ public class UIFormList extends UIElement
             this.forms.scroll.autoScrollAt(context.mouseX, context.mouseY, Scroll.AUTO_SCROLL_EDGE, Scroll.AUTO_SCROLL_SPEED);
         }
     }
-
-    /* Rendering */
 
     @Override
     public void render(UIContext context)
@@ -755,8 +671,6 @@ public class UIFormList extends UIElement
             this.setSelected(selected);
         }
 
-        /* A release swallowed by another element (a button, an overlay) must not leave a
-         * gesture hanging on the cursor; the grids guard their drag of forms the same way */
         if ((this.categoryDrag.isPressed() || this.pressedHeader != null || this.marquee.isPressed()) && !Window.isMouseButtonPressed(GLFW.GLFW_MOUSE_BUTTON_LEFT))
         {
             this.release();
@@ -797,10 +711,6 @@ public class UIFormList extends UIElement
         }
     }
 
-    /**
-     * The line under the bar: the chosen form — its type icon, name, id and hotkey — or,
-     * with several picked, how many.
-     */
     private void renderStatus(UIContext context)
     {
         Batcher2D batcher = context.batcher;
@@ -844,11 +754,6 @@ public class UIFormList extends UIElement
         }
     }
 
-    /**
-     * What's being carried, drawn beside the cursor: a small stack of the forms, or the
-     * category's name. The grids sit inside the scroll view's clip, so the list draws it
-     * for them, after everything else.
-     */
     private void renderGhost(UIContext context)
     {
         Batcher2D batcher = context.batcher;
@@ -881,7 +786,6 @@ public class UIFormList extends UIElement
         }
     }
 
-    /** Whether the drop in progress would leave the originals where they are. */
     private boolean isCopyDrop()
     {
         if (Window.isCtrlPressed())

@@ -3,14 +3,6 @@ package mchorse.bbs_mod.physics.forms;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 
-/**
- * The rigid body modifier on disk: {@code {"enabled": true, "mass": 12.0, ...}}.
- *
- * <p>Only what differs from the default is written, and a form without the modifier writes nothing
- * at all — the same rule the collision markup and the ragdoll setup follow, and the reason a film
- * saved with the addon loaded is identical to one saved without it until physics is actually used.
- * </p>
- */
 public final class BodyIO
 {
     private static final String KEY_PASSIVE = "passive";
@@ -48,20 +40,13 @@ public final class BodyIO
             map.getInt(KEY_LOCK_SPIN, 0));
     }
 
-    /** The keys the keyframable numbers used to be stored under, before they became form values. */
     private static final String[] KNOB_KEYS = {KEY_MASS, KEY_FRICTION, KEY_RESTITUTION, KEY_LINEAR_DAMPING, KEY_ANGULAR_DAMPING, KEY_GRAVITY};
 
-    /** Whole, numbers included — what a preset or the clipboard carries. */
     public static MapType toData(FormBody body)
     {
         return toData(body, true);
     }
 
-    /**
-     * @param knobs whether the keyframable numbers go in. The form's own storage leaves them out:
-     *              they live as values of the form ({@code PhysicsKnobValue}), and a copy in the
-     *              blob would be a second source of truth
-     */
     public static MapType toData(FormBody body, boolean knobs)
     {
         MapType map = new MapType();
@@ -99,24 +84,16 @@ public final class BodyIO
         return map;
     }
 
-    /** Whether stored data still carries numbers from before they became form values. */
     public static boolean hasKnobs(BaseType data)
     {
         return ModifierIO.hasAny(data, KNOB_KEYS);
     }
 
-    /** Whether stored data says the body is on, without parsing the rest — the per-frame check. */
     public static boolean isEnabled(BaseType data)
     {
         return ModifierIO.isEnabled(data);
     }
 
-    /**
-     * Whether stored data says the body is passive, without parsing the rest. Its own reader for the
-     * same reason {@link #isEnabled} has one: the authority handle asks this of every simulated form
-     * on every tick and every drawn frame, and building a record to read one boolean is work done
-     * tens of thousands of times a second for nothing.
-     */
     public static boolean isPassive(BaseType data)
     {
         return data instanceof MapType map && map.getBool(KEY_PASSIVE);

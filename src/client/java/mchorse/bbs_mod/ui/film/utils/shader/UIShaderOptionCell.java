@@ -17,22 +17,6 @@ import mchorse.bbs_mod.utils.iris.ShaderMenu;
 
 import java.util.function.Consumer;
 
-/**
- * A single cell of the shader-options grid, mirroring the layout of the Iris shader-options menu but
- * built from the BBS CS button surfaces and controls.
- *
- * <p>Value display by option kind:</p>
- * <ul>
- *     <li><b>boolean</b> — an embedded {@link UIToggle}, rendered <i>disabled</i> so it shows the
- *     current state behind a lock (the value can't be edited here).</li>
- *     <li><b>numeric slider</b> — a value box on a chrome surface (centered number).</li>
- *     <li><b>other string/enum</b> — a plain value box with the localized value text.</li>
- * </ul>
- *
- * <p>Interaction states: curvable &amp; not-added &rarr; active button (primary fill, hand cursor,
- * left-click fires the callback to add a curve channel); already-added &rarr; a highlighted outline, inert;
- * link &rarr; navigational (">"). Track removal stays on the keyframe sheet's RMB menu.</p>
- */
 public class UIShaderOptionCell extends UIElement
 {
     public static final int CELL_HEIGHT = 20;
@@ -126,10 +110,6 @@ public class UIShaderOptionCell extends UIElement
         return this.added;
     }
 
-    /**
-     * Whether a left click adds a curve channel (curvable option not yet animated) or navigates to a
-     * sub-screen (link).
-     */
     public boolean isActivatable()
     {
         if (!this.isEnabled())
@@ -196,10 +176,8 @@ public class UIShaderOptionCell extends UIElement
         boolean activatable = this.isActivatable();
         boolean lightBackground = activatable || this.added;
 
-        /* Background — primary tint when the cell is on a "button" (clickable/added), neutral otherwise. */
         if (lightBackground)
         {
-            /* A cell that acts like a button wears the rounded dark glass of one */
             UIGlassButton.paintGround(context, a, false, activatable && this.hover);
         }
         else
@@ -213,7 +191,6 @@ public class UIShaderOptionCell extends UIElement
             RoundedDraw.outline(batcher, a.x + 1, a.y + 1, a.ex() - 1, a.ey() - 1, 3, RoundedDraw.ALL, addedBorderColor());
         }
 
-        /* Boolean cells delegate label + value entirely to the embedded (locked) toggle. */
         if (this.toggle != null)
         {
             return;
@@ -231,7 +208,6 @@ public class UIShaderOptionCell extends UIElement
             int vy = a.y + 2;
             int vh = a.h - 4;
 
-            /* Numeric sliders read out on a chrome surface box; other string/enum options keep a plain box. */
             int boxColor = this.cell.slider && this.numericValue != null ? BBSSettings.chromeSurface() : Colors.A50;
 
             batcher.box(vx, vy, vx + valueWidth, vy + vh, boxColor);
@@ -259,16 +235,11 @@ public class UIShaderOptionCell extends UIElement
         }
     }
 
-    /** Selected/added ring color: the user's BBS primary colour, lightened ~40% toward white. */
     private static int addedBorderColor()
     {
         return Colors.lerp(BBSSettings.primaryColor.get() | Colors.A100, Colors.opaque(Colors.WHITE), ADDED_BORDER_LIGHTEN);
     }
 
-    /**
-     * Label/arrow color: white everywhere (the text shadow keeps it legible on the primary-tinted
-     * buttons, so it is no longer darkened there), grey for a non-curvable option to mute it.
-     */
     private int textColor(boolean nonCurvableOption)
     {
         return nonCurvableOption ? Colors.GRAY : Colors.WHITE;

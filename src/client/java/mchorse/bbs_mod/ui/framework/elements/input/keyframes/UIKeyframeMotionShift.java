@@ -17,7 +17,6 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.Locale;
 
-/** Midpoint controls shared by film, state and camera timelines; hidden when the keys are too close. */
 public class UIKeyframeMotionShift
 {
     private final UIKeyframes view;
@@ -69,7 +68,6 @@ public class UIKeyframeMotionShift
         if (sheet == null) return null;
         float tick = (float) this.view.fromGraphX(context.mouseX);
         KeyframeSegment<?> segment = sheet.channel.find(tick);
-        /* Repeated keys belong to the source pass. Edit there, where their handles are drawn. */
         if (segment == null || segment.isSame() || segment.timeOffset != 0F
             || !segment.a.supportsMotionShift() || sheet.channel.indexOf(segment.a) < 0) return null;
 
@@ -79,7 +77,6 @@ public class UIKeyframeMotionShift
         boolean dope = this.view.getGraph() == this.view.getDopeSheet();
         int rowY = dope ? this.view.getDopeSheet().getDopeSheetY(sheet) : this.view.area.y + IUIKeyframeGraph.TOP_MARGIN;
         int height = dope ? this.view.getDopeSheet().getTrackHeight(sheet) : 16;
-        /* Loop boundaries retain their existing move/resize targets. */
         for (Object entry : sheet.channel.getLoops())
         {
             KeyframeLoop loop = (KeyframeLoop) entry;
@@ -93,7 +90,6 @@ public class UIKeyframeMotionShift
         return hit;
     }
 
-    /** Drawing and picking use exactly the same screen-space visibility rules. */
     private Hit visibleHandle(UIKeyframeSheet sheet, Keyframe<?> key, Keyframe<?> next)
     {
         if (!key.supportsMotionShift() || next == null) return null;
@@ -108,7 +104,6 @@ public class UIKeyframeMotionShift
         Hit hit = new Hit(sheet, key, start, duration, y);
         int x = this.handleX(hit);
         if (x <= left + 6 || x >= right - 6 || x < this.view.graphArea.x + 5 || x > this.view.graphArea.ex() - 5) return null;
-        /* Hidden source intervals under a loop must not gain independent controls. */
         KeyframeSegment<?> actual = sheet.channel.find(start + duration * (0.5F + key.getMotionShift()));
         if (actual == null || actual.a != key || actual.timeOffset != 0F) return null;
         y = this.handleY(hit);

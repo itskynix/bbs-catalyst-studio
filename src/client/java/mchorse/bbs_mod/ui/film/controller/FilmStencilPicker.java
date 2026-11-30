@@ -37,17 +37,8 @@ import org.lwjgl.opengl.GL11;
 import java.util.List;
 import java.util.function.BiConsumer;
 
-/**
- * Hit-testing the film preview: the scene is drawn again into an off-screen buffer where every
- * pickable thing writes its id instead of its colour, and the pixel under the cursor says what
- * is hovered — a bone, a gizmo handle, or (with Alt) another replay.
- *
- * <p>The id space is shared with the gizmo, which owns the low ids ({@link Gizmo#STENCIL_MAX});
- * replays begin right after, so a pixel is never ambiguous about which of the two it is.
- */
 public class FilmStencilPicker
 {
-    /** Where replay ids begin, past the ids the gizmo's own handles claim. */
     private static final int REPLAY_STENCIL_OFFSET = Gizmo.STENCIL_MAX + 1;
 
     private final UIFilmController controller;
@@ -55,13 +46,8 @@ public class FilmStencilPicker
     private final StencilFormFramebuffer stencil = new StencilFormFramebuffer();
     private final StencilMap stencilMap = new StencilMap();
 
-    /** The replay under the cursor while Alt is held, or -1. */
     private int hoveredReplayIndex = -1;
 
-    /* The pick is a pure function of these inputs; while none of them change, the previous
-     * pass's buffer and pick result stand, and the whole scene re-render is skipped. The
-     * heartbeat below bounds staleness from anything this key does not see (an undo from the
-     * keyboard, physics settling) to a fraction of a second. */
     private final Matrix4f lastPickView = new Matrix4f();
     private final Matrix4f lastPickProjection = new Matrix4f();
     private int lastPickMouseX = Integer.MIN_VALUE;
@@ -73,10 +59,8 @@ public class FilmStencilPicker
     private int lastPickReplayCount;
     private int framesSincePick;
 
-    /** Repick at least this often (in frames) even when no tracked input changed. */
     private static final int PICK_HEARTBEAT = 15;
 
-    /** One-shot target selection, scoped to the visible control that armed it. */
     private UIElement pickOwner;
     private String excludedReplay;
     private BiConsumer<String, Pair<Form, String>> pickCallback;
@@ -171,15 +155,8 @@ public class FilmStencilPicker
         return this.hoveredReplayIndex;
     }
 
-    /**
-     * The picking pass of a rendered frame: draw the scene into the pick buffer, read what is
-     * under the cursor, then paint the hover highlight and its label back over the viewport.
-     */
     public void renderPreview(UIContext context, Area area)
     {
-        /* The pass draws a scene into a buffer of its own in the middle of the interface; whatever
-         * it binds, sets or leaves (framebuffer, viewport, scissor, masks, program, vertex array)
-         * is put back before the panels after the preview are drawn. */
         GlStateGuard guard = GlStateGuard.capture();
 
         try
@@ -204,17 +181,11 @@ public class FilmStencilPicker
 
         RenderSystem.depthFunc(GL11.GL_LESS);
 
-        /* Cache the global stuff */
         MatrixStackUtils.cacheMatrices();
 
         RenderSystem.setProjectionMatrix(this.controller.panel.lastProjection, VertexSorter.BY_Z);
         InverseViewRotation.setOverride(new Matrix3f(this.controller.panel.lastView).invert());
 
-        /* Render the stencil. The caller clips the highlight to the preview, but that clip is a
-         * scissor box in window pixels: left on, it would also cut the clear and every draw of the
-         * off-screen pick buffer, whose pixels have nothing to do with the window's - the buffer
-         * would only be written inside an unrelated rectangle, and bones under the cursor would
-         * only be found when they happened to land in it. Off for the pass, back on for the overlay. */
         boolean scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
         MatrixStack worldStack = this.controller.worldRenderContext().matrixStack();
 
@@ -236,7 +207,6 @@ public class FilmStencilPicker
             }
         }
 
-        /* Return back to orthographic projection */
         MatrixStackUtils.restoreMatrices();
 
         RenderSystem.depthFunc(GL11.GL_ALWAYS);
@@ -330,8 +300,6 @@ public class FilmStencilPicker
 
         this.ensureFramebuffer();
 
-        /* Match the visual gizmo's on-screen size compensation (see
-         * Gizmo#setViewportHeight) so the pick handles line up with what is drawn. */
         Gizmo.INSTANCE.setViewportHeight(viewport.h);
 
         boolean isPlaying = this.controller.isPlaying();
@@ -366,8 +334,6 @@ public class FilmStencilPicker
             int selectedReplayIndex = this.controller.getCurrentReplayIndex();
             FilmTarget target = this.controller.getEditTarget();
 
-            /* Walked by list position, not by the entity map: the stencil object index IS the
-             * replay's position in the film, which is what the pick reads back. */
             for (int i = 0; i < replays.size(); i++)
             {
                 Replay replay = replays.get(i);
@@ -429,11 +395,6 @@ public class FilmStencilPicker
         BBSProfiler.end(BBSProfiler.Timer.STENCIL_PASS);
     }
 
-    /**
-     * True when any input the pick depends on changed since the buffer was last drawn — or when
-     * the heartbeat expires. Doubt resolves toward repicking: a spare pass costs what every
-     * frame used to cost, a missed one costs a stale highlight.
-     */
     private boolean needsRepick(UIContext context, boolean altPressed)
     {
         this.framesSincePick += 1;

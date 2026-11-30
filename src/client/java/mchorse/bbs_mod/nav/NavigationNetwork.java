@@ -7,16 +7,8 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * What the navigation wand leaves in a scene: boxes of ground to walk about on, and painted path
- * blocks. Kept as plain text, a line for each - {@code B minX minY minZ sizeX sizeY sizeZ} for a box
- * and {@code P x y z} for a path block - so it can be saved in a film, or in a file, without more
- * than a string. Where blocks of a path are in neighbouring columns they are joined; that is all a
- * junction is.
- */
 public final class NavigationNetwork
 {
-    /** A box of ground, the corner of lowest coordinates and the size in blocks */
     public record Box(int x, int y, int z, int sx, int sy, int sz) {}
 
     public final List<Box> boxes = new ArrayList<>();
@@ -80,7 +72,6 @@ public final class NavigationNetwork
             }
             catch (NumberFormatException e)
             {
-                /* a damaged line is a line less */
             }
         }
 

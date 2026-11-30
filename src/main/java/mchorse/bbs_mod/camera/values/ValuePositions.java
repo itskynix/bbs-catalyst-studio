@@ -13,8 +13,6 @@ public class ValuePositions extends ValueList<ValuePosition>
         super(id);
     }
 
-    /* Setters */
-
     public void add(Position position)
     {
         this.preNotify();
@@ -83,8 +81,6 @@ public class ValuePositions extends ValueList<ValuePosition>
         this.list.clear();
         this.postNotify();
     }
-
-    /* Getters */
 
     public Position get(int index)
     {

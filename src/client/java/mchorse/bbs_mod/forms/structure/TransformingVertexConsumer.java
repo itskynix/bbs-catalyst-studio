@@ -6,12 +6,6 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
-/**
- * Applies a fixed position/normal transform (plus a per-block offset) to incoming vertices.
- * Needed for vanilla fluid rendering: {@code BlockRenderManager.renderFluid} ignores the
- * {@code MatrixStack} and emits chunk-local coordinates ({@code pos & 15}), so this wrapper
- * re-adds the chunk base offset and applies the current pose matrix manually.
- */
 public class TransformingVertexConsumer implements VertexConsumer
 {
     private final Matrix4f positionMatrix;

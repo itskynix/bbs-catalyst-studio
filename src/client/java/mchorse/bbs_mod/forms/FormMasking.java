@@ -26,33 +26,16 @@ import org.lwjgl.opengl.GL30;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Draws a form through its {@link FormMask}. The shape is written into the stencil buffer in the
- * form's own space, and the form is then drawn only where the stencil holds that value - so any
- * model, however it is rendered, is clipped the same way.
- *
- * <p>The cut is hard: one stencil value, one draw of the form. Nothing is written to colour or
- * depth while the shape is cut, so the shape cannot punch holes into the form or fight its depth,
- * and the form is drawn once, so there is no second pass to stipple the pixels.</p>
- */
 public class FormMasking
 {
-    /** How long a mask waits for the framebuffer's stencil before the form is drawn without it. */
     private static final long STENCIL_WAIT_MS = 400L;
 
-    /** When the first mask found no stencil, 0 once there is one. */
     private static long waitingSince;
 
-    /** Whether the missing stencil has been said once since it last was there. */
     private static boolean reported;
 
-    /**
-     * The stencil bit a mask uses inside another stencil user. The portal pass keeps its window
-     * references below it ({@code FormPortals}), so the two never share a bit.
-     */
     public static final int NESTED_BIT = 0x80;
 
-    /** The stencil test of an outer user, taken before a mask works inside it and given back after. */
     private static class StencilState
     {
         int func;
@@ -87,10 +70,6 @@ public class FormMasking
         }
     }
 
-    /**
-     * Run {@code draw} - the form and its body parts - through the form's mask. With no mask
-     * it is simply run.
-     */
     public static void render(FormRenderingContext context, Form form, Runnable draw)
     {
         FormMask mask = form.mask;
@@ -111,10 +90,6 @@ public class FormMasking
 
         if (!FormPortals.ensureStencil(false))
         {
-            /* The framebuffer gets its stencil as the next frame begins; until then drawing the
-             * form unmasked would show what the mask is there to hide. A buffer that never gets
-             * one (an offscreen target built without) must not make the form vanish for good,
-             * so after a short wait it is drawn whole. */
             long now = System.currentTimeMillis();
 
             if (waitingSince == 0L)
@@ -126,7 +101,6 @@ public class FormMasking
 
             if (now - waitingSince > STENCIL_WAIT_MS)
             {
-                /* Only drawn whole, never given up on: the next frame asks again */
                 if (!reported)
                 {
                     reported = true;
@@ -152,13 +126,8 @@ public class FormMasking
         boolean wasDepthTest = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
         boolean wasDepthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
         int wasDepthFunc = GL11.glGetInteger(GL11.GL_DEPTH_FUNC);
-        /* Draws deferred to the end of the frame would run without the stencil: draw them now */
         boolean wasQueued = FormTranslucentQueue.suspend();
 
-        /* Inside another stencil user - a portal pass holds its window in the stencil - the mask
-         * keeps to a bit of its own, and the outer test is kept and given back exactly: a mask
-         * that wrote over the window, or left the test open behind it, let everything drawn after
-         * it in the pass out of the window and all over the world. */
         StencilState outer = wasEnabled ? StencilState.capture() : null;
         int bit = wasEnabled ? NESTED_BIT : 0xFF;
         int cutRef = wasEnabled ? NESTED_BIT : 1;
@@ -167,9 +136,6 @@ public class FormMasking
         {
             GL11.glStencilMask(0xFF);
 
-            /* Whatever an earlier frame (a mask dragged fast leaves a new footprint every frame)
-             * or another draw left in the stencil is wiped first. Inside another stencil user
-             * only the mask's own bit is touched. */
             if (!wasEnabled)
             {
                 GL11.glClearStencil(0);
@@ -178,8 +144,6 @@ public class FormMasking
 
             GL11.glEnable(GL11.GL_STENCIL_TEST);
 
-            /* Cut: the shape is written into the mask's bit, whatever the depth buffer holds,
-             * touching neither colour nor depth */
             RenderSystem.colorMask(false, false, false, false);
             RenderSystem.depthMask(false);
             RenderSystem.disableDepthTest();
@@ -190,7 +154,6 @@ public class FormMasking
 
             fill(matrix, outline, triangles);
 
-            /* Draw: the form once, where the stencil is 1 (or, inverted, where it is not) */
             RenderSystem.colorMask(true, true, true, true);
             RenderSystem.depthMask(wasDepthMask);
 
@@ -215,8 +178,6 @@ public class FormMasking
             }
             else if (outer.func == GL11.GL_EQUAL)
             {
-                /* Both at once: the outer value on the bits it tests, and the mask's bit set (or,
-                 * inverted, clear) */
                 int outerMask = outer.valueMask & ~NESTED_BIT;
                 int outerRef = outer.ref & outerMask;
 
@@ -224,8 +185,6 @@ public class FormMasking
             }
             else
             {
-                /* An outer test that is not a plain match cannot be folded in; the mask's bit
-                 * alone decides */
                 GL11.glStencilFunc(GL11.GL_EQUAL, invert ? 0 : NESTED_BIT, NESTED_BIT);
             }
 
@@ -237,12 +196,10 @@ public class FormMasking
 
             RenderSystem.depthFunc(wasDepthFunc);
 
-            /* Give the stencil back as it was found */
             GL11.glStencilMask(0xFF);
 
             if (!wasEnabled)
             {
-                /* Nobody else was using it: all of it is cleared, and the test goes off */
                 GL11.glClearStencil(0);
                 GL11.glClear(GL11.GL_STENCIL_BUFFER_BIT);
                 GL11.glStencilFunc(GL11.GL_ALWAYS, 0, 0xFF);
@@ -251,8 +208,6 @@ public class FormMasking
             }
             else
             {
-                /* Only the mask's bit of its footprint goes back to zero; the outer user's bits
-                 * under it were never written */
                 GL11.glStencilMask(NESTED_BIT);
                 GL11.glStencilFunc(GL11.GL_ALWAYS, 0, 0xFF);
                 GL11.glStencilOp(GL11.GL_KEEP, GL11.GL_KEEP, GL11.GL_REPLACE);
@@ -279,24 +234,17 @@ public class FormMasking
 
             if (outer != null)
             {
-                /* The outer user's test, exactly as it was: its function, value, masks, ops */
                 outer.restore();
             }
             else
             {
-                /* Left closed: no later draw may write into the stencil by accident */
                 GL11.glStencilMask(0x00);
             }
         }
     }
 
-    /** The eye space plane the model shader keeps the positive side of, while a sliced form draws; null when none. */
     private static Vector4f currentSlice;
 
-    /**
-     * The form's slice plane in its own space: through {@code normal * offset}, the normal being up
-     * turned by yaw, pitch and roll. Its fourth component makes {@code dot(plane, point) >= 0} the kept side.
-     */
     public static Vector4f slicePlane(Form form)
     {
         Vector3f normal = sliceRotation(form).transform(new Vector3f(0F, 1F, 0F));
@@ -305,7 +253,6 @@ public class FormMasking
         return form.sliceInvert.get() ? plane.mul(-1F) : plane;
     }
 
-    /** Pitch, yaw and roll composed the way a transform's euler angles are (ZYX), the gizmo's own order. */
     public static Matrix3f sliceRotation(Form form)
     {
         return new Matrix3f().rotation(Matrices.toQuaternionZYXRadians(
@@ -315,34 +262,21 @@ public class FormMasking
         ));
     }
 
-    /** The middle of the slice plane, in the form's space. */
     public static Vector3f sliceCenter(Form form)
     {
         return new Vector3f(form.slicePosX.get(), form.slicePosY.get(), form.slicePosZ.get());
     }
 
-    /**
-     * The plane of the slice being drawn right now, in eye space (what the model shader is given),
-     * or null with no slice. For the forms drawn by other programs, which cut by it on the CPU.
-     */
     public static Vector4f getSlicePlane()
     {
         return currentSlice == null ? null : new Vector4f(currentSlice);
     }
 
-    /** Whether a form is being drawn through a 3D slice right now: blocks and items take the model shader then. */
     public static boolean isSliceActive()
     {
         return currentSlice != null;
     }
 
-    /**
-     * A 3D slice: the plane is taken from the form's space to the eye's (through the form's matrix,
-     * the inverse transposed carries planes) and handed to the model shader, which drops every
-     * fragment on its far side. Depth is untouched, so the cut form stands in the world like any other.
-     * Only the BBS model shader knows the plane: forms drawn by other programs (vanilla layers, a
-     * shader pack's) are drawn whole.
-     */
     private static void slice(FormRenderingContext context, Form form, Runnable draw)
     {
         ShaderProgram program = BBSShaders.getModel();
@@ -355,12 +289,10 @@ public class FormMasking
             return;
         }
 
-        /* Eye space is what the shader multiplies Position by: the applied model-view, then the stack */
         Matrix4f matrix = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(context.stack.peek().getPositionMatrix());
         Vector4f plane = new Matrix4f(matrix).invert().transpose().transform(slicePlane(form));
         Vector4f previous = currentSlice;
 
-        /* Draws deferred to the end of the frame would replay after the plane is gone: draw them now */
         boolean wasQueued = FormTranslucentQueue.suspend();
 
         currentSlice = plane;
@@ -374,7 +306,6 @@ public class FormMasking
         {
             FormTranslucentQueue.restore(wasQueued);
 
-            /* A slice inside a slice gives the outer one back; the last one gives back the whole form */
             currentSlice = previous;
 
             if (previous == null)
@@ -388,10 +319,6 @@ public class FormMasking
         }
     }
 
-    /**
-     * The editor's guide of a slice: a square of the plane, two units across, with a stalk along the
-     * side it keeps. Drawn in the form's own space, like the mask's guide.
-     */
     public static void renderSliceGuide(MatrixStack stack, Form form, float handleSize)
     {
         Matrix3f rotation = sliceRotation(form);
@@ -425,12 +352,6 @@ public class FormMasking
         RenderSystem.enableDepthTest();
     }
 
-    /**
-     * The editor's guide of a mask: its outline as a coloured wireframe, and a handle on every
-     * point that defines it, the one being dragged or hovered lit. Drawn in the form's own space
-     * (the stack stands at the form's frame), on top of the scene. Only the form editor's
-     * viewport calls it - never a film that plays or is exported.
-     */
     public static void renderGuide(MatrixStack stack, FormMask mask, float handleSize)
     {
         List<Vector3f> outline = mask.outline();
@@ -441,7 +362,6 @@ public class FormMasking
 
         if (outline.isEmpty())
         {
-            /* A custom shape still short of three points is drawn as the open line it is */
             for (int i = 1; i < handles.size(); i++)
             {
                 Vector3f a = handles.get(i - 1).position;
@@ -468,7 +388,6 @@ public class FormMasking
 
             if (handle.link != null)
             {
-                /* The rotation handle hangs off the shape by a stalk */
                 segment(builder, matrix, handle.link, p, line * 0.6F, 0.8F, 0.8F, 0.8F);
             }
 
@@ -489,11 +408,6 @@ public class FormMasking
         RenderSystem.enableDepthTest();
     }
 
-    /**
-     * One edge of the guide: a thin bar from a to b, a straight run between the two points whichever
-     * way they lie. Its sides are found from the edge itself (two perpendiculars), not from angles,
-     * so a bar tipped in any direction stays on its two points and the bars of a loop meet.
-     */
     private static void segment(BufferBuilder builder, Matrix4f matrix, Vector3f a, Vector3f b, float half, float r, float g, float blue)
     {
         Vector3f direction = b.sub(a, new Vector3f());
@@ -505,7 +419,6 @@ public class FormMasking
 
         direction.normalize();
 
-        /* Any axis the edge is not along gives a perpendicular */
         Vector3f reference = Math.abs(direction.y) < 0.9F ? new Vector3f(0F, 1F, 0F) : new Vector3f(1F, 0F, 0F);
         Vector3f u = direction.cross(reference, new Vector3f()).normalize(half);
         Vector3f v = direction.cross(u, new Vector3f()).normalize(half);
@@ -520,7 +433,6 @@ public class FormMasking
             corners[i] = new Vector3f(end).fma(su, u).fma(sv, v);
         }
 
-        /* Four sides of the bar, as pairs of triangles over its corner indices; the ends are left open */
         int[][] quads = {{0, 1, 5, 4}, {1, 3, 7, 5}, {3, 2, 6, 7}, {2, 0, 4, 6}};
 
         for (int[] quad : quads)
@@ -536,7 +448,6 @@ public class FormMasking
         }
     }
 
-    /** The polygon, in the form's space, as the triangles the shape's own plane was cut into. */
     private static void fill(Matrix4f matrix, List<Vector3f> outline, List<int[]> triangles)
     {
         if (outline.size() < 3)
@@ -560,11 +471,6 @@ public class FormMasking
         Bufs.draw(builder);
     }
 
-    /**
-     * Ear clipping on the polygon's XY: any simple polygon, whichever way it winds, convex or not.
-     * A polygon whose edges cross has no ears left at some point; what is left of it is then
-     * fanned, so a bad shape draws something instead of nothing.
-     */
     private static List<int[]> triangulate(List<Vector3f> points)
     {
         List<int[]> triangles = new ArrayList<>();

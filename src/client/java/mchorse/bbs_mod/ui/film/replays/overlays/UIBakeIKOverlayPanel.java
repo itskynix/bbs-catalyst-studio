@@ -13,10 +13,6 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
-/**
- * The options of baking IK into keyframes (see {@link mchorse.bbs_mod.film.IKBake}): which
- * chains, over which ticks and how densely, and whether the chains go off on the baked range.
- */
 public class UIBakeIKOverlayPanel extends UIOverlayPanel
 {
     public UIStringList chains;
@@ -28,10 +24,6 @@ public class UIBakeIKOverlayPanel extends UIOverlayPanel
 
     private final IUIBakeIKCallback callback;
 
-    /**
-     * @param tips     the chains on offer, by their tip bone; all of them start selected
-     * @param lastTick the film's last tick, where the range ends by default
-     */
     public UIBakeIKOverlayPanel(Collection<String> tips, int lastTick, IUIBakeIKCallback callback)
     {
         super(UIKeys.FILM_REPLAY_BAKE_IK_TITLE);
@@ -40,7 +32,6 @@ public class UIBakeIKOverlayPanel extends UIOverlayPanel
 
         this.chains = new UIStringList((l) -> {});
         this.chains.multi();
-        /* Six rows is the minimum; the list takes whatever height the fields below it leave */
         this.chains.h(UIStringList.DEFAULT_HEIGHT * 6).expand();
         this.chains.background();
         this.chains.tooltip(UIKeys.FILM_REPLAY_BAKE_IK_CHAINS);

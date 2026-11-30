@@ -128,16 +128,8 @@ import java.util.Collection;
 import java.util.List;
 import java.util.function.Consumer;
 
-/**
- * mMotion Studio — Motion Graphics Editor Dashboard Panel
- *
- * Dedicated motion graphics panel for Minecraft structures, blocks, items, and entities
- * with isolated 3D studio viewport, scene layer hierarchy, transform properties,
- * native keyframe timeline (UIKeyframes/DopeSheet), and independent creative hub.
- */
 public class UIMMotionPanel extends UIEditorDashboardPanel
 {
-    /* ── Scene Data Model ── */
     public static class MotionScene
     {
         public String id;
@@ -171,7 +163,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         }
     }
 
-    /* ── Layer Data Model ── */
     public static class MotionLayer
     {
         public String id = UUID.randomUUID().toString().substring(0, 8);
@@ -187,21 +178,17 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         public String defaultName;
         public int defaultColor;
 
-        /* Live transform properties */
         public double posX = 0.0, posY = 0.0, posZ = 0.0;
         public double rotPitch = 0.0, rotYaw = 0.0, rotRoll = 0.0;
         public double scaleX = 1.0, scaleY = 1.0, scaleZ = 1.0;
-        /* The pivot rotation and scale turn about; position stays where it is */
         public double anchorX = 0.0, anchorY = 0.0, anchorZ = 0.0;
         public double opacity = 1.0;
 
-        /* Color overlay (multiplied onto the actor's own colours), driven by the Coloring keyframes */
         public float tintR = 1F;
         public float tintG = 1F;
         public float tintB = 1F;
         public boolean shading = true;
 
-        /* Actor Specific Properties */
         public int blockLight = 15;
         public int itemCount = 1;
         public boolean itemGlint = false;
@@ -210,38 +197,31 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         public double entityPose = 0.0;
         public String structureName = "";
         public double structureOffsetX = 0.0, structureOffsetY = 0.0, structureOffsetZ = 0.0;
-        public int lightType = 0; // 0: Key Light, 1: Fill Light, 2: Rim Light, 3: Ambient Light
+        public int lightType = 0;
         public double lightIntensity = 1.0;
         public int lightColor = 0xFFFBBF24;
 
-        /* Scene lights (PointLight / SpotLight / RectLight): range in blocks, cone in degrees, softness 0..1, rect size in blocks. Forward is local -Y */
         public double lightRange = 8.0;
         public double lightCone = 45.0;
         public double lightPenumbra = 0.3;
         public double lightWidth = 2.0;
         public double lightHeight = 2.0;
-        public double lightGlow = 0.5; // Glow / Beam Opacity (Point glow aura, Spot beam), 0 = off
+        public double lightGlow = 0.5;
 
-        /* Camera Actor Properties (static camera: position / rotation live in the transform channel) */
         public double cameraFov = 70.0;
         public boolean renderCamera = false;
 
-        /* Real Render Assets */
         public BlockState blockState;
         public ItemStack itemStack;
         public Form form;
 
-        /* Native Keyframe Channels */
         public final KeyframeChannel<Transform> channelTransform = new KeyframeChannel<>("transform", KeyframeFactories.TRANSFORM);
 
-        /* Secondary transform stacked on top of the main one (shake, nod, extra spin); empty = no overlay */
         public final KeyframeChannel<Transform> channelTransformOverlay = new KeyframeChannel<>("transform_overlay", KeyframeFactories.TRANSFORM);
 
-        /* Overlay sampled at the current frame (null while the overlay channel is empty) */
         public Transform overlay;
         public final KeyframeChannel<Double> channelPose = new KeyframeChannel<>("pose", KeyframeFactories.DOUBLE);
 
-        /* Scene light animation (PointLight / SpotLight / RectLight); the colour uses the "Coloring" channel */
         public final KeyframeChannel<Double> channelIntensity = new KeyframeChannel<>("light_intensity", KeyframeFactories.DOUBLE);
         public final KeyframeChannel<Double> channelRange = new KeyframeChannel<>("light_range", KeyframeFactories.DOUBLE);
         public final KeyframeChannel<Double> channelCone = new KeyframeChannel<>("light_cone", KeyframeFactories.DOUBLE);
@@ -290,7 +270,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
                 this.cameraFov = 70.0;
             }
 
-            /* Initial clean default transform */
             this.posX = 0.0;
             this.posY = 0.0;
             this.posZ = 0.0;
@@ -318,10 +297,8 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             this.channelColor.getAllTyped().clear();
             this.channelVisible.getAllTyped().clear();
 
-            /* The transform channel starts EMPTY: static pos / rot / scale live in the layer fields until the user adds a keyframe */
             if ("Camera".equalsIgnoreCase(type))
             {
-                /* New cameras start at (0, 2, -5) looking towards +Z (the scene origin) */
                 this.posX = 0.0;
                 this.posY = 2.0;
                 this.posZ = -5.0;
@@ -365,7 +342,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             this.defaultColor = this.color;
         }
 
-        /* Visibility keyframes are always Hold (constant): a visibility toggle never fades, whatever interpolation was forced on it */
         public void enforceVisibleHold()
         {
             for (Keyframe<Double> keyframe : this.channelVisible.getKeyframes())
@@ -377,7 +353,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             }
         }
 
-        /* Hold sampling: the value of the latest visibility keyframe at or before the tick */
         public boolean isVisibleAt(float tick)
         {
             Keyframe<Double> chosen = null;
@@ -472,7 +447,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         }
     }
 
-    /* ── Real 3D Studio Viewport (Inherited from UIModelRenderer) ── */
     public class UIMMotionViewport extends UIModelRenderer implements GizmoViewport
     {
         public static final int MODAL_NONE = 0;
@@ -483,7 +457,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         private StencilFormFramebuffer stencil = new StencilFormFramebuffer();
         private final StencilMap stencilMap = new StencilMap();
 
-        /* Actor id pass (hover / select outline, click picking) */
         private boolean idPass;
         private int idValue;
         private MotionLayer hoveredLayer;
@@ -741,7 +714,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
 
         private boolean exportMode;
 
-        /* Export pass: glow / beam volumes are drawn after every actor so they composite over (and not behind) the geometry */
         private final List<Object[]> pendingVolumes = new ArrayList<>();
 
         private void flushLightVolumes()
@@ -760,7 +732,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             this.pendingVolumes.clear();
         }
 
-        /* Re-creates the picking buffer after the panel released it (setup is a no-op while a buffer exists) */
         private void ensureStencil()
         {
             if (this.stencil.getFramebuffer() == null)
@@ -770,7 +741,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             }
         }
 
-        /* Panel closed / hidden: ends gizmo and gestures, restores GL state and frees the picking framebuffer */
         public void releaseResources()
         {
             this.resetGizmoState();
@@ -797,7 +767,7 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             }
         }
 
-        /** The visible (colour) pass of every root layer, wrapped in the active viewport mode. */        private void drawVisibleLayers(UIContext context, MatrixStack stack, VertexConsumerProvider.Immediate consumers, int light, int overlay)
+        private void drawVisibleLayers(UIContext context, MatrixStack stack, VertexConsumerProvider.Immediate consumers, int light, int overlay)
         {
             this.resetRenderState();
 
@@ -810,7 +780,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
                     this.renderLayerRecursive(context, stack, consumers, light, overlay, root);
                 }
 
-                /* Flush while the mode is still active: wireframe is a GL state, not a per-draw flag */
                 consumers.draw();
 
                 this.flushLightVolumes();
@@ -823,7 +792,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
                 }
                 finally
                 {
-                    /* Nothing of the scene (colour, blend, depth, lightmap) may leak into the vanilla GUI, items and text */
                     try
                     {
                         consumers.draw();
@@ -836,7 +804,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             }
         }
 
-        /* Default GUI / world state: white shader colour, standard blending, depth test and culling on, full colour mask */
         private void resetRenderState()
         {
             RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
@@ -848,11 +815,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             RenderSystem.colorMask(true, true, true, true);
         }
 
-        /**
-         * Lit: the studio lights the viewport was set up with. Unlit: two opposed lights on the
-         * cube diagonal, so every axis-aligned face gets the same brightness regardless of its
-         * direction. Wireframe: unlit plus line polygon mode.
-         */
         private void beginViewportMode()
         {
             int mode = UIMMotionPanel.this.viewportMode;
@@ -875,7 +837,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         {
             int mode = UIMMotionPanel.this.viewportMode;
 
-            /* Always back to filled polygons, whatever mode was active when the pass started */
             org.lwjgl.opengl.GL11.glPolygonMode(org.lwjgl.opengl.GL11.GL_FRONT_AND_BACK, org.lwjgl.opengl.GL11.GL_FILL);
             RenderSystem.lineWidth(1F);
 
@@ -889,10 +850,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             }
         }
 
-        /**
-         * Draws the scene (no grid, gizmo or helpers) into {@code fb} from the editor camera at the
-         * framebuffer's own resolution and returns the picture. The caller owns the image.
-         */
         public net.minecraft.client.texture.NativeImage renderExportFrame(UIContext context, net.minecraft.client.gl.SimpleFramebuffer fb, boolean transparent)
         {
             this.drawExportFrame(context, fb, transparent);
@@ -908,11 +865,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             return image;
         }
 
-        /**
-         * Same picture as {@link #renderExportFrame}, but copied by the driver in one go into
-         * {@code out} (a direct buffer of {@code w * h * 4} bytes) as raw RGBA, rows bottom-up as GL
-         * stores them. No image object, no per-pixel work on the CPU.
-         */
         public void renderExportFrameRgba(UIContext context, net.minecraft.client.gl.SimpleFramebuffer fb, boolean transparent, java.nio.ByteBuffer out)
         {
             this.drawExportFrame(context, fb, transparent);
@@ -938,7 +890,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             GlStateManager._enableScissorTest();
         }
 
-        /** Draws the export picture into {@code fb} and leaves it bound for the read back. */
         private void drawExportFrame(UIContext context, net.minecraft.client.gl.SimpleFramebuffer fb, boolean transparent)
         {
             MinecraftClient mc = MinecraftClient.getInstance();
@@ -965,7 +916,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             this.camera.updatePerspectiveProjection(w, h);
             this.camera.updateView();
 
-            /* The final render looks through the render camera actor when the scene has one */
             MotionLayer renderCam = UIMMotionPanel.this.getRenderCamera();
 
             if (renderCam != null)
@@ -1006,7 +956,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
 
         private boolean fovOverridden;
 
-        /** Puts the viewport camera exactly where a camera actor is: its position, its rotation (local +Z is the looking direction) and its FOV. */
         private void applyCameraActor(MotionLayer cam, int w, int h)
         {
             Matrix4f world = UIMMotionPanel.this.getWorldMatrix(cam);
@@ -1047,7 +996,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             bld.vertex(m, x2, y2, z2).color(r, g, b, a)/*$ nx*/.next()/**/;
         }
 
-        /** Camera actor marker: a small camera body plus the wire frame pyramid of its frustum (local +Z is forward). */
         private void renderCameraBody(MatrixStack stack, MotionLayer layer, boolean selected)
         {
             MotionScene scene = UIMMotionPanel.this.currentScene;
@@ -1067,17 +1015,14 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             RenderSystem.enableBlend();
             RenderSystem.defaultBlendFunc();
 
-            /* Body, lens and viewfinder */
             bld = Bufs.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
             Draw.fillBox(bld, stack, -0.12F, -0.09F, -0.3F, 0.12F, 0.09F, 0F, 0xFF000000 | base);
             Draw.fillBox(bld, stack, -0.05F, -0.05F, 0F, 0.05F, 0.05F, 0.1F, 0xFF1F2937);
             Draw.fillBox(bld, stack, -0.04F, 0.09F, -0.22F, 0.04F, 0.14F, -0.1F, 0xFF000000 | base);
             Bufs.draw(bld);
 
-            /* Selection highlight / body outline */
             Draw.renderBox(stack, -0.12F, -0.09F, -0.3F, 0.24F, 0.18F, 0.3F, r, g, b, a);
 
-            /* Frustum pyramid: apex to the four corners of the far plane, the far rectangle and an "up" marker */
             RenderSystem.lineWidth(selected ? 2.5F : 1.5F);
 
             Matrix4f m = stack.peek().getPositionMatrix();
@@ -1116,11 +1061,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             }
         }
 
-        /*
-         * Volumetric helpers, Lit mode only: a soft additive beam for spot lights (bright at the source, fading towards the
-         * far end and the cone edges) and a camera facing glow aura for point lights. Opacity follows Glow / Beam Opacity
-         * and the light intensity.
-         */
         private void renderLightVolume(MatrixStack stack, MotionLayer layer, float range)
         {
             String type = layer.type;
@@ -1146,7 +1086,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
 
             if (this.exportMode)
             {
-                /* Colour is additive, alpha accumulates ("over"): the frame alpha follows the glow intensity instead of staying 0 */
                 RenderSystem.blendFuncSeparate(
                     com.mojang.blaze3d.platform.GlStateManager.SrcFactor.SRC_ALPHA, com.mojang.blaze3d.platform.GlStateManager.DstFactor.ONE,
                     com.mojang.blaze3d.platform.GlStateManager.SrcFactor.ONE, com.mojang.blaze3d.platform.GlStateManager.DstFactor.ONE_MINUS_SRC_ALPHA
@@ -1225,7 +1164,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             }
         }
 
-        /* Wireframe guides of the scene lights: bulb + range sphere (point), cone (spot), plane + normal (rect). Forward is local -Y */
         private void renderLightBody(MatrixStack stack, MotionLayer layer, boolean selected)
         {
             int base = layer.lightColor & 0xFFFFFF;
@@ -1242,7 +1180,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             RenderSystem.enableBlend();
             RenderSystem.defaultBlendFunc();
 
-            /* Bulb */
             float h = 0.09F;
 
             bld = Bufs.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
@@ -1379,7 +1316,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         {
             MatrixStack stack = context.render.batcher.getContext().getMatrices();
 
-            /* 3D Coordinate Axes at Origin only when no actor is selected to prevent double pivot clutter */
             if (UIMMotionPanel.this.showGrid && UIMMotionPanel.this.getSelected() == null)
             {
                 Draw.coolerAxes(stack, 1.2F, 0.04F);
@@ -1390,10 +1326,8 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             int light = LightmapTextureManager.MAX_LIGHT_COORDINATE;
             int overlay = OverlayTexture.DEFAULT_UV;
 
-            /* Render Root Layers recursively with hierarchical MatrixStack transforms */
             this.drawVisibleLayers(context, stack, consumers, light, overlay);
 
-            /* 3D Transform Gizmo (Pivot) via BBS native Gizmo engine */
             MotionLayer selected = UIMMotionPanel.this.getSelected();
             Gizmo.INSTANCE.setViewportHeight(this.area.h);
 
@@ -1426,7 +1360,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
                 this.stencilMap.setup();
                 this.stencil.apply();
 
-                /* Actor ids come right after the gizmo's handle ids: hover / select outline and click picking */
                 this.idPass = true;
 
                 try
@@ -1445,7 +1378,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
 
                 if (selected != null)
                 {
-                    /* Handles always win over the actor behind them, like the drawn gizmo */
                     RenderSystem.clear(org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT, false);
 
                     Vector3d wpos = UIMMotionPanel.this.getBaseWorldPosition(selected);
@@ -1500,7 +1432,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             stack.scale((float) layer.scaleX, (float) layer.scaleY, (float) layer.scaleZ);
             stack.translate((float) -layer.anchorX, (float) -layer.anchorY, (float) -layer.anchorZ);
 
-            /* Transform overlay goes on top of the main transform; children inherit both */
             if (layer.overlay != null)
             {
                 MatrixStackUtils.multiply(stack, layer.overlay.createMatrix());
@@ -1521,7 +1452,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
                 }
             }
 
-            /* Recursively render child actors in this local transform space */
             for (MotionLayer child : UIMMotionPanel.this.getChildLayers(layer))
             {
                 this.renderLayerRecursive(context, stack, consumers, light, overlay, child);
@@ -1530,7 +1460,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             stack.pop();
         }
 
-        /* Writes a flat actor id into a POSITION_COLOR buffer, whatever the source vertex format was */
         private static final class FlatIdConsumer implements net.minecraft.client.render.VertexConsumer
         {
             private final net.minecraft.client.render.VertexConsumer delegate;
@@ -1629,7 +1558,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             @Override
             public net.minecraft.client.render.VertexConsumer getBuffer(net.minecraft.client.render.RenderLayer layer)
             {
-                /* Only quads can be flattened safely; anything else (lines, glint, ...) is dropped from the id pass */
                 if (layer.getDrawMode() == net.minecraft.client.render.VertexFormat.DrawMode.QUADS)
                 {
                     return new FlatIdConsumer(this.delegate.getBuffer(net.minecraft.client.render.RenderLayer.getDebugQuads()), this.id);
@@ -1642,7 +1570,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         private static final java.util.Map<net.minecraft.client.render.RenderLayer, net.minecraft.client.render.RenderLayer> TRANSLUCENT_CACHE = new java.util.HashMap<>();
         private static final java.util.regex.Pattern LAYER_TEXTURE = java.util.regex.Pattern.compile("texture\\[optional\\[([a-z0-9_.\\-/:]+)\\]");
 
-        /* Solid / cutout entity layers ignore alpha: give them their translucent twin (same texture) */
         private static net.minecraft.client.render.RenderLayer translucentFor(net.minecraft.client.render.RenderLayer layer)
         {
             net.minecraft.client.render.RenderLayer cached = TRANSLUCENT_CACHE.get(layer);
@@ -1657,7 +1584,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             int colon = name.indexOf(':');
             String head = colon > 0 ? name.substring(0, colon) : name;
 
-            /* The tail of every layer name carries "affects_outline", so only the head may be inspected */
             if (head.contains("entity_cutout") || head.contains("entity_solid"))
             {
                 java.util.regex.Matcher matcher = LAYER_TEXTURE.matcher(name);
@@ -1709,12 +1635,10 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             }
         }
 
-        /* Forms: tint + alpha through the context colour; mobs ignore that colour, so they get the substitute consumer and translucent layers */
         private void renderFormTinted(mchorse.bbs_mod.forms.forms.Form form, FormRenderingContext fc, Color tintColor, float a, boolean tinted)
         {
             if (this.idPass)
             {
-                /* Id pass: the form renderers draw their own picking ids from the stencil map */
                 fc.stencilMap(this.stencilMap);
                 FormUtilsClient.render(form, fc);
 
@@ -1748,8 +1672,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             }
         }
 
-        /* Opacity/tint set the shader colour and blend state; none of it may outlive the layer, or
-         * (esp. with ImmediatelyFast / Sodium batching) every later GUI draw comes out transparent */
         private void renderSingleLayer(UIContext context, MatrixStack stack, VertexConsumerProvider.Immediate consumers, int light, int overlay, MotionLayer layer)
         {
             try
@@ -1790,7 +1712,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
 
             String type = layer.type != null ? layer.type : "";
 
-            /* Lights are editor helpers (markers); they never appear in a render */
             if (this.exportMode && UIMMotionPanel.isSceneLightType(type))
             {
                 this.pendingVolumes.add(new Object[] {layer, new Matrix4f(stack.peek().getPositionMatrix())});
@@ -1801,7 +1722,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
                 return;
             }
 
-            /* The camera being looked through sits at the eye: its own body is never drawn */
             if ("Camera".equalsIgnoreCase(type) && layer.id.equals(UIMMotionPanel.this.viewCameraId))
             {
                 return;
@@ -1914,7 +1834,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             }
             else if (type.equalsIgnoreCase("Light"))
             {
-                /* Studio Light Actor: Visual glowing bulb, outer cage and directional indicator rays */
                 float lr = Colors.getR(layer.lightColor);
                 float lg = Colors.getG(layer.lightColor);
                 float lb = Colors.getB(layer.lightColor);
@@ -1922,7 +1841,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
                 float half = 0.12F * li;
                 float size = 0.24F * li;
 
-                /* 1. Solid glowing bulb cube */
                 BufferBuilder bld;
                 RenderSystem.setShader(GameRenderer::getPositionColorProgram);
                 RenderSystem.enableBlend();
@@ -1931,10 +1849,8 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
                 Draw.fillBox(bld, stack, -half, -half, -half, half, half, half, layer.lightColor | Colors.A100);
                 Bufs.draw(bld);
 
-                /* 2. Outer cage frame */
                 Draw.renderBox(stack, -half, -half, -half, size, size, size, 1.0F, 1.0F, 1.0F, 0.9F);
 
-                /* 3. Directional Light indicator rays */
                 bld = Bufs.begin(VertexFormat.DrawMode.DEBUG_LINES, VertexFormats.POSITION_COLOR);
                 float rayLen = 0.6F * li;
                 bld.vertex(stack.peek().getPositionMatrix(), 0F, 0F, 0F).color(lr, lg, lb, 0.9F)/*$ nx*/.next()/**/;
@@ -1947,7 +1863,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             }
             else
             {
-                /* Generic / Form fallback */
                 if (layer.form != null)
                 {
                     FormRenderingContext fc = new FormRenderingContext()
@@ -1966,7 +1881,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         }
     }
 
-    /* ── Native Keyframes Extension ── */
     public class UIMMotionKeyframes extends UIKeyframes
     {
         public UIMMotionKeyframes(Consumer<Keyframe> callback)
@@ -1995,7 +1909,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         @Override
         public void render(UIContext context)
         {
-            /* Timeline yonu: 0. tick solda, son tick sagda olmali. Ters (aynali) ise duzelt. */
             if (UIMMotionPanel.this.maxFrames > 0 && this.toGraphX(0) > this.toGraphX(UIMMotionPanel.this.maxFrames))
             {
                 this.xAxis.inverse = false;
@@ -2019,7 +1932,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         @Override
         public void dragTimeBy(int dx)
         {
-            /* Standart pan yönü: sağa çekince geçmişe/küçük ticklere, sola çekince geleceğe/büyük ticklere */
             this.xAxis.setShift(this.xAxis.getShift() - dx / this.xAxis.getZoom());
         }
 
@@ -2038,12 +1950,10 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         @Override
         public boolean subMouseClicked(UIContext context)
         {
-            /* 0. Sol etiket sütunu: başlık satırı katlar, kanal satırı oynatma kafasına keyframe ekler */
             if (this.area.isInside(context) && context.mouseX <= this.area.x + this.getLabelWidth())
             {
                 if (context.mouseButton == 0)
                 {
-                    /* Aktör başlığı (grup): aktörü seç, katlama / açmayı dope sheet'in kendisi yapar */
                     UIKeyframeSheet.Section group = this.getDopeSheet().getSection(context.mouseY);
 
                     if (group != null)
@@ -2053,10 +1963,8 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
                         return super.subMouseClicked(context);
                     }
 
-                    /* Kanal satırı: o tick'te keyframe yoksa canlı değerle ekler */
                     UIKeyframeSheet sheet = this.getDopeSheet().getSheet(context.mouseY);
 
-                    /* Alt satırı olan kanalın (Transform -> Transform Overlay) yalnızca oku katlar / açar */
                     if (sheet != null && this.getDopeSheet().isFoldToggleHit(context, sheet))
                     {
                         UIMMotionPanel.this.selectLayerByTimelineKey(sheet.id);
@@ -2082,7 +1990,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
 
             if (this.graphArea.isInside(context))
             {
-                /* 1. Cetvel (Ruler) alanına tıklandıysa: Kesintisiz Scrubbing */
                 if (context.mouseButton == 0 && context.mouseY < TimelineRulerRenderer.getRulerBottom(this.area))
                 {
                     this.isCustomScrubbing = true;
@@ -2090,13 +1997,11 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
                     return true;
                 }
 
-                /* 1b. Motion Shift tutamacı: keyframe değil, bu yüzden aşağıdaki marquee onu yutmadan önce yakalanır */
                 if (context.mouseButton == 0 && this.getMotionShift().mouseClicked(context))
                 {
                     return true;
                 }
 
-                /* 2. Alt + Sol Tık: Keyframe Çoğaltma (Duplication) */
                 if (context.mouseButton == 0 && Window.isAltPressed())
                 {
                     Pair<Keyframe, KeyframeType> pair = this.getGraph().findKeyframe(context.mouseX, context.mouseY);
@@ -2127,7 +2032,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
                     }
                 }
 
-                /* 3. Sağ Tık: Keyframe Seçimi & Enterpolasyon Menüsü */
                 if (context.mouseButton == 1)
                 {
                     Pair<Keyframe, KeyframeType> pair = this.getGraph().findKeyframe(context.mouseX, context.mouseY);
@@ -2154,7 +2058,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
                     }
                 }
 
-                /* 4. Sol Tık boş alana: Marquee (Box Selection) Başlat */
                 if (context.mouseButton == 0 && !Window.isCtrlPressed() && !Window.isAltPressed())
                 {
                     Pair<Keyframe, KeyframeType> pair = this.getGraph().findKeyframe(context.mouseX, context.mouseY);
@@ -2196,7 +2099,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             boolean shifting = this.getMotionShift().isDragging();
             boolean handled = super.subMouseReleased(context);
 
-            /* A finished Motion Shift drag is one undo step right away, and it is saved */
             if (shifting && !this.getMotionShift().isDragging())
             {
                 UIMMotionPanel.this.saveScene(true);
@@ -2218,25 +2120,21 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             {
                 if (Window.isAltPressed())
                 {
-                    /* Alt + Tekerlek: Satir (row) yuksekligi daralt / genislet */
                     this.getDopeSheet().setTrackHeight(this.getDopeSheet().getTrackHeight() - context.mouseWheel * 2D);
                     return true;
                 }
                 else if (Window.isShiftPressed() && !Window.isCtrlPressed())
                 {
-                    /* Shift + Tekerlek: Dikey kanal kaydirma */
                     this.getDopeSheet().getYAxis().mouseScroll(context);
                     return true;
                 }
                 else if (Window.isCtrlPressed())
                 {
-                    /* Ctrl + Tekerlek: zaman ekseninde ileri / geri kaydır (yatay pan, mevcut zoom ölçeğinde) */
                     this.panTime(context.mouseWheel);
                     return true;
                 }
                 else
                 {
-                    /* Tekerlek: Zaman ekseninde Zoom In / Zoom Out */
                     this.zoomTimeAt(context, context.mouseWheel);
                     return true;
                 }
@@ -2288,7 +2186,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             {
                 return super.subKeyPressed(context);
             }
-            /* Escape: Aktör veya Keyframe seçimini temizle (Deselect) */
             if (context.isPressed(GLFW.GLFW_KEY_ESCAPE))
             {
                 if (UIMMotionPanel.this.selectedKeyframe != null)
@@ -2341,24 +2238,20 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         {
             super.renderOverlay(context);
 
-            /* Render playhead cursor: Kesintisiz dikey kırmızı çizgi ve cetvel scrubber rozeti */
             float cursor = this.getPlayheadTick(context);
             int cx = this.toGraphX(cursor);
-            int playheadColor = 0xFFEF4444; // Bright Red Scrubber & Playhead
+            int playheadColor = 0xFFEF4444;
 
             if (cx >= this.graphArea.x && cx <= this.graphArea.ex())
             {
-                /* Vertical Playhead Line from top ruler to bottom of timeline */
                 context.batcher.box(cx - 1, this.area.y, cx + 1, this.area.ey(), playheadColor);
 
-                /* Top Scrubber Head (Badge on ruler) */
                 int rw = 32;
                 int rh = 13;
                 int rx = MathUtils.clamp(cx - rw / 2, this.graphArea.x, this.graphArea.ex() - rw);
                 int ry = this.area.y + 1;
                 context.batcher.box(rx, ry, rx + rw, ry + rh, playheadColor);
 
-                /* Downwards pointer triangle */
                 int tx = cx;
                 int ty = ry + rh;
                 context.batcher.box(tx - 3, ty, tx + 3, ty + 1, playheadColor);
@@ -2371,7 +2264,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         }
     }
 
-    /** Removes one keyframe from its own channel; every channel is its own row, so nothing cascades to the others. */
     public void removeKeyframe(Keyframe keyframe)
     {
         if (keyframe == null) return;
@@ -2428,8 +2320,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         this.syncPropertiesFromSelected();
     }
 
-    /* Keyframe.equals compares tick/value/interpolation, so two actors with identical keyframes looked "equal":
-       every lookup must be by identity or the first actor always wins */
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static boolean kfIn(KeyframeChannel channel, Object keyframe)
     {
@@ -2452,7 +2342,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         return -1;
     }
 
-    /** The actor a timeline row belongs to: the group id is the actor key, channel ids are "<key>_<channel>". Selects it. */
     public MotionLayer selectLayerByTimelineKey(String id)
     {
         if (id == null) return null;
@@ -2473,10 +2362,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         return null;
     }
 
-    /**
-     * Click on a channel row: puts a keyframe at the playhead holding the actor's live value, unless the
-     * channel already has one at that tick (then that one is picked). Lands in the undo history at once.
-     */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public void insertLiveKeyframe(MotionLayer layer, UIKeyframeSheet sheet)
     {
@@ -2519,12 +2404,10 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         this.syncPropertiesFromSelected();
     }
 
-    /** What the actor shows right now on a given channel, as a fresh keyframe value. */
     private Object liveValueFor(MotionLayer layer, KeyframeChannel<?> channel)
     {
         if (channel == layer.channelTransformOverlay)
         {
-            /* A new overlay keyframe holds what the overlay adds right now: nothing (identity) while it is empty */
             return layer.overlay != null ? layer.overlay.copy() : new Transform();
         }
 
@@ -2545,7 +2428,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         {
             float a = (float) MathUtils.clamp(layer.opacity, 0.0, 1.0);
 
-            /* On a scene light this channel animates the light colour */
             if (isSceneLightType(layer.type))
             {
                 return new Color(Colors.getR(layer.lightColor), Colors.getG(layer.lightColor), Colors.getB(layer.lightColor), a);
@@ -2563,7 +2445,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         return null;
     }
 
-    /* ── Hub Screen & Scene Management ── */
     public UIMMotionHubScreen hubScreen;
     public MotionScene currentScene;
 
@@ -2571,7 +2452,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
     public int selectedLayerIndex = 0;
     public Keyframe selectedKeyframe = null;
 
-    /* ── Playback & Timeline State ── */
     public boolean isPlaying = false;
     public int currentFrame = 0;
     public int maxFrames = 600;
@@ -2579,21 +2459,18 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
     private long lastTickTimeMs = 0L;
     public final FoldState<String> timelineFolds = new FoldState<>(true);
 
-    /* Transform rows whose fold state was already given its starting value (folded unless the overlay has keys) */
     private final java.util.Set<String> seenTransformFolds = new java.util.HashSet<>();
 
-    /* ── Viewport Camera State ── */
     public float studioYaw = 45F;
     public float studioPitch = -25F;
     public float studioZoom = 1.0F;
     public boolean showGrid = true;
     public boolean studioLights = true;
-    public int viewportMode = 0; // 0: Lit, 1: Unlit, 2: Wireframe
-    public int cameraPreset = 0; // 0: Perspective, 1: Front, 2: Top, 3: Isometric
+    public int viewportMode = 0;
+    public int cameraPreset = 0;
     private boolean draggingViewport = false;
     private int lastMouseX, lastMouseY;
 
-    /* ── UI Layout Containers & Resizers ── */
     public int leftW = 210;
     public int rightW = 230;
     public int timelineH = 150;
@@ -2618,7 +2495,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
     public void syncLayerFromLiveTransform(MotionLayer layer)
     {
         if (layer == null) return;
-        /* The live transform mirrors the selected actor only: never leak it into another actor */
         if (layer != this.getSelected()) return;
 
         layer.posX = this.liveTransform.translate.x;
@@ -2650,7 +2526,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
     public UITextbox actorNameInput;
     public UIMMotionKeyframes keyframesView;
 
-    /* Property inputs */
     public UITrackpad posXInput, posYInput, posZInput;
     public UITrackpad rotPitchInput, rotYawInput, rotRollInput;
     public UITrackpad scaleXInput, scaleYInput, scaleZInput;
@@ -2664,14 +2539,12 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
     public UIToggle shadingToggle;
     public UILabel emptySelectionPlaceholder;
 
-    /* Keyframe Details elements */
     public UIElement keyframeSection;
     public UILabel keyframeTitleLabel;
     public UILabel keyframeChannelLabel;
     public UITrackpad keyframeTickInput;
     public UIIcon keyframeInterpBtn;
 
-    /* Actor Specific Panels & Inputs */
     public UIElement blockSection;
     public UIBlockStateEditor blockStateEditor;
     public UITrackpad blockLightInput;
@@ -2691,7 +2564,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
     public UIButton openStructureFolderBtn;
     public UIButton centerStructureBtn;
 
-    /* Keyframe-driven Properties panel (BBS keyframe editor embedded here) */
     private UIKeyframeFactory keyframePanel;
     private Keyframe keyframePanelFor;
     private final List<Runnable> keyframeRefreshers = new ArrayList<>();
@@ -2704,7 +2576,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
     public UIToggle cameraRenderToggle;
     public UIIcon camViewBtn;
 
-    /** Id of the camera actor the viewport currently looks through (null = the free studio camera). */
     public String viewCameraId = null;
     public UIColor lightColorPicker;
     public UITrackpad lightIntensityInput;
@@ -2719,7 +2590,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
     public UITrackpad lightGlowInput;
     public UIElement lightGlowGroup;
 
-    /* Top Bar Elements */
     public UIIcon backToHubBtn;
     public UIElement centerCapsule;
     public UIButton litBtn;
@@ -2732,7 +2602,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
     public UIIcon renderBtn;
     public UIIcon resetCameraBtn;
 
-    /* Timeline controls */
     public UIIcon playPauseBtn;
     public UIIcon stopBtn;
     public UIIcon loopBtn;
@@ -2766,15 +2635,12 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             this.bottomResizer
         );
 
-        /* Action buttons in the dashboard top bar on the right */
         UIIcon openFolderAction = new UIIcon(Icons.FOLDER, (b) -> UIUtils.openFolder(UIMMotionHubScreen.getScenesFolder()));
         openFolderAction.tooltip(UIKeys.MMOTION_HUB_OPEN_FOLDER);
         this.actions().common(openFolderAction);
 
-        /* Mount Hub screen as the landing screen */
         this.mountLanding();
 
-        /* Ensure editor starts hidden and landing starts visible */
         this.editor.setVisible(false);
     }
 
@@ -2833,7 +2699,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         }
     }
 
-    /* ── Hub & Scene Switching Methods ── */
     public void openHub()
     {
         int empty = this.tabs.findEmptyTab();
@@ -2857,7 +2722,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             return;
         }
 
-        /* Tabs carry the unique scene id: two scenes with the same name never share a tab */
         for (int i = 0; i < this.tabs.size(); i++)
         {
             if (scene.id.equals(this.tabs.get(i).dataId))
@@ -2884,7 +2748,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
     @Override
     protected void showTab(String id)
     {
-        /* Never lose work when switching tabs / going back to the hub */
         if (this.currentScene != null)
         {
             this.saveScene(true);
@@ -2917,7 +2780,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             if (scene == null)
             {
                 scene = new MotionScene("scene_" + System.currentTimeMillis(), id, 600);
-                /* Temiz Başlangıç: Yeni açılan sahne boş başlar */
                 if (this.hubScreen != null)
                 {
                     this.hubScreen.getScenes().add(0, scene);
@@ -2927,7 +2789,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
 
             this.loadScene(scene);
 
-            /* A tab that asked for an unknown id now holds the fresh scene: record its real id */
             if (!scene.id.equals(id))
             {
                 this.tabs.setOpenId(scene.id);
@@ -2992,7 +2853,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         return this.currentScene == null ? null : this.currentScene.id;
     }
 
-    /** Display name of the scene behind a tab id (the id itself when the scene is gone). */
     private String sceneName(String id)
     {
         MotionScene scene = this.hubScreen != null ? this.hubScreen.getScene(id) : null;
@@ -3041,8 +2901,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         }
         return IKey.raw(this.sceneName(id));
     }
-
-    /* ILandingHost implementation */
 
     @Override
     public IKey getTitle()
@@ -3097,7 +2955,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         return UIMMotionHubScreen.getScenesFolder();
     }
 
-    /* ── Editor Sub-Bar Setup ── */
     private void setupEditorSubBar()
     {
         this.editorSubBar = new UIElement()
@@ -3115,12 +2972,10 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
                 FontRenderer font = context.batcher.getFont();
                 int cy = a.y + (a.h - font.getHeight()) / 2;
 
-                /* Icon & Title */
                 int titleX = a.x + 30;
                 context.batcher.icon(Icons.CURVES, Colors.WHITE, titleX, a.y + (a.h - 16) / 2);
                 context.batcher.text("mMotion Studio", titleX + 20, cy, Colors.WHITE);
 
-                /* Save state, right-aligned in front of the action buttons */
                 String stateText = UIMMotionPanel.this.getSaveStateText();
                 int stateColor = UIMMotionPanel.this.isUnsaved() ? 0xFFFBBF24 : 0xFF94A3B8;
                 int stateX = a.ex() - 6 - 5 * 22 - 8 - font.getWidth(stateText);
@@ -3130,13 +2985,11 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             }
         };
 
-        /* Back to Hub Button on the far left of the content bar */
         this.backToHubBtn = new UIIcon(Icons.LEFTLOAD, (b) -> this.openHub());
         this.backToHubBtn.tooltip(UIKeys.MMOTION_BACK_TO_HUB);
         this.backToHubBtn.relative(this.editorSubBar).x(6).y(2).wh(20, 20);
 
 
-        /* Center Capsule (Sadeleştirilmiş: Viewport Modları ve Kamera Sıfırlama) */
         this.centerCapsule = new UIElement();
         this.centerCapsule.relative(this.editorSubBar).x(0.5F).y(2).wh(202, 20).anchor(0.5F, 0F);
 
@@ -3183,7 +3036,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         this.centerCapsule.add(this.litBtn, this.unlitBtn, this.wireBtn, this.resetCameraBtn, this.camViewBtn);
         this.refreshViewportModeButtons();
 
-        /* Right side actions: undo, redo, save, project settings, render */
         this.undoBtn = new UIIcon(Icons.UNDO, (b) -> this.undo());
         this.undoBtn.tooltip(UIKeys.MMOTION_UNDO);
         this.undoBtn.relative(this.editorSubBar).x(1F, -(6 + 5 * 22)).y(2).wh(20, 20);
@@ -3220,10 +3072,8 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         this.editorSubBar.add(this.backToHubBtn, this.centerCapsule, this.undoBtn, this.redoBtn, this.saveBtn, this.settingsBtn, this.renderBtn);
     }
 
-    /* ── Resizers Setup ── */
     private void setupResizers()
     {
-        /* Left Splitter: between Scene Tree and Viewport */
         this.leftResizer = new UIDraggable((context) ->
         {
             this.leftW = MathUtils.clamp(context.mouseX - this.editor.area.x, 140, Math.min(380, this.editor.area.w - this.rightW - 120));
@@ -3239,7 +3089,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             }
         });
 
-        /* Right Splitter: between Viewport and Properties */
         this.rightResizer = new UIDraggable((context) ->
         {
             this.rightW = MathUtils.clamp(this.editor.area.ex() - context.mouseX, 180, Math.min(400, this.editor.area.w - this.leftW - 120));
@@ -3255,7 +3104,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             }
         });
 
-        /* Bottom Splitter: between Viewport and Timeline */
         this.bottomResizer = new UIDraggable((context) ->
         {
             this.timelineH = MathUtils.clamp(this.editor.area.ey() - context.mouseY, 100, Math.min(450, this.editor.area.h - 120));
@@ -3276,7 +3124,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         this.bottomResizer.noCulling();
     }
 
-    /* ── Sol Alan: Sahne Ağacı (Scene Hierarchy / Outliner) ── */
     private void setupSceneTree()
     {
         this.sceneTreeArea = new UIElement()
@@ -3291,7 +3138,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
                 context.batcher.box(a.x, a.y, a.ex(), a.ey(), bg);
                 context.batcher.box(a.ex() - 1, a.y, a.ex(), a.ey(), border);
 
-                /* Header */
                 context.batcher.box(a.x, a.y, a.ex(), a.y + 24, BBSSettings.lightSurfaces() ? 0xFFE2E2E2 : 0xFF202020);
                 context.batcher.box(a.x, a.y + 23, a.ex(), a.y + 24, border);
 
@@ -3304,7 +3150,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         };
         this.sceneTreeArea.markContainer().noCulling();
 
-        /* Add Actor (+) Button on top right of Outliner Header */
         this.addActorBtn = new UIIcon(Icons.ADD, (b) -> this.openAddActorMenu());
         this.addActorBtn.tooltip(UIKeys.MMOTION_ADD_ACTOR);
         this.addActorBtn.relative(this.sceneTreeArea).x(1F, -22).y(3).wh(18, 18);
@@ -3567,7 +3412,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         return null;
     }
 
-    /* Light actor types: the legacy marker "Light" plus the three scene lights */
     public static boolean isLightType(String type)
     {
         return "Light".equalsIgnoreCase(type) || isSceneLightType(type);
@@ -3578,11 +3422,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         return "PointLight".equalsIgnoreCase(type) || "SpotLight".equalsIgnoreCase(type) || "RectLight".equalsIgnoreCase(type);
     }
 
-    /**
-     * Diffuse contribution of the visible scene lights on an actor (Block / Item / Entity / Structure).
-     * Returns an RGB multiplier (0..1) for the actor's tint, or null when the scene has no lights.
-     * Everything is evaluated in the light's local space (forward = -Y), so parenting and rotation are honoured.
-     */
     public static final float AMBIENT_WITH_LIGHTS = 0.12F;
     public static final float LIGHT_RESPONSE_GAIN = 25F;
     public static final float LIGHT_RESPONSE_MAX = 14F;
@@ -3599,7 +3438,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         }
 
         Vector3d wp = null;
-        /* With scene lights the studio goes dark: only lit surfaces rise above this base level */
         float ar = 0F;
         float ag = 0F;
         float ab = 0F;
@@ -3626,7 +3464,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
                 float dx = lp.x - nx;
                 float dz = lp.z - nz;
 
-                /* Distance to the closest point of the oriented quad (local x / z are the panel axes, local -Y is its front normal) */
                 float soft = 0.25F * (float) Math.sqrt(Math.max(0.01, l.lightWidth * l.lightHeight));
 
                 d = (float) Math.sqrt(dx * dx + lp.y * lp.y + dz * dz + soft * soft);
@@ -3667,20 +3504,10 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
 
         if (!any) return null;
 
-        /*
-         * HDR accumulation: the energy is never clamped per channel (a per-channel clamp turns every strong light white).
-         * Instead the whole colour is normalised by its brightest channel, which keeps the light's hue and saturation
-         * (a red light stays a saturated red at intensity 8, 15 or 30) while a higher intensity keeps widening the lit area.
-         */
         float peak = Math.max(ar, Math.max(ag, ab));
 
         if (peak > 1.0E-6F)
         {
-            /*
-             * Logarithmic response (not a saturating x / (x + 1)): intensity 1 is a balanced studio light, 5 - 10 is clearly
-             * stronger and only the extreme range (about 40 - 50 at close distance) reaches full strength. The curve is applied
-             * to the brightest channel and the other channels follow by the same ratio, so the light keeps its hue.
-             */
             float response = (float) (Math.log(1.0 + LIGHT_RESPONSE_GAIN * peak) / Math.log(1.0 + LIGHT_RESPONSE_GAIN * LIGHT_RESPONSE_MAX));
             float scale = Math.min(1F, response) / peak;
 
@@ -3695,7 +3522,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         return new float[] {amb + (1F - amb) * ar, amb + (1F - amb) * ag, amb + (1F - amb) * ab};
     }
 
-    /** Where the actor really is: parents (with their overlays), the main transform, then its own transform overlay. */
     public Matrix4f getWorldMatrix(MotionLayer layer)
     {
         return this.getWorldMatrix(layer, true);
@@ -3727,21 +3553,15 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         return local;
     }
 
-    /** The gizmo edits the main transform, so it sits where the main transform puts the actor (its own overlay left out). */
     public Vector3d getBaseWorldPosition(MotionLayer layer)
     {
         if (layer == null) return new Vector3d();
-        /* The gizmo sits on the pivot, not on the position: the anchor point is where the local
-         * matrix leaves it (position + anchor), carried through the parents like any other point */
         Vector3f pos = this.getWorldMatrix(layer, false).transformPosition(
             new Vector3f((float) layer.anchorX, (float) layer.anchorY, (float) layer.anchorZ)
         );
         return new Vector3d(pos.x, pos.y, pos.z);
     }
 
-    /* ── Camera Actors ── */
-
-    /** The camera actor the viewport looks through right now, or null for the free studio camera. */
     public MotionLayer getViewCamera()
     {
         if (this.viewCameraId == null)
@@ -3761,7 +3581,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         return layer;
     }
 
-    /** The camera the render uses: the one being looked through, else the flagged one, else the first visible camera. */
     public MotionLayer getRenderCamera()
     {
         MotionLayer viewed = this.getViewCamera();
@@ -3806,7 +3625,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         this.syncPropertiesFromSelected();
     }
 
-    /** Viewport capsule button: leave the camera view, or enter the selected (else the render) camera. */
     public void toggleCameraViewQuick()
     {
         if (this.viewCameraId != null)
@@ -3911,7 +3729,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
                     context.batcher.outline(a.x, a.y, a.ex(), a.ey(), 0xFF60A5FA, 1);
                 }
 
-                /* UE5 Hierarchy Connector Lines */
                 if (indent > 0)
                 {
                     int lineX = a.x + indentOffset - 7;
@@ -3920,14 +3737,11 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
                     context.batcher.box(lineX, midY, lineX + 6, midY + 1, 0x5594A3B8);
                 }
 
-                /* Color accent bar on the left */
                 context.batcher.box(a.x, a.y, a.x + 3, a.ey(), layer.color);
 
-                /* Layer Type Icon */
                 int iconX = a.x + 6 + indentOffset + (hasChildren ? 14 : 0);
                 context.batcher.icon(layer.icon, layer.visible ? Colors.WHITE : Colors.GRAY, iconX, a.y + (a.h - 16) / 2);
 
-                /* Layer Name */
                 FontRenderer font = context.batcher.getFont();
                 int textColor = layer.visible ? Colors.WHITE : Colors.GRAY;
                 int textX = iconX + 18;
@@ -3955,7 +3769,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         row.markContainer().noCulling();
         row.w(1F).h(24);
 
-        /* Chevron for collapsible parent */
         if (hasChildren)
         {
             UIIcon chevronBtn = new UIIcon(() -> layer.collapsed ? Icons.ARROW_RIGHT : Icons.ARROW_DOWN, (b) ->
@@ -3969,7 +3782,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             row.add(chevronBtn);
         }
 
-        /* Context Menu (...) Button */
         UIIcon menuBtn = new UIIcon(Icons.MORE, (b) ->
         {
             UIMMotionPanel.this.selectLayer(layer);
@@ -3980,7 +3792,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         menuBtn.noCulling();
         menuBtn.relative(row).x(1F, -54).y(4).wh(16, 16);
 
-        /* Visibility Toggle */
         UIIcon visBtn = new UIIcon(() -> layer.visible ? Icons.VISIBLE : Icons.INVISIBLE, (b) ->
         {
             layer.visible = !layer.visible;
@@ -3990,7 +3801,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         visBtn.tooltip(UIKeys.MMOTION_TOGGLE_VISIBILITY);
         visBtn.relative(row).x(1F, -36).y(4).wh(16, 16);
 
-        /* Lock Toggle */
         UIIcon lockBtn = new UIIcon(() -> layer.locked ? Icons.LOCKED : Icons.UNLOCKED, (b) ->
         {
             layer.locked = !layer.locked;
@@ -4008,22 +3818,17 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
     {
         ContextMenuManager manager = new ContextMenuManager();
 
-        /* 1. Alt Aktör Ekle */
         manager.action(Icons.ADD, UIKeys.MMOTION_ADD_CHILD, () -> this.openAddActorMenuForParent(layer));
 
-        /* 2. Başka Aktöre İliştir (Attach To) */
         manager.action(Icons.LINK, UIKeys.MMOTION_ATTACH, () -> this.openAttachContextMenu(layer));
 
-        /* 3. Ebeveynden Ayır (Detach / Unparent) */
         if (layer.parentId != null)
         {
             manager.action(Icons.CLOSE, UIKeys.MMOTION_DETACH, () -> this.detachLayer(layer));
         }
 
-        /* 4. Çoğalt (Duplicate) */
         manager.action(Icons.COPY, UIKeys.MMOTION_DUPLICATE, () -> this.duplicateLayer(layer));
 
-        /* 5. Sil (Delete) */
         manager.action(Icons.REMOVE, UIKeys.MMOTION_DELETE_ACTOR, () -> this.removeLayer(layer));
 
         this.getContext().setContextMenu(manager.create());
@@ -4092,7 +3897,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
     public void removeLayer(MotionLayer layer)
     {
         if (layer == null) return;
-        /* Re-parent children to current layer's parent */
         for (MotionLayer child : this.getChildLayers(layer))
         {
             child.parentId = layer.parentId;
@@ -4129,7 +3933,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         this.syncPropertiesFromSelected();
     }
 
-    /* Cancels a running transform gesture on the outgoing actor so the shared live transform never leaks into the next selection */
     private void releaseTransformEditing()
     {
         if (this.viewportRenderer != null)
@@ -4142,7 +3945,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         }
     }
 
-    /* Panel closed or hidden: stops playback, aborts a running render and frees viewport GPU resources */
     private void releasePanelResources()
     {
         this.isPlaying = false;
@@ -4191,7 +3993,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         }
     }
 
-    /* ── Merkez Alan: Gerçek 3D Stüdyo Viewport (UIModelRenderer Mirası) ── */
     private void setupViewport()
     {
         this.viewportRenderer = new UIMMotionViewport();
@@ -4199,8 +4000,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         this.viewportArea.markContainer().noCulling();
     }
 
-    /* ── Sağ Alan: Ayrıntılar (Transform & Properties) ── */
-    /* ── Sağ Alan: Dinamik & Evrensel Özellikler (Properties Paneli) ── */
     private void setupProperties()
     {
         this.propertiesArea = new UIElement()
@@ -4215,7 +4014,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
                 context.batcher.box(a.x, a.y, a.ex(), a.ey(), bg);
                 context.batcher.box(a.x, a.y, a.x + 1, a.ey(), border);
 
-                /* Header */
                 context.batcher.box(a.x, a.y, a.ex(), a.y + 24, BBSSettings.lightSurfaces() ? 0xFFE2E2E2 : 0xFF202020);
                 context.batcher.box(a.x, a.y + 23, a.ex(), a.y + 24, border);
 
@@ -4237,7 +4035,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         this.propertiesScroll = new UIScrollView();
         this.propertiesScroll.markContainer().noCulling();
 
-        /* ── Durum 2: Keyframe Details Card ── */
         this.keyframeSection = new UIElement()
         {
             @Override
@@ -4307,7 +4104,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
 
         this.keyframeSection.add(this.keyframeTitleLabel, this.keyframeTickInput, this.keyframeInterpBtn, removeKfBtn, this.keyframeChannelLabel);
 
-        /* ── Durum 1: Actor Overview Card (Düzenlenebilir İsim ve Tür Rozeti) ── */
         this.actorNameInput = new UITextbox(120, (text) ->
         {
             MotionLayer layer = this.getSelected();
@@ -4332,10 +4128,8 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
                 context.batcher.outline(a.x, a.y, a.ex(), a.ey(), 0xFF3B82F6, 1);
                 context.batcher.box(a.x, a.y, a.x + 3, a.ey(), layer.color);
 
-                /* Layer icon */
                 context.batcher.icon(layer.icon, Colors.WHITE, a.x + 8, a.y + 6);
 
-                /* Type Badge Pill */
                 String typeStr = layer.type != null ? layer.type.toUpperCase() : "ACTOR";
                 FontRenderer font = context.batcher.getFont();
                 int badgeW = font.getWidth(typeStr) + 10;
@@ -4345,7 +4139,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
                 context.batcher.outline(badgeX, badgeY, badgeX + badgeW, badgeY + 16, 0xFF60A5FA, 1);
                 context.batcher.text(typeStr, badgeX + 5, badgeY + (16 - font.getHeight()) / 2, Colors.WHITE);
 
-                /* Hierarchy sub-label */
                 MotionLayer parent = UIMMotionPanel.this.findLayerById(layer.parentId);
                 String parentStr = parent != null ? UIKeys.MMOTION_PARENT.format(parent.name).get() : UIKeys.MMOTION_HIERARCHY_ROOT.get();
                 context.batcher.text(parentStr, a.x + 28, a.y + 28, 0xFF94A3B8);
@@ -4358,7 +4151,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         this.actorNameInput.relative(this.actorCard).x(28).y(5).w(1F, -85).h(18);
         this.actorCard.add(this.actorNameInput);
 
-        /* ── Transform Section ── */
         this.posXInput = new UITrackpad((v) -> this.applyTrackpadValue("posX", v));
         this.posXInput.tooltip(UIKeys.MMOTION_POS_X);
         this.posYInput = new UITrackpad((v) -> this.applyTrackpadValue("posY", v));
@@ -4401,7 +4193,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             MotionLayer layer = this.getSelected();
             if (layer != null)
             {
-                /* Actor colour / accent only: never touches the Coloring keyframes */
                 layer.color = c;
             }
         });
@@ -4415,9 +4206,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             if (this.getSelected() != null) this.getSelected().shading = b.getValue();
         });
 
-        /* ── Actor Specific Sections ── */
-
-        /* 1. Block Section */
         this.blockSection = UI.column(4);
         this.blockStateEditor = new UIBlockStateEditor((state) ->
         {
@@ -4442,7 +4230,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             this.blockLightInput
         );
 
-        /* 2. Item Section */
         this.itemSection = UI.column(4);
         this.itemStackEditor = new UIItemStack((stack) ->
         {
@@ -4480,7 +4267,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             UI.row(2, UI.label(UIKeys.MMOTION_ITEM_DISPLAY), this.itemTransformModeBtn)
         );
 
-        /* 3. Entity Section */
         this.entitySection = UI.column(4);
         this.chooseModelBtn = new UIButton(UIKeys.MMOTION_PICK_MODEL, (b) ->
         {
@@ -4495,7 +4281,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             this.chooseModelBtn
         );
 
-        /* 4. Structure Section */
         this.structureSection = UI.column(4);
         this.structureNameInput = new UITextbox(120, (text) ->
         {
@@ -4536,7 +4321,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             this.centerStructureBtn
         );
 
-        /* 5. Light Section */
         this.lightSection = UI.column(4);
         this.lightTypeLabel = this.sectionTitle(IKey.EMPTY);
         this.lightColorPicker = new UIColor((c) ->
@@ -4563,7 +4347,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             this.lightIntensityInput
         );
 
-        /* 5b. Scene light extras (Point / Spot / Rect) */
         this.lightRangeInput = new UITrackpad((v) ->
         {
             MotionLayer layer = this.getSelected();
@@ -4611,7 +4394,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         this.lightGlowGroup.add(UI.label(UIKeys.MMOTION_LIGHT_GLOW_LABEL), this.lightGlowInput);
         this.lightSection.add(this.lightRangeGroup, this.lightSpotGroup, this.lightRectGroup, this.lightGlowGroup);
 
-        /* 6. Camera Section */
         this.cameraSection = UI.column(4);
         this.cameraFovInput = new UITrackpad((v) ->
         {
@@ -4672,7 +4454,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         this.actorColorLabel = UI.label(UIKeys.MMOTION_ACTOR_COLOR);
         this.opacityLabel = UI.label(UIKeys.MMOTION_OPACITY_TOOLTIP);
 
-        /* Assemble all sections in Properties scroll view */
         this.propertiesScroll.add(
             this.emptySelectionPlaceholder,
             this.actorCard,
@@ -4772,10 +4553,8 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             case "pose" -> layer.entityPose = v;
         }
 
-        /* Two-way data-binding: update keyframe (only a keyframe owned by the edited actor) */
         if (this.selectedKeyframe != null && this.keyframeBelongsTo(layer, this.selectedKeyframe))
         {
-            /* Only a main transform keyframe takes the live transform: an overlay keyframe is edited in its own section */
             if (kfIn(layer.channelTransform, this.selectedKeyframe))
             {
                 this.writeTransformToKeyframe(layer);
@@ -4806,7 +4585,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         }
         else
         {
-            /* If no keyframe explicitly selected, update existing keyframe at currentFrame if present */
             if ("visible".equals(property))
             {
                 for (Keyframe<Double> kf : layer.channelVisible.getKeyframes())
@@ -4862,7 +4640,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         return false;
     }
 
-    /* True when the keyframe lives in one of the actor's own channels (identity check) */
     private boolean keyframeBelongsTo(MotionLayer layer, Keyframe<?> keyframe)
     {
         if (layer == null || keyframe == null) return false;
@@ -4930,8 +4707,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         return null;
     }
 
-    /* â”€â”€ Properties: keyframe-driven panel (BBS keyframe editor embedded) & per-input Reset â”€â”€ */
-
     private void destroyKeyframePanel()
     {
         if (this.keyframePanel != null)
@@ -4991,7 +4766,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
     {
         this.keyframeRefreshers.clear();
 
-        /* Keep only the BBS header row (Graph, Tick, Forced Duration, Motion Shift): the value editors are rebuilt per channel below */
         List<Object> kids = new ArrayList<>(panel.scroll.getChildren());
 
         for (int i = 1; i < kids.size(); i++)
@@ -5023,7 +4797,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
 
         if (isVisible)
         {
-            /* Visibility keyframes are always Hold */
             panel.interp.setEnabled(false);
             panel.interp.tooltip(UIKeys.MMOTION_VISIBILITY_HOLD);
         }
@@ -5033,7 +4806,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             this.addTransformSection(panel, layer.channelTransform, UIKeys.MMOTION_CHANNEL_TRANSFORM, UIKeys.MMOTION_NO_TRANSFORM_KEYFRAME, tick);
         }
 
-        /* Overlay keyframe: only its own translate / rotate / scale, on top of the main transform */
         if (isOverlay)
         {
             this.addTransformSection(panel, layer.channelTransformOverlay, UIKeys.MMOTION_CHANNEL_TRANSFORM_OVERLAY, UIKeys.MMOTION_NO_OVERLAY_KEYFRAME, tick);
@@ -5148,7 +4920,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         return keyframe.getValue() instanceof Number number ? number.doubleValue() : 0D;
     }
 
-    /** Transform editor whose Translate / Scale / Rotate rows each carry their own Reset icon. */
     private class UIMMotionTransform extends UIPropTransform
     {
         private final UIIcon resetT = UIMMotionPanel.this.createResetIcon(() -> this.fillSetT(0, 0, 0));
@@ -5165,7 +4936,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             super.render(context);
         }
 
-        /* The scale / rotate rows are rebuilt by the uniform-scale and rotation-storage toggles, so the icon is put back whenever it was dropped */
         private void ensureReset(UIElement row, UIIcon icon)
         {
             if (row != null && icon.getParent() != row)
@@ -5187,7 +4957,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    /** Translate / rotate / scale editor bound to the keyframe of a transform channel (main or overlay) at the tick. */
     private void addTransformSection(UIKeyframeFactory panel, KeyframeChannel<Transform> channel, IKey title, IKey missing, float tick)
     {
         panel.scroll.add(this.sectionTitle(title));
@@ -5254,7 +5023,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             return;
         }
 
-        /* Color overlay: tints the actor's own colours (block, item, entity ...); independent from the actor accent colour */
         UIColor overlay = new UIColor((rgb) ->
         {
             Color next = ((Color) keyframe.getValue()).copy();
@@ -5349,10 +5117,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         return icon;
     }
 
-    /**
-     * Gives an input its Reset button: in the same row when the input is a compact widget, or
-     * as a full-width button right under it when the input is a tall picker.
-     */
     private void attachReset(UIElement input, boolean inRow, Runnable action)
     {
         if (input == null || input.getParent() == null || action == null)
@@ -5417,7 +5181,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
 
     private void attachActorResets()
     {
-        /* Display name (reset sits on the actor card) */
         if (this.actorCard != null)
         {
             UIIcon nameReset = this.createResetIcon(this.layerReset((l) -> l.name = l.defaultName != null ? l.defaultName : l.name));
@@ -5425,8 +5188,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             nameReset.relative(this.actorCard).x(1F, -22).y(24).wh(16, 16);
             this.actorCard.add(nameReset);
         }
-
-        /* Common actor properties */
 
         this.attachReset(this.actorColorPicker, false, this.layerReset((l) ->
         {
@@ -5440,7 +5201,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
 
         this.attachReset(this.shadingToggle, false, this.layerReset((l) -> l.shading = true));
 
-        /* Block */
         this.attachReset(this.blockStateEditor, false, this.layerReset((l) ->
         {
             l.blockState = Blocks.GRASS_BLOCK.getDefaultState();
@@ -5452,7 +5212,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         }));
         this.attachReset(this.blockLightInput, false, this.layerReset((l) -> l.blockLight = 15));
 
-        /* Item */
         this.attachReset(this.itemStackEditor, false, this.layerReset((l) ->
         {
             l.itemStack = new ItemStack(Items.DIAMOND_SWORD);
@@ -5466,14 +5225,12 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         this.attachReset(this.itemGlintToggle, false, this.layerReset((l) -> l.itemGlint = false));
         this.attachReset(this.itemTransformModeBtn, true, this.layerReset((l) -> l.itemTransformMode = ModelTransformationMode.FIXED));
 
-        /* Entity */
         this.attachReset(this.chooseModelBtn, false, this.layerReset((l) ->
         {
             l.entityModel = "";
             l.form = new ModelForm();
         }));
 
-        /* Structure */
         this.attachReset(this.structureNameInput, false, this.layerReset((l) ->
         {
             l.structureName = "";
@@ -5486,7 +5243,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             this.centerStructureLayer(l);
         }));
 
-        /* Light */
         this.attachReset(this.lightColorPicker, false, this.layerReset((l) ->
         {
             l.lightColor = 0xFFFBBF24;
@@ -5500,7 +5256,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         this.attachReset(this.lightHeightInput, false, this.layerReset((l) -> l.lightHeight = 2.0));
         this.attachReset(this.lightGlowInput, false, this.layerReset((l) -> l.lightGlow = 0.5));
 
-        /* Camera */
         this.attachReset(this.cameraFovInput, false, this.layerReset((l) -> l.cameraFov = 70.0));
     }
 
@@ -5576,7 +5331,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             this.actorNameInput.setText(layer.name);
         }
 
-        /* If a keyframe is selected, prioritize keyframe values */
         if (this.selectedKeyframe != null && kfIn(layer.channelTransform, this.selectedKeyframe) && this.selectedKeyframe.getValue() instanceof Transform t)
         {
             if (this.posXInput != null) this.posXInput.setValue(t.translate.x);
@@ -5611,7 +5365,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         if (this.opacityInput != null) this.opacityInput.setValue(layer.opacity);
         if (this.shadingToggle != null) this.shadingToggle.setValue(layer.shading);
 
-        /* Keyframe Card header & channel updates */
         if (this.keyframeSection != null)
         {
             if (this.selectedKeyframe != null)
@@ -5620,7 +5373,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
                 this.keyframeTitleLabel.label = UIKeys.MMOTION_KEYFRAME_AT.format((int) this.selectedKeyframe.getTick());
                 if (this.keyframeTickInput != null) this.keyframeTickInput.setValue(this.selectedKeyframe.getTick());
 
-                /* Determine channel type */
                 IKey channelDesc = kfIn(layer.channelTransformOverlay, this.selectedKeyframe) ? UIKeys.MMOTION_CHANNEL_TRANSFORM_OVERLAY : UIKeys.MMOTION_CHANNEL_TRANSFORM;
                 if (this.selectedKeyframe.getValue() instanceof Color selectedColor)
                 {
@@ -5661,7 +5413,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             }
         }
 
-        /* Actor Specific Section Visibility & Sync */
         String type = layer.type != null ? layer.type : "";
 
         if (this.blockSection != null)
@@ -5772,7 +5523,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         if (this.keyframeSection != null) this.keyframeSection.setVisible(false);
         if (this.transformEditor != null) this.transformEditor.setVisible(false);
 
-        /* The camera has no keyframe-driven transform section: its transform block (native UIPropTransform) is shown directly */
         if (this.transformEditor != null && isCamera && !keyframeMode)
         {
             if (!this.transformEditor.isEditing())
@@ -5792,7 +5542,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         }
     }
 
-    /* ── Alt Alan: Native Keyframe Timeline (UIKeyframes) ── */
     private void setupTimeline()
     {
         this.timelineArea = new UIElement()
@@ -5807,7 +5556,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
                 context.batcher.box(a.x, a.y, a.ex(), a.ey(), bg);
                 context.batcher.box(a.x, a.y, a.ex(), a.y + 1, border);
 
-                /* Top strip toolbar background */
                 int toolbarH = 24;
                 context.batcher.box(a.x, a.y, a.ex(), a.y + toolbarH, BBSSettings.lightSurfaces() ? 0xFFE2E2E2 : 0xFF1C1D24);
                 context.batcher.box(a.x, a.y + toolbarH - 1, a.ex(), a.y + toolbarH, border);
@@ -5815,7 +5563,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
                 FontRenderer font = context.batcher.getFont();
                 int toolbarCy = a.y + (toolbarH - font.getHeight()) / 2;
 
-                /* Frame Counter Text */
                 String frameStr = String.format("%03d / %03d ticks (00:%02d:%02d)",
                     UIMMotionPanel.this.currentFrame,
                     UIMMotionPanel.this.maxFrames,
@@ -5829,7 +5576,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         };
         this.timelineArea.markContainer().noCulling();
 
-        /* Playback Buttons */
         this.playPauseBtn = new UIIcon(() -> this.isPlaying ? Icons.PAUSE : Icons.PLAY, (b) ->
         {
             this.togglePlayback();
@@ -5860,7 +5606,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         this.loopBtn.tooltip(UIKeys.MMOTION_LOOP);
         this.loopBtn.relative(this.timelineArea).x(50).y(2).wh(20, 20);
 
-        /* Native Keyframe View */
         this.keyframesView = new UIMMotionKeyframes(this::onKeyframeSelected);
         this.keyframesView.noCulling();
         this.keyframesView.duration(() -> this.maxFrames);
@@ -5888,16 +5633,10 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
 
             layer.enforceVisibleHold();
 
-            /*
-             * The actor row is a pure group title (a dope sheet section): it holds no channel, draws no
-             * keyframes and is the only row that folds. Every keyframe lives on one of the channel rows below.
-             * The pose channel stays in the data for old saves but has no row: it drives nothing on screen.
-             */
             UIKeyframeSheet.Section group = new UIKeyframeSheet.Section(layerKey, IKey.raw(layer.name), layer.icon, layer.color);
 
             UIKeyframeSheet transformSheet = this.addChannelSheet(group, layerKey + "_transform", UIKeys.MMOTION_CHANNEL_TRANSFORM, 0xFF10B981, Icons.POSE, layer.channelTransform);
 
-            /* Transform Overlay folds under the Transform row (its arrow); a fresh actor starts folded unless it already has overlay keys */
             if (this.seenTransformFolds.add(transformSheet.id))
             {
                 this.timelineFolds.set(transformSheet.id, !layer.channelTransformOverlay.isEmpty());
@@ -5926,10 +5665,8 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             this.addChannelSheet(group, layerKey + "_visible", UIKeys.MMOTION_CHANNEL_VISIBILITY, 0xFF06B6D4, Icons.VISIBLE, layer.channelVisible);
         }
 
-        /* Preserve persistent fold state */
         this.keyframesView.getDopeSheet().setExpanded(this.timelineFolds);
 
-        /* Restore vertical track scroll position so list does not jump to top */
         this.keyframesView.getDopeSheet().getYAxis().setScroll(savedScroll);
         this.keyframesView.getDopeSheet().getYAxis().clamp();
     }
@@ -5967,7 +5704,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         this.addChannelSheet(group, id, title, 0xFFFBBF24, Icons.SUN, channel);
     }
 
-    /** One channel row under an actor's group title. */
     private UIKeyframeSheet addChannelSheet(UIKeyframeSheet.Section group, String id, IKey title, int color, Icon icon, KeyframeChannel<?> channel)
     {
         UIKeyframeSheet sheet = new UIKeyframeSheet(id, title, color, channel, null);
@@ -5979,7 +5715,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         return sheet;
     }
 
-    /* A light channel with a single keyframe is static: the live value wins, unless that very keyframe is being edited */
     private double driveLightValue(KeyframeChannel<Double> channel, double current)
     {
         List<Keyframe<Double>> keyframes = channel.getKeyframes();
@@ -6012,7 +5747,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         return 0xFF000000 | (ri << 16) | (gi << 8) | bi;
     }
 
-    /* Intensity, range, cone angle and colour of a scene light follow their keyframes (linear between keyframes) */
     private void applyLightChannels(MotionLayer layer)
     {
         layer.lightIntensity = this.driveLightValue(layer.channelIntensity, layer.lightIntensity);
@@ -6046,7 +5780,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         }
     }
 
-    /* Editing a light value while its channel is animated writes (or inserts) a keyframe instead of being reverted */
     private void writeLightChannel(KeyframeChannel<Double> channel, double value)
     {
         Keyframe<Double> target = null;
@@ -6121,7 +5854,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
 
         for (MotionLayer layer : this.layers)
         {
-            /* The overlay is sampled for every actor, also the one being dragged: the gizmo only edits the main transform */
             if (layer.channelTransformOverlay.isEmpty())
             {
                 layer.overlay = null;
@@ -6138,7 +5870,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
                 continue;
             }
 
-            /* Actors with an empty transform channel keep their static pos / rot / scale untouched; only real keyframes drive them */
             if (!layer.channelTransform.isEmpty())
             {
                 Transform t = layer.channelTransform.interpolate(this.currentFrame);
@@ -6291,8 +6022,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         }
     }
 
-    /* ══════════════ History (undo / redo), saving, project settings & rendering ══════════════ */
-
     private static final int HISTORY_LIMIT = 100;
     private static final long HISTORY_POLL_MS = 200L;
     private static final long HISTORY_SETTLE_MS = 350L;
@@ -6311,7 +6040,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
 
     public RenderJob renderJob;
 
-    /** One running PNG export; one frame is drawn per UI frame so the game keeps responding. */
     public static final class RenderJob
     {
         public File folder;
@@ -6327,13 +6055,11 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         public String error;
         public net.minecraft.client.gl.SimpleFramebuffer fb;
 
-        /** 0 = PNG sequence, 1 = MOV ProRes 4444 (alpha), 2 = MOV QuickTime Animation (alpha). */
         public int format;
         public File movFile;
         public Process process;
         public java.io.OutputStream pipe;
 
-        /* MOV only: the GL read back lands in the direct buffer, the upright frame for the pipe in the array; both are reused every frame */
         public java.nio.ByteBuffer pixels;
         public byte[] frame;
 
@@ -6392,7 +6118,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         if (this.wireBtn != null) this.wireBtn.color(this.viewportMode == 2 ? on : off, this.viewportMode == 2 ? onHover : offHover);
     }
 
-    /** Mirror the live editor state into the scene object, so the hub, the save and the history all see the same thing. */
     public void syncSceneModel()
     {
         if (this.currentScene == null)
@@ -6434,11 +6159,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         this.dirtySince = System.currentTimeMillis();
     }
 
-    /**
-     * Edits are noticed by comparing the serialized scene to the last committed one. A change
-     * becomes ONE history step once it has stopped moving (no drag, no typing) for a moment, so a
-     * whole gizmo drag or a typed word undoes in one go.
-     */
     private void pollHistory()
     {
         if (this.currentScene == null || this.committedSnapshot == null || this.isPlaying || this.applyingHistory || this.renderJob != null)
@@ -6498,7 +6218,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         this.markDirty();
     }
 
-    /** Turns whatever is in flight right now into a history step (used before undo and before saving). */
     private void flushHistory()
     {
         if (this.currentScene == null || this.committedSnapshot == null || this.applyingHistory)
@@ -6689,7 +6408,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay.addOverlay(this.getContext(), new UIMMotionRenderDialog(this), 360, 320);
     }
 
-    /** Edits the project settings of the open scene. Becomes its own undo step and is saved right away. */
     public void applyProjectSettings(int fps, int frames, int width, int height)
     {
         if (this.currentScene == null)
@@ -6718,8 +6436,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             this.hubScreen.refresh();
         }
     }
-
-    /* ── Rendering (PNG frame / sequence) ── */
 
     public void startRender(int start, int end, boolean transparent)
     {
@@ -6752,7 +6468,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
 
         if (job.isMov())
         {
-            /* motion_scenes/renders/<scene>_<timestamp>.mov */
             job.folder = new File(UIMMotionHubScreen.getScenesFolder(), "renders");
             job.movFile = new File(job.folder, safe + "_" + stamp + ".mov");
         }
@@ -6835,11 +6550,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         job.next++;
     }
 
-    /**
-     * Renders one frame and pipes it as raw RGBA (R, G, B, A byte order) to FFmpeg. The pixels come
-     * from the GPU in one bulk read and the vertical flip is a row-by-row bulk copy, so the CPU never
-     * touches single pixels; with a transparent background the alpha byte is never overwritten.
-     */
     private void writeMovFrame(UIContext context, RenderJob job) throws java.io.IOException
     {
         if (job.process == null)
@@ -6852,7 +6562,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             builder.redirectOutput(mchorse.bbs_mod.BBSMod.getSettingsPath("converter.log"));
 
             job.process = builder.start();
-            /* The frame is already one large array: buffering it again would only add a copy */
             job.pipe = job.process.getOutputStream();
             job.pixels = org.lwjgl.BufferUtils.createByteBuffer(job.w * job.h * 4);
             job.frame = new byte[job.w * job.h * 4];
@@ -6862,13 +6571,11 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
 
         int stride = job.w * 4;
 
-        /* GL rows run bottom-up, FFmpeg wants top-down: one bulk copy per row */
         for (int y = 0; y < job.h; y++)
         {
             job.pixels.get((job.h - 1 - y) * stride, job.frame, y * stride, stride);
         }
 
-        /* Opaque background: same as the PNG path, whatever translucent geometry left in the alpha channel */
         if (!job.transparent)
         {
             for (int i = 3; i < job.frame.length; i += 4)
@@ -6946,7 +6653,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         this.syncPropertiesFromSelected();
         this.renderJob = null;
 
-        /* A new render may come with a new picture for the scene card: look at the disk again */
         if (this.currentScene != null)
         {
             UIMMotionHubScreen.invalidateThumbnail(this.currentScene.id);
@@ -6992,7 +6698,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         context.batcher.text(UIKeys.MMOTION_RENDER_CANCEL_HINT.get(), x + 12, y + 44, 0xFF94A3B8);
     }
 
-    /** Arrow keys: moves the playhead by a number of ticks (pausing playback), kept within 0 .. duration. */
     public void stepPlayhead(int ticks)
     {
         if (this.currentScene == null)
@@ -7006,7 +6711,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         this.syncPropertiesFromSelected();
     }
 
-    /** Left / right arrow (held keys repeat), with shift for 10 ticks at a time; true when it was one of them. */
     private boolean handlePlayheadKeys(UIContext context)
     {
         int step = Window.isShiftPressed() ? 10 : 1;
@@ -7047,7 +6751,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             return false;
         }
 
-        /* A running render owns the keyboard: Esc cancels, everything else is ignored */
         if (this.renderJob != null)
         {
             if (context.isPressed(GLFW.GLFW_KEY_ESCAPE))
@@ -7098,7 +6801,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
                 return true;
             }
 
-            /* Escape: Aktör veya Keyframe seçimini temizle (Deselect) */
             if (context.isPressed(GLFW.GLFW_KEY_ESCAPE))
             {
                 if (this.selectedKeyframe != null)
@@ -7119,14 +6821,12 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
                 }
             }
 
-            /* Boşluk (Space): Oynat / Durdur (Play / Pause) */
             if (context.isPressed(GLFW.GLFW_KEY_SPACE))
             {
                 this.togglePlayback();
                 return true;
             }
 
-            /* Home: Başa sar (0. tick) */
             if (context.isPressed(GLFW.GLFW_KEY_HOME))
             {
                 this.currentFrame = 0;
@@ -7135,7 +6835,6 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
                 return true;
             }
 
-            /* End: Son tick'e sar */
             if (context.isPressed(GLFW.GLFW_KEY_END))
             {
                 this.currentFrame = this.maxFrames;
@@ -7144,13 +6843,11 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
                 return true;
             }
 
-            /* Sol / Sağ ok: 1 tick geri / ileri, Shift ile 10 tick */
             if (!Window.isCtrlPressed() && !Window.isAltPressed() && this.handlePlayheadKeys(context))
             {
                 return true;
             }
 
-            /* Delete / Backspace: Seçili keyframe'i sil */
             if (context.isPressed(GLFW.GLFW_KEY_DELETE) || context.isPressed(GLFW.GLFW_KEY_BACKSPACE))
             {
                 if (this.selectedKeyframe != null || (this.keyframesView != null && this.keyframesView.getGraph().getSelected() != null))
@@ -7181,13 +6878,11 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         }
         int topBarH = 0;
 
-        /* Render dark opaque backdrop when in editor view to prevent any transparent bleed-through */
         if (this.editor != null && this.editor.isVisible() && this.area.w > 0 && this.area.h > 0)
         {
             context.batcher.box(this.area.x, this.area.y + topBarH, this.area.ex(), this.area.ey(), 0xFF12141A);
         }
 
-        /* Advance playback frame at ~60 FPS */
         if (this.isPlaying && this.currentScene != null)
         {
             long now = System.currentTimeMillis();

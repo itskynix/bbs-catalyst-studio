@@ -7,9 +7,6 @@ public class StringGroupMatcher
 {
     private StringGroup lastGroup;
 
-    /**
-     * Find a group (two cursors) at given cursor
-     */
     public Pair<Integer, Integer> findGroup(int direction, String line, int offset)
     {
         if (line.isEmpty())

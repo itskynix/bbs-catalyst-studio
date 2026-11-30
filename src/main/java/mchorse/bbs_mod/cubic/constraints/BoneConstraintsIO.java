@@ -7,23 +7,12 @@ import mchorse.bbs_mod.forms.forms.utils.FormBone;
 import mchorse.bbs_mod.forms.forms.utils.ValueBones;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 
-/**
- * The constraints exchange format: {@code {bones: {name: {enabled, min: [x,y,z], max: [x,y,z]}}}}.
- * It is what constraint presets are saved as, and what forms saved before the bones group stored
- * in their {@code constraints} blob — one reader serves both. The form itself now persists
- * constraints inside {@link ValueBones}, not in this format.
- */
 public final class BoneConstraintsIO
 {
     private BoneConstraintsIO()
     {
     }
 
-    /**
-     * Reads the exchange format into the bones group. With {@code reset}, every bone's
-     * constraint is neutralized first — a preset is a complete state, so a bone absent
-     * from it ends up unconstrained (legacy form loading passes false: the group is fresh).
-     */
     public static void read(MapType root, ValueBones bones, boolean reset)
     {
         if (reset)
@@ -63,8 +52,6 @@ public final class BoneConstraintsIO
 
             BoneConstraint constraint = new BoneConstraint();
 
-            /* The exchange format's own "enabled" gate is read above; a preset that
-             * predates the per-axis switches meant all three. */
             constraint.limitX = entry.getList("limits").getBool(0, true);
             constraint.limitY = entry.getList("limits").getBool(1, true);
             constraint.limitZ = entry.getList("limits").getBool(2, true);
@@ -79,7 +66,6 @@ public final class BoneConstraintsIO
         }
     }
 
-    /** Writes every enabled constraint in the exchange format; an empty result means none are. */
     public static MapType write(ValueBones bones)
     {
         MapType root = new MapType();

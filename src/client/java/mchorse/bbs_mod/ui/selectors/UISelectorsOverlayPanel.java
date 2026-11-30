@@ -27,7 +27,6 @@ import java.util.List;
 
 public class UISelectorsOverlayPanel extends UIOverlayPanel
 {
-    /** Width of the list side, the way the settings panel splits itself. */
     public static final int SIDE_WIDTH = 150;
 
     public UISelectorList selectors;
@@ -139,7 +138,6 @@ public class UISelectorsOverlayPanel extends UIOverlayPanel
             this.nbt
         );
 
-        /* Selectors on the left, the properties of the selected one on the right — same split as the settings panel */
         this.selectors.relative(this.content).w(SIDE_WIDTH).h(1F);
         this.column.relative(this.content).x(SIDE_WIDTH).w(1F, -SIDE_WIDTH).h(1F);
 

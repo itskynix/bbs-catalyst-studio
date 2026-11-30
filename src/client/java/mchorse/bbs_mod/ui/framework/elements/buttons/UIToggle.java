@@ -18,7 +18,6 @@ public class UIToggle extends UIClickable<UIToggle> implements ITextColoring
     public boolean textShadow = true;
     private boolean value;
 
-    /** Where the knob of the glass switch is, 0 to 1; negative until first drawn. */
     public float glassSlide = -1F;
 
     public UIToggle(IKey label, Consumer<UIToggle> callback)
@@ -87,7 +86,6 @@ public class UIToggle extends UIClickable<UIToggle> implements ITextColoring
         return this;
     }
 
-    /** Every switch is the glass pill; the old square box is gone. */
     @Override
     protected void renderSkin(UIContext context)
     {

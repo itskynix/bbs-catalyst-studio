@@ -10,34 +10,14 @@ import org.joml.Vector3f;
 
 import java.util.List;
 
-/**
- * Bone geometry the solver needs, independent of the model backend. Lets the rest-length and
- * angle-constraint code stay a single path instead of branching on cubic vs BOBJ models.
- */
 interface PhysicsRig
 {
     float EPS = 1.0e-6f;
 
-    /**
-     * Rest segment length between the bone and its chain child (world scale used by the solver).
-     * When {@code childId} is null the bone is the whole chain, so its own length is used. Returns a
-     * negative value when a referenced bone is missing from the model.
-     */
     float restLength(String boneId, String childId);
 
-    /**
-     * Local rest direction of the bone toward its chain child, falling back to the bone's own child
-     * when the chain child is absent. Returns null when the bone is missing from the model.
-     */
     Vector3f restDirectionLocal(String boneId, String childId);
 
-    /**
-     * Local rest direction of the last bone's virtual tip — the point the solver simulates one
-     * segment past the chain end. This deliberately follows the rotation appliers' convention
-     * (last bone points away from its parent), which differs from {@link #restDirectionLocal}'s
-     * fallback order, so the solved tip and the reconstructed pose target agree at rest. Returns
-     * null when the bone is missing.
-     */
     Vector3f tipRestDirectionLocal(List<String> ids);
 
     static PhysicsRig of(IModel model)

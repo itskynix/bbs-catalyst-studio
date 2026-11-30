@@ -15,12 +15,6 @@ import java.util.zip.CRC32;
 import java.util.zip.Deflater;
 import java.util.zip.DeflaterOutputStream;
 
-/**
- * Stupid simple PNGEncoder, because awt hangs macOS. :(
- *
- * @link http://www.libpng.org/pub/png/spec/1.2/PNG-Contents.html
- * @link https://www.nayuki.io/res/dumb-png-output-java/DumbPngOutput.java
- */
 public class PNGEncoder
 {
     private static final int[] HEADER = new int[]{137, 80, 78, 71, 13, 10, 26, 10};
@@ -35,7 +29,6 @@ public class PNGEncoder
 
             stream.read(header);
 
-            /* Read and verify the header */
             for (int i = 0; i < HEADER.length; i++)
             {
                 if (header[i] != (byte) HEADER[i])
@@ -116,11 +109,8 @@ public class PNGEncoder
         return this.bytes.toByteArray();
     }
 
-    /* Chunks */
-
     private void writeSignature()
     {
-        /* http://www.libpng.org/pub/png/spec/1.2/PNG-Structure.html#PNG-file-signature */
         for (int i : HEADER)
         {
             this.bytes.write(i);
@@ -131,24 +121,16 @@ public class PNGEncoder
     {
         ByteArrayOutputStream IHDR = new ByteArrayOutputStream();
 
-        /* IHDR data chunk length (it's constant) */
         this.writeInt(this.bytes, 13);
 
-        /* IHDR chunk ID */
         this.writeString(IHDR, "IHDR");
 
-        /* Width and height */
         this.writeInt(IHDR, pixels.width);
         this.writeInt(IHDR, pixels.height);
-        /* Bit depth (8 = 0..255 per sample) */
         IHDR.write(8);
-        /* Color type (6 = RGBA) */
         IHDR.write(6);
-        /* Compression type (0 = default compression) */
         IHDR.write(0);
-        /* Filter method (0 = default filter method) */
         IHDR.write(0);
-        /* Interlace method (0 = no interlacing) */
         IHDR.write(0);
 
         this.writeChunk(IHDR);
@@ -185,7 +167,6 @@ public class PNGEncoder
 
         byte[] zipped = finalOutput.toByteArray();
 
-        /* Length, header, compressed bytes, and CRC */
         this.writeInt(this.bytes, zipped.length);
         this.writeString(IDAT, "IDAT");
         IDAT.write(zipped);
@@ -197,14 +178,11 @@ public class PNGEncoder
     {
         ByteArrayOutputStream IEND = new ByteArrayOutputStream();
 
-        /* Length, Header, (no data), and CRC */
         this.writeInt(this.bytes, 0);
         this.writeString(IEND, "IEND");
 
         this.writeChunk(IEND);
     }
-
-    /* Helpers */
 
     private void writeString(ByteArrayOutputStream stream, String string)
     {

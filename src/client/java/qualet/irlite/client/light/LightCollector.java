@@ -43,23 +43,12 @@ import qualet.irlite.IrliteConfig;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Walks the loaded ModelBlockEntity forms each frame in pure world coordinates
- * and feeds every PointLight / Spotlight form into {@link LightBuffer}.
- *
- * Scope for now: ModelBlock-placed lights only. Live actor entities and film
- * replays (which need render-path rig pose) are a later addition.
- */
 public final class LightCollector
 {
-    /** Shared camera-space horizon for lights and the casters that may shadow them. */
     public static final double MAX_DIST = 256.0;
     private static final double MAX_DIST_SQ = MAX_DIST * MAX_DIST;
     private static final ThreadLocal<TraversalScratch> SCRATCH = ThreadLocal.withInitial(TraversalScratch::new);
 
-    /** Storage only: every matrix/vector is overwritten from current form values.
-     *  A stack keeps parents and siblings separate and also permits a nested
-     *  collection from BBS callbacks. No form, world or pose is retained here. */
     static final class TraversalScratch
     {
         private final List<ScratchFrame> frames = new ArrayList<>();
@@ -83,30 +72,11 @@ public final class LightCollector
         final Vector4f forward = new Vector4f();
     }
 
-    /** VL depth-aware bilateral upsample (UBO flags bit6): always on, no UI knob —
-     *  at IRLITE_VL_RESOLUTION 1.0 it converges to plain bilinear, below 1.0 it is
-     *  what makes reduced res viable. Dev A/B kill-switch (needs restart):
-     *  -Dirlite.vlNoBilateral=true. Mirrored by VlSweep.overrideVlGlobals. */
     public static final boolean VL_BILATERAL = !Boolean.getBoolean("irlite.vlNoBilateral");
 
     private LightCollector()
     {}
 
-    /**
-     * Ownership gate between the two registration paths. The scanner owns
-     * ModelBlock forms AND dashboard-editor preview replays (both registered
-     * here in clean world coords); the form render-path owns everything else
-     * (live actors, in-world film replays). This prevents the same lamp
-     * registering twice with diverging coordinate frames.
-     *
-     * The dashboard preview is the critical case: its viewport applies the
-     * BBS camera roll to the matrix stack, but {@code getInverseViewRotationMatrix}
-     * does NOT reflect that preview roll, so the render-path's
-     * {@code inverseViewRot * stack.peek} leaves the roll baked into the light's
-     * position and direction — the lamp orbits/rotates with camera roll. Routing
-     * dashboard-editor entities through the scanner (pure world coords, never
-     * touching the view stack) makes them roll-independent and fixes that.
-     */
     public static boolean isHandledByScanner(FormRenderingContext context)
     {
         if (context == null)
@@ -153,25 +123,9 @@ public final class LightCollector
         {
             return;
         }
-        // Track the "max shader lights" slider each frame: caps how many lights the
-        // flush packs into the SSBO (registration + shadow caches still see them all).
         LightRegistry.setUploadCap(IrliteConfig.maxShaderLights());
-        // Clustering has no knob: it is always on (core default), the image is
-        // identical either way and it only ever makes the per-pixel loop cheaper.
-        // For an A/B measurement, start with -Dirlite.noClustering=true.
-        // Track the VL intensity slider each frame: lands in the SSBO header on
-        // upload, so patched shaders read it live without a recompile.
         LightBuffer.setVlGlobalIntensity(IrliteConfig.vlIntensity());
-        // Track the live VL toggles each frame: packed as header bit flags
-        // (bit0 = VL shadows, bit1 = VL noise) read by runtime-flag patches.
         LightBuffer.setVlFlags((IrliteConfig.vlShadowsLive() ? 1 : 0) | (IrliteConfig.vlNoiseLive() ? 2 : 0));
-        // Track the full VL knob set each frame: lands in the globals UBO
-        // (binding 7) on upload, so UBO-era patches read every VL number and
-        // flag live without a recompile (bit0 = VL shadows, bit1 = VL noise,
-        // bit2 = blue-noise dither, bit3 = temporal dither rotation,
-        // bit4 = VL cluster culling, bit5 = Hi-Z skip, bit6 = bilateral
-        // upsample). The two header pushes above stay for pre-UBO patches
-        // until the fleet is regenerated.
         VlGlobalsBuffer.set(
             IrliteConfig.vlIntensity(),
             IrliteConfig.vlMaxDist(),
@@ -189,10 +143,6 @@ public final class LightCollector
                 | (IrliteConfig.vlClusterCull() ? 16 : 0) | (IrliteConfig.vlShadowHiz() ? 32 : 0)
                 | (VL_BILATERAL ? 64 : 0)
         );
-        // Outline knobs ride the same UBO but push separately: the sweep below
-        // rebuilds the VL flag word from the VL toggles alone, so folding the
-        // outline bits into that argument would let a sweep clear them. The core
-        // ORs the two flag words together at upload instead.
         VlGlobalsBuffer.setOutline(
             IrliteConfig.outline(),
             IrliteConfig.outlineTarget(),
@@ -215,11 +165,6 @@ public final class LightCollector
             IrliteConfig.toonBands(),
             IrliteConfig.toonSmooth()
         );
-        // Dev VL profiler sweep (-Dirlite.profileVl=true): may re-issue the push
-        // above with per-config flag overrides — last write wins before upload.
-        // New VlGlobalsBuffer.set args must be mirrored in VlSweep.overrideVlGlobals.
-        // setOutline/setShadow/setSurface are NOT mirrored there by design — the
-        // sweep only varies VL, and their flag words are separate from set()'s.
         VlProfiler.overrideVlGlobals();
 
         if (world == null || cameraPos == null)
@@ -292,10 +237,6 @@ public final class LightCollector
                 continue;
             }
 
-            // Keep the (potentially huge) world coordinate OUT of the float matrix:
-            // build the form tree RELATIVE to the block cell and carry the block's
-            // world position as a double base, added back only at emit. At X=100000 a
-            // float matrix would quantize the position to ~8 mm; a double base does not.
             int mark = scratch.mark();
             try
             {
@@ -318,14 +259,6 @@ public final class LightCollector
         }
     }
 
-    /** {@code base[XYZ]} is the form tree's world origin, carried in double so a far-
-     *  from-origin coordinate never enters the float {@code parent} matrix; it is added
-     *  back to the matrix-local offset at emit. The matrix therefore only ever holds
-     *  small, block-local (or actor-local) values.
-     *
-     *  {@code transition} is the frame's partial tick, forwarded into
-     *  {@link Form#applyStates} so a form's animation states drive the light exactly
-     *  as they drive the visible render. */
     private static void walk(Form form, Matrix4f parent, double baseX, double baseY, double baseZ, float transition,
                              TraversalScratch scratch)
     {
@@ -334,17 +267,6 @@ public final class LightCollector
             return;
         }
 
-        // Overlay this form's animation states before reading its transform, exactly
-        // as FormRenderer.render() does (applyStates -> read transforms + walk the
-        // subtree -> unapplyStates). BBS lays an animation frame onto a form's Value
-        // fields (transform, visible, ...) as a transient runtime override that lives
-        // ONLY inside that render window; the scanner runs at renderWorld HEAD, wholly
-        // outside it, so without this it would read the static base pose and a
-        // ModelBlock-placed light would never follow its form's animation. No-op for
-        // a form with no active state players. unapplyStates() sits in finally so the
-        // pair stays balanced (including the early returns below), leaving a clean
-        // base for the later real render to re-apply from. States are re-applied per
-        // form on the recursion, matching the render's per-form apply nesting.
         form.applyStates(transition);
         int mark = scratch.mark();
         try
@@ -426,13 +348,6 @@ public final class LightCollector
         }
     }
 
-    /**
-     * Registers lamps from the dashboard film-editor preview replays in pure
-     * world coordinates (roll-independent). Covers ONLY the dashboard editor's
-     * non-actor replays — in-world replays and live actors keep registering via
-     * the form-renderer path, where the rig pose is available. Gated on the
-     * dashboard being open so we never light a viewport that isn't showing.
-     */
     private static void scanFilmReplays(Vec3d cameraPos, float tickDelta, TraversalScratch scratch)
     {
         FilmEditorController editor = getActiveEditorController();
@@ -447,7 +362,6 @@ public final class LightCollector
             return;
         }
 
-        // BBS 2.6 keys the film's entities by the replay's stable id, not its list index.
         java.util.Map<String, IEntity> entities = editor.getEntities();
         for (int replayId = 0; replayId < replays.size(); replayId++)
         {
@@ -481,9 +395,6 @@ public final class LightCollector
                 continue;
             }
 
-            // Rotation-only root; the actor's world position rides along as a double base
-            // (kept out of the float matrix so it stays precise far from origin). The base
-            // is added AFTER the rotation at emit, reproducing the old translate*rotate.
             float bodyYaw = MathHelper.lerp(tickDelta, ent.getPrevBodyYaw(), ent.getBodyYaw());
             int mark = scratch.mark();
             try
@@ -529,8 +440,6 @@ public final class LightCollector
     {
         matrix.transform(origin.set(0F, 0F, 0F, 1F));
 
-        // origin is the small matrix-local offset; add the double base back to recover
-        // the absolute world position without the far-from-origin float quantization.
         Color c = form.color.get();
         LightRegistry.registerPoint(baseX + origin.x, baseY + origin.y, baseZ + origin.z, c.r, c.g, c.b, form.intensity.get(), form.radius.get(), form.entitiesOnly.get(), form.blocksOnly.get(), form.anisotropy.get(), form.vlDensity.get(), form.beamStrength.get(), form.bulbSize.get(), form.shadows.get(), System.identityHashCode(form));
         LightEffectsRegistration.apply(form);
@@ -541,7 +450,6 @@ public final class LightCollector
     {
         matrix.transform(origin.set(0F, 0F, 0F, 1F));
 
-        // Local +Z = the direction the spotlight points (matches the editor gizmo).
         matrix.transform(forward.set(0F, 0F, 1F, 0F));
         LightMath.normalizeDir(forward.x, forward.y, forward.z, 0F, 0F, 1F, forward);
         float dx = forward.x, dy = forward.y, dz = forward.z;
@@ -550,16 +458,10 @@ public final class LightCollector
         float cosOuter = cone.cosOuter();
         float cosInner = cone.cosInner();
 
-        // Resolve the gobo texture (BBS Link) to its texture-array layer (loads on
-        // first use, cached after); -1 = no mask, so the cookie is OFF unless a
-        // texture is picked. Rotation is stored in degrees on the form (UI/keyframe
-        // friendly) -> radians for the SSBO. Cheap per-frame: a link->layer lookup.
         int cookieLayer = CookieArray.resolve(form.cookie.get());
         float cookieRot = (float) Math.toRadians(form.cookieRotation.get());
         float cookieFlags = form.cookieInvert.get() ? 1F : 0F;
 
-        // Direction (w=0) is translation-invariant; only the origin gets the double base
-        // added back to recover the absolute world position without float quantization.
         Color c = form.color.get();
         LightRegistry.registerSpot(baseX + origin.x, baseY + origin.y, baseZ + origin.z, dx, dy, dz, c.r, c.g, c.b, form.intensity.get(), form.range.get(), cosOuter, cosInner, form.entitiesOnly.get(), form.blocksOnly.get(), form.anisotropy.get(), form.vlDensity.get(), form.beamStrength.get(), form.bulbSize.get(), form.shadows.get(), (float) cookieLayer, cookieRot, form.cookieScale.get(), cookieFlags, System.identityHashCode(form));
         LightEffectsRegistration.apply(form);

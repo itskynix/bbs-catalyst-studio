@@ -10,13 +10,8 @@ import net.minecraft.server.MinecraftServer;
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.core.config.Configurator;
 
-/**
- * The developer screen's three helpers: purging the GPU buffers, forcing the tick rate of the
- * integrated server (and so of the film timeline that follows it), and the log verbosity.
- */
 public final class DevTools
 {
-    /** Zero for the game's own speed; otherwise the TPS the tick simulator holds the integrated server at. */
     public enum TickMode
     {
         NORMAL(0F),
@@ -37,7 +32,6 @@ public final class DevTools
         INFO(Level.INFO),
         DEBUG(Level.DEBUG),
         TRACE(Level.TRACE),
-        /** Only warnings, errors and crashes */
         SILENT(Level.WARN);
 
         public final Level level;
@@ -48,10 +42,8 @@ public final class DevTools
         }
     }
 
-    /** The loggers of this mod and the engines inside it: events under these names follow the chosen level. */
     private static final String[] LOGGERS = {"bbs_mod", "mchorse.bbs_mod", "mchorse.bbs", "qualet", "org.qualet"};
 
-    /* Not saved: a world always starts at the game's own speed */
     private static TickMode tickMode = TickMode.NORMAL;
     private static MinecraftServer overriddenServer;
     private static float originalRate;
@@ -78,9 +70,6 @@ public final class DevTools
         }
     }
 
-    /* Purge */
-
-    /** Frees the post, portal and pooled form buffers; each is made again clean by the next frame that needs it. */
     public static void purgeBuffers()
     {
         PostFxRenderer.purge();
@@ -89,8 +78,6 @@ public final class DevTools
 
         BBSMod.LOGGER.info("[BBS/dev] Purged VRAM: post-fx scratch and depth buffers, portal scene buffer and pooled form framebuffers");
     }
-
-    /* Tick simulator */
 
     public static TickMode getTickMode()
     {
@@ -112,7 +99,6 @@ public final class DevTools
 
         if (overriddenServer != null && overriddenServer != server)
         {
-            /* That world is gone, and with it what we changed */
             overriddenServer = null;
         }
 
@@ -143,8 +129,6 @@ public final class DevTools
             server.getTickManager().setTickRate(mode.tps);
         }
     }
-
-    /* Log verbosity */
 
     public static void applyLogLevel(LogLevel level)
     {

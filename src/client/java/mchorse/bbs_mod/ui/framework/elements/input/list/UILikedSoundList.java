@@ -13,9 +13,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
 
-/**
- * List used specifically to render liked sounds with missing asset detection.
- */
 public class UILikedSoundList extends UIList<SoundLikeManager.LikedSound>
 {
     private final UIIcon unlikeIcon;

@@ -21,7 +21,6 @@ public class FilteredLink implements IWritableLink
     public int shiftX;
     public int shiftY;
 
-    /* Filters */
     public int pixelate = 1;
     public boolean erase;
 

@@ -19,11 +19,6 @@ import org.joml.Vector2i;
 import java.io.File;
 import java.util.List;
 
-/**
- * Video export of the film panel's preview texture. Renders the audio track,
- * restarts the film to the (loop-aware) start, pauses/resumes the editor around
- * the warm-up, and drives the {@link UIFilmRecorder} overlay.
- */
 public class PanelVideoExportSession extends VideoExportSession
 {
     private final UIFilmRecorder ui;
@@ -157,10 +152,6 @@ public class PanelVideoExportSession extends VideoExportSession
         return uniqueName(BBSRendering.getVideoFolder(), base);
     }
 
-    /**
-     * Avoid overwriting a previous export - and, with it, hanging ffmpeg (whose default args
-     * carry no {@code -y}): when a file with this base name already exists, append " (n)".
-     */
     private static String uniqueName(File folder, String base)
     {
         String candidate = base;
@@ -188,9 +179,6 @@ public class PanelVideoExportSession extends VideoExportSession
         {
             String name = file.getName().toLowerCase();
 
-            /* Only a video of an earlier export takes the name: the audio track this
-             * export just rendered sits in the same folder under the same base name and
-             * must not bump every audio export to a "(1)" */
             if (name.startsWith(prefix) && !isExportArtifact(name.substring(prefix.length())))
             {
                 return true;

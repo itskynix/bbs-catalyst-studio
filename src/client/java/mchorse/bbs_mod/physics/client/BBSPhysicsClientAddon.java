@@ -48,13 +48,6 @@ import mchorse.bbs_mod.physics.chain.ChainKnob;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.physics.client.scene.FilmScenes;
 
-/**
- * The client half of {@link BBSPhysicsAddon}, declared under the
- * {@code bbs-client-addon} entry point.
- *
- * <p>It is split off and kept in the client source set so that BBS's client-only event classes
- * are never loaded on a dedicated server.</p>
- */
 public class BBSPhysicsClientAddon implements BBSAddonMod
 {
     @Subscribe
@@ -137,9 +130,6 @@ public class BBSPhysicsClientAddon implements BBSAddonMod
         }
     }
 
-    /* No language files of its own: in BBS CS the engine's strings live in BBS's own strings
-     * (assets/bbs/assets/strings), next to everything else, and load with them. */
-
     @Subscribe
     public void onRegisterClientSettings(RegisterClientSettingsEvent event)
     {
@@ -169,10 +159,6 @@ public class BBSPhysicsClientAddon implements BBSAddonMod
             && BBSPhysicsSettings.enabled != null && BBSPhysicsSettings.enabled.get());
     }
 
-    /**
-     * How each of the addon's forms is drawn. The registry is keyed by the form's exact class and
-     * then by its super classes, so an addon's form is as first-class as BBS's own.
-     */
     @Subscribe
     public void onRegisterFormRenderers(RegisterFormRenderersEvent event)
     {
@@ -181,7 +167,6 @@ public class BBSPhysicsClientAddon implements BBSAddonMod
         event.register(ChainForm.class, ChainFormRenderer::new);
     }
 
-    /** How each of the addon's forms is edited — the same lookup as the renderer. */
     @Subscribe
     public void onRegisterFormEditors(RegisterFormEditorsEvent event)
     {
@@ -190,27 +175,18 @@ public class BBSPhysicsClientAddon implements BBSAddonMod
         event.register(ChainForm.class, () -> new UISoftForm<>(UIChainFormPanel::new, PhysicsKeys.CHAIN_TITLE, Icons.CURVES));
     }
 
-    /**
-     * The addon's own tab of the form palette, where its three forms are picked from. Without it
-     * they would exist and work with nowhere for an author to reach them.
-     */
     @Subscribe
     public void onRegisterFormSections(RegisterFormSectionsEvent event)
     {
         event.register(PhysicsFormSection::new);
     }
 
-    /**
-     * The scene's readout over the editor's viewport, shown with the debug overlay. A layer of the
-     * preview since BBS 2.6 — before it, the only way in was a mixin into the controller's HUD.
-     */
     @Subscribe
     public void onRegisterPreviewOverlays(RegisterPreviewOverlaysEvent event)
     {
         event.register(SceneStatusOverlay::new);
     }
 
-    /** The Э5 action clips' panels — the same lookup BBS's own clip panels sit in. */
     @Subscribe
     public void onRegisterClipPanels(RegisterClipPanelsEvent event)
     {

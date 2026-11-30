@@ -19,21 +19,13 @@ import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.world.RaycastContext;
 import net.minecraft.world.World;
 
-/**
- * The block outline of the replay looked out of. The game outlines what the player is looking at,
- * which through an actor's eyes is the wrong block (or none), so while a Point of View clip has the
- * camera that outline is held back, and the one drawn instead is of the block the actor looks at,
- * within the game's reach, when the clip lets it be seen from the eyes.
- */
 public final class PovBlockOutline
 {
-    /** How far the game lets a player reach for a block */
     private static final double REACH = 4.5D;
 
     private PovBlockOutline()
     {}
 
-    /** Whether the game's own outline should be drawn: not while the camera looks out of an actor */
     public static boolean allowVanilla()
     {
         return ActorEyeState.current() == null;
@@ -87,7 +79,6 @@ public final class PovBlockOutline
         double oy = pos.getY() - eye.y;
         double oz = pos.getZ() - eye.z;
 
-        /* The game's outline: thin, black, a little see-through */
         shape.forEachBox((x1, y1, z1, x2, y2, z2) ->
         {
             Box box = new Box(x1, y1, z1, x2, y2, z2).offset(ox, oy, oz);

@@ -16,7 +16,6 @@ public class PoseTransform extends Transform
     public float fix;
     public boolean visible = true;
     public final Color color = new Color().set(Colors.WHITE);
-    /* Color overlay for the bone (RGB = color, A = strength); neutral at zero strength. */
     public final Color overlay = new Color(1F, 1F, 1F, 0F);
     public float lighting;
 

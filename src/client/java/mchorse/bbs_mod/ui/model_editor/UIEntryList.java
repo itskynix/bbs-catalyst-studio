@@ -12,11 +12,6 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
-/**
- * A list of a model config's entries (held item slots, welds): one row per entry, named by the
- * host, painted red when the host says the entry is broken. Picking a row is how the host knows
- * which entry's settings to show — the one list shape the editor's "list + settings" blocks share.
- */
 public class UIEntryList<T> extends UIList<T>
 {
     private final Function<T, String> names;
@@ -31,7 +26,6 @@ public class UIEntryList<T> extends UIList<T>
         this.background();
     }
 
-    /** Which entries can't work as they are; they read red. */
     public UIEntryList<T> broken(Predicate<T> broken)
     {
         this.broken = broken;
@@ -39,7 +33,6 @@ public class UIEntryList<T> extends UIList<T>
         return this;
     }
 
-    /** The entry under the cursor, for its context menu; null over nothing. */
     public T getAtCursor(UIContext context)
     {
         int index = this.getIndexAtCursor(context);
@@ -53,13 +46,11 @@ public class UIEntryList<T> extends UIList<T>
         return this.names.apply(element);
     }
 
-    /** What a row is painted in: red when the entry is broken, else the list's usual hover/idle pair. */
     protected int rowColor(T element, boolean lit)
     {
         return this.broken.test(element) ? RowStyle.textColor(lit, Colors.NEGATIVE) : RowStyle.textColor(lit);
     }
 
-    /** Where a row's content has to stop: the scrollbar and a margin aren't the row's to draw in. */
     protected int rowContentEnd(int x)
     {
         return x + this.area.w - 4 - this.scroll.getScrollbarArea().w;

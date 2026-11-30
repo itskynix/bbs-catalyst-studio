@@ -12,12 +12,6 @@ import net.minecraft.server.MinecraftServer;
 
 import java.util.Locale;
 
-/**
- * A small, Valorant-style telemetry overlay in the top right corner: per metric a translucent dark
- * box with the live number on top and a line graph of the last frames under it. Each metric is
- * off, text only, graph only or both, set on the developer screen. Draws nothing unless the
- * developer gate is open.
- */
 public final class DevTelemetryHud
 {
     private static final int SAMPLES = 90;
@@ -52,7 +46,6 @@ public final class DevTelemetryHud
 
         registered = true;
 
-        /* Screens (the film editor, the hubs) cover the HUD: they get the overlay drawn after them */
         net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, w, h) ->
             net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterRender(screen).register((s, context, mouseX, mouseY, delta) -> DevOverlay.render(context)));
 
@@ -71,7 +64,6 @@ public final class DevTelemetryHud
         });
     }
 
-    /** The vanilla F3 screen fills the same corners with its own text */
     private static boolean debugScreenOpen()
     {
         try
@@ -193,10 +185,6 @@ public final class DevTelemetryHud
         return Double.NaN;
     }
 
-    /**
-     * Draws one metric's box at (x, y) and returns the y of the next one. {@code highIsGood} marks
-     * the metrics whose high values are good (TPS), so the line turns red when they fall.
-     */
     private static int panel(DrawContext context, TextRenderer font, int metric, int x, int y, String text, boolean highIsGood, float floor, float ceiling)
     {
         int mode = DevConfig.getMode(metric);
@@ -237,7 +225,6 @@ public final class DevTelemetryHud
         float[] data = series[metric];
         float max = ceiling;
 
-        /* Frame time, playhead step and heap scale to what is on the graph; TPS keeps its 0..20 */
         if (metric != DevConfig.METRIC_TPS)
         {
             max = floor + 1F;

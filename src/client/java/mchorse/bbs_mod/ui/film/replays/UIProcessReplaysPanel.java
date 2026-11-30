@@ -50,23 +50,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Batch processing of the picked replays: scatter them randomly, line them up, shape them into
- * squares, circles, cubes and spheres, drop them onto the ground, aim them at a target, shift
- * them — or drive the chosen channels with a MoLang expression. Split out of the replay list:
- * the list is a list, and this is half an editor of its own with two views and remembered state.
- */
 public class UIProcessReplaysPanel extends UIConfirmOverlayPanel
 {
-    /** What the dialog remembers between openings — the last operation and its inputs. */
     private static final ProcessReplaysState PROCESS_STATE = new ProcessReplaysState();
 
-    /** The follow target that stands for the camera of the film rather than for a replay */
     private static final int FOLLOW_CAMERA = -2;
 
     private final UIFilmPanel filmPanel;
 
-    /** The picked replays in view order, snapshotted at opening (the overlay is modal). */
     private final List<Replay> replays;
 
     private final UIStringList properties = new UIStringList(null)
@@ -90,15 +81,12 @@ public class UIProcessReplaysPanel extends UIConfirmOverlayPanel
         }
     };
 
-    /** Stands where the channel list does when the chosen operation takes no channels */
     private final UIText noChannels = new UIText(UIKeys.SCENE_REPLAYS_CONTEXT_PROCESS_NO_CHANNELS_NOTE).padding(0, 0).lineHeight(10);
 
     private final UIPanelBase<UIElement> modes = new UIPanelBase<>(Direction.TOP);
-    /* Built in the constructor, after filmPanel is set: the views read the film while they are made */
     private final UINormalProcessView normal;
     private final UIAdvancedProcessView advanced;
 
-    /** Channels that have a plain name of their own; the rest are listed by their id */
     private static final Set<String> NAMED_CHANNELS = Set.of("x", "y", "z", "pitch", "yaw", "headYaw", "bodyYaw", "look_at_weight", "look_at_x", "look_at_y", "look_at_z", "sneaking", "sprinting", "grounded", "swimming");
 
     private static final Map<String, IKey> CHANNEL_TITLES = new HashMap<>();
@@ -116,7 +104,6 @@ public class UIProcessReplaysPanel extends UIConfirmOverlayPanel
         public boolean fill = false;
         public int lookAtTarget = -1;
 
-        /** The follow target: an index in the film's replays, FOLLOW_CAMERA for the camera, -1 for none */
         public int followTarget = -1;
         public double followX;
         public double followY;
@@ -190,7 +177,6 @@ public class UIProcessReplaysPanel extends UIConfirmOverlayPanel
     @Override
     public void render(UIContext context)
     {
-        /* Operations that take no channels leave nothing to pick from: the list gives way to a note */
         boolean needed = this.modes.view == this.advanced || this.normal.getSelectedOperation() == null || this.normal.getSelectedOperation().channels;
 
         this.properties.setVisible(needed);
@@ -199,7 +185,6 @@ public class UIProcessReplaysPanel extends UIConfirmOverlayPanel
         super.render(context);
     }
 
-    /** Numeric channels of a replay, curated first, in the order the timeline shows them. */
     private static List<String> collectProcessChannelIds(Replay replay)
     {
         ArrayList<String> out = new ArrayList<>();
@@ -260,7 +245,6 @@ public class UIProcessReplaysPanel extends UIConfirmOverlayPanel
 
         PROCESS_STATE.advanced = isAdvanced;
 
-        /* Where every replay stands before the process, so its block and item actions can follow it */
         List<ReplayActionRelocator> relocators = new ArrayList<>();
 
         for (ReplayBatchProcessor.VisibleReplay replay : visible)
@@ -293,7 +277,6 @@ public class UIProcessReplaysPanel extends UIConfirmOverlayPanel
                 operation = NormalOperation.RANDOM;
             }
 
-            /* Fitting to the ground only moves Y, and the list is out of the way for it */
             if (operation == NormalOperation.FIT_HEIGHT)
             {
                 selectedProperties = new ArrayList<>(List.of("y"));
@@ -330,13 +313,6 @@ public class UIProcessReplaysPanel extends UIConfirmOverlayPanel
 
     private List<ReplayBatchProcessor.VisibleReplay> collectVisibleReplays()
     {
-        /* The stagger is ordered by the film's own replay list, not by visible rows: a
-         * selected replay whose folder is collapsed has no row, and indexing by rows used
-         * to silently drop it from the batch (and shift everyone else's offset).
-         *
-         * The index is taken by identity: ValueGroup compares by content, so List.indexOf
-         * hands back the first replay that merely looks the same - and a batch is usually
-         * made of duplicates, which all reported index 0 and landed in one spot. */
         List<Replay> all = this.filmPanel.getData().replays.getList();
         int min = Integer.MAX_VALUE;
 
@@ -492,7 +468,6 @@ public class UIProcessReplaysPanel extends UIConfirmOverlayPanel
         return error == null;
     }
 
-    /** The navigation mesh of the film's volume, or of one on a model block of the world; null when there is none */
     private NavGrid findNavGrid(Film film)
     {
         NavGrid grid = AiSimulation.sceneGrid(film);
@@ -500,10 +475,6 @@ public class UIProcessReplaysPanel extends UIConfirmOverlayPanel
         return grid == null || grid.getNodes().isEmpty() ? null : grid;
     }
 
-    /**
-     * The top of the nearest block under a point to stand on, looking from a little above it down a few
-     * blocks, then a little up when it is inside one. NaN when there is no world or no floor in reach.
-     */
     private ReplayBatchProcessor.GroundNear createFloorProvider()
     {
         World world = MinecraftClient.getInstance().world;
@@ -583,7 +554,6 @@ public class UIProcessReplaysPanel extends UIConfirmOverlayPanel
         };
     }
 
-    /** Whether a replay is one of those being processed; compared by identity, as a batch is mostly look-alikes */
     private boolean isProcessed(Replay replay)
     {
         for (Replay processed : this.replays)
@@ -745,7 +715,6 @@ public class UIProcessReplaysPanel extends UIConfirmOverlayPanel
             this.followSpeed.setValue(PROCESS_STATE.followSpeed);
             this.followSpeed.tooltip(UIKeys.SCENE_REPLAYS_CONTEXT_PROCESS_PARAM_FOLLOW_SPEED_TOOLTIP);
 
-            /* The label says which tick it is: the playhead of the film editor, which the modal leaves where it was */
             this.followFromCursor = new UIToggle(UIKeys.SCENE_REPLAYS_CONTEXT_PROCESS_PARAM_FOLLOW_CURSOR.format(String.valueOf(UIProcessReplaysPanel.this.filmPanel.getCursor())), PROCESS_STATE.followFromCursor, (b) -> PROCESS_STATE.followFromCursor = b.getValue());
             this.followFromCursor.tooltip(UIKeys.SCENE_REPLAYS_CONTEXT_PROCESS_PARAM_FOLLOW_CURSOR_TOOLTIP);
 
@@ -755,7 +724,6 @@ public class UIProcessReplaysPanel extends UIConfirmOverlayPanel
             this.followKeepGround = new UIToggle(UIKeys.SCENE_REPLAYS_CONTEXT_PROCESS_PARAM_FOLLOW_GROUND, PROCESS_STATE.followKeepGround, (b) -> PROCESS_STATE.followKeepGround = b.getValue());
             this.followKeepGround.tooltip(UIKeys.SCENE_REPLAYS_CONTEXT_PROCESS_PARAM_FOLLOW_GROUND_TOOLTIP);
 
-            /* The list scrolls: eleven operations and what they ask for would not fit one panel */
             int opsHeight = UIConstants.CONTROL_HEIGHT * Math.min(NormalOperation.values().length, 7);
 
             this.operations.relative(this).xy(0, 0).w(1F).h(opsHeight);
@@ -834,7 +802,6 @@ public class UIProcessReplaysPanel extends UIConfirmOverlayPanel
             this.resize();
         }
 
-        /** One labelled row of the parameters, stacked under the ones before it. */
         private int addRow(int rows, IKey label, UIElement... fields)
         {
             UIElement[] elements = new UIElement[fields.length + 1];
@@ -895,7 +862,6 @@ public class UIProcessReplaysPanel extends UIConfirmOverlayPanel
             button.label = IKey.constant(film.replays.getList().get(index).getName());
         }
 
-        /** The replays of the film to pick from, for the one to look at. */
         private void openTargetMenu()
         {
             UIContext context = this.getContext();
@@ -926,10 +892,6 @@ public class UIProcessReplaysPanel extends UIConfirmOverlayPanel
             });
         }
 
-        /**
-         * The camera and the replays of the film to follow. The replays that are being processed are
-         * left out: one cannot follow itself, and one that is itself being moved is no target.
-         */
         private void openFollowMenu()
         {
             UIContext context = this.getContext();
@@ -1027,7 +989,6 @@ public class UIProcessReplaysPanel extends UIConfirmOverlayPanel
         public final IKey hint;
         public final Icon icon;
 
-        /** Whether the operation works on channels the user picks; the others know which ones they need */
         public final boolean channels;
 
         NormalOperation(ReplayBatchProcessor.Operation op, IKey title, IKey hint, Icon icon, boolean channels)

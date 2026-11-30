@@ -164,15 +164,6 @@ public class IrisUtils
         PBRTextureLoaderRegistry.INSTANCE.register(IrisPbrConstWrapper.class, new IrisPbrConstLoader());
     }
 
-    /**
-     * Register a PBR-slider albedo variant with Iris' texture tracker, so the pack's
-     * normal/specular lookups for that albedo land in {@link IrisPbrConstLoader} with this
-     * slider snapshot. A CHANGED snapshot (a slider edit, or an animated slider track)
-     * re-tracks the wrapper and invalidates Iris' PBR holder for the id — the maps then
-     * regenerate lazily on the pack's next lookup, with no new albedo copy. That's what makes
-     * the sliders keyframable at a sane cost: per change it's a 1x1 specular re-bake (and a
-     * relief re-derive only when relief itself moved).
-     */
     public static void trackPbrVariant(Texture variant, Link albedo, float smoothness, float metallic, float sss, float emission, float relief)
     {
         String snapshot = Math.round(smoothness * 255F) + ":" + Math.round(metallic * 255F)
@@ -226,16 +217,11 @@ public class IrisUtils
         return IrisApi.getInstance().isShaderPackInUse();
     }
 
-    /** Whether shaders are switched on in Iris's own settings, a pack loaded or not. */
     public static boolean areShadersEnabled()
     {
         return Iris.getIrisConfig().areShadersEnabled();
     }
 
-    /**
-     * Turns shaders on or off the way Iris's own key does: the setting is flipped and saved, and the
-     * pipeline is rebuilt for the next frame. Returns false (and logs why) if Iris refused.
-     */
     public static boolean toggleShaders()
     {
         try
@@ -265,11 +251,6 @@ public class IrisUtils
         }
     }
 
-    /**
-     * Whether the pack currently replaces the game's own programs. It says no while the main
-     * framebuffer isn't bound — that is, while something renders off-screen — so a caller can
-     * tell "a pack is loaded" apart from "the pack is shading this very draw".
-     */
     public static boolean shouldOverrideShaders()
     {
         WorldRenderingPipeline pipeline = Iris.getPipelineManager().getPipelineNullable();
@@ -277,12 +258,6 @@ public class IrisUtils
         return pipeline instanceof ShaderRenderingPipeline shaders && shaders.shouldOverrideShaders();
     }
 
-    /**
-     * Run a render that goes into a framebuffer of ours instead of the world's: the pack is told
-     * the main target is gone (so it stops overriding programs) and the shadow pass is turned off
-     * for the duration. Only the outermost call flips the pack's state — nested off-screen
-     * renders would otherwise hand the main target back while the outer one is still drawing.
-     */
     public static void renderOffscreen(Runnable render)
     {
         WorldRenderingPipeline pipeline = Iris.getPipelineManager().getPipelineNullable();
@@ -337,11 +312,6 @@ public class IrisUtils
         }
     }
 
-    /**
-     * Whether a render into a framebuffer of ours is going on right now. The pack is told the main
-     * target is gone for the duration, and the flags it checks ahead of that - the shadow pass and
-     * the hand - are answered to match (see HandRendererMixin).
-     */
     public static boolean isRenderingOffscreen()
     {
         return offscreenDepth > 0;
@@ -352,23 +322,6 @@ public class IrisUtils
         return IrisApi.getInstance().isRenderingShadowPass();
     }
 
-    /**
-     * Match the vertex layout of an upload to the buffer actually being uploaded.
-     *
-     * <p>Iris picks that layout twice. A buffer's own format is chosen when the render layer
-     * begins: it gains tangents and mid-texture coordinates while the level renders, and stays
-     * plain vanilla anywhere else (a form editor viewport, an item in a GUI). The vertex array's
-     * layout is chosen again inside {@link net.minecraft.client.render.VertexFormat#setupState()},
-     * and there Iris reads a flag instead — a plain entity format is set up with the
-     * <em>extended</em> stride whenever that flag is up. The two agree only because Iris drops the
-     * flag for the duration of the immediate provider's draw, the one place vanilla ever uploads
-     * a buffer of the second kind.</p>
-     *
-     * <p>So anything that ends and uploads such a buffer by itself has to keep the pair honest,
-     * or the vertex array reads 36 byte vertices at the extended stride and the geometry tears
-     * into a fan of stretched triangles. The buffer knows which of the two it is, so ask it
-     * rather than repeating Iris' reasoning about it.</p>
-     */
     public static boolean beginBufferUpload(BufferBuilder builder)
     {
         boolean extended = ImmediateState.renderWithExtendedVertexFormat;

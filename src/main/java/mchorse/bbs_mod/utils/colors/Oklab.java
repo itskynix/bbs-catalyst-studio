@@ -1,45 +1,19 @@
 package mchorse.bbs_mod.utils.colors;
 
-/**
- * Oklab, the perceptual colour space the interface's surfaces are derived in.
- *
- * The reason it is worth a class of its own is that a step in {@link #l} reads
- * as the same step in depth whatever the colour: nudging a tinted surface up by
- * 0.022 looks like the same move as nudging a neutral grey one, and sRGB is not
- * even close to that. That property is what lets the entire tonal ladder of the
- * interface fall out of a single colour the user picks.
- *
- * The instance is mutable and carries a scratch buffer, so it is meant to be
- * kept around and reused rather than allocated per conversion.
- */
 public class Oklab
 {
-    /**
-     * Perceptual lightness, 0 (black) to 1 (white). The ladder moves along this
-     * axis and nothing else.
-     */
     public float l;
 
-    /** Green to red axis: half of the tint, which the ladder carries unchanged. */
     public float a;
 
-    /** Blue to yellow axis: the other half of the tint. */
     public float b;
 
-    /**
-     * How many halvings the gamut search takes. Twelve puts the chroma error
-     * below a thousandth, which is far finer than an 8 bit channel can show.
-     */
     private static final int GAMUT_STEPS = 12;
 
-    /** Slack for the gamut test, so rounding noise does not count as clipping. */
     private static final double GAMUT_EPSILON = 1e-6;
 
     private final double[] linear = new double[3];
 
-    /**
-     * Read a colour in. Alpha is ignored — the ladder deals in opaque surfaces.
-     */
     public Oklab set(int color)
     {
         double r = toLinear((color >> 16) & 0xff);
@@ -62,14 +36,6 @@ public class Oklab
         return this.toRGB(this.l);
     }
 
-    /**
-     * The same colour taken to another lightness, packed opaque. Out of gamut
-     * results give up chroma rather than lightness: a level of the ladder that
-     * cannot hold the full tint still lands where the ladder says it should,
-     * just paler. Clipping the channels instead would slide it off both its
-     * lightness and its hue, which is the trap the previous light ramp fell
-     * into.
-     */
     public int toRGB(float lightness)
     {
         float chroma = 1F;

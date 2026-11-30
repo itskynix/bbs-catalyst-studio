@@ -6,11 +6,6 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 
-/**
- * The interface music's button on the menu bar: the left button switches the music off and on, the
- * right one opens its volumes. Both are the settings of the Personalization page themselves, so the
- * two places always say the same.
- */
 public class UIMusicButton extends UIIcon
 {
     public UIMusicButton()
@@ -43,7 +38,6 @@ public class UIMusicButton extends UIIcon
 
         if (!on)
         {
-            /* A red stroke across the speaker */
             int x = this.area.mx() - 6;
             int y = this.area.my() + 5;
 

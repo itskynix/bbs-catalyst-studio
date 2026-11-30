@@ -48,14 +48,6 @@ public class StringUtils
         return new SimpleDateFormat("yyyy-MM-dd_HH-mm-ss").format(new Date());
     }
 
-    /**
-     * Resolve a user-authored filename format (with {@code {placeholder}} tokens) into a
-     * sanitized base filename (no extension) for an exported film. Supported placeholders:
-     * {@code {name}} (film id), {@code {date}}, {@code {time}}, {@code {datetime}},
-     * {@code {width}}, {@code {height}}, {@code {fps}}, {@code {duration}} (whole seconds).
-     * An empty format, or one that sanitizes down to nothing, falls back to a timestamp so
-     * the export always gets a usable name.
-     */
     public static String resolveExportFilename(String format, String filmName, int width, int height, int fps, int durationTicks)
     {
         if (format == null || format.trim().isEmpty())
@@ -79,12 +71,6 @@ public class StringUtils
         return resolved.isEmpty() ? createTimestampFilename() : resolved;
     }
 
-    /**
-     * Strip characters that are illegal in file names on common filesystems (Windows being
-     * the strictest) so a formatted export name can't produce an invalid or path-traversing
-     * file. Illegal characters become '_'; trailing dots/spaces (which Windows rejects) are
-     * trimmed.
-     */
     public static String sanitizeFilename(String name)
     {
         if (name == null)
@@ -107,25 +93,16 @@ public class StringUtils
         return a.isEmpty() ? b : (a.endsWith(delimeter) ? a : a + delimeter) + b;
     }
 
-    /**
-     * Left pad
-     */
     public static String leftPad(String input, int totalLength, String pad)
     {
         return repeat(pad, totalLength - input.length()) + input;
     }
 
-    /**
-     * Right pad
-     */
     public static String rightPad(String input, int totalLength, String pad)
     {
         return input + repeat(pad, totalLength - input.length());
     }
 
-    /**
-     * Repeat given strings so the length would be of given total length
-     */
     public static String repeat(String string, int total)
     {
         if (total <= 0 || string.isEmpty())
@@ -171,10 +148,6 @@ public class StringUtils
         return parseHex(string.toCharArray());
     }
 
-    /**
-     * Parse hexadecimal integer from given string (limited to 8 symbols).
-     * It's also case insensitive.
-     */
     public static int parseHex(char[] chars)
     {
         int result = 0;
@@ -201,10 +174,6 @@ public class StringUtils
         return result;
     }
 
-    /**
-     * Converts given hex character (0-9, a-f or A-F) to an int. The resulted
-     * value should be 0..15.
-     */
     public static int hexCharToInt(char character)
     {
         if (character >= '0' && character <= '9')
@@ -322,8 +291,6 @@ public class StringUtils
 
         return shortest;
     }
-
-    /* Stringify vectors */
 
     public static String vector4fToString(Vector4f vector)
     {

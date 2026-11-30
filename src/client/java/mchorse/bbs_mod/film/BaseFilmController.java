@@ -63,7 +63,6 @@ public abstract class BaseFilmController
 {
     public final Film film;
 
-    /** The film's entities keyed by their replay's stable id, in replay-list order. */
     public final Map<String, IEntity> entities = new LinkedHashMap<>();
 
     public boolean paused;
@@ -74,19 +73,11 @@ public abstract class BaseFilmController
     private static final Matrix4f IDENTITY = new Matrix4f();
     private static final Vector3f TEMP_VECTOR = new Vector3f();
 
-    /* Rendering helpers */
-
     public BaseFilmController(Film film)
     {
         this.film = film;
     }
 
-    /**
-     * The film's replays, or nothing at all when no film is open — the editor keeps its controller
-     * around while the panel shows no film (see {@link #createEntities()}, which returns early for
-     * the same reason). These loops used to walk the entity map, which is simply empty then; walking
-     * the replay list instead means the absent film has to be answered for here.
-     */
     private List<Replay> replays()
     {
         return this.film == null ? Collections.emptyList() : this.film.replays.getList();
@@ -173,7 +164,6 @@ public abstract class BaseFilmController
             Replay replay = replays.get(i);
             IEntity entity = this.entities.get(replay.getId());
 
-            /* Before the pause check: a switch flipped in the editor shows on a paused film too */
             VehicleRide.syncSettings(this.film, replay, entity);
 
             if (entity == null || !this.canUpdate(i, replay, entity, UpdateMode.UPDATE))
@@ -183,19 +173,12 @@ public abstract class BaseFilmController
 
             if (replay != null)
             {
-                /* Replay-local: a looping replay wraps the film tick to its own window, and that must not
-                 * carry over to the next replay in the loop (which would then wrap an already wrapped tick). */
                 int replayTicks = replay.getTick(ticks);
 
                 this.prepareMtrLimbDelta(replay, replayTicks, entity);
                 this.updateEntityAndForm(entity, replayTicks);
                 this.applyReplay(replay, replayTicks, entity);
 
-                /* Vanilla's eating and drinking effects: the actor never ticks
-                 * an item use, so the crumbs and chewing come from the clip.
-                 * The take the real player acts is no exception - the film's use
-                 * is only answered while drawing, so vanilla's own tick spits
-                 * nothing for them either (see LivePlayerItemUse). */
                 ItemUseEffects.tick(replay, entity, replayTicks);
 
                 Map<String, Integer> actors = this.getActors();
@@ -212,7 +195,6 @@ public abstract class BaseFilmController
                         {
                             boolean mtrSynced = this.isMtrSyncedAt(replay, replayTicks);
 
-                            /* Force synchronize entity angles */
                             float yaw = mtrSynced ? entity.getYaw() : replay.keyframes.yaw.interpolate(replayTicks).floatValue();
                             float pitch = mtrSynced ? entity.getPitch() : replay.keyframes.pitch.interpolate(replayTicks).floatValue();
 
@@ -221,12 +203,6 @@ public abstract class BaseFilmController
                             actor.setBodyYaw(mtrSynced ? entity.getBodyYaw() : replay.keyframes.bodyYaw.interpolate(replayTicks).floatValue());
                             actor.setPitch(pitch);
 
-                            /* And its position, for the same reason the angles are forced: the body
-                             * is drawn from these keyframes, while the entity's own position comes
-                             * over the network and vanilla eases it in over three ticks. Vanilla
-                             * settles a blow against the hitbox the client can see, so a hitbox
-                             * trailing the body means aiming at the body and missing. Zero
-                             * interpolation steps is what stops that easing from dragging it back. */
                             double x = mtrSynced ? entity.getX() : replay.keyframes.x.interpolate(replayTicks);
                             double y = mtrSynced ? entity.getY() : replay.keyframes.y.interpolate(replayTicks);
                             double z = mtrSynced ? entity.getZ() : replay.keyframes.z.interpolate(replayTicks);
@@ -238,8 +214,6 @@ public abstract class BaseFilmController
                             *///?}
                             actor.setPosition(x, y, z);
 
-                            /* The blow itself lands on the entity, but the body that shows it is the
-                             * replay's, so the flash has to be carried across. */
                             entity.setHurtTimer(actor.hurtTime);
 
                             replay.applyClientActions(replayTicks, new MCEntity(anEntity), this.film);
@@ -281,9 +255,6 @@ public abstract class BaseFilmController
 
             if (replay != null)
             {
-                /* Replay-local, like in updateEntities: a looping replay wraps the film tick to its own
-                 * window, and writing that back into the loop variable handed the wrapped tick to every
-                 * replay after it — which then wrapped an already wrapped tick. */
                 int replayTicks = replay.getTick(ticks);
 
                 Map<String, Integer> actors = this.getActors();
@@ -309,8 +280,6 @@ public abstract class BaseFilmController
 
                             Vec3d pos = player.getPos();
 
-                            /* Probe downwards so vanilla's collision registers the floor - see
-                             * ReplayKeyframes#GRAVITY_PROBE. */
                             double dY = y - pos.y - (grounded ? ReplayKeyframes.GRAVITY_PROBE : 0D);
 
                             player.move(MovementType.SELF, new Vec3d(x - pos.x, dY, z - pos.z));
@@ -319,24 +288,13 @@ public abstract class BaseFilmController
                             player.setSneaking(sneaking);
                             player.setOnGround(grounded);
 
-                            /* The player's own tick overwrites this from the input every tick, but
-                             * baseTick (which spawns the sprinting particles) runs before it, so a
-                             * value written at the end of the world tick is the one vanilla sees. */
                             player.setSprinting(EntityState.isOn(replay.keyframes.state(EntityState.SPRINTING).interpolate(replayTicks)));
 
-                            /* Same window, same reason: written at the end of the world tick so
-                             * the player's own tick doesn't get to overwrite them first. */
                             player.setSwimming(swimming);
                             ((EntityInvoker) player).bbs$setFlag(EntityState.FALL_FLYING_FLAG, gliding);
                             player.setPose(EntityState.pose(gliding, swimming, sneaking));
                             ((LivingEntityRollAccessor) player).bbs$setRoll(replay.keyframes.roll.interpolate(replayTicks).intValue());
 
-                            /* First person teleports the player from keyframes instead of walking it, so vanilla's
-                             * stride distance (the view-bobbing amplitude) is computed from a zero velocity and stays
-                             * flat. Re-derive it from the actual per-tick displacement (the same source as the limb
-                             * animation) with vanilla's own easing. prevStrideDistance already holds last tick's value
-                             * (snapshotted by the player tick), so only the current one is advanced — keeping the bob
-                             * smooth between frames. */
                             float dx = (float) (player.getX() - player.prevX);
                             float dz = (float) (player.getZ() - player.prevZ);
                             float stride = grounded ? Math.min(0.1F, (float) Math.sqrt(dx * dx + dz * dz)) : 0F;
@@ -378,7 +336,6 @@ public abstract class BaseFilmController
         ReplayLookAt.apply(replay, this.film, ticks, entity);
         mchorse.bbs_mod.nav.AiDriver.apply(replay, this.film, ticks, entity);
         LocomotionSmoother.apply(replay, ticks, entity);
-        /* Last of the head turns: over whatever the keys, the look-at and the AI gave the head */
         ReplayCrowdGlanceDriver.apply(replay, this.film, ticks, entity);
         replay.applyClientActions(ticks, entity, this.film);
     }
@@ -449,8 +406,6 @@ public abstract class BaseFilmController
             return false;
         }
 
-        /* Read-only: the vehicle itself is driven solely by MtrGovernor (through the world timeline).
-         * The recorded vehicle may be played by another live vehicle of the same siding. */
         MtrCompatHelper.PositionAndRotation carPose = MtrCompatHelper.getVehicleCarPose(MtrGovernor.resolveLiveId(frame.mtrVehicleId), frame.mtrCarNumber);
 
         if (carPose == null)
@@ -527,15 +482,10 @@ public abstract class BaseFilmController
             float exactTick = tick + delta;
             boolean mtrSynced = this.applyMtrSync(replay, exactTick, entity, true);
 
-            /* Apply property */
             Form form1 = entity.getForm();
 
             this.applyTracks(replay, form1, exactTick, delta);
 
-            /* The item use of this take, published for everything that draws
-             * its body: the procedural animator poses the arms with it, and the
-             * model form renderer makes the vanilla item predicates fire on the
-             * held items (a drawn bow bends and shows its arrow) */
             ItemUsePose.Use use = ReplayItemUse.compute(replay, exactTick, true);
             ItemUsePose.Use offUse = ReplayItemUse.compute(replay, exactTick, false);
 
@@ -578,8 +528,6 @@ public abstract class BaseFilmController
                     }
                     else if (anEntity instanceof PlayerEntity player)
                     {
-                        /* The first person hand is vanilla's, and it asks the
-                         * live player what it is using - the film has to say */
                         LivePlayerItemUse.apply(player, use, offUse);
 
                         Morph morph = Morph.getMorph(player);
@@ -607,16 +555,6 @@ public abstract class BaseFilmController
         }
     }
 
-    /**
-     * Lay one replay's tracks over a form for this frame: the per-frame overrides the track kinds
-     * leave behind are dropped first, so a track that was deleted (or whose keyframes ran out) stops
-     * driving the form, and then every track applies itself.
-     *
-     * <p>This used to be two passes written side by side — {@code FormProperties.applyProperties}
-     * for properties, bones and materials, and a second dispatcher here for the IK, pole, physics
-     * and wind tracks. Both walked the same map and matched the same ids; the kinds now say what
-     * they do themselves (see {@link TrackBehaviour}).</p>
-     */
     protected void applyTracks(Replay replay, Form root, float tick, float transition)
     {
         if (replay == null || root == null)
@@ -629,19 +567,11 @@ public abstract class BaseFilmController
         replay.properties.apply(TrackContext.frame(root, transition, this.anchors), tick, 1F);
     }
 
-    /**
-     * Resolving an anchor is the one thing a track cannot do on its own: it means composing the bone
-     * matrices of another replay's live entity, which only the controller has.
-     */
     private Vector3f resolveAnchor(Anchor anchor, float transition)
     {
         return resolveAnchor(this.entities, anchor, transition);
     }
 
-    /**
-     * The same resolution over any set of entities — the live ones above, or a headless sample's
-     * (see {@link IKBake}). The position comes back in a shared holder, good until the next call.
-     */
     public static Vector3f resolveAnchor(Map<String, IEntity> entities, Anchor anchor, float transition)
     {
         if (entities.get(anchor.replay) == null)
@@ -654,14 +584,8 @@ public abstract class BaseFilmController
         return (matrix.a != null ? matrix.a : IDENTITY).getTranslation(TEMP_VECTOR);
     }
 
-    /**
-     * The matrix-cache key of a bone path: the {@code pose.bones.} namespace drops out, leaving the
-     * owning form's path and the bone ({@code 0/1/pose.bones.head} &rarr; {@code 0/1/head}), which is
-     * how {@link MatrixCache} keys its entries. A path that is not a bone track passes through.
-     */
     protected float getTransition(IEntity entity, float transition)
     {
-        /* A ridden vehicle moves on in a paused film: it is the drive that moves it, not the film */
         if (VehicleRide.isRidden(entity))
         {
             return transition;
@@ -672,7 +596,6 @@ public abstract class BaseFilmController
 
     protected boolean canUpdate(int i, Replay replay, IEntity entity, UpdateMode updateMode)
     {
-        /* Ridden: drawn and ticked whatever the film is doing - paused, or recording this very replay */
         if (VehicleRide.isRidden(this.film, replay))
         {
             return true;
@@ -686,11 +609,6 @@ public abstract class BaseFilmController
         return i != this.exception;
     }
 
-    /**
-     * Half-extent of the box a replay is culled by, around its entity. Deliberately generous:
-     * a form reaches past its hitbox (trails, particles, scaled models), and a box this large
-     * still culls everything a big set keeps far outside the shot.
-     */
     private static final double CULL_RADIUS = 32D;
 
     public void render(WorldRenderContext context)
@@ -712,9 +630,6 @@ public abstract class BaseFilmController
                 continue;
             }
 
-            /* Claimed before culling, not inside the draw: the film and the world cull by
-             * different boxes, and an actor this film skipped would otherwise be picked back up
-             * by the vanilla renderer and drawn at its networked position. */
             if (!this.claimActor(replay, entity))
             {
                 continue;
@@ -734,21 +649,13 @@ public abstract class BaseFilmController
 
         BBSProfiler.end(BBSProfiler.Timer.WORLD_FORMS);
 
-        /* Outside the timer: what an addon draws is the addon's cost, not the forms'. */
         FilmEvents.RENDER_AFTER.invoker().onFilmRender(this, context);
     }
 
-    /**
-     * Whether the replay's generous surroundings are entirely off screen. An anchored form
-     * stands wherever its target does, not at its entity, so it is never culled by the entity's
-     * position; culling a replay others hang off is fine — anchors read its matrices through
-     * the pose pipeline, not through its draw.
-     */
     private boolean isCulled(Frustum frustum, Replay replay, IEntity entity)
     {
         Form form = entity.getForm();
 
-        /* A portal is as large as it is set to be, and its window may be on screen with its entity far off it */
         if (FormPortals.hasPortal(form))
         {
             return false;
@@ -769,23 +676,6 @@ public abstract class BaseFilmController
         ));
     }
 
-    /**
-     * Take responsibility for drawing this replay's actor body, so the entity renderer leaves it
-     * alone. The actor flag gives a replay a body in the world &mdash; collisions, blows, pressure
-     * plates &mdash; it does not change how the replay is drawn. Drawn from the keyframes like
-     * every other replay, it moves without riding the network, and it keeps what belongs to a
-     * replay rather than to an entity: its shadow, its relative origin, its onion skin, its tag.
-     *
-     * <p>What the shell is being put through travels the other way, because the shell is the thing
-     * blows land on and the body drawn over it is the thing anyone looks at: the flash of a hit and
-     * the 20 ticks of falling over went to a body nobody was watching, so hitting an actor did
-     * nothing visible and killing one left the keyframed body standing.</p>
-     *
-     * @return whether there is still a body to draw. A shell that finished falling is taken out of
-     *         the world, and the film lets its body go with it - the way a death looked when vanilla
-     *         drew actors. A shell simply not here (never spawned, out of tracking range) is not a
-     *         death, and the keyframes are the whole reason the film draws the body itself.
-     */
     private boolean claimActor(Replay replay, IEntity entity)
     {
         if (!replay.actor.get())
@@ -802,17 +692,10 @@ public abstract class BaseFilmController
 
             if (MinecraftClient.getInstance().world.getEntityById(entityId) instanceof ActorEntity actor)
             {
-                /* The higher of the recorded flash and the one being taken right now, so a replay
-                 * that carries a damage track keeps it while its shell can still be hit. Read from
-                 * the track rather than from the body, which holds the answer of the frame before:
-                 * a paused editor stops refreshing it, and comparing against it would have latched
-                 * the first blow on forever. */
                 int recorded = replay.keyframes.damage.interpolate(replay.getTick(this.getTick())).intValue();
 
                 entity.setHurtTimer(Math.max(recorded, actor.hurtTime));
 
-                /* Taken as it stands, which is also what puts a body back on its feet: the actor
-                 * spawned by the next restart is alive and counts zero. */
                 entity.setDeathTime(actor.deathTime);
 
                 return true;
@@ -833,11 +716,6 @@ public abstract class BaseFilmController
         this.renderIllusionTrail(context, replay, entity);
     }
 
-    /**
-     * The illusions of a form with a delay: the actor drawn again as it stood some ticks ago, once
-     * for each copy, each lagging further behind and fainter. The actor is put back to a past tick
-     * the way the onion skin does it, drawn, and returned to where it was, position and all.
-     */
     private void renderIllusionTrail(WorldRenderContext context, Replay replay, IEntity entity)
     {
         Form form = entity.getForm();
@@ -912,7 +790,6 @@ public abstract class BaseFilmController
 
             if (drew)
             {
-                /* Back to now: the keyframes and the form's properties, then the place the actor stood at */
                 replay.keyframes.apply(ticks + transition, entity);
                 this.applyMtrSync(replay, ticks + transition, entity, true);
                 replay.properties.applyProperties(form, ticks + transition);
@@ -954,8 +831,6 @@ public abstract class BaseFilmController
 
         this.entities.clear();
 
-        /* A live morphed player outlives the film - without this its bow would
-         * stay drawn forever after the playback stops */
         ThirdPersonItemUse.clear();
         ItemUseEffects.clear();
         LivePlayerItemUse.clear();

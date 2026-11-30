@@ -17,17 +17,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-/**
- * Two rows of colors worth reaching for, and nothing else.
- *
- * <p>This is what a right click on a color swatch opens: a way past the whole picker for
- * the times a color only has to be roughly right. A hue for every direction along the top
- * row, the neutrals and the earths along the bottom one.</p>
- *
- * <p>A property that has drifted from its declared color adds one more swatch, apart from
- * the grid on the left — see {@link #withDefault}. It is the way back, not a pick, but it
- * is still a color, so it costs the popup a column instead of a row of chrome.</p>
- */
 public class UIColorPresets extends UIElement
 {
     public static final int CELL_SIZE = 14;
@@ -36,7 +25,6 @@ public class UIColorPresets extends UIElement
 
     private static final int PADDING = 4;
 
-    /** Muted rather than pure: a full-blast primary is rarely what a scene wants. */
     private static final int[] PRESETS =
     {
         0xe74c3c, 0xe67e22, 0xf1c40f, 0x8bc34a, 0x2ecc71, 0x1abc9c, 0x3498db, 0x4054b2, 0x9b59b6, 0xe91e63,
@@ -45,18 +33,10 @@ public class UIColorPresets extends UIElement
 
     private static final ValueColors COLORS = buildPresets();
 
-    /** The gap the default swatch stands apart by, divider included. */
     private static final int DEFAULT_GAP = 5;
 
     public UIColorPalette palette;
 
-    /**
-     * The value's own default, standing in its own column to the left. It is a
-     * color like the rest of the popup, so it needs no row of chrome of its own
-     * — but it is a way back rather than a pick, hence the gap and the divider.
-     * Null when the property is already at its default: then there is nothing
-     * to go back to and the popup is the plain grid it has always been.
-     */
     private Color defaultColor;
     private Runnable onReset;
 
@@ -93,10 +73,6 @@ public class UIColorPresets extends UIElement
         this.eventPropagataion(EventPropagation.BLOCK_INSIDE).add(this.palette);
     }
 
-    /**
-     * Offer the property's default alongside the presets. A null color leaves
-     * the popup exactly as it was.
-     */
     public UIColorPresets withDefault(Color defaultColor, Runnable onReset)
     {
         this.defaultColor = defaultColor;
@@ -115,7 +91,6 @@ public class UIColorPresets extends UIElement
         return this.hasDefault() ? CELL_SIZE + DEFAULT_GAP : 0;
     }
 
-    /** Place the panel; its size is fixed by the grid, so there is nothing else to say. */
     public void setup(int x, int y)
     {
         this.xy(x, y);
@@ -189,13 +164,9 @@ public class UIColorPresets extends UIElement
 
         super.render(context);
 
-        /* After the children: the label overhangs the swatch and the preset
-         * tiles are drawn by super, so anything shown before them ends up
-         * underneath. */
         this.renderDefaultHover(context);
     }
 
-    /** The default swatch: same cell as the palette's, plus the divider that keeps it apart. */
     private void renderDefault(UIContext context)
     {
         if (!this.hasDefault())

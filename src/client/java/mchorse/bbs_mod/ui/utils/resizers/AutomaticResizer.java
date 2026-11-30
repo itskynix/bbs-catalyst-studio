@@ -21,8 +21,6 @@ public abstract class AutomaticResizer implements IResizer, IParentResizer
         this.setup();
     }
 
-    /* Standard properties */
-
     public AutomaticResizer padding(int padding)
     {
         this.padding = padding;
@@ -36,8 +34,6 @@ public abstract class AutomaticResizer implements IResizer, IParentResizer
 
         return this;
     }
-
-    /* Child management */
 
     public void setup()
     {
@@ -78,8 +74,6 @@ public abstract class AutomaticResizer implements IResizer, IParentResizer
 
         return resizers;
     }
-
-    /* Miscellaneous */
 
     @Override
     public void add(UIElement parent, UIElement child)

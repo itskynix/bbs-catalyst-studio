@@ -14,10 +14,6 @@ import java.util.zip.DeflaterOutputStream;
 import java.util.zip.Inflater;
 import java.util.zip.InflaterInputStream;
 
-/**
- * The camera of a recap: one base sample per game tick plus optional sub-tick frame samples for
- * high-refresh first-person motion, stored compressed in version 2 while keeping version 1 readable.
- */
 public class RecapTrack
 {
     private static final int MAGIC = 0x52435431;
@@ -33,7 +29,6 @@ public class RecapTrack
     private float[] fov = new float[64];
     private int size;
 
-    /* Optional sub-tick camera curve (monotonic fractional tick times) */
     private float[] subTime = new float[64];
     private double[] subX = new double[64];
     private double[] subY = new double[64];
@@ -45,7 +40,6 @@ public class RecapTrack
     private int subCountedTick = Integer.MIN_VALUE;
     private int subInTick;
 
-    /** One interpolated moment of the track. */
     public static class Sample
     {
         public double x;
@@ -98,7 +92,6 @@ public class RecapTrack
         this.fov[i] = fov;
     }
 
-    /** Records an intra-tick camera pose when the view actually moved between render frames. */
     public void addSubSample(float time, double x, double y, double z, float yaw, float pitch, float fov)
     {
         if (Float.isNaN(time) || time < 0F)
@@ -177,10 +170,6 @@ public class RecapTrack
         return turn - 360F * Math.round(turn / 360F);
     }
 
-    /**
-     * The camera at {@code time}, in ticks: uses sub-tick samples when closely bracketing {@code time},
-     * else interpolates between the two surrounding tick samples.
-     */
     public boolean sample(float time, Sample out)
     {
         if (this.size == 0)
@@ -238,7 +227,6 @@ public class RecapTrack
         int b = Math.min(this.subSize - 1, a + 1);
         float span = this.subTime[b] - this.subTime[a];
 
-        /* Only use sub-tick samples when consecutive frames actually bracket this tick */
         if (span <= 0F || span > 1.25F)
         {
             return false;
@@ -257,7 +245,6 @@ public class RecapTrack
         return true;
     }
 
-    /** Appends another slice's samples after this track. */
     public void append(RecapTrack other)
     {
         if (other == null || other.isEmpty())
@@ -278,7 +265,6 @@ public class RecapTrack
         }
     }
 
-    /** The last {@code count} samples of another track, as a track of its own. */
     public static RecapTrack tail(RecapTrack from, int count)
     {
         RecapTrack track = new RecapTrack();
@@ -300,7 +286,6 @@ public class RecapTrack
         return track;
     }
 
-    /** Drops the oldest samples so no more than {@code limit} are kept. */
     public void trim(int limit)
     {
         if (this.size < limit + Math.max(20, limit / 8))
@@ -407,7 +392,6 @@ public class RecapTrack
         }
     }
 
-    /** The track in a file, or null when there is none or it cannot be read. */
     public static RecapTrack read(File file)
     {
         if (!file.isFile())

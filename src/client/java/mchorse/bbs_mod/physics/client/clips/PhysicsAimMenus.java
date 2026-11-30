@@ -10,16 +10,11 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
-/**
- * The right click entries the physics clips' fields share (BBS CS): take the point the crosshair
- * lands on, or turn a direction the way the view looks. See {@link PhysicsAim} for which view that is.
- */
 public final class PhysicsAimMenus
 {
     private PhysicsAimMenus()
     {}
 
-    /** "Take the point the crosshair looks at" into {@code value} */
     public static void point(ContextMenuManager menu, ValuePoint value, Runnable refill)
     {
         menu.action(Icons.MOVE_TO, UIKeys.FILM_PHYSICS_AIM_POINT, () ->
@@ -34,10 +29,6 @@ public final class PhysicsAimMenus
         });
     }
 
-    /**
-     * "Take the view's direction" into {@code value}, keeping its length when it has one, so a
-     * direction that also carries a strength (a kick) keeps its strength.
-     */
     public static void direction(ContextMenuManager menu, ValuePoint value, Runnable after)
     {
         menu.action(Icons.ARROW_RIGHT, UIKeys.FILM_PHYSICS_AIM_DIRECTION, () ->

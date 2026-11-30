@@ -9,38 +9,20 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Dry-run core of the patcher: plays an {@link IrlPatch} against a pack root
- * (a folder, or a root inside an opened zip) entirely in memory, with the same
- * sequential op semantics the applier used to have on disk. Instead of
- * stopping at the first failed op it records EVERY failure, so porting a patch
- * to a newer pack version reports all broken anchors in one run. The applier
- * writes {@link #files} to disk only when {@link #errors} stays empty;
- * validation just discards them.
- *
- * Anchor matching is EOL-tolerant: a {@code \n} in an anchor matches
- * {@code \n}, {@code \r\n} or a lone {@code \r} in the file, so multi-line
- * anchors work no matter how the user's pack copy is checked out. Inserted
- * bodies are converted to the target file's dominant line ending; untouched
- * bytes are preserved exactly.
- */
 final class PatchEngine
 {
-    /** Stamp file written into a patched pack's root; its presence blocks re-patching. */
     static final String MARKER_FILE = "irlite_patched.txt";
 
     static final class FileState
     {
-        String content;     // raw text, original line endings preserved
-        String eol;         // dominant line ending, used for inserted text
-        boolean dirty;      // actually modified (loaded-but-unchanged files are not written)
+        String content;
+        String eol;
+        boolean dirty;
     }
 
-    /** Touched files by pack-relative path, in op order; the applier writes the dirty ones. */
     final Map<String, FileState> files = new LinkedHashMap<>();
     final List<String> errors = new ArrayList<>();
     final List<String> infos = new ArrayList<>();
-    /** The {@link PatchResult.Outcome} of the FIRST error added to {@link #errors}, if any. */
     PatchResult.Outcome firstErrorOutcome;
     int applied;
     int skipped;
@@ -126,7 +108,6 @@ final class PatchEngine
             this.files.put(op.file, state);
         }
 
-        // Try the anchor alternatives in order; the first with exactly one match wins.
         int[] span = null;
         String used = null;
         String ambiguous = null;
@@ -191,12 +172,6 @@ final class PatchEngine
         this.applied++;
     }
 
-    /**
-     * Non-overlapping matches of {@code needle} in {@code hay} as
-     * {@code [start, end)} raw spans. A {@code \n} in the needle (anchors are
-     * LF-normalized by the parser) matches {@code \r\n}, {@code \n} or a lone
-     * {@code \r} in the file.
-     */
     static List<int[]> findMatches(String hay, String needle)
     {
         List<int[]> out = new ArrayList<>();
@@ -222,7 +197,6 @@ final class PatchEngine
         return out;
     }
 
-    /** Attempts a match of {@code needle} at {@code start}; returns the end index or -1. */
     private static int matchAt(String hay, String needle, int start)
     {
         int k = start;
@@ -259,7 +233,6 @@ final class PatchEngine
         return k;
     }
 
-    /** The file's dominant line ending; inserted text adopts it. New/empty files default to LF. */
     static String detectEol(String content)
     {
         int crlf = 0;

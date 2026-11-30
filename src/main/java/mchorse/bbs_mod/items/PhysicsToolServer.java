@@ -27,16 +27,6 @@ import java.util.Iterator;
 import java.util.Map;
 import java.util.UUID;
 
-/**
- * The server's half of the physics and gravity guns in the world. A player's client says what it grabbed and,
- * every tick, where the hold point is; the server moves the thing there, since entities and blocks are the
- * server's to move. Three kinds can be held: any entity but a player, any block that can be broken (it comes out
- * of the ground as a falling block and lands back as a block), and a BBS model block, whose form is moved
- * inside its block.
- *
- * <p>Only a player in creative or with operator rights can do any of it: pulling blocks out of the world is not
- * a survival tool.</p>
- */
 public final class PhysicsToolServer
 {
     public static final byte GRAB = 0;
@@ -77,7 +67,6 @@ public final class PhysicsToolServer
 
     public static void register()
     {
-        /* The tools never break, place, open or hit anything the vanilla way, on either side */
         AttackBlockCallback.EVENT.register((player, world, hand, pos, direction) -> isHolding(player, hand) ? ActionResult.FAIL : ActionResult.PASS);
         UseBlockCallback.EVENT.register((player, world, hand, hit) -> isHolding(player, hand) ? ActionResult.FAIL : ActionResult.PASS);
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> isHolding(player, hand) ? ActionResult.FAIL : ActionResult.PASS);
@@ -140,7 +129,6 @@ public final class PhysicsToolServer
         return length > MAX_PULL * 2D ? velocity.multiply(MAX_PULL * 2D / length) : velocity;
     }
 
-    /** Takes hold of something: an entity as it is, a block torn out as a falling block, a model block's form */
     private static void grab(ServerPlayerEntity player, byte kind, int id, BlockPos pos)
     {
         if (!ready(player))
@@ -203,7 +191,6 @@ public final class PhysicsToolServer
         HOLDS.put(player.getUuid(), hold);
     }
 
-    /** A block that can be broken, with no block entity of its own, comes out of the world as a falling block */
     private static FallingBlockEntity tearOut(World world, ServerPlayerEntity player, BlockPos pos)
     {
         if (pos == null || player.squaredDistanceTo(Vec3d.ofCenter(pos)) > REACH * REACH)
@@ -258,7 +245,6 @@ public final class PhysicsToolServer
         }
     }
 
-    /** Lets go: the thing keeps the speed the hand gave it and falls again */
     private static void release(ServerPlayerEntity player, Vec3d velocity)
     {
         Hold hold = HOLDS.remove(player.getUuid());
@@ -273,7 +259,6 @@ public final class PhysicsToolServer
         hold.entity.velocityModified = true;
     }
 
-    /** Leaves it in the air where it is: an entity floats still, a block is set back into the world right there */
     private static void freeze(ServerPlayerEntity player)
     {
         Hold hold = HOLDS.remove(player.getUuid());
@@ -302,7 +287,6 @@ public final class PhysicsToolServer
         hold.entity.velocityModified = true;
     }
 
-    /** The gravity gun's shot: what is held flies off, or else what the player looked at */
     private static void launch(ServerPlayerEntity player, byte kind, int id, BlockPos pos, Vec3d velocity)
     {
         if (!ready(player))
@@ -374,7 +358,6 @@ public final class PhysicsToolServer
                     continue;
                 }
 
-                /* Pulled towards the hold point a good share of the gap each tick: smooth, and it still bumps into things */
                 Vec3d center = entity.getPos().add(0D, entity.getHeight() / 2D, 0D);
                 Vec3d pull = hold.target.subtract(center).multiply(0.45D);
 
@@ -382,8 +365,6 @@ public final class PhysicsToolServer
                 entity.velocityModified = true;
                 entity.fallDistance = 0F;
 
-                /* Every tick, not at the entity's own tracking rate (a falling block's is once a second): clients
-                 * glide between these, so a held thing moves smoothly for everyone who sees it */
                 if (entity.getWorld() instanceof net.minecraft.server.world.ServerWorld world)
                 {
                     world.getChunkManager().sendToNearbyPlayers(entity, new net.minecraft.network.packet.s2c.play.EntityPositionS2CPacket(entity));
@@ -391,13 +372,11 @@ public final class PhysicsToolServer
 
                 if (entity instanceof FallingBlockEntity falling)
                 {
-                    /* A falling block that floats too long turns into an item; held, it never runs out of time */
                     falling.timeFalling = 1;
                 }
             }
             else if (player.getWorld().getBlockEntity(hold.model) instanceof ModelBlockEntity model)
             {
-                /* The form moves inside its block: the offset from the block's bottom centre to the hold point */
                 Transform transform = model.getProperties().getTransform();
                 Vec3d base = new Vec3d(hold.model.getX() + 0.5D, hold.model.getY(), hold.model.getZ() + 0.5D);
                 Vec3d offset = hold.target.subtract(base);

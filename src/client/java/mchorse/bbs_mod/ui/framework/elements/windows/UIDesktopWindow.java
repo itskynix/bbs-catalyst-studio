@@ -16,16 +16,6 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import net.minecraft.client.MinecraftClient;
 import org.lwjgl.glfw.GLFW;
 
-/**
- * A desktop window in the studio's dark look with a Windows 11 title bar: a title strip with the
- * window's icon and name and a wide close button, a body, and an optional footer with a primary and
- * a cancel button. It is dragged by its title bar and kept inside the element it lives in, comes to
- * the front when clicked, and the front one closes on Escape.
- *
- * <p>Put whatever the window shows into {@link #content}. Windows are siblings in a host element
- * that is as big as the area they may move in; the order of the host's children is the stacking
- * order, the last one being on top.</p>
- */
 public class UIDesktopWindow extends UIElement
 {
     public static final int TITLE_HEIGHT = 24;
@@ -36,7 +26,6 @@ public class UIDesktopWindow extends UIElement
 
     public static final int BORDER = 0xff2a3444;
 
-    /* The glass: the studio's dark blues at about 88 percent, so what is behind shows faintly */
     public static final int BODY = 0xe011161f;
     public static final int TITLE_BAR = 0xe6161d29;
     public static final int FOOTER = 0xe60d1118;
@@ -104,7 +93,6 @@ public class UIDesktopWindow extends UIElement
         return this;
     }
 
-    /** How small dragging an edge may make the window. */
     public UIDesktopWindow minSize(int minWidth, int minHeight)
     {
         this.minWidth = minWidth;
@@ -120,10 +108,6 @@ public class UIDesktopWindow extends UIElement
         return this;
     }
 
-    /**
-     * The footer bar: the primary button on the right (it runs {@code primary} and closes the
-     * window) and, when {@code cancel} has a label, a cancel button beside it that just closes.
-     */
     public UIDesktopWindow footer(IKey primaryLabel, Runnable primary, IKey cancelLabel)
     {
         if (this.footer != null)
@@ -161,7 +145,6 @@ public class UIDesktopWindow extends UIElement
         return this;
     }
 
-    /** Puts the window on {@code host} at {@code x}, {@code y} (kept inside the host) and in front of the others. */
     public UIDesktopWindow open(UIElement host, int x, int y)
     {
         this.relative(host).wh(this.width, this.height);
@@ -204,7 +187,6 @@ public class UIDesktopWindow extends UIElement
         return !children.isEmpty() && children.get(children.size() - 1) == this;
     }
 
-    /** Last among its siblings is on top: the window goes there. */
     private void bringToFront()
     {
         UIElement parent = this.getParent();
@@ -218,7 +200,6 @@ public class UIDesktopWindow extends UIElement
         }
     }
 
-    /** The window keeps inside its host, whatever is asked of it. */
     private void moveTo(UIElement host, int x, int y)
     {
         int maxX = Math.max(0, host.area.w - this.width);
@@ -229,7 +210,6 @@ public class UIDesktopWindow extends UIElement
         this.resize();
     }
 
-    /** Which edges the mouse is on, as a mask: the 5 pixel rim of the window, except over the close button. */
     private int zoneAt(UIContext context)
     {
         Area a = this.area;
@@ -264,7 +244,6 @@ public class UIDesktopWindow extends UIElement
         return horizontal ? GLFW.GLFW_HRESIZE_CURSOR : GLFW.GLFW_VRESIZE_CURSOR;
     }
 
-    /** A window drawn later is over this one where the mouse is: it gets the cursor, not this one. */
     private boolean coveredAt(UIContext context)
     {
         UIElement parent = this.getParent();
@@ -370,7 +349,6 @@ public class UIDesktopWindow extends UIElement
 
         if (context.mouseButton != 0)
         {
-            /* the right button belongs to the context menu, if the window has one */
             return false;
         }
 
@@ -462,7 +440,6 @@ public class UIDesktopWindow extends UIElement
         GlassChrome.frame(context, a, front);
     }
 
-    /** The wide close button of the title bar: neutral, red under the cursor. */
     public static class CloseButton extends UIClickable<CloseButton>
     {
         public CloseButton(UIDesktopWindow window)
@@ -483,7 +460,6 @@ public class UIDesktopWindow extends UIElement
 
             if (FrutigerAero.on())
             {
-                /* The red crystal capsule, with the cross kept white on it */
                 FrutigerAero.close(context.batcher, a, this.hover);
                 Batcher2D.keepWhite += 1;
                 context.batcher.icon(Icons.CLOSE, Colors.WHITE, a.mx(), a.my(), 0.5F, 0.5F);
@@ -492,7 +468,6 @@ public class UIDesktopWindow extends UIElement
                 return;
             }
 
-            /* flush with the window's corner, so only that corner is round */
             UITheme.close(context.batcher, a, this.hover);
 
             context.batcher.icon(Icons.CLOSE, this.hover ? Colors.WHITE : Colors.setA(Colors.WHITE, 0.75F), a.mx(), a.my(), 0.5F, 0.5F);

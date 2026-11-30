@@ -12,15 +12,10 @@ import net.minecraft.util.Identifier;
 
 import java.io.InputStream;
 
-/**
- * The square button beside the title screen's menu: the studio's logo, one click to the Central Hub,
- * with no world needed. Drawn flat, in the accent colour when the cursor is on it.
- */
 public class UIStudioSquareButton extends ButtonWidget
 {
     private static final Identifier LOGO = new Identifier("bbs", "icon.png");
 
-    /* The logo's size, read once; 0 when it could not be */
     private static int logoWidth = -1;
     private static int logoHeight;
 

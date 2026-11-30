@@ -73,11 +73,9 @@ public class UIModelBlockEditorMenu extends UIBaseMenu
     public UIElement sectionZoom;
     public UIElement sectionCommands;
 
-    /* Data */
     private ModelProperties properties;
     private GunProperties gunProperties;
 
-    /* Camera */
     private UIOrbitCamera uiOrbitCamera;
     private OrbitCameraController orbitCameraController;
 
@@ -139,7 +137,6 @@ public class UIModelBlockEditorMenu extends UIBaseMenu
         this.sections.clear();
         this.main.removeAll();
 
-        /* Initiate sections */
         this.sectionDefault = this.createTransform(
             this.properties.getTransform(),
             () -> this.properties.getForm(),
@@ -168,7 +165,6 @@ public class UIModelBlockEditorMenu extends UIBaseMenu
 
         if (gun != null)
         {
-            /* Gun properties */
             UIToggle launch = new UIToggle(UIKeys.GUN_ITEM_LAUNCH, (b) -> gun.launch = b.getValue());
             UITrackpad launchPower = new UITrackpad((v) -> gun.launchPower = v.floatValue());
             UIToggle launchAdditive = new UIToggle(UIKeys.GUN_ITEM_ADDITIVE, (b) -> gun.launchAdditive = b.getValue());
@@ -195,7 +191,6 @@ public class UIModelBlockEditorMenu extends UIBaseMenu
             this.gun = new UIIcon(Icons.GEAR, (b) -> this.setSection(this.sectionGun));
             this.gun.tooltip(UIKeys.GUN_ITEM_TITLE);
 
-            /* Projectile */
             UINestedEdit projectileForm = new UINestedEdit((edit) -> UIFormPalette.open(this.main, edit, gun.projectileForm, (f) ->
             {
                 gun.projectileForm = FormUtils.copy(f);
@@ -243,7 +238,6 @@ public class UIModelBlockEditorMenu extends UIBaseMenu
             this.projectile = new UIIcon(Icons.BULLET, (b) -> this.setSection(this.sectionProjectile));
             this.projectile.tooltip(UIKeys.GUN_PROJECTILE_TITLE);
 
-            /* Impact */
             UINestedEdit impactForm = new UINestedEdit((edit) -> UIFormPalette.open(this.main, edit, gun.impactForm, (f) ->
             {
                 gun.impactForm = FormUtils.copy(f);
@@ -279,7 +273,6 @@ public class UIModelBlockEditorMenu extends UIBaseMenu
             this.impact = new UIIcon(Icons.DOWNLOAD, (b) -> this.setSection(this.sectionImpact));
             this.impact.tooltip(UIKeys.GUN_IMPACT_TITLE);
 
-            /* Zoom */
             UINestedEdit zoomForm = new UINestedEdit((edit) -> UIFormPalette.open(this.main, edit, gun.getZoomForm(), (f) ->
             {
                 gun.setZoomForm(FormUtils.copy(f));
@@ -315,7 +308,6 @@ public class UIModelBlockEditorMenu extends UIBaseMenu
             this.zoom = new UIIcon(Icons.SEARCH, (b) -> this.setSection(this.sectionZoom));
             this.zoom.tooltip(UIKeys.GUN_ZOOM_TITLE);
 
-            /* Commands */
             UITextbox cmdFiring = new UITextbox(10000, (t) -> gun.cmdFiring = t);
             UITextbox cmdImpact = new UITextbox(10000, (t) -> gun.cmdImpact = t);
             UITextbox cmdVanish = new UITextbox(10000, (t) -> gun.cmdVanish = t);

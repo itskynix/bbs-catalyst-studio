@@ -25,15 +25,8 @@ import java.util.Collection;
 import java.util.List;
 import java.util.function.Consumer;
 
-/**
- * The input pieces of the trigger box editor: a combo box (a text field with a drop down list of
- * suggestions beside it, so a value can be picked or typed), the lists it offers (the entity that set
- * the flow off and the players online, the films, a film's replays), and the hint button that
- * explains a field when hovered.
- */
 public class FlowFields
 {
-    /** A suggestion: what goes into the field, and what the list shows for it. */
     public record Option(String value, String label) {}
 
     public static IKey key(String id)
@@ -41,7 +34,6 @@ public class FlowFields
         return L10n.lang("bbs.ui.trigger_box." + id);
     }
 
-    /** The hint of a field, or the fallback when it has none of its own. */
     public static IKey hint(String id, String fallback)
     {
         IKey key = key("hint." + id);
@@ -49,7 +41,6 @@ public class FlowFields
         return key.get().equals("bbs.ui.trigger_box.hint." + id) ? key("hint." + fallback) : key;
     }
 
-    /** A small ? that explains the field when the pointer is over it. */
     public static UIIcon hintButton(IKey hint)
     {
         UIIcon icon = new UIIcon(Icons.HELP, (b) -> {});
@@ -59,16 +50,11 @@ public class FlowFields
         return icon;
     }
 
-    /** A drop down list of suggestions that are picked straight from it; its last entry lets a value be typed. */
     public static UIElement combo(String value, Consumer<String> setter, Consumer<Consumer<List<Option>>> options, IKey placeholder)
     {
         return new UIComboBox(value, setter, options, placeholder);
     }
 
-    /**
-     * A form field: a drop down whose entries are the BBS form picker and clearing it. The form is kept
-     * as BBS form data, as the form editor copies it.
-     */
     public static UIElement form(String value, Consumer<String> setter, UIElement palette)
     {
         UIComboBox box = new UIComboBox(formLabel(value), (v) -> { if (v.isEmpty()) setter.accept(""); }, (callback) ->
@@ -104,7 +90,6 @@ public class FlowFields
         return box;
     }
 
-    /** What a form field shows: the form's id, or nothing. */
     private static String formLabel(String data)
     {
         try
@@ -120,13 +105,6 @@ public class FlowFields
         }
     }
 
-    /* Lists */
-
-    /**
-     * The entity that set the flow off, the nearest and every player, then each player online by name.
-     * The list only shows the description: what goes into the field is the bare value ("@entity",
-     * "@a", the name), which the flow resolves the same way it resolves a typed one.
-     */
     public static void entities(Consumer<List<Option>> callback)
     {
         List<Option> list = new ArrayList<>();
@@ -149,7 +127,6 @@ public class FlowFields
         callback.accept(list);
     }
 
-    /** Every film there is, asked of the film repository (which may answer from the server). */
     public static void films(Consumer<List<Option>> callback)
     {
         ContentType.FILMS.getRepository().requestKeys((keys) -> MinecraftClient.getInstance().execute(() ->
@@ -165,7 +142,6 @@ public class FlowFields
         }));
     }
 
-    /** The replays of a film, by their id, shown with their names; "any replay" first. */
     public static void replays(String filmId, Consumer<List<Option>> callback)
     {
         if (filmId == null || filmId.isBlank())

@@ -14,8 +14,6 @@ public class DownloadingTerrainScreenMixin
     @Inject(method = "close", at = @At("HEAD"), cancellable = true)
     private void waitForDashboard(CallbackInfo ci)
     {
-        /* Keep rendering the loading screen between build steps. Finishing synchronously
-         * here would freeze the last frame instead. Vanilla retries close next tick. */
         if (DashboardWarmup.shouldKeepLoading(MinecraftClient.getInstance()))
         {
             ci.cancel();

@@ -12,9 +12,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-/**
- * String list with like/dislike buttons
- */
 public class UILikeableStringList extends UIStringList
 {
     private SoundLikeManager likeManager;
@@ -51,7 +48,6 @@ public class UILikeableStringList extends UIStringList
     @Override
     protected void renderElementPart(UIContext context, String element, int i, int x, int y, boolean hover, boolean selected)
     {
-        /* In show-only-liked mode, 'i' is the visible index, map it to the actual element */
         if (this.showOnlyLiked)
         {
             element = this.getVisibleElement(i);
@@ -70,8 +66,8 @@ public class UILikeableStringList extends UIStringList
         if (!isNoneOption)
         {
             buttonSpace = this.showEditRemoveButtons
-                ? 60 /* edit + remove + like = 60px */
-                : 20; /* like button only = 20px */
+                ? 60
+                : 20;
         }
 
         int maxWidth = this.area.w - 8 - buttonSpace;

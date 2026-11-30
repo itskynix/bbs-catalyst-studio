@@ -45,12 +45,6 @@ public class LivingEntityMixin
         }
     }
 
-    /**
-     * The exact vanilla moment a drawn bow fires or a trident launches:
-     * stopUsingItem() calls onStoppedUsing() with the remaining use ticks, so
-     * this is where the release is recorded - with the very charge the take
-     * had. The getClass() check keeps the playback fake player out.
-     */
     @Inject(method = "stopUsingItem", at = @At("HEAD"))
     public void onStopUsingItem(CallbackInfo info)
     {
@@ -68,9 +62,6 @@ public class LivingEntityMixin
             ItemStack stack = active.copy();
             ItemStack recordedProjectile = player.getProjectileType(active).copy();
 
-            /* Creative players shoot without ammo and vanilla substitutes a
-             * plain arrow, but the fake player has no creative mode - so the
-             * substitute is baked into the clip instead */
             if (recordedProjectile.isEmpty() && stack.getItem() instanceof RangedWeaponItem && player.getAbilities().creativeMode)
             {
                 recordedProjectile = new ItemStack(Items.ARROW);
@@ -78,10 +69,6 @@ public class LivingEntityMixin
 
             ItemStack projectile = recordedProjectile;
 
-            /* TridentItem.onStoppedUsing's own fork, evaluated here because it
-             * asks the WORLD, not the item: a riptide trident released in water
-             * or rain launches its owner and is never thrown. The playback fake
-             * player always stands dry, so the answer has to be recorded. */
             boolean riptide = charge >= 10 && VersionCompat.getRiptideLevel(active, player) > 0 && player.isTouchingWaterOrRain();
 
             BBSMod.getActions().addAction(player, () ->
@@ -98,10 +85,4 @@ public class LivingEntityMixin
             });
         }
     }
-
-    /* @Inject(method = "swingHand(Lnet/minecraft/util/Hand;Z)V", at = @At("HEAD"), cancellable = true)
-    public void onSwingHand(Hand hand, boolean fromServerPlayer, CallbackInfo info)
-    {
-        info.cancel();
-    } */
 }

@@ -11,14 +11,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Collision markup on disk. The stored shape is {@code {slot: {"mode": "...", "shapes": [...]}}},
- * with the form's own slot under the empty key and a model's bones under their names.
- *
- * <p>Slots that say nothing are not written, so an untouched form carries no markup at all rather
- * than a map of "none" for every bone it has. That keeps a film the addon has merely been present
- * for byte-identical to one it has not.</p>
- */
 public final class CollisionIO
 {
     private static final String KEY_MODE = "mode";
@@ -114,7 +106,6 @@ public final class CollisionIO
 
         map.putString(KEY_MODE, slot.mode().id);
 
-        /* Only where it is read, and only when it says something the default does not. */
         if (slot.mode() == CollisionMode.PIXELS && slot.thickness() != CollisionThickness.OUTWARD)
         {
             map.putString(KEY_THICKNESS, slot.thickness().id);

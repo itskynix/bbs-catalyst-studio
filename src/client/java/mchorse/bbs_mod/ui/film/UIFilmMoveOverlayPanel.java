@@ -61,11 +61,6 @@ public class UIFilmMoveOverlayPanel extends UIMessageOverlayPanel
         this.bottom = this.secondBar;
     }
 
-    /**
-     * Supplies the relative move that snaps the scene's first keyframe onto the
-     * player (argument = whether to round the player's position); offered through
-     * the XYZ row's context menu (not applied by default).
-     */
     public UIFilmMoveOverlayPanel difference(Function<Boolean, Vector3d> difference)
     {
         this.difference = difference;

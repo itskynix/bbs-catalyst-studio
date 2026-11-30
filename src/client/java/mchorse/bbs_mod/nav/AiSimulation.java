@@ -17,21 +17,6 @@ import java.util.Map;
 import java.util.Random;
 import java.util.WeakHashMap;
 
-/**
- * The walks of a film's AI actors, worked out ahead for the whole film and then simply read.
- *
- * <p>An actor with AI goes where it likes inside the film's navigation volume: it picks a place on the
- * mesh, finds its way there (A*), walks it, waits a few seconds, picks the next. Playing that live
- * would make the film different every time and unreadable when scrubbed, so all of the film's AI
- * actors are walked together, tick by tick, from the start, once, with every random choice drawn from
- * a generator seeded by the actor's own seed; the answer for each tick is an array that playing,
- * scrubbing and exporting all read. The same film is the same walk. The walk is made again only when
- * something it depends on changes: an actor's AI settings, its starting place, the film's length, the
- * volume, or the blocks of the mesh.</p>
- *
- * <p>Actors walk together: each is pushed away from the others it gets within a body's width of, so two
- * on one path part rather than pass through each other - as long as the push leaves it on the mesh.</p>
- */
 public final class AiSimulation
 {
     private static final float DT = 0.05F;
@@ -40,15 +25,12 @@ public final class AiSimulation
     private static final float ACCELERATION = 9F;
     private static final float BODY = 0.7F;
 
-    /** What an actor does on each tick of the film */
     public static final class Track
     {
         public final float[] x;
         public final float[] y;
         public final float[] z;
-        /** The body's yaw */
         public final float[] yaw;
-        /** The head's yaw and pitch, which lead the body */
         public final float[] headYaw;
         public final float[] pitch;
 
@@ -70,7 +52,6 @@ public final class AiSimulation
 
     private static final Map<Film, AiSimulation> CACHE = new WeakHashMap<>();
 
-    /** Throws away every walk worked out, so the next one asked for is made again, from the start */
     public static void invalidate()
     {
         CACHE.clear();
@@ -79,7 +60,6 @@ public final class AiSimulation
     private final long key;
     private final Map<String, Track> tracks = new HashMap<>();
 
-    /** Whether any actor follows something, so that the walk depends on where that goes; and what that was when it was worked out */
     private boolean follows;
     private long signature;
     private long checked;
@@ -89,20 +69,16 @@ public final class AiSimulation
         this.key = key;
     }
 
-    /** How often the places the followed things go are looked at again, to see whether the walk has to be made again, in milliseconds */
     private static final long RECHECK = 500L;
 
-    /** How high a camera sits above the feet of someone standing where it is */
     private static final double EYE = 1.62D;
 
-    /** Where something an actor follows is on a tick of the film: its feet, in out as x, y, z */
     @FunctionalInterface
     interface Target
     {
         void at(int tick, double[] out);
     }
 
-    /** The volume of a film: its form, and where the bottom middle of its box is */
     public record Volume(NavigationVolumeForm form, double x, double y, double z) {}
 
     public static Volume findVolume(Film film)
@@ -141,7 +117,6 @@ public final class AiSimulation
             }
         }
 
-        /* Or a volume placed as a model block in the world */
         for (mchorse.bbs_mod.blocks.entities.ModelBlockEntity block : new ArrayList<>(mchorse.bbs_mod.client.BBSRendering.capturedModelBlocks))
         {
             Form root = block.getProperties().getForm();
@@ -180,7 +155,6 @@ public final class AiSimulation
             }
         }
 
-        /* The model blocks are gathered over each tick as they update, so one asked about early in a tick may not be in yet */
         if (lastBlockVolume != null && System.currentTimeMillis() - lastBlockVolumeTime < 3000L)
         {
             return lastBlockVolume;
@@ -189,10 +163,6 @@ public final class AiSimulation
         return null;
     }
 
-    /**
-     * The mesh an AI actor of the film walks on: the navigation volume's, when there is one, joined
-     * with what the navigation wand left in the scene. Null when there is nothing to walk on.
-     */
     public static NavGrid sceneGrid(Film film)
     {
         return sceneGrid(film, findVolume(film));
@@ -208,7 +178,6 @@ public final class AiSimulation
     private static Volume lastBlockVolume;
     private static long lastBlockVolumeTime;
 
-    /** Where an actor starts: its first keyframe, or the middle of the volume when it has none */
     private static double[] start(Replay replay, Volume volume)
     {
         if (replay.keyframes.x.isEmpty() && replay.keyframes.z.isEmpty())
@@ -219,7 +188,6 @@ public final class AiSimulation
         return new double[] {replay.keyframes.x.interpolate(0F, 0D), replay.keyframes.y.interpolate(0F, 0D), replay.keyframes.z.interpolate(0F, 0D)};
     }
 
-    /** The walk of an actor with AI, or null when it has none to make: no volume, no mesh, no AI */
     public static Track track(Film film, Replay replay)
     {
         if (film == null || replay == null || replay.form.get() == null || !replay.form.get().hasAi.get())
@@ -235,7 +203,6 @@ public final class AiSimulation
             return null;
         }
 
-        /* Without a volume the actors that have no place of their own start on the first floor of the mesh */
         if (volume == null)
         {
             NavGrid.Node first = grid.getNodes().get(0);
@@ -286,7 +253,6 @@ public final class AiSimulation
         }
         else if (cached.follows && now - cached.checked > RECHECK)
         {
-            /* What is followed may have been moved in the timeline since: the walk is made again when it has */
             long signature = targetSignature(film, actors);
 
             cached.checked = now;
@@ -304,7 +270,6 @@ public final class AiSimulation
 
     static final class Agent
     {
-        /** Who it is, for telling two on one spot apart */
         String id = "";
         Replay replay;
         Form settings;
@@ -313,11 +278,9 @@ public final class AiSimulation
         double x;
         double y;
         double z;
-        /** The body's yaw; the head leads it */
         float yaw;
         float head;
         float pitch;
-        /* Looking about while it waits: how far off the body, how far up or down, and for how long */
         float lookOffset;
         float lookPitch;
         int lookTimer = 60;
@@ -330,7 +293,6 @@ public final class AiSimulation
         double goalZ;
         boolean moving;
 
-        /* Following something: what, where it was last seen, whether it stands near it looking at it */
         Target target;
         boolean watching;
         double watchX;
@@ -339,17 +301,13 @@ public final class AiSimulation
         int followTimer;
         int tick;
 
-        /* What it knows and is doing, for the decisions of a walk of its own (see AiDecisionEngine) */
         final AiBlackboard bb = new AiBlackboard();
 
-        /** How far above the floor a hop has it */
         double hop;
 
-        /** Whether its path is one it is making up a node at a time, so that arriving at the end is not the end */
         boolean wandering;
     }
 
-    /** The camera of the film on every tick: x, y, z of where it is, or null when it has no clips */
     private static double[][] cameraTrack(Film film, int ticks)
     {
         double[][] out = new double[3][ticks + 1];
@@ -388,7 +346,6 @@ public final class AiSimulation
         return reference.equalsIgnoreCase("camera") || reference.equalsIgnoreCase("kamera");
     }
 
-    /** The actor of the film a reference names, by its id or its name, other than the follower itself */
     private static Replay findActor(Film film, Replay self, String reference)
     {
         for (Replay replay : film.replays.getList())
@@ -402,10 +359,6 @@ public final class AiSimulation
         return null;
     }
 
-    /**
-     * A number that changes when the places followed change: the camera and the actors that are
-     * followed, a few places along every ten ticks. Zero when nothing follows anything.
-     */
     private static long targetSignature(Film film, List<Replay> actors)
     {
         long hash = 7L;
@@ -488,13 +441,11 @@ public final class AiSimulation
             agent.z = node.centerZ();
             agent.yaw = replay.keyframes.yaw.isEmpty() ? 0F : (float) replay.keyframes.yaw.interpolate(0F, 0D).doubleValue();
             agent.head = agent.yaw;
-            /* On its way within the first few ticks */
             agent.idle = 1 + agent.random.nextInt(4);
             agents.add(agent);
             result.tracks.put(replay.getId(), agent.track);
         }
 
-        /* What each follows: the camera, an actor with AI that is walked along with it, or an actor's keyframes */
         double[][] camera = null;
 
         for (Agent agent : agents)
@@ -616,7 +567,6 @@ public final class AiSimulation
                 AiDecisionEngine.reached(agent, target);
                 agent.y = agent.y + (target.y - agent.y) * 0.5D;
 
-                /* At the end of a path it is making up as it goes, it decides what next: stop, or another node on */
                 if (agent.wandering && agent.next >= agent.path.size() && agent.target == null)
                 {
                     AiDecisionEngine.arrive(agent, grid, target);
@@ -628,7 +578,6 @@ public final class AiSimulation
                 dirZ = dz / distance;
                 wanted = replay.aiSpeed.get() * AiDecisionEngine.speedFactor(agent);
 
-                /* Slow down for the last block of the way: not on a way it is making up as it goes */
                 if (agent.next == agent.path.size() - 1 && !agent.wandering)
                 {
                     wanted *= (float) Math.max(0.25D, Math.min(1D, distance));
@@ -648,7 +597,6 @@ public final class AiSimulation
         }
         else if (agent.target != null)
         {
-            /* Following and standing: it is near what it follows and has nothing else to do but watch it */
         }
         else if (agent.idle > 0)
         {
@@ -664,7 +612,6 @@ public final class AiSimulation
         double vx = dirX * agent.speed;
         double vz = dirZ * agent.speed;
 
-        /* The push of the others, kept only where it leaves the actor on the mesh */
         double px = 0D;
         double pz = 0D;
 
@@ -685,7 +632,6 @@ public final class AiSimulation
                 {
                     if (distance < 1.0E-4D)
                     {
-                        /* On the very same spot: the one drawn first gives way to the left */
                         dx = agent.id.compareTo(other.id) < 0 ? 1D : -1D;
                         dz = 0D;
                         distance = 1D;
@@ -705,7 +651,6 @@ public final class AiSimulation
 
         if (Double.isNaN(ground))
         {
-            /* Off the mesh: the push is dropped, the walk alone is kept */
             nx = agent.x + vx * DT;
             nz = agent.z + vz * DT;
             ground = grid.floorAt(nx, agent.y, nz);
@@ -721,35 +666,11 @@ public final class AiSimulation
         turn(agent, replay, vx, vz);
     }
 
-    /** How far the head turns in a tick at most, as a mob's look control: yaw and pitch */
     private static final float HEAD_YAW_SPEED = 10F;
     private static final float HEAD_PITCH_SPEED = 6F;
-    /** How far the head may be off the body before the body has to come round, standing */
     private static final float BODY_SLACK = 45F;
-    /** How far the head may be off the body at all */
     private static final float NECK = 75F;
 
-    /**
-     * Turning the way a Minecraft mob does - its look control turning the head, its body control
-     * bringing the body after it.
-     *
-     * <p>The angles are never wrapped into -180..180 here: each one moves by the shortest way round to
-     * its goal (the wrapped difference), at most so far a tick, and is otherwise left to run on. A head
-     * at 179 and a body at -179 are then 179 and 181, two degrees apart as they really are, and nothing
-     * downstream - the blend between two ticks, the head bone turned by head minus body - ever takes the
-     * long way round.</p>
-     *
-     * <ul>
-     * <li><b>The head</b> looks where it is going while it walks: the next point of its path, at eye
-     * height, or where the controller wants it to look. Standing, it looks ahead, and every 50 to 120
-     * ticks glances for 20 to 40 ticks at something up to 45 degrees aside and 15 up or down, then
-     * looks ahead again.</li>
-     * <li><b>The body</b> turns to the way it walks (or to the controller's wish) at the rotation rate
-     * while walking. Standing, it stays put while the head is within 45 degrees of it, and comes round
-     * after the head at the rotation rate once it is not.</li>
-     * <li><b>The neck</b> never turns the head more than 75 degrees off the body.</li>
-     * </ul>
-     */
     private static void turn(Agent agent, Form settings, double vx, double vz)
     {
         boolean walking = Math.hypot(vx, vz) > 0.1D;
@@ -770,7 +691,6 @@ public final class AiSimulation
 
         if (agent.moving && agent.path != null && agent.next < agent.path.size())
         {
-            /* Where it is going: the next point of the way, at eye height */
             NavGrid.Node point = agent.path.get(agent.next);
             double dx = point.centerX() - agent.x;
             double dz = point.centerZ() - agent.z;
@@ -783,7 +703,6 @@ public final class AiSimulation
         }
         else if (agent.target != null && agent.watching)
         {
-            /* Standing near what it follows: looking at it */
             double dx = agent.watchX - agent.x;
             double dz = agent.watchZ - agent.z;
             double flat = Math.hypot(dx, dz);
@@ -795,14 +714,12 @@ public final class AiSimulation
         }
         else if (agent.bb.activeAction == AiBlackboard.Action.IDLE_LOOK || agent.bb.activeAction == AiBlackboard.Action.HESITATE_TURN_BACK)
         {
-            /* A pause of its own accord: looking where the decision put its head */
             headGoal = agent.yaw + agent.bb.lookYawOffset;
             pitchGoal = agent.bb.lookPitchOffset;
             agent.lookHold = 0;
         }
         else
         {
-            /* Standing: ahead, with a glance aside now and then */
             if (agent.lookHold > 0)
             {
                 agent.lookHold -= 1;
@@ -825,11 +742,9 @@ public final class AiSimulation
             pitchGoal = agent.lookPitch;
         }
 
-        /* The head, by the short way round, no faster than a mob's */
         agent.head += clamp(wrapDegrees(headGoal - agent.head), Math.max(HEAD_YAW_SPEED, rate * 1.5F));
         agent.pitch += clamp(pitchGoal - agent.pitch, HEAD_PITCH_SPEED);
 
-        /* The body */
         if (walking)
         {
             float bodyGoal = wanted != null ? wanted : yawTo(vx, vz);
@@ -846,7 +761,6 @@ public final class AiSimulation
             }
         }
 
-        /* The neck: never more than so far off the body; past it the body is brought round */
         float neck = wrapDegrees(agent.head - agent.yaw);
 
         if (Math.abs(neck) > NECK)
@@ -855,13 +769,11 @@ public final class AiSimulation
         }
     }
 
-    /** The game's yaw of a direction: 0 faces +Z and turns toward -X */
     private static float yawTo(double dx, double dz)
     {
         return (float) Math.toDegrees(Math.atan2(-dx, dz));
     }
 
-    /** The shortest turn between two yaws, in -180..180 */
     private static float wrapDegrees(float degrees)
     {
         return degrees - 360F * (float) Math.floor((degrees + 180F) / 360F);
@@ -872,12 +784,6 @@ public final class AiSimulation
         return Math.max(-most, Math.min(most, value));
     }
 
-    /**
-     * What an actor that follows does about it: sees where the followed thing is, stands and watches
-     * when it is within the follow distance, and otherwise finds its way to it on the mesh (A*), every
-     * few ticks, to the last node that is still the follow distance away. Whatever path it was on
-     * is replaced; the walking itself is the same walk of every actor with AI.
-     */
     static void plan(Agent agent, NavGrid grid)
     {
         double[] at = new double[3];
@@ -912,7 +818,6 @@ public final class AiSimulation
         NavGrid.Node goal = grid.nearest(at[0], at[1], at[2]);
         List<NavGrid.Node> path = grid.path(here, goal);
 
-        /* Stop short: the nodes that are nearer than the follow distance are not walked to */
         while (path != null && path.size() > 1 && Math.hypot(path.get(path.size() - 1).centerX() - at[0], path.get(path.size() - 1).centerZ() - at[2]) < Math.max(min, 0.6D))
         {
             path.remove(path.size() - 1);
@@ -934,7 +839,6 @@ public final class AiSimulation
         agent.goalX = at[0];
         agent.goalZ = at[2];
 
-        /* From afar it runs, near it walks */
         agent.bb.running = Math.hypot(at[0] - agent.x, at[2] - agent.z) > 8D;
         agent.bb.runTimer = 40;
     }

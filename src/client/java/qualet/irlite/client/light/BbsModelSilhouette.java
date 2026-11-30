@@ -29,13 +29,6 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.WeakHashMap;
 
-/** Conservative BBS adapter, audited on 2.6-1.20.1 and 2.6-1.20.4 (the drifted
- * members go through {@link BbsSilhouetteBridge}). Evaluates the supported cubic pose
- * before the bake, even when the model is off screen. Runtime animation/IK/physics/
- * constraints, state players, equipment, attachments, look-at, welds, the hybrid
- * VAO+CPU path and other renderers remain UNKNOWN. In this supported subset every step
- * AFTER applyPose is proven silhouette-neutral. Never infer a known state merely from a
- * stationary block or serialized Form. */
 public final class BbsModelSilhouette
 {
     static final boolean AUDITED = BbsSilhouetteBridge.AUDITED;
@@ -58,8 +51,6 @@ public final class BbsModelSilhouette
         return revision;
     }
 
-    /** Opt-in trace of why a caster stays UNKNOWN ({@code -Dirlite.debugCasterRevisions=true}):
-     * each distinct reason prints once per sampler, so "no reuse" is never silent. */
     public static final boolean DEBUG = Boolean.getBoolean("irlite.debugCasterRevisions");
     private final HashSet<String> reported = new HashSet<>();
 
@@ -72,8 +63,6 @@ public final class BbsModelSilhouette
     private CasterRevision sampleEvaluated(ModelBlockEntity block, float tickDelta)
     {
         if (!AUDITED) return unknown("BBS version/layout not audited");
-        // BBS 2.7: an addon on a pose event may move the form, its bones or its anchor from state
-        // of its own, which no signature of ours sees.
         int poseListeners = BbsSilhouetteBridge.poseListeners();
         if (poseListeners != 0) return unknown("addon pose listeners registered: " + poseListeners);
         if (block.getProperties() == null) return unknown("model block without properties");
@@ -91,22 +80,17 @@ public final class BbsModelSilhouette
         if (!(FormUtilsClient.getRenderer(form) instanceof ModelFormRenderer renderer)
             || renderer.getClass() != ModelFormRenderer.class)
             return unknown("renderer is not the plain ModelFormRenderer");
-        // A cache read only: do not cause an off-screen model/texture to load.
         ModelInstance instance = BBSModClient.getModels().models.get(form.model.get());
         if (instance == null) return unknown("model not loaded: " + form.model.get());
         if (instance.getClass() != ModelInstance.class) return unknown("subclassed ModelInstance");
         if (!(instance.model instanceof Model model) || model.getClass() != Model.class)
             return unknown("non-cubic model (BOBJ/other): " + form.model.get());
-        // A .jem model's CEM program drives visibility and pose outside the audited applyPose.
         if (instance.cemAnimation != null) return unknown("CEM animated model: " + form.model.get());
         if (BbsSilhouetteBridge.procedural(instance)) return unknown("procedural model: " + form.model.get());
         if (!BbsSilhouetteBridge.itemsMain(instance).isEmpty() || !BbsSilhouetteBridge.itemsOff(instance).isEmpty()
             || !BbsSilhouetteBridge.armorSlots(instance).isEmpty())
             return unknown("item/armor slots configured: " + form.model.get());
         if (BbsSilhouetteBridge.view(instance) != null) return unknown("look-at configured: " + form.model.get());
-        // BBS 2.5.2: welded seams deform cubes per pose, and the hybrid path mixes GPU VAO
-        // draws (per-material textures) with CPU draws of the same model. A partially baked
-        // model (shape-keyed meshes: VAOs present yet not VAO-rendered) is that hybrid path.
         if (!BbsSilhouetteBridge.weldBindings(instance).isEmpty()) return unknown("welds configured: " + form.model.get());
         if (!instance.getVaos().isEmpty() && !instance.isVAORendered()) return unknown("hybrid VAO+CPU render path: " + form.model.get());
         Vector3f configScale = BbsSilhouetteBridge.scale(instance);
@@ -126,8 +110,6 @@ public final class BbsModelSilhouette
         for (var entry : new TreeMap<>(form.shapeKeys.get().shapeKeys).entrySet())
             morph.string(entry.getKey()).number(entry.getValue());
 
-        // Probe the ACTUAL cubic evaluator, preserving the shared model's old
-        // mutable pose for other renderers. No animator tick or physics step runs.
         Signature pose = new Signature();
         var groups = model.getOrderedGroups();
         int groupCount = groups.size();
@@ -136,7 +118,6 @@ public final class BbsModelSilhouette
         {
             saved.capture(groups, groupCount);
             model.resetPose();
-            // BBS 2.6 channels phase: the model config's default pose sits under the form's.
             model.applyPose(instance.getDefaultPose());
             model.applyPose(renderer.getPose());
             for (ModelGroup group : groups)
@@ -145,7 +126,6 @@ public final class BbsModelSilhouette
                     .word(group.visible ? 1 : 0).word(group.poseVisible ? 1 : 0);
                 if (group.orient == null) pose.word(0);
                 else pose.word(1).number(group.orient.x).number(group.orient.y).number(group.orient.z).number(group.orient.w);
-                // 2.5.2 IK stretch shift (render matrix input ahead of the bone's own translate).
                 Vector3f offset = BbsSilhouetteBridge.offset(group);
                 if (offset == null) pose.word(0);
                 else pose.word(1).vec(offset);
@@ -159,7 +139,6 @@ public final class BbsModelSilhouette
         Signature material = new Signature().color(form.color.get()).word(form.visible.get() ? 1 : 0)
             .word(form.shaderShadow.get() ? 1 : 0).word(form.additiveColor.get() ? 1 : 0)
             .word(BbsSilhouetteBridge.culling(instance) ? 1 : 0).word(form.renderLayer.get());
-        // BBS 2.6 material levels: visibility, face culling and the multiply colour reach every pass.
         for (String name : new java.util.TreeSet<String>(instance.materials))
         {
             material.string(name).word(FormMaterialLevels.materialVisible(form, name) ? 1 : 0)
@@ -171,7 +150,6 @@ public final class BbsModelSilhouette
         Link modelTexture = BbsSilhouetteBridge.texture(instance);
         Link defaultTexture = form.texture.get() == null ? modelTexture : form.texture.get();
         if (!texture(material, defaultTexture)) return unknown("default texture not loaded/versioned: " + defaultTexture);
-        // Iterate the actual VAO material keys, not just the editor's material list.
         if (instance.isVAORendered())
         {
             boolean singleMaterial = instance.materials.size() <= 1;
@@ -185,7 +163,6 @@ public final class BbsModelSilhouette
                     Link link = singleMaterial ? defaultTexture : form.materialTextureOverrides.get(name);
                     if (!singleMaterial && link == null) link = form.materialTextures.getLink(name);
                     if (!singleMaterial && link == null) link = instance.getMaterialTexture(name, fallback);
-                    // Null leaves the prior draw's texture bound: view/order dependent.
                     if (!texture(material.string(name), link)) return unknown("material texture not loaded/versioned: " + name + " -> " + link);
                 }
             }
@@ -270,8 +247,6 @@ public final class BbsModelSilhouette
 
     private long identity(Object value) { return identities.computeIfAbsent(value, key -> ++nextIdentity); }
 
-    /** BBS 2.6 keeps IK/physics chains, joint limits and constraints per bone; the runtimes only
-     * compile non-default bones, so an all-default set proves no constraint stage runs. */
     private static boolean configuredBones(ModelForm form)
     {
         for (var value : form.bones.getAll())
@@ -312,8 +287,6 @@ public final class BbsModelSilhouette
         Signature vec(Vector3f v) { return number(v.x).number(v.y).number(v.z); }
         Signature vec(Vector2f v) { return number(v.x).number(v.y); }
         Signature color(Color v) { return number(v.r).number(v.g).number(v.b).number(v.a); }
-        /** Rotation storage drifts by BBS version: rotate + rotate2 euler triples (2.3.1) or
-         * a rotation mode with the quaternion (2.5.2); both representations are hashed whole. */
         Signature transform(Transform t)
         {
             if (t == null) return word(0);

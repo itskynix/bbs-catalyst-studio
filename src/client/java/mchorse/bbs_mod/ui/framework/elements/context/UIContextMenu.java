@@ -18,15 +18,6 @@ public abstract class UIContextMenu extends UIElement
 
     public abstract boolean isEmpty();
 
-    /**
-     * Close this menu now that whatever was picked in it has run — unless that very thing has
-     * already opened another menu in its place.
-     *
-     * <p>Picking a row ends the menu, so every path that runs an action closes it afterwards.
-     * But some actions <em>are</em> "open the next menu", and by then this one is no longer the
-     * menu on screen, it is the one parked behind the new one. Tearing it down there would
-     * leave the step back with nowhere to return to.</p>
-     */
     public void dismiss()
     {
         UIContext context = this.getContext();
@@ -37,10 +28,6 @@ public abstract class UIContextMenu extends UIElement
         }
     }
 
-    /**
-     * Leaving the screen takes the whole chain along: a menu this one was opened over is parked
-     * out of sight and has no way of its own to notice that it is no longer wanted.
-     */
     @Override
     public void removeFromParent()
     {
@@ -54,11 +41,6 @@ public abstract class UIContextMenu extends UIElement
         }
     }
 
-    /**
-     * Set mouse coordinate
-     *
-     * In this method for subclasses, you should setup the resizer
-     */
     public abstract void setMouse(UIContext context);
 
     @Override
@@ -95,7 +77,6 @@ public abstract class UIContextMenu extends UIElement
         UITheme.menuFrame(context.batcher, this.area, GlassChrome.RADIUS);
     }
 
-    /** The ground of every context menu, in the look of the interface theme (see {@link UITheme}). */
     protected void renderBackground(UIContext context)
     {
         UITheme.menu(context, this.area, GlassChrome.RADIUS);

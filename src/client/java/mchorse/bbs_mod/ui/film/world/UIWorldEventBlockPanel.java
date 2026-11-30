@@ -11,9 +11,6 @@ import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.utils.UI;
 
-/**
- * Right-hand inspector panel for editing a selected {@link WorldEventBlock} and its {@link MtrDispatchTrack}.
- */
 public class UIWorldEventBlockPanel extends UIElement
 {
     public final UIWorldTimelinePanel editor;

@@ -6,29 +6,20 @@ import mchorse.bbs_mod.utils.colors.Color;
 import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
 
-/**
- * Set Material Value: the form's keyed 0 to 1 value, laid over the bone being drawn. A glow and a
- * colour blend are plain colour and light changes; a fill is measured by the model shader against the
- * bone's own extent, so it needs the program that has the {@code MaterialMask} uniform (no shader
- * pack's).
- */
 public class FormMaterialValue
 {
-    /** What one bone's draw gets: its colour multipliers and how far its light is lifted to full */
     public static class Result
     {
         public float r;
         public float g;
         public float b;
         public float glow;
-        /** 0 for no fill, 1 for a vertical one, 2 for a horizontal one */
         public int fill;
         public float value;
     }
 
     private static final Result RESULT = new Result();
 
-    /** Whether the form drives this bone at all */
     public static boolean applies(ModelForm form, String bone)
     {
         if (form == null || form.materialMode.get() == ModelForm.MATERIAL_OFF)
@@ -41,10 +32,6 @@ public class FormMaterialValue
         return target == null || target.isEmpty() || target.equals(bone);
     }
 
-    /**
-     * The look of a bone for the form's current value, or null when the form does not drive it. The
-     * result is reused between calls: read it before asking again.
-     */
     public static Result resolve(ModelForm form, String bone, float r, float g, float b)
     {
         if (!applies(form, bone))
@@ -67,7 +54,6 @@ public class FormMaterialValue
         {
             case ModelForm.MATERIAL_EMISSIVE ->
             {
-                /* Brighter, tinted by the colour, and lit as if by a block light at full */
                 float boost = value * 2F;
 
                 result.r = r * (1F + boost * color.r);
@@ -89,7 +75,6 @@ public class FormMaterialValue
         return result;
     }
 
-    /** Hands a fill to the shader for the next draw; {@code bounds} is a ModelVAO's minX, maxX, minY, maxY */
     public static void setMask(ShaderProgram program, int fill, float value, float[] bounds)
     {
         GlUniform uniform = program == null ? null : program.getUniform("MaterialMask");

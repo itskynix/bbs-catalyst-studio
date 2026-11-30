@@ -19,22 +19,8 @@ import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
-/**
- * The clips a recap's timeline can hold, and what its time tools make of the timeline.
- *
- * <p><b>The clips.</b> Recap Studio puts the film studio's own clips on its timeline, the same
- * classes with the same ids, so a clip behaves and saves the same in both. Its factory holds only
- * the ones that make sense over a recording: the cameras, the effects and a set of general tools,
- * four of which are its own: speed, timelapse, day time and freeze.</p>
- *
- * <p><b>Time.</b> The tools are read as functions of the timeline tick, summed in order from the
- * start: the moment of the recording shown ({@link #sourceTime}) and the day time
- * ({@link #dayTime}). A scrubbed moment, a played one and a frame of an export land on the same
- * value.</p>
- */
 public final class RecapClips
 {
-    /** Where the timeline shows the player as an entity the tracking clips can follow. */
     public static final String PLAYER = "player";
 
     public static final String[] CAMERAS = {"idle", "dolly", "path", "keyframe", "pro_camera", "actor_eye", "third_person", "orbit", "fov_punch"};
@@ -48,7 +34,6 @@ public final class RecapClips
     private RecapClips()
     {}
 
-    /** The recap timeline's clips: the film studio's own, picked, and the recap's time tools. */
     public static ClipFactory factory()
     {
         if (factory != null)
@@ -80,7 +65,6 @@ public final class RecapClips
 
     private static void copy(MapFactory<Clip, ClipFactoryData> from, ClipFactory to, String[] ids)
     {
-        /* Before BBS has set its clips up there is nothing to copy: only the recap's own tools */
         if (from == null)
         {
             return;
@@ -103,16 +87,11 @@ public final class RecapClips
         return new Clips("clips", factory());
     }
 
-    /** Whether the factory is the recap timeline's, which has its own tabs in the add menu. */
     public static boolean isRecap(mchorse.bbs_mod.utils.factory.IFactory<Clip, ClipFactoryData> factory)
     {
         return factory != null && factory.getKeys().contains(Link.bbs("recap_speed"));
     }
 
-    /**
-     * Points the tracking clips put down with no one picked at the player, so they follow someone
-     * from the start; true when one was changed.
-     */
     public static boolean aimAtPlayer(Clips clips)
     {
         boolean changed = false;
@@ -134,14 +113,11 @@ public final class RecapClips
         return changed;
     }
 
-    /* Time */
-
     private static boolean active(Clip clip, int tick)
     {
         return clip.enabled.get() && tick >= clip.tick.get() && tick < clip.tick.get() + clip.duration.get();
     }
 
-    /** Returns a compiled {@code O(log K)} time map for {@code clips}, rebuilding only when time clips change. */
     public static synchronized RecapTimeMap timeMap(Clips clips)
     {
         if (clips == null)
@@ -169,19 +145,16 @@ public final class RecapClips
         return compiled;
     }
 
-    /** How fast the recording runs at a tick of the timeline: nought under a freeze, else the top speed clip's. */
     public static float rateAt(Clips clips, int tick)
     {
         return rateAt(clips, (float) tick);
     }
 
-    /** Instantaneous playback rate at fractional timeline {@code time}. */
     public static float rateAt(Clips clips, float time)
     {
         return timeMap(clips).rateAt(time);
     }
 
-    /** The moment of the recording shown at {@code time} of the timeline, evaluated in {@code O(log K)}. */
     public static float sourceTime(Clips clips, float time)
     {
         if (time <= 0F)
@@ -192,11 +165,6 @@ public final class RecapClips
         return timeMap(clips).sourceTime(time);
     }
 
-    /**
-     * The day time at {@code time}, or null when no day time or timelapse clip is on the timeline:
-     * the top day time clip under the cursor, or {@code base} without one, plus every timelapse
-     * clip's rate for each tick before {@code time}.
-     */
     public static Long dayTime(Clips clips, float time, long base)
     {
         if (clips == null)
@@ -210,8 +178,6 @@ public final class RecapClips
         double lapsed = 0D;
         int layer = Integer.MIN_VALUE;
 
-        /* The starting day time and what the timelapses add are summed apart, so the order the
-         * clips are listed in never changes the result */
         for (Clip clip : clips.get())
         {
             if (!clip.enabled.get())
@@ -242,18 +208,12 @@ public final class RecapClips
         return any ? (long) Math.floor(day) : null;
     }
 
-    /* The time tools: they move no camera, the timeline reads them */
-
     public abstract static class ToolClip extends CameraClip
     {
         @Override
         protected void applyClip(ClipContext context, Position position)
         {}
 
-        /**
-         * The tool's keyed value over the clip's own ticks, empty until it is keyed: while it is,
-         * the plain value holds over the whole clip.
-         */
         public KeyframeChannel<Double> keys()
         {
             return null;
@@ -280,7 +240,6 @@ public final class RecapClips
             return Math.max(min, Math.min(max, value));
         }
 
-        /** A number that changes with anything the keys would draw differently, zero without keys. */
         long keysStamp()
         {
             KeyframeChannel<Double> keys = this.keys();
@@ -309,7 +268,6 @@ public final class RecapClips
         }
     }
 
-    /** The recording runs at {@link #speed} times its pace while the clip is on, with optional smooth fade. */
     public static class SpeedClip extends ToolClip
     {
         public final ValueFloat speed = new ValueFloat("speed", 1F, 0F, 16F);
@@ -341,13 +299,11 @@ public final class RecapClips
         }
     }
 
-    /** Day time runs on by {@link #rate} ticks with every tick of the clip. */
     public static class TimelapseClip extends ToolClip
     {
         public final ValueFloat rate = new ValueFloat("rate", 40F, -2000F, 2000F);
         public final KeyframeChannel<Double> rateKeys = new KeyframeChannel<>("rate_keys", KeyframeFactories.DOUBLE);
 
-        /* The day time added up to each tick of the clip, for keyed rates */
         private double[] sums;
         private long sumsStamp;
 
@@ -368,7 +324,6 @@ public final class RecapClips
             return this.keyed(rel, this.rate.get(), -2000D, 2000D);
         }
 
-        /** The day time added from the clip's start to {@code rel} ticks into it, held at its end. */
         public double lapsed(float rel)
         {
             int length = Math.max(0, this.duration.get());
@@ -405,7 +360,6 @@ public final class RecapClips
         }
     }
 
-    /** The day time is {@link #time} while the clip is on. */
     public static class DayTimeClip extends ToolClip
     {
         public final ValueFloat time = new ValueFloat("day_time", 6000F, 0F, 24000F);
@@ -435,7 +389,6 @@ public final class RecapClips
         }
     }
 
-    /** The recording holds still while the clip is on; the camera clips over it go on moving. */
     public static class FreezeClip extends ToolClip
     {
         public final ValueInt fade = new ValueInt("fade", 0, 0, 40);

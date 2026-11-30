@@ -10,15 +10,6 @@ import org.joml.Vector3f;
 import java.util.Map;
 import java.util.List;
 
-/**
- * Writes a pose onto a vanilla model's parts, and takes it back off again.
- *
- * <p>Vanilla model parts are shared by every entity of that kind in the world, so the pose is
- * ADDED on top of the angles {@code setAngles} just computed and the originals are put aside to be
- * restored the moment the render is over. Both halves live here because the film's offline matrix
- * evaluation needs exactly the same pair, and a second copy of this arithmetic is how the two
- * would quietly drift apart.</p>
- */
 public class MobPoseApplier
 {
     private static class SavedTransform extends Transform
@@ -26,10 +17,6 @@ public class MobPoseApplier
         public boolean hidden;
     }
 
-    /**
-     * The pose stack of a mob form: its pose with the overlay folded in. Same rule as the model
-     * form's merge — a non-zero {@code fix} lerps toward the overlay, otherwise it sums.
-     */
     public static Pose merge(Pose pose, Pose overlay)
     {
         return merge(pose, overlay, List.of());
@@ -96,8 +83,6 @@ public class MobPoseApplier
             transform.rotate.set(part.pitch, part.yaw, part.roll);
             transform.scale.set(part.xScale, part.yScale, part.zScale);
 
-            /* Vanilla ModelPart holds euler pitch/yaw/roll only, so a quaternion pose bone is
-             * decomposed to its euler equivalent here instead of reading the stale rotate triple. */
             Vector3f rotation = poseTransform.getEulerRotation(new Vector3f());
 
             part.pivotX += poseTransform.translate.x;

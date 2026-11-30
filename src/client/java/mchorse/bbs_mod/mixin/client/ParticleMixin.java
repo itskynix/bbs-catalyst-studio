@@ -8,13 +8,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/**
- * A particle reads its light out of the world it lives in. The editor's preview
- * scene is parked above the build limit so nothing collides with it, and in the
- * Nether or the End there is no sky light up there &mdash; the particles would
- * come out black. Everything else in the preview is drawn at full light
- * anyway (see UIFormRenderer), so particles match it while the scene is drawing.
- */
 @Mixin(Particle.class)
 public class ParticleMixin
 {

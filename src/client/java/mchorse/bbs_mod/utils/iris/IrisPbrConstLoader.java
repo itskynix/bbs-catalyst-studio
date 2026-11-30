@@ -24,26 +24,10 @@ import net.minecraft.resource.ResourceManager;
 import java.io.IOException;
 import org.lwjgl.opengl.GL11;
 
-/**
- * Serves LabPBR maps for the material tab's PBR sliders — no files needed. The specular map is a
- * 1&times;1 constant baked from the sliders (a single texel samples the same at every UV); the
- * normal map is either generated from the albedo's luminance when "relief" is set, or falls back
- * to the regular {@code _n} file next to the texture.
- *
- * <p>LabPBR channel packing (what packs like Complementary and Photon read):
- * R = perceptual smoothness, G = F0 (230+ = metal), B = 65+ = subsurface scattering,
- * A = emission (255 = none).</p>
- */
 public class IrisPbrConstLoader implements PBRTextureLoader
 {
     private NativeImageBackedSingleColorTexture defaultNormalTexture;
 
-    /**
-     * Derived normal maps by (albedo, quantized relief). Animated sliders rebuild the PBR holder
-     * per change (see {@code IrisUtils#trackPbrVariant}); without this cache every rebuild would
-     * re-derive the sobel normal even when only a specular slider moved. Entries are wrapped in
-     * {@link SharedTexture} so a closing holder does NOT delete them.
-     */
     private final java.util.LinkedHashMap<String, Texture> normalCache = new java.util.LinkedHashMap<>();
 
     @Override
@@ -87,7 +71,6 @@ public class IrisPbrConstLoader implements PBRTextureLoader
             }
         }
 
-        /* No relief — keep the file-based normal map path (the `_n.png` next to the texture). */
         if (this.defaultNormalTexture == null)
         {
             this.defaultNormalTexture = new NativeImageBackedSingleColorTexture(PBRType.NORMAL.getDefaultValue());
@@ -115,11 +98,6 @@ public class IrisPbrConstLoader implements PBRTextureLoader
         return Texture.textureFromPixels(pixels, GL11.GL_NEAREST);
     }
 
-    /**
-     * A normal map from the albedo's luminance (a sobel-ish slope of the brightness), scaled by
-     * the relief slider. LabPBR layout: RG = the normal's XY, B = ambient occlusion (none),
-     * A = the heightmap (the luminance itself, so parallax packs get something sensible).
-     */
     private Texture makeNormal(IrisPbrConstWrapper wrapper)
     {
         try
@@ -181,7 +159,6 @@ public class IrisPbrConstLoader implements PBRTextureLoader
         }
     }
 
-    /** Like {@link StaticTexture}, but NOT owned by the holder — cached normal maps outlive holder rebuilds. */
     public static class SharedTexture extends AbstractTexture
     {
         private final Texture texture;
@@ -206,10 +183,6 @@ public class IrisPbrConstLoader implements PBRTextureLoader
         {}
     }
 
-    /**
-     * An {@link AbstractTexture} over one of our generated GL textures. The PBR holder owns it:
-     * when Iris closes the holder (the albedo variant died), the GL texture goes with it.
-     */
     public static class StaticTexture extends AbstractTexture
     {
         private final Texture texture;

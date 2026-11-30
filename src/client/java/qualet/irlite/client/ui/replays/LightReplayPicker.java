@@ -19,7 +19,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 
-/** Adapts Orbit/Tracker's actor picker to a light's set of replay IDs; owns no UI. */
 public final class LightReplayPicker
 {
     private LightReplayPicker()
@@ -47,7 +46,6 @@ public final class LightReplayPicker
                 entities.put(id, entity);
             }
 
-            /* Keep saved selections even when their entities aren't currently instantiated. */
             if (current.belongsTo(film) && current.replays().contains(id))
             {
                 selected.add(id);
@@ -74,7 +72,6 @@ public final class LightReplayPicker
             Map<ContextAction, String> rows = new LinkedHashMap<>();
             int index = 1;
 
-            /* displayActors adds None, then instantiated actors in film order. */
             for (String id : entities.keySet())
             {
                 rows.put(actions.get(index++), id);
@@ -84,7 +81,6 @@ public final class LightReplayPicker
 
             refresh.run();
 
-            /* Use the native list's callback so picking more actors doesn't dismiss its menu. */
             menu.actions.callback = (picked) ->
             {
                 if (!picked.isEmpty() && picked.get(0).runnable != null)

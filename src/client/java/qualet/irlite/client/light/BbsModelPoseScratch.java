@@ -9,7 +9,6 @@ import org.joml.Vector3f;
 import java.util.Arrays;
 import java.util.List;
 
-/** Call-scoped storage, never a cache of a model's pose or group order. */
 final class BbsModelPoseScratch
 {
     private BbsModelPoseScratch nested;
@@ -24,8 +23,6 @@ final class BbsModelPoseScratch
             if (nested == null) nested = new BbsModelPoseScratch();
             return nested.acquire(capacity);
         }
-        // Finish all growth before any shared group is changed. Assign the new
-        // array only after construction succeeds, so a failed growth is reusable.
         if (states.length < capacity)
         {
             State[] grown = Arrays.copyOf(states, Math.max(capacity, states.length * 2 + 8));
@@ -41,8 +38,6 @@ final class BbsModelPoseScratch
         for (int i = 0; i < count; i++)
         {
             ModelGroup group = groups.get(i);
-            // Only this exact audited reset() fully initializes our isolated
-            // Transform/Color. Geometry already rejects other group classes.
             if (group.getClass() != ModelGroup.class) throw new IllegalArgumentException("Unsupported model group");
             State state = states[i];
             state.group = group;
@@ -52,20 +47,16 @@ final class BbsModelPoseScratch
             state.poseVisible = group.poseVisible;
             state.lighting = group.lighting;
             state.orient = group.orient;
-            // BBS 2.5.2 IK stretch shift; reset() nulls it, so it is restored like orient.
             state.offset = BbsSilhouetteBridge.offset(group);
             captured = i + 1;
             group.current = state.isolatedTransform;
             group.color = state.isolatedColor;
-            // BBS 2.6: reset()/applyPose write the pose overlay and pose visibility too.
             group.overlay = state.isolatedOverlay;
         }
     }
 
     void release()
     {
-        // Use captured identities even if getPose/applyPose changed the live
-        // list. Reverse restoration also unwinds any duplicate identities.
         while (captured > 0)
         {
             State state = states[--captured];

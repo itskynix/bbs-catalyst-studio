@@ -12,7 +12,6 @@ import mchorse.bbs_mod.physics.actions.ImpulseActionClip;
 
 import java.util.EnumSet;
 
-/** Adapts the impulse's world point to the same move handles used by replay placement. */
 public class ImpulseGizmo extends UIPropTransform
 {
     public static final String TARGET_PREFIX = "bbs_physics:impulse/";
@@ -32,10 +31,8 @@ public class ImpulseGizmo extends UIPropTransform
                 this.clip.point.postNotify();
                 panel.actionEditor.fillData();
             },
-            /* The controller is constructed before actionEditor; resolve it when the gesture ends. */
             () -> panel.actionEditor.markLastUndoNoMerging());
 
-        /* This adapter has no rendered fields; GizmoInteraction must pump its hidden gesture. */
         this.setVisible(false);
     }
 

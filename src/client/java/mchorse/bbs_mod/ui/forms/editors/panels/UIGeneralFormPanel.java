@@ -146,8 +146,6 @@ public class UIGeneralFormPanel extends UIFormPanel
         );
     }
 
-    /* Behaviour the form carries wherever it goes: worn from the podium, on a model block, in a replay */
-
     private UITrackpad trackpad(java.util.function.Supplier<? extends mchorse.bbs_mod.settings.values.base.BaseValueNumber<?>> value, double min, double max, boolean integer, IKey tooltip)
     {
         UITrackpad trackpad = UIValues.trackpad(value);
@@ -220,8 +218,6 @@ public class UIGeneralFormPanel extends UIFormPanel
     {
         super.startEdit(form);
 
-        /* Everything built through UIValues reads its own property — only the controls that
-         * aren't bound to one are filled here. */
         this.hotkey.setKeyCombo(new KeyCombo(IKey.EMPTY, form.hotkey.get()));
 
         if (form instanceof ModelForm m)

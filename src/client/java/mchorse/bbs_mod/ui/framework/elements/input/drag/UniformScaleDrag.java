@@ -5,7 +5,6 @@ import mchorse.bbs_mod.utils.Axis;
 import org.joml.Vector2f;
 import org.joml.Vector3f;
 
-/** Uniform scale along the screen line from the projected pivot to the grab. */
 public class UniformScaleDrag extends DragStrategy
 {
     private final Vector2f center = new Vector2f();
@@ -45,8 +44,6 @@ public class UniformScaleDrag extends DragStrategy
             this.direction.set(mouseX - this.center.x, mouseY - this.center.y);
             this.lever = this.direction.length();
 
-            /* A centre-handle grab has no usable radial lever. Give that tiny
-             * region a stable horizontal lever instead of dividing by zero. */
             if (this.lever < 8F)
             {
                 this.direction.set(1F, 0F);
@@ -60,8 +57,6 @@ public class UniformScaleDrag extends DragStrategy
             this.hasStart = true;
         }
 
-        /* Re-anchor on cursor wraps and after numeric input without losing the
-         * original proportions, including when the live scale is exactly zero. */
         this.offset = this.factor - this.projection(mouseX, mouseY) / this.lever;
     }
 
@@ -94,7 +89,6 @@ public class UniformScaleDrag extends DragStrategy
     public void applyNumeric(double value)
     {
         this.numericScale(value, true);
-        /* Emptying the numeric buffer restores the cached transform before begin(). */
         this.factor = 1F;
     }
 

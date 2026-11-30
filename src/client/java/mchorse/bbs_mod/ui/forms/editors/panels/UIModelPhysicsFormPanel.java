@@ -55,9 +55,6 @@ public class UIModelPhysicsFormPanel extends UIBoneListFormPanel
     public UISliderTrackpad windTurbulenceScale;
     public UIToggle windLocal;
 
-    /* Hidden until the chain is switched on, exactly like the IK panel's chain
-     * parameters. The wind section stays: it is the FORM's own property, not the
-     * bone's, and it keeps working while every chain sits idle. */
     private UIElement gravityRow;
     private UIElement gravityRotationLabel;
     private UIElement gravityRotationRow;
@@ -93,9 +90,6 @@ public class UIModelPhysicsFormPanel extends UIBoneListFormPanel
 
             FormBone bone = this.form.bones.getOrCreate(this.selectedBone);
 
-            /* Switching a chain on seeds its end with the bone itself, like it always did;
-             * switching it off only flips the scalar — the chain's setup stays put, so
-             * toggling no longer wipes what the animator tuned. */
             if (b.getValue() && !bone.hasPhysicsChain())
             {
                 bone.physicsEnd.set(this.selectedBone);
@@ -166,8 +160,6 @@ public class UIModelPhysicsFormPanel extends UIBoneListFormPanel
 
         this.end = new UIBonePicker((bone) ->
         {
-            /* The eyedropper bypasses the popup's candidate subtree, so the chain
-             * gate sits on the shared callback — only a bone the chain can end at. */
             if (this.form == null || this.selectedBone.isEmpty() || !this.isEndCandidate(bone))
             {
                 return;
@@ -229,8 +221,6 @@ public class UIModelPhysicsFormPanel extends UIBoneListFormPanel
             UI.labelRow(UIKeys.FORMS_EDITORS_MODEL_PHYSICS_RADIUS, this.radius)
         );
 
-        /* Wind is the form's own `wind` property, not bound to any bone, so the section is always
-         * editable and does not depend on which bone is selected in the list. */
         UISection windSection = this.section(UIKeys.FORMS_EDITORS_MODEL_PHYSICS_WIND, "physics.wind", false);
 
         windSection.fields.add(
@@ -290,7 +280,6 @@ public class UIModelPhysicsFormPanel extends UIBoneListFormPanel
         this.windLocal.setEnabled(enabled);
     }
 
-    /** Edits the selected bone's physics scalars as one value change (one undo entry). */
     private void editControl(Consumer<PhysicsControl> edit)
     {
         this.editBone((bone) ->
@@ -302,7 +291,6 @@ public class UIModelPhysicsFormPanel extends UIBoneListFormPanel
         });
     }
 
-    /** Edits the form's wind as one value change (one undo entry). */
     private void editWind(Consumer<WindControl> edit)
     {
         if (this.form == null)
@@ -329,7 +317,6 @@ public class UIModelPhysicsFormPanel extends UIBoneListFormPanel
         this.enabled.setEnabled(panelEnabled && boneSelected);
         this.enabled.setValue(hasChain && control.enabled);
 
-        /* Off means gone, not dimmed — the IK panel's rule, and the same reason. */
         boolean on = hasChain && control.enabled;
 
         this.end.setVisible(on);
@@ -402,16 +389,12 @@ public class UIModelPhysicsFormPanel extends UIBoneListFormPanel
             candidates = this.availableBones;
         }
 
-        /* The picker shows only the candidate branch (the subtree under the selected
-         * root) — everything else is hidden, not grayed, so the short valid list
-         * doesn't drown in the full skeleton. */
         Set<String> hidden = new HashSet<>(this.modelInstance.model.getAllGroupKeys());
 
         candidates.forEach(hidden::remove);
         picker.bones(this.modelInstance.model, hidden).set(this.readBone((b) -> b.physicsEnd.get(), ""));
     }
 
-    /** Whether the bone is a chain end the selected root accepts — the same set the popup offers. */
     private boolean isEndCandidate(String bone)
     {
         List<String> candidates = this.getEndCandidates(this.selectedBone);

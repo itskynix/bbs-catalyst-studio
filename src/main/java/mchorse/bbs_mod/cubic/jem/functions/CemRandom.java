@@ -4,10 +4,6 @@ import mchorse.bbs_mod.math.IExpression;
 import mchorse.bbs_mod.math.MathBuilder;
 import mchorse.bbs_mod.math.functions.NNFunction;
 
-/**
- * CEM {@code random(seed)} — a random number from 0 to 1. The optional seed always returns the same
- * result for the same value (useful for per-entity randomness via {@code random(id)}).
- */
 public class CemRandom extends NNFunction
 {
     private final java.util.Random random = new java.util.Random();

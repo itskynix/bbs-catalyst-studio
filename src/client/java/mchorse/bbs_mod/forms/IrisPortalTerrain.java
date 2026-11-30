@@ -16,22 +16,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-/**
- * Points the solid and cutout terrain of a portal pass at the colour buffers an Iris shader pack
- * composites. Loaded by {@link SodiumPortalBridge} only while Iris is loaded.
- *
- * <p>Iris keeps two textures per colour buffer and flips between them as the frame goes on: after
- * the deferred passes, which run as translucents begin, a pack's composite reads the other texture
- * of every buffer the deferred passes wrote. Iris's programs for entities follow the flip, but the
- * framebuffers it builds for Sodium's solid and cutout terrain are fixed to the side before it. The
- * portal pass runs late in the frame, after the flip, so its terrain went into textures nothing
- * read again: the samples were there and the screen showed none of them.</p>
- *
- * <p>So for those two passes the framebuffer Iris bound is swapped, after it is bound and before
- * anything is drawn, for one Iris builds the same way with the flip as it stands after translucents:
- * the same colour buffers in the same order, which the terrain program's outputs land in one to
- * one, and the same depth-and-stencil texture. Iris owns it and frees it with its pipeline.</p>
- */
 final class IrisPortalTerrain
 {
     private static final Map<WorldRenderingPipeline, Map<String, GlFramebuffer>> framebuffers = new WeakHashMap<>();
@@ -44,10 +28,6 @@ final class IrisPortalTerrain
     private IrisPortalTerrain()
     {}
 
-    /**
-     * Rebinds the bound terrain framebuffer to its after-translucent twin when the pipeline is past
-     * the flip. Returns the id of the framebuffer bound in its place, or 0 when nothing was changed.
-     */
     static int retarget()
     {
         if (failed)
@@ -118,10 +98,6 @@ final class IrisPortalTerrain
         }
     }
 
-    /**
-     * The colour buffer (colortexN) behind each draw buffer of the bound framebuffer, in draw buffer
-     * order, found by the texture attached there. Null when one of them is not a buffer of the pack.
-     */
     private static int[] colorBuffersOf(RenderTargets targets)
     {
         int max = GL11.glGetInteger(GL20.GL_MAX_DRAW_BUFFERS);
@@ -175,13 +151,6 @@ final class IrisPortalTerrain
         return -1;
     }
 
-    /**
-     * Tells Iris the framebuffer's depth texture was rebuilt, after it was given a stencil. Iris keeps
-     * a depth buffer version on the game's framebuffer, raised when the game rebuilds its buffers, and
-     * attaches the depth texture to every framebuffer of its pipeline again only when that version
-     * changes; a change of format alone it lets pass. Raised here, the pipeline attaches it again as it
-     * starts the next frame, as depth-and-stencil now, and all its programs share the one stencil.
-     */
     static void depthRebuilt(net.minecraft.client.gl.Framebuffer framebuffer)
     {
         if (versionFailed || framebuffer == null)
@@ -219,7 +188,6 @@ final class IrisPortalTerrain
             {}
         }
 
-        /* Mixin may rename a unique field when its name is taken; the rename keeps the name in it */
         for (Class<?> c = type; c != null; c = c.getSuperclass())
         {
             for (Field field : c.getDeclaredFields())

@@ -49,13 +49,6 @@ public class UIValueMap
 {
     private static Map<Class<? extends BaseValue>, IUIValueFactory<? extends BaseValue>> factories = new HashMap<>();
 
-    /**
-     * Fills the registry. Called by BBS while it initialises, and followed by the event that
-     * lets addons add to it.
-     *
-     * <p>This used to be a static initialiser, which ran whenever something first touched the
-     * class — a moment nobody chose and an addon could not aim at.</p>
-     */
     public static void setup()
     {
         register(ValueBoolean.class, (value, ui) ->
@@ -175,8 +168,6 @@ public class UIValueMap
                     () -> UIInterpolationContextMenu.INTERP_ICON_MAP.getOrDefault(BBSSettings.getDefaultKeyframeInterpolation(), Icons.INTERP_LINEAR),
                     (b) ->
                     {
-                        /* Open the same interpolation picker used everywhere else (grid + graph preview),
-                         * seeded from the current value, and store the picked type's key back. */
                         Interpolation interpolation = new Interpolation("interp", Interpolations.MAP, BBSSettings.getDefaultKeyframeInterpolation());
 
                         b.getContext().replaceContextMenu(new UIInterpolationContextMenu(interpolation)
@@ -199,7 +190,6 @@ public class UIValueMap
             return Arrays.asList(UIValueFactory.column(new UIOrder(value), value));
         });
 
-        /* The very panel that restyles a keyframe, pointed at the style new keyframes are born with */
         register(ValueKeyframeStyle.class, (value, ui) ->
         {
             UIButton button = new UIButton(UIKeys.CONFIG_KEYFRAME_STYLE_EDIT, (b) -> UIOverlay.addOverlay(
@@ -242,10 +232,6 @@ public class UIValueMap
 
         List<UIElement> elements = factory.create(value, element);
 
-        /* Every setting answers a right click the same way, so it is hung here
-         * rather than in each factory above. Rebuilding the list is what puts
-         * the reset on screen — the widgets read their value when they are
-         * made, not while they live. */
         Runnable refresh = element instanceof UISettingsOverlayPanel panel ? panel::refresh : null;
 
         for (UIElement created : elements)

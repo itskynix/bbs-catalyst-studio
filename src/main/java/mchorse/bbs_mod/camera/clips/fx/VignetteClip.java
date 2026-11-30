@@ -5,7 +5,6 @@ import mchorse.bbs_mod.utils.clips.Clip;
 
 import java.util.List;
 
-/** A gradient from the edges of the frame toward its centre, in a colour of its own. */
 public class VignetteClip extends FxClip
 {
     public final ValueInt color = new ValueInt("color", 0x000000);

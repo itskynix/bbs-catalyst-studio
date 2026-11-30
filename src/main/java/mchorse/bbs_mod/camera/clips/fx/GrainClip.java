@@ -4,7 +4,6 @@ import mchorse.bbs_mod.utils.clips.Clip;
 
 import java.util.List;
 
-/** Film grain: animated noise laid over the frame. */
 public class GrainClip extends FxClip
 {
     public final Channel strength = this.channel("strength", 0.35D);

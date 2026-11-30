@@ -25,13 +25,6 @@ import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.clips.Clips;
 
-/**
- * The Point of View clip's panel: the replay looked out of (its source) and the bone the camera
- * stands on; the POV output, which layers of the replay's point of view reach the picture; the
- * camera, how the head is followed, whether the looked-at block is outlined, the perspective the
- * game's F5 would cycle and the field of view; then the eye's own offset, angle, damping and
- * keyframes, and the first-person arm placement.
- */
 public class UIActorEyeClip extends UIClip<ActorEyeClientClip>
 {
     public UIButton selector;
@@ -135,7 +128,6 @@ public class UIActorEyeClip extends UIClip<ActorEyeClientClip>
         this.blockOutline = this.toggle(key("block_outline"), this.clip.blockOutline);
         this.blockOutline.tooltip(key("block_outline_tooltip"));
 
-        /* The game's F5, as a button: each press steps to the next perspective */
         this.perspective = new UICirculate((b) -> this.editor.editMultiple(this.clip.perspective, (v) -> v.set(b.getValue())));
         this.perspective.addLabel(key("perspective_first"));
         this.perspective.addLabel(key("perspective_back"));
@@ -190,7 +182,6 @@ public class UIActorEyeClip extends UIClip<ActorEyeClientClip>
     {
         super.registerPanels();
 
-        /* Recap Studio picks among the recorded players instead of a film's actors */
         if (this.editor.pickActors() || this.editor instanceof IUIClipTargets)
         {
             this.panels.add(this.section(key("replay_source"), this.selector, this.bone));

@@ -68,7 +68,6 @@ public class UILayerElement extends UIElement
         boolean canMoveDown = this.index > 0;
         boolean canDelete = this.panel.currentEditor.getDocument().layers.size() > 1;
 
-        /* Clipboard: copy merged / copy / cut / paste at the very top. */
         menu.action(Icons.IMAGE, UIKeys.TEXTURES_LAYERS_CONTEXT_COPY_MERGED, () -> this.panel.currentEditor.copyMerged());
 
         menu.action(Icons.COPY, UIKeys.TEXTURES_LAYERS_CONTEXT_COPY, () ->
@@ -92,7 +91,6 @@ public class UILayerElement extends UIElement
             });
         }
 
-        /* Layer management: duplicate, rename, select. */
         menu.action(Icons.DUPE, UIKeys.TEXTURES_LAYERS_CONTEXT_DUPE, () -> this.panel.currentEditor.recordLayerChange(null, () ->
         {
             Pixels newPixels = Pixels.fromSize(this.layer.pixels.width, this.layer.pixels.height);
@@ -138,7 +136,6 @@ public class UILayerElement extends UIElement
             this.panel.currentEditor.dirty();
         });
 
-        /* Ordering: move up/down and merge down. */
         if (canMoveUp)
         {
             menu.action(Icons.MOVE_UP, UIKeys.TEXTURES_LAYERS_CONTEXT_MOVE_UP, () -> this.panel.currentEditor.recordLayerChange(null, () ->
@@ -189,8 +186,6 @@ public class UILayerElement extends UIElement
                 TextureLayer current = document.layers.get(this.index);
                 TextureLayer below = document.layers.get(this.index - 1);
 
-                /* Composite both layers into a fresh document-sized layer (offset 0,0), drawing each
-                 * at its own offset and opacity so the merge matches the on-canvas result. */
                 Pixels merged = Pixels.fromSize(document.width, document.height);
 
                 merged.draw(below.pixels, below.offsetX, below.offsetY, below.opacity);
@@ -210,7 +205,6 @@ public class UILayerElement extends UIElement
             }));
         }
 
-        /* Destructive: the bar keeps it at its far end, away from the cursor. */
         menu.icon(MenuVerb.REMOVE, () -> this.panel.currentEditor.recordLayerChange(null, () ->
         {
             this.panel.currentEditor.getDocument().layers.remove(this.index);
@@ -252,8 +246,6 @@ public class UILayerElement extends UIElement
         boolean active = this.panel.currentEditor.getDocument().activeLayerIndex == this.index;
         boolean hover = this.area.isInside(context);
 
-        /* A layer row is a strip of its own rather than a line of a list with a background behind
-         * it, so it lays its own ground before wearing the marks every row wears. */
         context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), Colors.A25);
 
         RowStyle.row(context.batcher, this.area.x, this.area.y, this.area.w, this.area.h, 0, false, hover, active);

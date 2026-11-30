@@ -14,14 +14,12 @@ public class MolangHelper
         parser.register("query.ground_speed");
         parser.register("query.yaw_speed");
 
-        /* Additional Chameleon specific variables */
         parser.register("query.head_yaw");
         parser.register("query.head_pitch");
 
         parser.register("query.velocity");
         parser.register("query.age");
 
-        /* Cool joystick variables */
         parser.register("joystick.l_x");
         parser.register("joystick.l_y");
         parser.register("joystick.r_x");
@@ -62,8 +60,6 @@ public class MolangHelper
             limbSwing = target.getLimbPos(transition);
             lifeTime = target.getAge() + transition;
 
-            /* There is still a tiny bit of vertical velocity (gravity) when an
-             * entity stands still, so set it to zero in that case */
             if (target.isOnGround() && target.getVelocity().y < 0 && (Math.abs(dx) < 0.001 || Math.abs(dz) < 0.001))
             {
                 velocity = 0;

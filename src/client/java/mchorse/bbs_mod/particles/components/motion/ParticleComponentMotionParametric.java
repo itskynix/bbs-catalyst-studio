@@ -21,8 +21,6 @@ public class ParticleComponentMotionParametric extends ParticleComponentMotion i
     @Override
     protected void toData(MapType data)
     {
-        /* Always write the owned axis (even if zero) so the parametric choice survives a round-trip;
-         * otherwise an all-zero parametric component would serialize empty and be dropped. */
         if (this.drivesPosition)
         {
             data.put("relative_position", ParticleUtils.vectorToList(this.position));
@@ -44,7 +42,6 @@ public class ParticleComponentMotionParametric extends ParticleComponentMotion i
 
         MapType map = data.asMap();
 
-        /* Which axes this parametric component owns is inferred from the present fields. */
         this.drivesPosition = map.has("relative_position");
         this.drivesRotation = map.has("rotation");
 

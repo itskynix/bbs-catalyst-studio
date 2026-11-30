@@ -17,13 +17,6 @@ import java.util.function.Function;
 
 public class FormCategories implements IWatchDogListener
 {
-    /**
-     * Sections an addon added to the palette.
-     *
-     * <p>Factories rather than sections, because {@link #setup()} runs again on every asset
-     * reload and rebuilds its list from scratch — a section handed over once would be thrown
-     * away the first time the user touched a file.</p>
-     */
     private static final List<Function<FormCategories, FormSection>> EXTRA_SECTIONS = new ArrayList<>();
 
     public final CategoryPreferences preferences = new CategoryPreferences();
@@ -34,18 +27,10 @@ public class FormCategories implements IWatchDogListener
 
     private long lastUpdate;
 
-    /**
-     * Adds a section — a top-level tab — to the form palette.
-     *
-     * <p>Without this, an addon's forms worked but had nowhere to be picked from: the list of
-     * sections was private and built from scratch in {@link #setup()}.</p>
-     */
     public static void registerSection(Function<FormCategories, FormSection> factory)
     {
         EXTRA_SECTIONS.add(factory);
     }
-
-    /* Setup */
 
     public void setup()
     {

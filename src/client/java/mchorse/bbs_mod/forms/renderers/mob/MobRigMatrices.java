@@ -16,30 +16,8 @@ import org.joml.Quaternionf;
 import java.util.IdentityHashMap;
 import java.util.Map;
 
-/**
- * Where a mob form's bones are, in the form's own space.
- *
- * <p>The one place the space convention lives. Vanilla walks from the form's stack through
- * {@code setupTransforms} (which yaws by {@code 180 - bodyYaw}, and the form pins body yaw to zero)
- * and then {@code scale(-1, -1, 1)}, so the model's frame ends up turned 180 degrees about X
- * relative to the form: Y down, Z backwards. Turning it back by 180 degrees about Z lands it where
- * the model form's bones already are — the same frame {@code renderBodyParts} falls back to when it
- * has no matrix for a bone (a plain 180 degree yaw), so a body part behaves the same whichever kind
- * of form it hangs off.</p>
- *
- * <p>The correction is written as a {@code scale(-1, -1, 1)} rather than a {@code rotateZ(PI)}
- * because it is exactly that matrix, with no sine-of-pi residue. Its determinant is +1: this is a
- * rotation, not a mirror, so an attached form is not flipped.</p>
- */
 public class MobRigMatrices
 {
-    /**
-     * Records one part, given the frame vanilla was on BEFORE the part posed itself (the parent's
-     * frame, i.e. the stack at the head of {@code ModelPart.rotate}). The part's own pivot,
-     * rotation and scale are re-applied here instead of being read back out of a captured matrix,
-     * which keeps both flavours the cache wants — the frame at the pivot before the bone rotates,
-     * and the full one — exact and inverse-free.
-     */
     public static void put(MatrixCache cache, Matrix4f baseInverse, String bone, ModelPart part, Matrix4f parent)
     {
         Matrix4f origin = new Matrix4f(baseInverse).mul(parent);
@@ -64,20 +42,6 @@ public class MobRigMatrices
         cache.put(bone, matrix, origin);
     }
 
-    /**
-     * Where every bone sits WITHOUT rendering anything.
-     *
-     * <p>The gizmo, the anchor system, trackers and the motion path all ask a form for its bone
-     * matrices several times a frame, at arbitrary ticks, and treat the call as a question rather
-     * than a draw. So this replays vanilla's own preamble — angles, then the transform chain the
-     * living entity renderer sets up — and walks the part tree for matrices, instead of running a
-     * second {@code EntityRenderDispatcher.render} that would re-enter item and armor rendering
-     * and touch GL state from inside what the callers think is a read.</p>
-     *
-     * <p>Model parts are shared with the world's real entities, so everything written here is put
-     * back in a finally. It also refuses to run while an entity render is in flight, which is the
-     * one moment those writes would be seen by someone else.</p>
-     */
     public static void evaluate(Entity entity, MobRig rig, Pose pose, Pose poseOverlay, float transition, MatrixCache cache)
     {
         LivingEntityRenderer renderer = VanillaPose.renderer(entity);
@@ -123,11 +87,6 @@ public class MobRigMatrices
         }
     }
 
-    /**
-     * The same descent {@code ModelPart.render} makes, minus the drawing — including its two
-     * early-outs, so a bone that would not be drawn does not get a matrix here either and the two
-     * paths agree on which bones exist.
-     */
     private static void walk(MatrixCache cache, Matrix4f baseInverse, MobRig rig, MatrixStack stack, ModelPart part)
     {
         if (part == null || !part.visible)

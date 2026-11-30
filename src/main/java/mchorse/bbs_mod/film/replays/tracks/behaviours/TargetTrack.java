@@ -16,16 +16,6 @@ import org.joml.Vector3f;
 
 import java.util.Map;
 
-/**
- * Where a solver chain is pulled to: the IK target, its pole, or a physics chain's tip. The keyframe
- * value is an anchor — some bone of some replay — and the track hands the solver that bone's world
- * position plus how present the binding is.
- *
- * <p>The weight is what a plain anchor interpolation cannot express. Crossing a keyframe that binds
- * to nothing, the anchor's own lerp would drag the resolved matrix towards the world origin and yank
- * the chain to (0,0,0). Instead the bound side is resolved at its full position and the fade becomes
- * a 0..1 weight, so the chain eases in and out from where the bone already is.</p>
- */
 public class TargetTrack implements TrackBehaviour
 {
     private final TrackKind kind;
@@ -44,7 +34,6 @@ public class TargetTrack implements TrackBehaviour
     @Override
     public void apply(TrackContext context, TrackId track, KeyframeChannel channel, float tick, float blend)
     {
-        /* Only the pass that clears these overrides may write them. */
         if (!context.solvers())
         {
             return;
@@ -52,7 +41,6 @@ public class TargetTrack implements TrackBehaviour
 
         AnchorResolver anchors = context.anchors();
 
-        /* Outside a film there is no world to point at, so the target tracks simply do not apply. */
         if (anchors == null || !(FormUtils.getForm(context.root(), track.formPath()) instanceof ModelForm modelForm))
         {
             return;

@@ -42,8 +42,6 @@ public class UIPoseEditor extends UIElement
 {
     public static final int WIDE_WIDTH = (UIConstants.VALUE_WIDTH + 80) * 2;
 
-    /** Fold state of the material section, kept across the rebuilds that undo/redo and re-opening
-     *  the keyframe popup cause — the same trick the form panels and the texture painter use. */
     private static final Map<String, Boolean> SECTION_FOLDS = new HashMap<>();
 
     public UIBoneList groups;
@@ -58,7 +56,6 @@ public class UIPoseEditor extends UIElement
     private String group = "";
     private boolean hasBones = true;
 
-    /** Only the bone list and the transform: for a pose whose material and fix never show (a model's sneaking pose). */
     private boolean poseOnly;
     private Pose pose;
     protected IBoneHierarchy model;
@@ -69,10 +66,6 @@ public class UIPoseEditor extends UIElement
         this.groups = new UIBoneList(this::pickBones);
         this.groups.onFiltered = this::afterFilter;
 
-        /* The bone list eats whatever room the panel has to spare, down through every layer between
-         * it and the scroll view. The height below is what it asks for, i.e. its minimum: when the
-         * fields underneath already fill the panel there is nothing to expand into and the list
-         * stays exactly this tall. */
         this.groups.list.h(UIStringList.DEFAULT_HEIGHT * 8 - 8).expand();
         this.groups.expand();
         this.expand();
@@ -157,15 +150,6 @@ public class UIPoseEditor extends UIElement
         this.buildLayout(false);
     }
 
-    /**
-     * A bone's material fields as one folded section. Colour, overlay and glow are the bone's
-     * material rather than its pose, so they fold away under the transform instead of pushing it
-     * down the panel.
-     *
-     * <p>Static because the pose-transform keyframe panel is these same fields without a bone list:
-     * it builds its section from here, so the two cannot disagree about the rows, and the fold
-     * state is shared — closing the section in one place closes it in the other.</p>
-     */
     public static UISection materialSection(UIColor color, UIColor overlay, UISliderTrackpad lighting)
     {
         UISection section = new UISection(UIKeys.FORMS_EDITORS_MATERIAL).remember(SECTION_FOLDS, "material", false);
@@ -179,15 +163,6 @@ public class UIPoseEditor extends UIElement
         return section;
     }
 
-    /**
-     * Lays the bone list and the per-bone fields out, either stacked or — when {@code wide} — with
-     * the fields to the left of the list. This widget owns its own layout: the film's pose keyframe
-     * editor used to tear it down and re-assemble it by hand, which is how the two arrangements
-     * drifted apart (the keyframe one lost the overlay field and the field labels entirely).
-     *
-     * <p>The rows are declared once above the branch, so the two arrangements cannot disagree about
-     * which fields exist or in what order.</p>
-     */
     public void buildLayout(boolean wide)
     {
         this.removeAll();
@@ -195,8 +170,6 @@ public class UIPoseEditor extends UIElement
         this.material = materialSection(this.color, this.overlay, this.lighting);
         this.material.setVisible(this.hasBones);
 
-        /* Every row rides the same labelRow grid, so the trackpads and colour swatches pin to one
-         * divider column and the names never truncate. */
         UIElement[] fields = this.poseOnly ? new UIElement[] {this.boneVisible, this.transform} : new UIElement[] {
             this.boneVisible,
             UI.labelRow(UIKeys.POSE_CONTEXT_FIX, this.fix),
@@ -206,20 +179,15 @@ public class UIPoseEditor extends UIElement
 
         if (wide)
         {
-            /* The row and the list's column are marked too: the leftover height only reaches the
-             * list through the layers that asked for it. */
             this.add(UI.row(UI.column(fields), UI.column(this.groups).expand()).expand());
         }
         else
         {
-            /* Flat, not wrapped in a column of its own: this is the arrangement the form editor
-             * has always had, and its sections below rely on these rows being direct children. */
             this.add(this.groups);
             this.add(fields);
         }
     }
 
-    /** Drop the fix row and the material section: a pose whose host shows neither (see {@link #poseOnly}). */
     public UIPoseEditor poseOnly()
     {
         this.poseOnly = true;
@@ -235,8 +203,6 @@ public class UIPoseEditor extends UIElement
             return;
         }
 
-        /* Snapshot: getCurrent() is a shared, reused buffer and the consumer can
-         * re-enter it (film setFix notifies the keyframe) — see forEachSelectedPose. */
         for (String bone : new ArrayList<>(this.groups.list.getCurrent()))
         {
             Collection<String> keys = this.model.getAllChildrenKeys(bone);
@@ -253,9 +219,6 @@ public class UIPoseEditor extends UIElement
         return this.pose;
     }
 
-    /**
-     * First selected bone name (for keyframe paths and legacy callers).
-     */
     public String getGroup()
     {
         return this.groups.list.getCurrentFirst();
@@ -305,8 +268,6 @@ public class UIPoseEditor extends UIElement
         this.model = model;
         this.flippedParts = flippedParts;
 
-        /* The hierarchy metadata rides along so the list renders as a tree; the list
-         * contents themselves keep being refilled by UIBoneList's search filter. */
         this.groups.list.setHierarchy(model, (bone) -> PoseBones.isHidden(disabledBones, bone));
 
         if (model == null)
@@ -329,14 +290,6 @@ public class UIPoseEditor extends UIElement
 
     private final BoneSelection detachedSelection = new BoneSelection();
 
-    /**
-     * The bone the animator is working on, owned by the editor this widget is shown in. Resolved
-     * through the widget tree on every use rather than captured once: the panels that ask are
-     * rebuilt constantly, and a captured host would outlive the tree it came from.
-     *
-     * <p>Falls back to a selection of its own when there is no host above — a detached widget then
-     * simply remembers its own bone instead of writing into a value shared by the whole mod.</p>
-     */
     protected BoneSelection boneSelection()
     {
         IBoneSelectionHost host = this.selectionAnchor().getAncestor(IBoneSelectionHost.class);
@@ -344,26 +297,15 @@ public class UIPoseEditor extends UIElement
         return host == null ? this.detachedSelection : host.getBoneSelection();
     }
 
-    /**
-     * Where to start looking for the host. This widget itself, unless a subclass is shown outside
-     * of its editor's tree — the keyframe popup is, so it anchors on the timeline instead.
-     */
     protected UIElement selectionAnchor()
     {
         return this;
     }
 
-    /**
-     * Runs after each filter pass (see {@link UIBoneList#filter}): toggle the dependent editors by
-     * whether any bones exist, then re-select a bone &mdash; the first on a reset, otherwise the
-     * last edited one if it survived the filter.
-     */
     private void afterFilter(boolean reset)
     {
         boolean hasBones = this.groups.hasBones();
 
-        /* Remembered so a relayout (the keyframe popup crossing WIDE_WIDTH) rebuilds the material
-         * section in the state it was in, rather than bringing it back on a boneless model. */
         this.hasBones = hasBones;
 
         this.fix.setVisible(hasBones);
@@ -383,17 +325,11 @@ public class UIPoseEditor extends UIElement
         this.selectBone(bone, false);
     }
 
-    /** Whether this pose editor lists the given bone (so a viewport pick can target it). */
     public boolean hasBone(String bone)
     {
         return bone != null && !bone.isEmpty() && this.groups.list.getList().contains(bone);
     }
 
-    /**
-     * Select a bone, or — when {@code additive} — toggle it in the multi-selection,
-     * so the viewport's Ctrl+click builds the same multi-bone selection the bone list
-     * does. Never leaves the selection empty (toggling off the last bone keeps it).
-     */
     public void selectBone(String bone, boolean additive)
     {
         this.boneSelection().set(bone);
@@ -420,11 +356,6 @@ public class UIPoseEditor extends UIElement
         this.pickBones(this.groups.list.getCurrent());
     }
 
-    /**
-     * Restore a previous multi-bone selection. Undo/redo rebuilds the form panel from
-     * scratch (which resets the selection to the first bone), so the host re-applies the
-     * remembered selection afterwards.
-     */
     public void restoreSelection(List<String> bones)
     {
         if (bones == null || bones.isEmpty())
@@ -436,18 +367,11 @@ public class UIPoseEditor extends UIElement
         this.pickBones(this.groups.list.getCurrent());
     }
 
-    /* Subclass overridable methods */
-
     protected UIPropTransform createTransformEditor()
     {
         return new UIPosePropTransform();
     }
 
-    /**
-     * Applies each transform edit as a per-channel delta to every selected bone,
-     * so a multi-selection keeps each bone's own pose instead of collapsing onto
-     * the primary's. See {@link UIDeltaPropTransform}.
-     */
     private class UIPosePropTransform extends UIDeltaPropTransform
     {
         UIPosePropTransform()
@@ -529,18 +453,12 @@ public class UIPoseEditor extends UIElement
 
     private void forEachSelectedPose(Consumer<? super PoseTransform> consumer)
     {
-        /* Snapshot the selection: getCurrent() hands back a shared, reused buffer,
-         * and the consumer can re-enter it (the film editor's setFix notifies the
-         * keyframe, which re-reads the selection) — iterating the live buffer would
-         * then throw ConcurrentModificationException. Same guard as flipPose/pastePose. */
         for (String bone : new ArrayList<>(this.groups.list.getCurrent()))
         {
             consumer.accept(this.pose.getOrCreate(bone));
         }
     }
 
-    /** How a single bone should receive an edit: reflected onto its left/right
-     *  counterpart ({@link #mirror}) and/or with its rotation flipped ({@link #invert}). */
     public static class BoneEdit
     {
         public final boolean mirror;
@@ -553,15 +471,6 @@ public class UIPoseEditor extends UIElement
         }
     }
 
-    /**
-     * Bones an edit should touch and how. Selected bones are drivers; with
-     * {@code invert} on, every second selected bone (2nd, 4th, ... in selection
-     * order) has its rotation flipped. With {@code mirror} on, each driver's
-     * left/right counterpart is added reflected across the model's symmetry
-     * &mdash; even when unselected &mdash; so editing one bone mirrors onto its
-     * pair live. A counterpart that is itself selected stays a driver (never
-     * double-applied). Shared by the model panel and film pose editors.
-     */
     public Map<String, BoneEdit> resolveBoneEdits(boolean mirror, boolean invert)
     {
         Map<String, BoneEdit> edits = new LinkedHashMap<>();
@@ -588,11 +497,6 @@ public class UIPoseEditor extends UIElement
         return edits;
     }
 
-    /**
-     * The opposite-side counterpart of a bone (the model's flip map first, then
-     * the left/right name patterns), or null when it has none or the resolved
-     * name isn't an actual bone.
-     */
     private String mirrorPartner(String bone)
     {
         String partner = null;
@@ -625,13 +529,6 @@ public class UIPoseEditor extends UIElement
         return partner != null && this.groups.list.getList().contains(partner) ? partner : null;
     }
 
-    /**
-     * Applies the edit to one bone: reflecting it across the model's symmetry when
-     * {@code edit.mirror} (the shared {@link Transform#mirrorX} convention, same as
-     * {@link Pose#flip}), and/or flipping its rotation when {@code edit.invert}.
-     * Both are involutions wrapped around the write, so whatever the edit does to
-     * that channel is reflected/inverted.
-     */
     public void applyToBone(BoneEdit edit, PoseTransform pt, Consumer<Transform> consumer)
     {
         if (edit.mirror)
@@ -659,11 +556,6 @@ public class UIPoseEditor extends UIElement
 
     private static void negateRotation(Transform transform)
     {
-        /* The invert convention is per-CHANNEL negation (not the true inverse
-         * rotation — Rz(-z)·Ry(-y)·Rx(-x) ≠ R⁻¹ on multi-axis poses), so a
-         * quaternion bone must run the same convention on its decomposed
-         * angles; quat.conjugate() would be a different involution and the
-         * inverted partners would diverge from their euler siblings. */
         if (transform.rotationMode == Transform.RotationMode.QUATERNION)
         {
             Vector3f euler = Matrices.toEulerZYXRadians(transform.quat, new Vector3f());

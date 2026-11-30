@@ -7,17 +7,6 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.util.math.MathHelper;
 
-/**
- * Vanilla's arm poses (a drawn bow, a raised shield, a charged crossbow, a
- * lifted trident, a spyglass at the eye) for the procedural animator.
- *
- * <p>Every number here is {@code BipedEntityModel.positionRightArm} /
- * {@code positionLeftArm} / {@code CrossbowPosing} taken off the 1.20.4
- * bytecode, and the pose selection is {@code PlayerEntityRenderer.getArmPose}
- * plus its {@code setModelPose} two-handed rule. The model's bones speak their
- * own units and signs, so they come in through {@link VanillaBone} adapters that talk
- * vanilla: pitch and yaw in radians, vanilla's own directions.</p>
- */
 public class VanillaArmPoses
 {
     public enum Pose
@@ -30,35 +19,20 @@ public class VanillaArmPoses
         }
     }
 
-    /**
-     * Poses both arms the way vanilla does at the end of its base angles: the
-     * hand that is using something wins alone, otherwise each arm takes the pose
-     * of whatever it holds.
-     *
-     * <p>The actor is right handed (so is the rest of BBS): the right arm gets
-     * the main hand, the left arm the off hand.</p>
-     */
     public static void apply(VanillaBone right, VanillaBone left, float headPitch, float headYaw, ItemStack main, ItemStack off, Use mainUse, Use offUse, boolean sneaking, boolean swinging)
     {
         Pose rightPose = poseOf(main, mainUse, swinging);
         Pose leftPose = poseOf(off, offUse, swinging);
 
-        /* setModelPose: a two-handed main pose leaves the off hand nothing to do. */
         if (rightPose.isTwoHanded())
         {
             leftPose = off == null || off.isEmpty() ? Pose.EMPTY : Pose.ITEM;
         }
 
-        /* Vanilla clears both arms' yaw before posing them; BBS never did, and
-         * base animations of existing models live in that yaw. So the yaw is
-         * only touched once something is actually being held up - films where
-         * nobody uses anything keep the arms they were authored with. */
         boolean strict = mainUse != null || offUse != null || rightPose.isTwoHanded() || leftPose.isTwoHanded();
 
         if (mainUse != null || offUse != null)
         {
-            /* Vanilla positions only the active arm - the other one keeps its
-             * plain angles unless the pose itself is two-handed and writes both. */
             boolean mainActive = mainUse != null;
 
             position(mainActive ? rightPose : leftPose, mainActive, right, left, headPitch, headYaw, sneaking, mainActive ? mainUse : offUse, strict);
@@ -75,7 +49,6 @@ public class VanillaArmPoses
         }
     }
 
-    /** {@code PlayerEntityRenderer.getArmPose} for one hand. */
     private static Pose poseOf(ItemStack stack, Use use, boolean swinging)
     {
         if (stack == null || stack.isEmpty())
@@ -94,7 +67,6 @@ public class VanillaArmPoses
                 case SPYGLASS: return Pose.SPYGLASS;
                 case TOOT_HORN: return Pose.TOOT_HORN;
                 case BRUSH: return Pose.BRUSH;
-                /* Eating and drinking have no pose of their own - vanilla falls through to ITEM. */
                 default: break;
             }
         }
@@ -171,7 +143,6 @@ public class VanillaArmPoses
         }
     }
 
-    /** {@code CrossbowPosing.hold}: the crossbow arm aims, the other one steadies it. */
     private static void hold(VanillaBone right, VanillaBone left, boolean rightSide, float headPitch, float headYaw)
     {
         VanillaBone holding = rightSide ? right : left;
@@ -183,7 +154,6 @@ public class VanillaArmPoses
         other.pitch(-1.5F + headPitch);
     }
 
-    /** {@code CrossbowPosing.charge}: the free arm pulls the string as the charge fills. */
     private static void charge(VanillaBone right, VanillaBone left, boolean rightSide, Use use)
     {
         VanillaBone charging = rightSide ? right : left;

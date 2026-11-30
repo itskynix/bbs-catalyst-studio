@@ -30,64 +30,20 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 
-/**
- * The OptiFine CEM models of the installed resource packs, served as if they were models of the
- * user's own — so a pack's cow shows up in the form palette the moment the pack is enabled, without
- * anyone copying files into {@code config/bbs/assets/models/}.
- *
- * <p>It registers under {@link Link#ASSETS} alongside the folder and the jar, after both, which is
- * what makes the whole existing pipeline carry it: model ids, {@code config.json}, the palette, the
- * lazy loader. Being last also means a folder of the user's under the same id wins, so a pack model
- * can be overridden or given a config without touching the pack.</p>
- *
- * <p>A pack keeps its models flat in one folder and its textures somewhere else entirely, while BBS
- * addresses a model by the folder it sits in. So the pack presents a folder per model:</p>
- *
- * <pre>
- * models/cem/&lt;entity&gt;/&lt;entity&gt;.jem   the entity model
- * models/cem/&lt;entity&gt;/&lt;name&gt;.jpm     only the part models that .jem refers to
- * models/cem/&lt;entity&gt;/model.png       the entity's texture, when it can be resolved
- * models/cem/&lt;entity&gt;/&lt;variant&gt;.png   the other textures of that one's folder, to pick from
- * models/cem/&lt;entity&gt;/&lt;entity&gt;_&lt;layer&gt;.jem          a layer over the entity — a material of its model
- * models/cem/&lt;entity&gt;/textures/&lt;layer&gt;/model.png   that layer's texture, its variants beside it
- * </pre>
- *
- * <p>Everything is read through Minecraft's own {@link ResourceManager}, which is the point: it
- * already merges the enabled packs in the right order and resolves a pack's format overlays (Fresh
- * Animations ships four), so what BBS loads is what OptiFine would have loaded. Reading the zips
- * directly would take the wrong overlay.</p>
- *
- * <p>Nothing here is a file the user owns, so {@link #getFile}/{@link #getLink} answer null. That
- * disables saving the model geometry (a .jem is not editable anyway) and keeps the watchdog out of
- * it; changes arrive through {@link #reindex()} on a resource reload instead.</p>
- */
 public class CemSourcePack implements ISourcePack
 {
-    /**
-     * The folder every pack model lands in, so its id reads {@code cem/<entity>}. It is an id, not a
-     * word: what the palette shows instead is {@link mchorse.bbs_mod.ui.UIKeys#FORMS_CATEGORIES_MODELS_PACKS}.
-     * Changing it would change every id, and ids are saved inside forms and films.
-     */
     public static final String NAME = "cem";
 
-    /** Where a pack model lands. */
     public static final String FOLDER = "models/" + NAME + "/";
 
-    /** Where OptiFine keeps entity models inside a resource pack. */
     private static final String CEM = "optifine/cem";
 
-    /** Where the entity textures a model may use live. */
     private static final String TEXTURES = "textures/entity";
 
-    /** The name BBS's model loaders look for first when picking a model's texture. */
     private static final String TEXTURE = "model.png";
 
     private final ResourceManager manager;
 
-    /**
-     * Synthetic path (without the source) &rarr; the resource behind it. Replaced whole on a reload
-     * rather than edited, because the model loader reads it off its own thread.
-     */
     private volatile Map<String, Identifier> assets = new HashMap<>();
 
     public CemSourcePack()
@@ -97,7 +53,6 @@ public class CemSourcePack implements ISourcePack
         this.reindex();
     }
 
-    /** Rebuild the index from the packs as they are enabled now. */
     public void reindex()
     {
         Map<String, Identifier> assets = new TreeMap<>();
@@ -106,12 +61,6 @@ public class CemSourcePack implements ISourcePack
 
         for (Identifier jem : this.manager.findResources(CEM, (id) -> isMinecraft(id) && id.getPath().endsWith(".jem")).keySet())
         {
-            /* The path under the CEM folder without its extension: "cow", or "boat/bamboo" for the
-             * ones a pack files away in a subfolder. The last segment names the model's folder, and
-             * the .jem inside carries the same name so the loader picks it over any sibling. A layer
-             * over an entity (sheep_wool, drowned_outer) is not a model of its own: it goes into the
-             * folder of the model it is a layer of, under its own name, with its texture under the
-             * layer's material — see CemNames.layer and the loader. */
             String model = jem.getPath().substring(CEM.length() + 1, jem.getPath().length() - 4);
             String name = model.substring(model.lastIndexOf('/') + 1);
             CemNames.Layer layer = CemNames.layer(name);
@@ -148,15 +97,6 @@ public class CemSourcePack implements ISourcePack
         this.assets = assets;
     }
 
-    /**
-     * The young wear the layers of the grown: vanilla draws a drowned's outer layer over a baby drowned
-     * with the same model, and a pack that ships {@code drowned_baby.jem} beside {@code drowned_outer.jem}
-     * means the one to wear the other. So a layer folded into a model's folder is folded into the folder
-     * of its young too, where the pack has one — the layer's own files, under the same names. A layer the
-     * pack draws for the young by name ({@code pig_baby_saddle}) is theirs already.
-     *
-     * @param layers the files every layer brought, by the folder of the model it is a layer of
-     */
     private void dressTheYoung(Map<String, Identifier> assets, Map<String, Map<String, Identifier>> layers)
     {
         for (Map.Entry<String, Map<String, Identifier>> layer : layers.entrySet())
@@ -177,12 +117,6 @@ public class CemSourcePack implements ISourcePack
         }
     }
 
-    /**
-     * Put every part model the entity model pulls in beside it, under its own file name — which is
-     * how {@link mchorse.bbs_mod.cubic.model.loaders.JemModelLoader} keys them. Only the ones it
-     * actually refers to: a pack's CEM folder holds a part model for every entity, and serving all
-     * of them into every model's folder would be a listing of thousands.
-     */
     private void collectParts(Identifier jem, String folder, Map<String, Identifier> assets)
     {
         Set<String> visited = new HashSet<>();
@@ -212,7 +146,6 @@ public class CemSourcePack implements ISourcePack
         }
     }
 
-    /** The {@code "model"} references inside a .jem/.jpm — a part model may pull in another. */
     private Set<String> references(Identifier id)
     {
         Set<String> references = new HashSet<>();
@@ -259,7 +192,6 @@ public class CemSourcePack implements ISourcePack
         }
     }
 
-    /** A reference is looked for beside the model first, then at the root of the CEM folder. */
     private Identifier resolve(Identifier jem, String reference)
     {
         String path = jem.getPath();
@@ -278,47 +210,26 @@ public class CemSourcePack implements ISourcePack
         return null;
     }
 
-    /**
-     * Where a model's texture is looked for. A .jem never says which one it wears - OptiFine dresses it
-     * in the vanilla one - so the entity's name is all there is to go on, and a pack's own repaint wins
-     * by sitting at the same path. Paths are relative to {@link #TEXTURES}.
-     */
     private static final class Textures
     {
         final Map<String, Identifier> byPath = new LinkedHashMap<>();
 
-        /** Every texture of a file name, in path order: a name is not always one file, see {@link #pickByName}. */
         final Map<String, List<Identifier>> byName = new LinkedHashMap<>();
         final Map<String, List<Identifier>> byFolder = new LinkedHashMap<>();
     }
 
-    /** Climate prefixes a pack puts on an entity; the plain one's texture is the fallback when the pack draws none of its own. */
     private static final String[] PREFIXES = {"cold_", "warm_"};
 
-    /** The suffix Entity Texture Features gives an emissive overlay: a texture drawn over the entity, not a coat for it. */
     private static final String EMISSIVE = "_e";
 
-    /**
-     * The young variant's marker. It sits anywhere in the name, not only at its end: a pack's
-     * {@code pig_baby_saddle} is the saddle of a pig, and wears the pig's saddle texture.
-     */
     private static final String BABY = "_baby";
 
-    /**
-     * Suffixes naming a layer over an entity rather than an entity: the wool over a sheep, the armour
-     * over a horse, the outer skin of a stray. Taken off one at a time, so {@code sheep_wool_undercoat}
-     * comes back to {@code sheep} through {@code sheep_wool}.
-     */
     private static final String[] LAYERS = {
         "_outer", "_saddle", "_armor", "_decor", "_patch", "_collar", "_wool", "_charge",
         "_undercoat", "_harness", "_ropes", "_big", "_medium", "_small", "_pattern_a", "_pattern_b",
         "_a", "_b", "_left", "_right", "_layer"
     };
 
-    /**
-     * Entities whose texture no rule can find, because vanilla files it under another name entirely.
-     * Kept small on purpose: everything a rule can reach is left to the rules.
-     */
     private static final Map<String, String> ALIASES = Map.ofEntries(
         Map.entry("bogged_outer", "skeleton/bogged_overlay.png"),
         Map.entry("chest", "chest/normal.png"),
@@ -352,7 +263,6 @@ public class CemSourcePack implements ISourcePack
     {
         Textures textures = new Textures();
 
-        /* Sorted, so a name two packs both answer resolves the same way twice. */
         for (Identifier id : new TreeMap<>(this.manager.findResources(TEXTURES, (l) -> isMinecraft(l) && l.getPath().endsWith(".png"))).keySet())
         {
             String path = id.getPath().substring(TEXTURES.length() + 1);
@@ -370,13 +280,6 @@ public class CemSourcePack implements ISourcePack
         return textures;
     }
 
-    /**
-     * The texture an entity wears, in the order the answers are trusted: the table for the ones vanilla
-     * files under another name, then a file called after the entity, then the entity's own folder for
-     * the ones that come in variants (a cat, a horse, a boat). A variant's default is a guess by
-     * definition - the point is that the model arrives wearing something rather than the missing-texture
-     * checkerboard, and the form's own texture overrides it either way.
-     */
     private Identifier resolveTexture(Textures textures, String entity)
     {
         Collection<String> names = variants(entity);
@@ -414,12 +317,6 @@ public class CemSourcePack implements ISourcePack
         return null;
     }
 
-    /**
-     * The texture called after the entity. A name is not always one file: {@code creeper.png} is a
-     * banner pattern and a shield pattern before it is a creeper, and both sort ahead of the creeper's
-     * own folder - the model came out wearing the pattern. The entity's own folder wins, then a file at
-     * the root of the entity textures, then whichever came first.
-     */
     private static Identifier pickByName(Textures textures, String name)
     {
         List<Identifier> all = textures.byName.get(name);
@@ -448,7 +345,6 @@ public class CemSourcePack implements ISourcePack
         return all.get(0);
     }
 
-    /** The folder a texture sits in, relative to the entity textures - {@code cat} for {@code cat/red.png}; empty at their root. */
     private static String folderName(Identifier id)
     {
         String path = id.getPath().substring(TEXTURES.length() + 1);
@@ -457,17 +353,6 @@ public class CemSourcePack implements ISourcePack
         return slash < 0 ? "" : path.substring(path.lastIndexOf('/', slash - 1) + 1, slash);
     }
 
-    /**
-     * The names to look an entity up under, from itself down to the entity it is a variant of.
-     *
-     * <p>The young and the numbered come off first, because they sit anywhere in the name and what
-     * follows them still means something: {@code pig_baby_saddle} is a saddled pig before it is a pig,
-     * and {@code villager_baby2} a villager. The climate prefix comes off next, and only next: a pack
-     * that draws a cold cow draws it on a texture of its own, and {@code cold_cow_baby} wears
-     * {@code cold_cow}'s, not {@code cow}'s. Then the layers come off one at a time, each a name of its
-     * own, so a layer over a layer is looked up through the layer ({@code sheep_wool_undercoat} finds
-     * the wool).</p>
-     */
     private static Collection<String> variants(String entity)
     {
         Set<String> names = new LinkedHashSet<>();
@@ -489,7 +374,6 @@ public class CemSourcePack implements ISourcePack
             names.add(name = shorter);
         }
 
-        /* Every minecart is drawn on the one texture, whatever it carries. */
         if (name.endsWith("_minecart"))
         {
             names.add("minecart");
@@ -498,7 +382,6 @@ public class CemSourcePack implements ISourcePack
         return names;
     }
 
-    /** The name with one layer off it - a layer suffix, or the head's prefix - or null once it is down to the entity. */
     private static String peel(String name)
     {
         for (String suffix : LAYERS)
@@ -512,16 +395,6 @@ public class CemSourcePack implements ISourcePack
         return name.startsWith("head_") ? name.substring(5) : null;
     }
 
-    /**
-     * The other textures of the folder the chosen one sits in: the cat's twelve coats beside the one
-     * it arrived in, the horse's other armours. A default for an entity that comes in variants is a
-     * guess by definition, and the guess is not what needs fixing - the choice is. A form's texture
-     * picker opens on the texture in effect, so served beside it under their own names the variants
-     * are right there in the picker, rather than somewhere under the game's own files. The folder is
-     * the unit: a texture sitting at the root of the entity textures has neighbours, not variants.
-     * Nor is everything in the folder a coat: a layer over the entity (the charge over a creeper, the
-     * collar over a cat) and an emissive overlay (the {@code _e} of Entity Texture Features) are left out.
-     */
     private static List<Identifier> alternatives(Textures textures, Identifier texture)
     {
         String path = texture.getPath().substring(TEXTURES.length() + 1);
@@ -547,11 +420,6 @@ public class CemSourcePack implements ISourcePack
         return alternatives;
     }
 
-    /**
-     * One texture out of an entity's folder: the one named after it, else one named after it with
-     * something appended that is not a layer ({@code horse_black} but not {@code cat_collar}), else the
-     * first. Files sitting straight in the folder are preferred over a nested {@code armor/} and such.
-     */
     private static Identifier pickFromFolder(Textures textures, String folder)
     {
         List<Identifier> all = textures.byFolder.get(folder);
@@ -586,7 +454,6 @@ public class CemSourcePack implements ISourcePack
         return pool.get(0);
     }
 
-    /** The textures sitting straight in a folder, not in one nested under it; a fresh list, the caller's to keep. */
     private static List<Identifier> direct(Textures textures, String folder)
     {
         List<Identifier> direct = new ArrayList<>();
@@ -649,7 +516,6 @@ public class CemSourcePack implements ISourcePack
         return id.getNamespace().equals("minecraft");
     }
 
-    /** {@code new Identifier} throws on anything it does not consider a legal path. */
     private static Identifier tryIdentifier(String path)
     {
         try
@@ -704,10 +570,8 @@ public class CemSourcePack implements ISourcePack
     @Override
     public void getLinksFromPath(Collection<Link> links, Link link, boolean recursive)
     {
-        /* The root lists everything; any other folder is asked for with a trailing slash. */
         String path = link.path.isEmpty() || link.path.equals("/") ? "" : link.path.endsWith("/") ? link.path : link.path + "/";
 
-        /* Everything served lives under one folder; anything else asked for is another pack's. */
         if (!path.isEmpty() && !FOLDER.startsWith(path) && !path.startsWith(FOLDER))
         {
             return;

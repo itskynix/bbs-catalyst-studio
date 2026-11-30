@@ -7,7 +7,6 @@ import org.joml.Vector4f;
 
 public class Vector4fKeyframeFactory implements IKeyframeFactory<Vector4f>
 {
-    /* JOML vectors hash by content. */
     @Override
     public int contentHash(Vector4f value)
     {

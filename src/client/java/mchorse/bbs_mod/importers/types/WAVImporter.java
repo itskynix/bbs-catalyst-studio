@@ -37,7 +37,6 @@ public class WAVImporter implements IImporter
             String name = file.getName();
             File destination = context.getDestination(this);
 
-            /* Force the audio to be mono */
             FFMpegUtils.execute(destination, "-y", "-i", file.getAbsolutePath(), "-ac", "1", ImporterUtils.getName(destination, name));
         }
     }

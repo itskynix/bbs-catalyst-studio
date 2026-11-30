@@ -10,11 +10,6 @@ import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-/**
- * Plays back a video file: the picture goes on screen the way an image clip's does,
- * while the audio track rides the inherited audio clip machinery (the {@link #audio}
- * link points at the video file itself).
- */
 public class VideoClip extends AudioClip implements IPlaceableClip
 {
     public ValuePlacement placement = new ValuePlacement("placement", new Placement());
@@ -34,7 +29,6 @@ public class VideoClip extends AudioClip implements IPlaceableClip
     @Override
     public ValuePlacement getPlacement()
     {
-        /* Nothing to move while it covers the frame. */
         return this.fullscreen.get() ? null : this.placement;
     }
 

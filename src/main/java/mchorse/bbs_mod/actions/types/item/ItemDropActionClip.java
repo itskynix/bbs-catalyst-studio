@@ -38,7 +38,6 @@ public class ItemDropActionClip extends ItemActionClip
     @Override
     public void shift(double dx, double dy, double dz)
     {
-        /* A relative drop is measured from the replay, which already moved */
         if (this.relative.get())
         {
             return;

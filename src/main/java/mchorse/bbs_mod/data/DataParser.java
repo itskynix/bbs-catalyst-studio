@@ -11,11 +11,6 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.data.types.ShortType;
 import mchorse.bbs_mod.data.types.StringType;
 
-/**
- * Data parser
- *
- * Parses string representation of any of base types
- */
 public class DataParser
 {
     private String string;

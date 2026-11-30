@@ -2,46 +2,13 @@ package org.qualet.irl.light.shadow;
 
 import java.util.Locale;
 
-/**
- * Clip-coverage telemetry (-Dirlite.clipTelemetry=true): answers "is a caster
- * baked COMPLETELY, and if not, which gate cuts it?" for the oversized-model
- * symptom (a scaled form's shadow clips at an edge or vanishes). Every cull
- * decision consumes only the caster's bounding sphere, which sources build from
- * the form HITBOX — a value BBS never derives from geometry — so a scaled-up
- * visual routinely outgrows it and the gates start cutting real silhouettes.
- *
- * <p>Rather than log every reject (most rejects are legitimately-distant
- * casters), each gate is re-tested with a PROBE sphere {@code orad * MUL + ADD}
- * (-Dirlite.clipProbeMul / -Dirlite.clipProbeAdd, default x2+2 blocks): a
- * decision that FLIPS under the probe marks a caster whose true geometry —
- * if it exceeds the declared sphere by up to the probe factor — is being
- * range-culled ({@code range-miss}), cone-culled ({@code cone-miss}), dropped
- * from point cube faces it visually spills into ({@code face-miss}, the razor
- * cut along a cube-face seam), or scissored by the spot overlay's partial-tile
- * rect ({@code rect-tight}). Two probe-free signals complete the set:
- * {@code far-cross} (the DECLARED sphere already crosses the bake far plane =
- * light range — the far side of the caster is clipped regardless of the
- * sphere's honesty) and {@code pool-drop} (bounded pool evictions).
- *
- * <p>The caster source may additionally report scale factors the emitted
- * sphere does NOT track via {@link #noteUntrackedScale} (IRLite: form
- * transform + overlay fold and the bbmodel config scale) — the second window
- * line then names the factor that shrank the sphere.
- *
- * <p>House cadence: counters accumulate per 1-second window (the PROFILE
- * idiom) and flush as one {@code [irlite] shadow-clip:} line, printed only
- * when at least one signal fired. All hooks sit behind {@link #ENABLED}
- * (static final — dead-code-eliminated in production runs).
- */
 public final class ShadowClipTelemetry
 {
     public static final boolean ENABLED = Boolean.getBoolean("irlite.clipTelemetry");
 
-    /** Probe sphere = orad * PROBE_MUL + PROBE_ADD (blocks). */
     static final float PROBE_MUL = floatProp("irlite.clipProbeMul", 2.0f);
     static final float PROBE_ADD = floatProp("irlite.clipProbeAdd", 2.0f);
 
-    /** Untracked-scale factors within 5% of 1 are noise, not a signal. */
     private static final float SCALE_REPORT_MIN = 1.05f;
 
     private static final long WINDOW_NS = 1_000_000_000L;
@@ -49,8 +16,6 @@ public final class ShadowClipTelemetry
     private static long windowStart;
     private static int frames;
 
-    /** Light id + kind of the scan in progress, set by {@link #beginScan} at the
-     *  two scanInRange call sites so per-caster notes can attribute the lamp. */
     private static long curLight;
     private static boolean curSpot;
 
@@ -111,7 +76,6 @@ public final class ShadowClipTelemetry
         curSpot = spot;
     }
 
-    /** Range gate flipped under the probe: dist exceeded reach by {@code missBlocks}. */
     static void noteRangeMiss(int type, float x, float y, float z, float missBlocks)
     {
         rangeMiss++;
@@ -125,7 +89,6 @@ public final class ShadowClipTelemetry
         }
     }
 
-    /** Spot cone gate flipped under the probe. */
     static void noteConeMiss(int type, float x, float y, float z)
     {
         coneMiss++;
@@ -134,8 +97,6 @@ public final class ShadowClipTelemetry
         coneLight = curLight;
     }
 
-    /** Point face mask gained faces under the probe; {@code missingMask} = the
-     *  faces the declared sphere is NOT drawn into but the probe reaches. */
     static void noteFaceMiss(int type, float x, float y, float z, int missingMask)
     {
         faceMiss++;
@@ -145,7 +106,6 @@ public final class ShadowClipTelemetry
         faceLight = curLight;
     }
 
-    /** Declared sphere crosses the bake far plane (= light range) by {@code overhang}. */
     static void noteFarCross(int type, float x, float y, float z, float overhang)
     {
         farCross++;
@@ -159,7 +119,6 @@ public final class ShadowClipTelemetry
         }
     }
 
-    /** Spot overlay dyn rect would grow by {@code escapePx} tile pixels under the probe. */
     static void noteRectTight(long lightId, int escapePx)
     {
         rectTight++;
@@ -170,18 +129,11 @@ public final class ShadowClipTelemetry
         }
     }
 
-    /** Bounded caster pool evicted/rejected an occluder this frame. */
     static void notePoolDrop()
     {
         poolDrops++;
     }
 
-    /**
-     * Source-side note: scale factors the emitted sphere does NOT track.
-     * {@code formScale} = the effective form-transform scale fold (form +
-     * overlay), {@code cfgScale} = the bbmodel config.json scale; both 1 when
-     * absent. The window keeps the caster with the largest combined factor.
-     */
     public static void noteUntrackedScale(int type, double x, double y, double z,
                                           float sphereRadius, float formScale, float cfgScale)
     {
@@ -198,7 +150,6 @@ public final class ShadowClipTelemetry
         scaleRad = sphereRadius;
     }
 
-    /** Once per bake() frame: window arithmetic + flush (PROFILE idiom). */
     static void recordFrame()
     {
         frames++;
@@ -253,8 +204,6 @@ public final class ShadowClipTelemetry
         scaleWorst = 0f;
     }
 
-    /** Sample attribution: cone/rect misses are spot-only, face misses point-only;
-     *  range/far carry the kind captured by {@link #beginScan}. */
     private static String lightLabel(boolean spot, long id)
     {
         return (spot ? "spot#" : "point#") + id;
@@ -271,7 +220,6 @@ public final class ShadowClipTelemetry
         }
     }
 
-    /** Face bit order matches {@code ShadowRenderer.beginPointFace}: +X -X +Y -Y +Z -Z. */
     private static String faceNames(int mask)
     {
         if (mask == 0)

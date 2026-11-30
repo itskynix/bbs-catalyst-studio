@@ -20,14 +20,6 @@ import mchorse.bbs_mod.physics.ragdoll.FormRagdolls;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * The tear clip's panel: which bone comes off, and the kick it gets on the way out.
- *
- * <p>The bone is picked, never typed: the button lists the ragdoll parts of the actor this clip's
- * timeline belongs to, gathered the way the scene gathers them — collision-marked bones of
- * ragdoll-enabled models, minus the ones the author unchecked. A name off that list could not be
- * torn anyway, so there is nothing a text field could add but typos.</p>
- */
 public class UITearActionClip extends UIActionClip<TearActionClip>
 {
     public UIBonePicker bone;
@@ -44,9 +36,6 @@ public class UITearActionClip extends UIActionClip<TearActionClip>
     {
         super.registerUI();
 
-        /* BBS's own bone picker — the button the IK and body-part editors use — filled with the
-         * ragdoll parts of this clip's actor. Nothing to type: a bone that is not on the list
-         * could not be torn anyway. */
         this.bone = new UIBonePicker((name) ->
         {
             this.editor.editMultiple(this.clip.bone, (bone) -> bone.set(name));
@@ -82,17 +71,11 @@ public class UITearActionClip extends UIActionClip<TearActionClip>
         this.direction.fill(this.clip.direction);
     }
 
-    /** The button reads the chosen bone, or says that none is. */
     private void label(String bone)
     {
         this.bone.setLabel(bone == null || bone.isEmpty() ? PhysicsKeys.CLIP_BONE_NONE : IKey.raw(bone));
     }
 
-    /**
-     * The bones this clip could tear: every ragdoll part of the actor whose action timeline the
-     * clip sits on. The replay is found by asking the film which one holds this clip — the clip
-     * editor deliberately does not know, and the search is over a handful of lists.
-     */
     private List<String> candidates()
     {
         List<String> bones = new ArrayList<>();
@@ -116,7 +99,6 @@ public class UITearActionClip extends UIActionClip<TearActionClip>
         return bones;
     }
 
-    /** Ragdoll parts, gathered the way the scene gathers them: marked bones minus unchecked ones. */
     private static void collectBones(Form form, List<String> bones)
     {
         if (form == null)

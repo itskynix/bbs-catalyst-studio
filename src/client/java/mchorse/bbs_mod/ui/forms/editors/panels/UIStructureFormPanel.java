@@ -25,13 +25,6 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Main properties panel for {@link StructureForm}: structure file picker (the world's
- * {@code generated} folder plus BBS's own {@code structures} assets folder, which the icon next
- * to it opens), biome picker (client world's biome registry) and the anchor offset. The tint is
- * not repeated here — the "Material" tab picks it up from the form's {@code color} value like it
- * does for every other form.
- */
 public class UIStructureFormPanel extends UIFormPanel<StructureForm>
 {
     public UIButton structure;
@@ -59,12 +52,10 @@ public class UIStructureFormPanel extends UIFormPanel<StructureForm>
         this.originY = this.createOriginTrackpad(Colors.GREEN, UIKeys.GENERAL_Y);
         this.originZ = this.createOriginTrackpad(Colors.BLUE, UIKeys.GENERAL_Z);
 
-        /* Both buttons name what they pick, so they carry no label of their own */
         this.options.add(UI.row(this.structure, this.openFolder), this.biome);
         this.options.add(UI.label(L10n.lang("bbs.ui.forms.editors.structure.origin")), UI.row(this.originX, this.originY, this.originZ));
     }
 
-    /** One axis of the origin offset, colored like the axis it moves along. */
     private UITrackpad createOriginTrackpad(int color, IKey axis)
     {
         UITrackpad trackpad = new UITrackpad((v) -> this.updateOrigin());
@@ -87,7 +78,6 @@ public class UIStructureFormPanel extends UIFormPanel<StructureForm>
 
     private void openStructurePicker()
     {
-        /* Re-scan so structures saved after the world was opened (or re-saved) show up */
         StructureManager.invalidate();
 
         UIStringOverlayPanel panel = new UIStringOverlayPanel(

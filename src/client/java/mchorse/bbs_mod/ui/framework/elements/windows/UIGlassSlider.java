@@ -11,10 +11,6 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.function.Consumer;
 
-/**
- * A slim trackbar: a 4 pixel rounded rail, the part up to the value filled with the accent, a round
- * thumb with a dark frame that swells under the mouse and while dragged, and the number on the right.
- */
 public class UIGlassSlider extends UIElement
 {
     private static final int VALUE_ROOM = 34;
@@ -56,7 +52,6 @@ public class UIGlassSlider extends UIElement
         return this.value;
     }
 
-    /** The rail, filled up to the thumb, and the thumb, in the look of the interface theme (see {@link UITheme}). */
     public static void paintTrack(UIContext context, int start, int end, int cy, int thumbX, boolean lit, int base)
     {
         UITheme.slider(context.batcher, start, end, cy, thumbX, lit, base);

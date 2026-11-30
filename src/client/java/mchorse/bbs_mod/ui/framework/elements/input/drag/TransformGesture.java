@@ -21,25 +21,6 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 
-/**
- * One transform edit session: what operation runs, along which axes and in which frame, the
- * start snapshot to accept or reject against, the axis-key walk, typed numeric input and the
- * per-frame cursor pumping. The session used to live inside the transform editor widget; it is
- * its own object because everything that talks to it — the gizmo, its sweep pie, the viewport
- * interaction — asks gesture questions, never widget ones.
- *
- * <p>The split of responsibilities around it:
- * <ul>
- * <li>the per-gesture state and math of a single drag kind live in the active
- *     {@link DragStrategy}, created through {@link DragStrategyFactory} when an edit starts and
- *     dropped when it ends; the session is the strategy's {@link DragContext};</li>
- * <li>everything the session needs from the widget that owns it — the edited transform, the
- *     picked frame, the virtual channel writes that fan edits onto selections — comes through
- *     {@link Host}, which the widget implements;</li>
- * <li>the widget stays a plain field editor: rows of value pads that read and write the same
- *     transform the session edits.</li>
- * </ul>
- */
 public class TransformGesture implements DragContext
 {
     private static final double[] CURSOR_X = new double[1];
@@ -47,44 +28,28 @@ public class TransformGesture implements DragContext
 
     private static final Vector3f ZERO_RING_VEC = new Vector3f();
 
-    /**
-     * Everything the session needs from the editor that owns it. The channel writes MUST stay
-     * virtual calls on the editor — that is what routes an edit onto a whole selection in the
-     * delta editors, and into keyframe channels for a replay's root.
-     */
     public interface Host
     {
-        /** The transform being edited (live values); {@code null} when nothing is loaded. */
         Transform getTransform();
 
-        /** The UI context, for the cursor and the accept/reject overlay; {@code null} off screen. */
         UIContext getContext();
 
-        /** Whether the editor renders itself this frame (a rendered editor pumps its own drag). */
         boolean isVisible();
 
-        /** The frame chosen in the editor's space dropdown. */
         TransformSpace pickedSpace();
 
-        /** Whether the edited transform belongs to a model bone (flips the local translate frame). */
         boolean isModel();
 
-        /** Whether the edited bone's rotation is owned by an enabled IK chain. */
         boolean isRotationConstrained();
 
-        /** Whether rotation channels are gimbal angles with no third axis to spare. */
         boolean isRotationChannelOnly();
 
-        /** Per-pixel step of the additive (non-ray) drag for the given operation. */
         float additiveFactor(TransformOp op);
 
-        /** {@code factor} along {@code axis} rotated into the transform's local frame. */
         Vector3f localTranslateVector(double factor, Axis axis);
 
-        /** A freshly built drag from the editor's hotkey supplier, or {@code null}. */
         GizmoDrag freshHotkeyDrag();
 
-        /** Re-read the transform into the editor's value fields (after an off-frame write). */
         void refreshFields();
 
         void setT(Axis axis, double x, double y, double z);
@@ -95,20 +60,15 @@ public class TransformGesture implements DragContext
 
         void setRQuat(Quaternionf quat);
 
-        /** Close the current undo block (fired when a gesture is accepted). */
         void endGesture();
 
-        /** The session was torn down (accepted, rejected or dismissed) — drop cached reads. */
         void gestureStopped();
 
-        /** Diagnostic only: which editor owns this gesture, for the drag log. */
         default String targetName()
         {
             return this.getClass().getSimpleName();
         }
 
-        /** Prefix for the gizmo's readout card, naming the target when the editor draws no
-         *  chips of its own (the replay root names its record here); {@code null} for none. */
         default String readoutPrefix()
         {
             return null;
@@ -123,34 +83,21 @@ public class TransformGesture implements DragContext
     private final Transform cache = new Transform();
     private final Timer checker = new Timer(30);
 
-    /** Drag snapshot the active gesture works against (kept for the gizmo's pie preview). */
     private GizmoDrag drag;
     private boolean hotkeyMode;
 
-    /* The axis-key walk (see AxisSpaceCycle): which axis it is on, whether in its plane
-     * form (Shift), and how many presses deep. A different axis, or any fresh edit
-     * start, restarts it. */
     private Axis axisWalkAxis;
     private boolean axisWalkPlane;
     private int axisWalkStep;
 
-    /** Frame the live edit was walked into by the axis keys, or {@code null} for the
-     *  picker's. Deliberately NOT written back: a walked frame lasts for that edit only. */
     private TransformSpace editSpace;
 
-    /** The live gesture; non-null exactly while {@link #editing}. */
     private DragStrategy strategy;
 
     private final TransformNumericInput numeric = new TransformNumericInput();
 
-    /* Fine-drag (Shift) precision: a virtual cursor that lags the real one,
-     * advancing at {@link DragStrategy#FINE_DRAG_FACTOR} speed while Shift is
-     * held, so every ray gesture slows uniformly without per-mode code. The
-     * lag is the accumulated offset between the two. */
     private final FineCursor fineCursor = new FineCursor();
 
-    /** Full-screen overlay raised while the session runs: LMB accepts, RMB rejects,
-     *  the wheel goes to the live gesture (depth, roll, drag sensitivity). */
     private final UIElement overlay = new AcceptRejectOverlay();
 
     public TransformGesture(Host host)
@@ -158,21 +105,11 @@ public class TransformGesture implements DragContext
         this.host = host;
     }
 
-    /* Edit entry points. The mouse path (a gizmo handle pick) supplies the axes
-     * directly; the keyboard path walks the user-configured hotkey orders. Both
-     * funnel into startEdit, and both start their operation on the first press —
-     * the gizmo shows every element at once, so there is no display mode for a
-     * press to switch first. */
-
     public void enableMode(TransformOp op)
     {
         GizmoDrag drag = this.host.freshHotkeyDrag();
         boolean ray = drag != null;
 
-        /* G/S/R walk their handles in the *_hotkey_order the user configured, wrapping
-         * past the end. Only ray-driven steps with no rendered gizmo drop out — HIDING an
-         * element does not drop its step, or a stripped-bare gizmo would take a whole
-         * operation away from the keyboard. Scale's uniform lever is a step like any other. */
         HotkeyTarget target = this.nextHotkeyTarget(op, ray);
 
         if (target == HotkeyTarget.VIEW)
@@ -193,14 +130,10 @@ public class TransformGesture implements DragContext
         }
         else
         {
-            /* A hotkey-driven operation along a specific axis keeps the hotkey semantics
-             * (numeric input, accept/reject overlay); the axis comes from the configured
-             * hotkey order rather than a fixed cycle. */
             this.startEdit(op, target.axis, null, DragStrategyFactory.Variant.AXIS, drag, true);
         }
     }
 
-    /** The walk step the active edit corresponds to ({@code null} when not editing this op). */
     private HotkeyTarget currentHotkeyTarget(TransformOp op)
     {
         if (!this.editing || this.getOp() != op)
@@ -211,9 +144,6 @@ public class TransformGesture implements DragContext
         if (this.isViewRotate()) return HotkeyTarget.VIEW;
         if (this.isSphereRotate()) return HotkeyTarget.SPHERE;
         if (this.isScreenTranslate()) return HotkeyTarget.SCREEN;
-        /* Before the axis checks: the uniform lever parks on Axis.X, so reading
-         * the axis alone would report it as the X step and the walk would skip
-         * straight past X on the next press. */
         if (this.isScaleAll()) return HotkeyTarget.ALL;
         if (this.axis == Axis.Y) return HotkeyTarget.Y;
         if (this.axis == Axis.Z) return HotkeyTarget.Z;
@@ -236,12 +166,6 @@ public class TransformGesture implements DragContext
         this.enableMode(op, axis, axis2, null);
     }
 
-    /**
-     * Start an operation from a mouse handle pick: the axes come straight
-     * from the picked handle, so this never cycles. The keyboard path goes
-     * through {@link #enableMode(TransformOp)} and the configured hotkey
-     * orders instead.
-     */
     public void enableMode(TransformOp op, Axis axis, Axis axis2, GizmoDrag drag)
     {
         this.startEdit(op, axis == null ? Axis.X : axis, axis2, DragStrategyFactory.Variant.AXIS, drag, axis == null);
@@ -252,7 +176,6 @@ public class TransformGesture implements DragContext
         this.enableSphereRotate(drag, false);
     }
 
-    /** Start whichever free rotation the sphere is configured to drive. */
     public void enableSphereRotate(GizmoDrag drag, boolean hotkeyMode)
     {
         if (BBSSettings.rotate3dSphereMode.get() == 1) this.enableArcball(drag, hotkeyMode);
@@ -289,11 +212,6 @@ public class TransformGesture implements DragContext
         this.startEdit(TransformOp.ROTATE, null, null, DragStrategyFactory.Variant.VIEW, drag, hotkeyMode);
     }
 
-    /**
-     * Start a uniform (three-axis) scale: one lever axis drives all three.
-     * Reached by a mouse pick on the centre cube
-     * and as a step of the S-key walk alike.
-     */
     public void enableUniformScale(GizmoDrag drag)
     {
         this.enableUniformScale(drag, false);
@@ -304,11 +222,6 @@ public class TransformGesture implements DragContext
         this.startEdit(TransformOp.SCALE, Axis.X, null, DragStrategyFactory.Variant.UNIFORM_SCALE, drag, hotkeyMode);
     }
 
-    /**
-     * Start a screen-space (view-plane) translate: the object moves along the
-     * camera's right/up axes in the plane facing the camera. Reached by grabbing
-     * the centre cube and as a step of the G-key walk alike.
-     */
     public void enableScreenTranslate(GizmoDrag drag)
     {
         this.enableScreenTranslate(drag, false);
@@ -319,12 +232,6 @@ public class TransformGesture implements DragContext
         this.startEdit(TransformOp.TRANSLATE, Axis.X, Axis.Y, DragStrategyFactory.Variant.SCREEN, drag, hotkeyMode);
     }
 
-    /**
-     * The one edit-start ritual every entry point funnels into: close any
-     * previous edit, snapshot the transform, build the strategy for the
-     * request and anchor it at the cursor, then raise the accept/reject
-     * overlay.
-     */
     private void startEdit(TransformOp op, Axis axis, Axis axis2, DragStrategyFactory.Variant variant, GizmoDrag drag, boolean hotkeyMode)
     {
         UIContext context = this.host.getContext();
@@ -342,9 +249,6 @@ public class TransformGesture implements DragContext
         }
         else
         {
-            /* Arm the physics rewind for this gesture. Only on a fresh one: re-entering while editing
-             * (switching the op mid-drag) rewinds the transform to the SAME start snapshot, so the sim
-             * the gesture must be able to return to is still the one captured back then. */
             ModelPhysicsRuntime.checkpoint();
         }
 
@@ -354,15 +258,11 @@ public class TransformGesture implements DragContext
         this.hotkeyMode = hotkeyMode;
         this.drag = drag;
 
-        /* Every fresh operation starts back in the picker's frame with the walk at zero
-         * — G/S/R, a handle pick and the walk's own release all come through here. */
         this.editSpace = null;
         this.axisWalkAxis = null;
         this.axisWalkPlane = false;
         this.axisWalkStep = 0;
 
-        /* Scope the IK solve dump to this gesture — the log then holds exactly
-         * the drag being investigated (see ModelIKRuntime#logGesture). */
         ModelIKRuntime.logGesture(true);
 
         this.cache.copy(this.host.getTransform());
@@ -377,15 +277,6 @@ public class TransformGesture implements DragContext
         }
     }
 
-    /**
-     * Constrain the live edit to an axis (with Shift, to the plane perpendicular to it):
-     * rewind to the start values and rebuild the gesture as a plain axis drag.
-     *
-     * <p>The SAME axis pressed again walks Blender's cycle instead of rebuilding the
-     * same constraint: the picker's frame, then the other one ({@link AxisSpaceCycle}),
-     * then no constraint at all ({@link #releaseConstraint}), then over. A different
-     * axis — or the plane form of the same one — restarts the walk.
-     */
     public void setAxis(Axis axis)
     {
         boolean plane = Window.isShiftPressed();
@@ -400,8 +291,6 @@ public class TransformGesture implements DragContext
                 return;
             }
 
-            /* Nothing to fall back to (translate's and rotate's free gestures are
-             * ray-driven), so the walk wraps instead of stalling on that step. */
             step = 0;
         }
 
@@ -442,9 +331,6 @@ public class TransformGesture implements DragContext
         this.rebuildConstrainedGesture();
     }
 
-    /** Rewind to the start values and rebuild the live edit as a plain axis drag on the
-     *  current axes and frame. Rebuilding from the start snapshot every time is what
-     *  makes repeating it free of drift. */
     private void rebuildConstrainedGesture()
     {
         TransformOp op = this.getOp();
@@ -459,22 +345,12 @@ public class TransformGesture implements DragContext
             this.strategy.begin(context.mouseX, context.mouseY);
         }
 
-        /* Re-route an in-progress typed amount onto the freshly picked axis. */
         if (this.numeric.isActive())
         {
             this.applyNumericInput();
         }
     }
 
-    /**
-     * Drop the axis constraint, the last step of the cycle: the operation falls back to
-     * its own free gesture — screen-plane grab, uniform lever, view spin — which are the
-     * same ones a plain G/S/R offers, so no fourth kind of drag is needed.
-     *
-     * <p>Returns whether it could: translate's and rotate's free gestures are ray-driven
-     * (cf. {@link HotkeyTarget#needsRay}), so a keyboard edit with no gizmo has nothing
-     * to drop into and the caller wraps the walk instead.
-     */
     private boolean releaseConstraint()
     {
         TransformOp op = this.getOp();
@@ -508,8 +384,6 @@ public class TransformGesture implements DragContext
         return true;
     }
 
-    /** A frame was picked in the dropdown: the walk's frame would keep overriding the
-     *  hand-picked one for the rest of the edit, so the walk ends here. */
     public void clearWalk()
     {
         this.editSpace = null;
@@ -517,7 +391,6 @@ public class TransformGesture implements DragContext
         this.axisWalkStep = 0;
     }
 
-    /** Rewind every channel to the values captured when the edit began. */
     private void restore()
     {
         this.host.setT(null, this.cache.translate.x, this.cache.translate.y, this.cache.translate.z);
@@ -559,8 +432,6 @@ public class TransformGesture implements DragContext
         }
     }
 
-    /** Tear the session down without touching the transform (the editor was pointed at
-     *  nothing). Accepting and rejecting are the two proper ends of a live session. */
     public void stopEditing()
     {
         this.disable();
@@ -582,31 +453,19 @@ public class TransformGesture implements DragContext
             return;
         }
 
-        /* Rewind BEFORE tearing down: restore() routes a pivot-session revert
-         * through the session's per-bone snapshots, and disable() nulls that
-         * session. Do it the other way round and the rewind falls back to the
-         * per-channel path, which fans the primary's values onto the whole
-         * selection — the bones come back crooked instead of where they were. */
         this.restore();
 
-        /* The pose is back where it started, so the simulation it drove goes back too — otherwise the
-         * chains stay where the drag flung them and lash home over a single tick. */
         ModelPhysicsRuntime.rewindToCheckpoint();
 
         this.disable();
         this.host.refreshFields();
     }
 
-    /** Route a wheel event into the live gesture (depth move, sphere roll). */
     public boolean scroll(UIContext context)
     {
         return this.editing && this.host.getTransform() != null && this.strategy != null && this.strategy.scroll(context);
     }
 
-    /**
-     * The session's share of the keyboard: Enter accepts, Escape rejects, and the rest
-     * feeds the numeric buffer. Returns whether the key was consumed.
-     */
     public boolean keyPressed(UIContext context)
     {
         if (!this.editing)
@@ -630,26 +489,12 @@ public class TransformGesture implements DragContext
         return this.handleNumericInputKey(context);
     }
 
-    /* Numeric (keyboard) input for hotkey-driven transforms */
-
-    /**
-     * Numeric input only rides on the GSR keyboard operations ({@link #hotkeyMode}),
-     * never on a mouse handle drag; the active gesture additionally has a say
-     * (the screen-space grab spreads one drag across two camera axes, so a
-     * single typed scalar is ambiguous there).
-     */
     private boolean acceptsNumericInput()
     {
         return this.editing && this.hotkeyMode && this.host.getTransform() != null
             && this.strategy != null && this.strategy.acceptsNumeric();
     }
 
-    /**
-     * Feed one key into the live numeric buffer: digits and the decimal point
-     * extend it, {@code -} flips the sign, backspace trims it (and hands control
-     * back to the cursor once everything is erased). Returns whether the key was
-     * consumed as numeric input.
-     */
     private boolean handleNumericInputKey(UIContext context)
     {
         if (!this.acceptsNumericInput())
@@ -666,10 +511,6 @@ public class TransformGesture implements DragContext
 
         int key = context.getKeyCode();
 
-        /* While typing on the sphere, X/Y aim the typed angle at the
-         * horizontal (screen-up axis) or vertical (screen-right axis) turn.
-         * Without typed digits they must fall through to the axis keybinds
-         * and constrain to a ring — otherwise they read as dead keys. */
         if (this.numeric.isActive() && this.strategy.handleNumericAxisKey(key))
         {
             this.applyNumericInput();
@@ -697,18 +538,11 @@ public class TransformGesture implements DragContext
         }
     }
 
-    /**
-     * Erasing the whole buffer cancels numeric mode: rewind to the operation's
-     * start and re-anchor the cursor drag at the current pointer so mouse
-     * control resumes without a jump.
-     */
     private void stopNumericInput(UIContext context)
     {
         this.numeric.clear();
         this.restore();
 
-        /* The cursor was free to roam while typing; re-anchor the precision
-         * tracking here so the resumed drag doesn't inherit a stale lag. */
         this.fineCursor.reset(context.mouseX, context.mouseY);
 
         if (this.strategy != null)
@@ -719,7 +553,6 @@ public class TransformGesture implements DragContext
         this.host.refreshFields();
     }
 
-    /** Recompute the transform from the start snapshot plus the typed amount. */
     private void applyNumericInput()
     {
         if (this.host.getTransform() == null || this.strategy == null)
@@ -731,20 +564,8 @@ public class TransformGesture implements DragContext
         this.host.refreshFields();
     }
 
-    /**
-     * Advance the live gesture: wrap the cursor at the window edges (re-anchoring
-     * the strategy at the teleported position) and feed the strategy the cursor —
-     * virtual (Shift-slowed) for ray gestures, raw for the additive fallback,
-     * which damps Shift through its step factor instead.
-     */
     private void updateDrag(UIContext context)
     {
-        /* UIContext.mouseX can't be used because when cursor is outside of window
-         * its position stops being updated. That's why it has to be queried manually
-         * through GLFW...
-         *
-         * It gets updated outside the window only when one of mouse buttons is
-         * being held! */
         GLFW.glfwGetCursorPos(Window.getWindow(), CURSOR_X, CURSOR_Y);
 
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -774,8 +595,6 @@ public class TransformGesture implements DragContext
 
             this.checker.mark();
 
-            /* The wrap re-anchors the drag at the teleported position, so the
-             * virtual cursor resets there too — no lag carries across the seam. */
             this.fineCursor.reset(wrapX, context.mouseY);
 
             if (this.strategy != null)
@@ -803,7 +622,6 @@ public class TransformGesture implements DragContext
         this.host.refreshFields();
     }
 
-    /** Advance a running gesture if it is due. Called from the owning editor's render. */
     public void pump(UIContext context)
     {
         if (this.editing && !this.numeric.isActive() && this.checker.isTime())
@@ -812,18 +630,6 @@ public class TransformGesture implements DragContext
         }
     }
 
-    /**
-     * Keep a running gesture moving when the editor that owns it is NOT drawn — the film's
-     * replay-root gizmo edits a transform with no visible fields at all, and a bone drag
-     * froze the moment its keyframe panel was closed. Called by
-     * {@link mchorse.bbs_mod.ui.utils.GizmoInteraction#update} every frame.
-     *
-     * <p>Strictly only then: a drawn editor pumps from its render, and pumping it from here
-     * as well would advance the same gesture twice in one frame. That is not free the way it
-     * looks — the per-gesture timer that appears to throttle it is only ever armed when the
-     * cursor wraps at a screen edge, so both calls really do go through, and any strategy
-     * that is not perfectly idempotent moves twice.
-     */
     public void pumpIfHidden(UIContext context)
     {
         if (!this.host.isVisible())
@@ -831,8 +637,6 @@ public class TransformGesture implements DragContext
             this.pump(context);
         }
     }
-
-    /* Session state, mostly for the gizmo and its pie */
 
     public boolean isEditing()
     {
@@ -849,17 +653,11 @@ public class TransformGesture implements DragContext
         return this.axis2;
     }
 
-    /** The active edit's operation, or {@code null} when nothing is being edited. */
     public TransformOp getOp()
     {
         return this.strategy == null ? null : this.strategy.op();
     }
 
-    /**
-     * The live gesture driving the edit, or {@code null}. Every (re)start —
-     * including an axis switch mid-edit — builds a fresh instance, so the
-     * gizmo uses its identity to scope per-gesture state (the ring freeze).
-     */
     public DragStrategy getStrategy()
     {
         return this.strategy;
@@ -870,7 +668,6 @@ public class TransformGesture implements DragContext
         return this.hotkeyMode;
     }
 
-    /** Whether the active rotation is one of the sphere's kinds (trackball or arcball). */
     public boolean isSphereRotate()
     {
         return this.strategy != null && this.strategy.isSphere();
@@ -886,8 +683,6 @@ public class TransformGesture implements DragContext
         return this.strategy != null && this.strategy.isScreenTranslate();
     }
 
-    /** Whether the active scale drives all three axes off one lever (centre scale
-     *  handle or an unconstrained S). */
     public boolean isScaleAll()
     {
         return this.strategy != null && this.strategy.isScaleAll();
@@ -905,13 +700,6 @@ public class TransformGesture implements DragContext
         return this.strategy == null ? 0F : this.strategy.accumulatedRotateDeg();
     }
 
-    /**
-     * A short summary of what the active drag has changed so far, for the gizmo's
-     * on-screen readout: degrees for a rotation (axis or view ring by swept angle,
-     * the 3D sphere by net turn), the per-axis offset for a move, the per-axis
-     * factor delta for a scale. Prefixed by the host's target name when it has one.
-     * Returns {@code null} when there is nothing to show.
-     */
     public String getReadout()
     {
         if (!this.editing || this.host.getTransform() == null || this.strategy == null)
@@ -957,8 +745,6 @@ public class TransformGesture implements DragContext
         return -1;
     }
 
-    /* HUD accessors (see TransformGestureHud) */
-
     public boolean isNumericActive()
     {
         return this.numeric.isActive();
@@ -968,8 +754,6 @@ public class TransformGesture implements DragContext
     {
         return this.numeric.display();
     }
-
-    /* DragContext — what the strategies read and write */
 
     @Override
     public Transform transform()
@@ -1001,12 +785,6 @@ public class TransformGesture implements DragContext
         return this.host.freshHotkeyDrag();
     }
 
-    /**
-     * The frame the gizmo and constrained edits operate in: the picker's choice, unless
-     * the live edit was walked into another by its axis key ({@link #setAxis}). The ONLY
-     * frame accessor — the strategies, the hosts' gizmo placement and the HUD chip all
-     * read it here, so nothing can ask a second, staler question.
-     */
     @Override
     public TransformSpace space()
     {
@@ -1037,9 +815,6 @@ public class TransformGesture implements DragContext
         return this.host.targetName();
     }
 
-    /* Blender-style snapping: every gesture is free by default and snaps to
-     * the configured step only while Ctrl is held. Typed numeric input is
-     * exact already, so it never snaps. */
     @Override
     public boolean shouldSnap(TransformOp op)
     {
@@ -1121,9 +896,6 @@ public class TransformGesture implements DragContext
         @Override
         protected boolean subMouseScrolled(UIContext context)
         {
-            /* While sphere-dragging the wheel rolls about the view axis; during a
-             * screen-space grab it drives depth; otherwise it keeps adjusting
-             * the drag sensitivity amplifier as before. */
             if (TransformGesture.this.scroll(context))
             {
                 return true;

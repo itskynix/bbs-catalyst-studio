@@ -31,12 +31,6 @@ import org.lwjgl.glfw.GLFW;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Modern Community Asset Store Creative Hub Screen.
- * Features an atmospheric background with soft accent lights and sparks,
- * dynamic safe area centering, integrated search bar, category filter pills,
- * symmetric card grid with status badges, and quick access to details modal.
- */
 public class UICommunityHubScreen extends UIElement
 {
     public static final HubCategory[] PILL_CATEGORIES = new HubCategory[] {
@@ -70,19 +64,15 @@ public class UICommunityHubScreen extends UIElement
 
         this.panel = panel;
 
-        /* Background atmospheric canvas */
         this.add(new UIRenderable((context) -> this.backdrop.render(context, this.area)));
 
-        /* Main centered card container */
         this.card = new UIElement();
         this.card.relative(this).xy(0.5F, 0.5F).anchor(0.5F);
 
-        /* 1. Header: Blockbuster Catalyst Studio & version c1.4 */
         UIElement header = new UIElement();
         header.relative(this.card).x(0).y(6).w(1F).h(28);
         header.add(new UIRenderable((context) -> this.renderHeader(context, header.area)));
 
-        /* 2. Search Container */
         this.searchContainer = new UIElement();
         this.searchContainer.relative(this.card).x(0.5F).y(38).w(360).h(24).anchor(0.5F, 0F);
 
@@ -104,12 +94,10 @@ public class UICommunityHubScreen extends UIElement
 
         this.searchContainer.add(this.searchBox);
 
-        /* 3. Subtitle / Badge: Community Asset Store */
         UILabel badge = UI.label(UIKeys.COMMUNITY_HUB_BADGE).color(Colors.setA(Colors.WHITE, 0.45F));
         badge.labelAnchor(0.5F, 0.5F);
         badge.relative(this.card).x(0.5F).y(66).w(1F).h(10).anchor(0.5F, 0F);
 
-        /* 4. Category Filter Pills */
         this.pillsRow = new UIElement();
         this.pillsRow.relative(this.card).x(0.5F).y(80).h(18).anchor(0.5F, 0F);
 
@@ -126,7 +114,6 @@ public class UICommunityHubScreen extends UIElement
             this.pillsRow.add(pill);
         }
 
-        /* 5. Projects / Store Card Grid Panel */
         this.projectsPanel = new UIElement()
         {
             @Override
@@ -314,8 +301,6 @@ public class UICommunityHubScreen extends UIElement
         UIOverlay.addOverlay(this.getContext(), overlay, 360, 360);
     }
 
-    /* Rendering */
-
     private void renderHeader(UIContext context, Area area)
     {
         FontRenderer font = context.batcher.getFont();
@@ -352,8 +337,6 @@ public class UICommunityHubScreen extends UIElement
             context.batcher.text(msg, a.mx() - w / 2, a.my() - 4, Colors.setA(Colors.WHITE, 0.45F));
         }
     }
-
-    /* Sub-components */
 
     public static class UICategoryPill extends UIClickable<UICategoryPill>
     {
@@ -472,7 +455,6 @@ public class UICommunityHubScreen extends UIElement
             context.batcher.box(a.x, a.y, a.ex(), a.ey(), bg);
             context.batcher.outline(a.x, a.y, a.ex(), a.ey(), border);
 
-            /* Preview box */
             int pad = 5;
             int px = a.x + pad;
             int py = a.y + pad;
@@ -508,7 +490,6 @@ public class UICommunityHubScreen extends UIElement
                 context.batcher.text(catTitle, px + pw / 2 - catW / 2, py + ph / 2 + 4, Colors.setA(Colors.WHITE, 0.7F), false);
             }
 
-            /* Status badge overlay on preview box */
             boolean isInstalled = this.entry.isInstalled();
             boolean hasUpdate = this.entry.hasUpdate();
 
@@ -525,7 +506,6 @@ public class UICommunityHubScreen extends UIElement
                 context.batcher.text("INSTALLED", px + pw - bw + 2, py + 3, Colors.WHITE, false);
             }
 
-            /* Labels below preview box */
             FontRenderer font = context.batcher.getFont();
             String name = font.limitToWidth(this.entry.name, pw);
             context.batcher.text(name, a.x + pad + 2, py + ph + 4, Colors.WHITE, false);

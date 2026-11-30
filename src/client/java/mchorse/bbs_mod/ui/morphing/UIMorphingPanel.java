@@ -34,7 +34,6 @@ public class UIMorphingPanel extends UIDashboardPanel implements UIMorphStudioSc
     {
         super(dashboard);
 
-        /* Klasik Palet & Editör Mekanizması */
         this.palette = new UIFormPalette(this::setForm);
         this.palette.updatable().cantExit();
         this.palette.immersive();
@@ -62,7 +61,6 @@ public class UIMorphingPanel extends UIDashboardPanel implements UIMorphStudioSc
             }
         });
 
-        /* Modern Morphing Studio & Canlı 3D Podyum Ekranı */
         this.studioScreen = new UIMorphStudioScreen(this, false);
         this.studioScreen.full(this);
 
@@ -75,7 +73,6 @@ public class UIMorphingPanel extends UIDashboardPanel implements UIMorphStudioSc
         this.onAppear(this::enterMorphing);
         this.onDisappear(this::leaveMorphing);
 
-        /* What the tour of this panel points at */
         TourAnchors.register("morphing.forms", () -> this.palette.list.forms);
         TourAnchors.register("morphing.edit", () -> this.palette.list.edit);
         TourAnchors.register("morphing.demorph", () -> this.demorph);
@@ -131,7 +128,6 @@ public class UIMorphingPanel extends UIDashboardPanel implements UIMorphStudioSc
     {
         this.palette.list.forms.scroll.scrollSpeed = 40;
 
-        /* No player (the studio opened from the title screen): there is no morph to show */
         Morph morph = MinecraftClient.getInstance().player instanceof IMorphProvider provider ? provider.getMorph() : null;
         Form playerForm = morph != null ? morph.getForm() : null;
 

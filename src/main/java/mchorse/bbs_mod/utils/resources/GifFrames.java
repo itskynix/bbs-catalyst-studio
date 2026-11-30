@@ -12,21 +12,10 @@ import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
 
-/**
- * A GIF read into its frames: the pictures stacked top to bottom into one strip, the layout an
- * animated texture's sheet uses, so the strip is cut into frames the same way; and how long
- * each of them is shown, in milliseconds.
- *
- * <p>The strip belongs to whoever read the file, and is theirs to {@link Pixels#delete()}.</p>
- */
 public class GifFrames
 {
     public static final String EXTENSION = ".gif";
 
-    /**
-     * A frame that says it lasts (next to) no time is shown for a tenth of a second: the
-     * convention every browser follows, and so the speed such a GIF was made to play at.
-     */
     private static final int SHORTEST_DELAY = 20;
     private static final int DEFAULT_DELAY = 100;
 
@@ -70,7 +59,6 @@ public class GifFrames
                 throw new IOException("The GIF has no frames");
             }
 
-            /* The delays are the decoder's to hand out and ours to free */
             IntBuffer times = MemoryUtil.memIntBuffer(delays.get(0), frames);
             int[] milliseconds = new int[frames];
 

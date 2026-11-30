@@ -17,16 +17,6 @@ import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
 import java.util.function.IntSupplier;
 
-/**
- * A strip of tabs: a scrollable row (or column) of tab elements with the active one marked,
- * an optional label card for icon-only tabs, and hooks for what the owner does when a tab is
- * selected, closed or reordered.
- *
- * <p>The strip does not own the model. Owners rebuild the tabs from their own list
- * ({@link #removeAll()}, then {@link #addTab} per tab) and answer {@link #active} on demand,
- * so the tab bars of the UI (panel switchers, editor documents, dock stacks) share the looks
- * and the input plumbing without sharing a data structure.</p>
- */
 public class UITabStrip extends UIScrollView
 {
     private final List<UIElement> tabs = new ArrayList<>();
@@ -50,7 +40,6 @@ public class UITabStrip extends UIScrollView
         this.direction(direction);
     }
 
-    /** Lay the tabs along {@code direction}; the scroll axis follows. */
     public UITabStrip direction(ScrollDirection direction)
     {
         this.scroll.direction = direction;
@@ -67,7 +56,6 @@ public class UITabStrip extends UIScrollView
         return this;
     }
 
-    /** Index of the active tab, asked at render time so the owner's state stays the truth. */
     public UITabStrip active(IntSupplier active)
     {
         this.active = active;
@@ -75,11 +63,6 @@ public class UITabStrip extends UIScrollView
         return this;
     }
 
-    /**
-     * Fill behind the active tab instead of marking it with the highlight bar — asking for a
-     * fill is what turns the bar off, so a tab that wants to melt into the content below it
-     * (a document tab) says so once, and every other strip keeps the mark the rest of the UI uses.
-     */
     public UITabStrip activeColor(IntSupplier color)
     {
         this.activeColor = color;
@@ -88,7 +71,6 @@ public class UITabStrip extends UIScrollView
         return this;
     }
 
-    /** Move the highlight bar to {@code edge} — the side of the tab that faces the content. */
     public UITabStrip activeEdge(Direction edge)
     {
         this.activeEdge = edge;
@@ -103,7 +85,6 @@ public class UITabStrip extends UIScrollView
         return this;
     }
 
-    /** Label per tab for the card shown next to the cursor while hovering icon-only tabs. */
     public UITabStrip hoverLabels(IntFunction<IKey> labels)
     {
         this.hoverLabels = labels;
@@ -111,7 +92,6 @@ public class UITabStrip extends UIScrollView
         return this;
     }
 
-    /** Never scroll: tabs that don't fit are simply cut off at the edge. */
     public UITabStrip fixed()
     {
         this.fixed = true;
@@ -133,15 +113,12 @@ public class UITabStrip extends UIScrollView
         return this;
     }
 
-    /** Called with (from, to); the owner reorders its model and rebuilds the strip. */
     public UITabStrip onReorder(BiConsumer<Integer, Integer> callback)
     {
         this.onReorder = callback;
 
         return this;
     }
-
-    /* Tabs */
 
     public <T extends UIElement> T addTab(T tab)
     {
@@ -174,10 +151,6 @@ public class UITabStrip extends UIScrollView
         this.tabs.clear();
     }
 
-    /**
-     * Index of the tab under the cursor in screen coordinates (the scroll offset is taken
-     * into account), or -1. Usable from outside the strip, e.g. by a drag that targets a tab.
-     */
     public int getTabIndex(int mouseX, int mouseY)
     {
         if (!this.area.isInside(mouseX, mouseY))
@@ -230,12 +203,6 @@ public class UITabStrip extends UIScrollView
         }
     }
 
-    /* Input */
-
-    /**
-     * Runs before the pressed tab itself hears the click; return true to claim the press.
-     * The dock uses it to arm a drag that may or may not turn into a tab activation.
-     */
     protected boolean pressTab(int index, UIContext context)
     {
         return false;
@@ -262,7 +229,6 @@ public class UITabStrip extends UIScrollView
     {
         super.resize();
 
-        /* No scroll size means the wheel has nothing to move and no edge shadows get drawn */
         if (this.fixed)
         {
             this.scroll.scrollSize = 0;
@@ -270,12 +236,6 @@ public class UITabStrip extends UIScrollView
         }
     }
 
-    /* Rendering */
-
-    /**
-     * Mark where an external drag would insert: right after tab {@code index}, clamped to
-     * the strip. Call it from outside the strip's clip so the caret stays visible at the edge.
-     */
     public void renderInsertionCaret(UIContext context, int index)
     {
         UIElement tab = this.getTab(index);
@@ -315,12 +275,6 @@ public class UITabStrip extends UIScrollView
         this.renderHoverCard(context);
     }
 
-    /**
-     * Only the active tab is marked here. A tab under the cursor answers with itself — its icon
-     * or its word changes tone, and an icon-only strip names it on a card besides — so a fill
-     * behind it said the same thing a second time, on the one strip of the UI where the marks
-     * are already the loudest.
-     */
     @Override
     protected void preRender(UIContext context)
     {
@@ -341,7 +295,6 @@ public class UITabStrip extends UIScrollView
         super.preRender(context);
     }
 
-    /** Whether the label card may show right now; a drag in flight, say, hides it. */
     protected boolean canShowHoverCard()
     {
         return true;
@@ -365,7 +318,6 @@ public class UITabStrip extends UIScrollView
 
         if (!label.isEmpty())
         {
-            /* Above the strip, or below it when the strip sits at the top of the screen */
             int ty = this.area.y - 14;
 
             context.batcher.textCard(label, context.mouseX + 6, ty < 2 ? this.area.ey() + 4 : ty);

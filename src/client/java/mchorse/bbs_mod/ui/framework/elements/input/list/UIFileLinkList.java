@@ -55,9 +55,6 @@ public class UIFileLinkList extends UIList<UIFileLinkList.FileLink>
         this.setPath(link, true);
     }
 
-    /**
-     * Set current link
-     */
     public void setPath(Link link, boolean fastForward)
     {
         if (link == null || link.source.isEmpty())

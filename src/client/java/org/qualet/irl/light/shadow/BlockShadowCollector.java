@@ -14,24 +14,6 @@ import net.minecraft.world.BlockView;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Walks the bbox of a local light and gathers every block whose shape is
- * non-empty so its silhouette can be baked into per-light depth maps.
- *
- * Shape priority is cullingShape -> collisionShape -> outlineShape. For
- * fences / glass panes / iron bars cullingShape uses thin arms (radius
- * 1/16) so the post and arms decompose into distinct sub-AABBs with gaps
- * between them - exactly the lacy silhouette we want. collisionShape and
- * outlineShape use the same radius as the post, so on a connected block
- * they fuse into a single wide plank with no gaps.
- *
- * Fallbacks catch blocks where cullingShape is empty (signs, torches,
- * transparent decoratives), and finally outline for open trapdoors /
- * ladders / open doors where collision is also empty.
- *
- * The caller is responsible for clamping {@code radius} (the bake far-plane
- * may exceed the collection radius; blocks beyond it just cast no shadow).
- */
 public final class BlockShadowCollector
 {
     private BlockShadowCollector()
@@ -80,30 +62,10 @@ public final class BlockShadowCollector
                     BlockState state = world.getBlockState(mut);
                     if (state.isAir()) continue;
 
-                    // The block the light sits INSIDE (an emitting torch /
-                    // glowstone / lantern / lava / ...) must not cast a shadow:
-                    // the bulb is inside it, so its own silhouette would
-                    // otherwise trap the light in its own depth map. Scoped to
-                    // the host cell (floor of the light position) so emitters
-                    // ELSEWHERE in range still cast shadows normally. Same idea
-                    // as the INVISIBLE ModelBlock skip just below.
                     if (x == hostX && y == hostY && z == hostZ && state.getLuminance() > 0) continue;
 
-                    // BlockRenderType.INVISIBLE means the block draws nothing
-                    // through the vanilla render path - ModelBlock, barrier,
-                    // light_block, structure_void. ModelBlock in particular
-                    // hosts the IRLight itself and would otherwise bake a
-                    // phantom full-cube around the bulb (its outline falls
-                    // back to VoxelShapes.fullCube because Block has no
-                    // override and collision is empty), trapping the light
-                    // inside its own shadow map.
                     if (state.getRenderType() == BlockRenderType.INVISIBLE) continue;
 
-                    // Cutout blocks (doors with glass, iron bars, trapdoors,
-                    // ladders, leaves) are baked from their textured BakedModel
-                    // via vanilla's alpha-test cutout shader so transparent
-                    // texture pixels let light through. Shape is unused for
-                    // these - geometry comes from the model, not the AABB.
                     boolean cutout;
                     try
                     {
@@ -147,26 +109,10 @@ public final class BlockShadowCollector
         return out;
     }
 
-    /** How a state would enter a bake, mirroring collectForLight's decisions:
-     *  NONE never emits geometry, CUTOUT bakes its textured BakedModel, SHAPE
-     *  bakes its resolved VoxelShape. */
     private static final int KIND_NONE = 0;
     private static final int KIND_CUTOUT = 1;
     private static final int KIND_SHAPE = 2;
 
-    /**
-     * True when swapping {@code oldState} for {@code newState} at {@code pos}
-     * provably leaves every lamp's baked silhouette unchanged, so the block
-     * cache does NOT need to invalidate. Used by
-     * {@link BlockShadowCache#invalidateChange} to ignore state churn that a
-     * depth map can't see: grass->dirt, a furnace lighting up, fluid level
-     * ticks (fluids are INVISIBLE render type), leaves' distance updates.
-     *
-     * The classification here must stay in lockstep with collectForLight
-     * above; any new keep/skip rule there needs a matching input here. On any
-     * doubt (cutout models that differ, resolution throwing) this returns
-     * false — a wasted rebake is cheap, a stale shadow is a visible bug.
-     */
     public static boolean sameSilhouette(BlockView world, BlockPos pos,
                                          BlockState oldState, BlockState newState)
     {
@@ -183,27 +129,16 @@ public final class BlockShadowCollector
             {
                 return false;
             }
-            // The host-cell emitter skip keys on luminance>0: a lamp living
-            // inside this block drops it from its caster list only while it
-            // emits, so a luminance flip (redstone lamp) changes that lamp's
-            // list even with an identical shape. We can't see host cells from
-            // here, so treat any flip as a real change.
             if ((oldState.getLuminance() > 0) != (newState.getLuminance() > 0))
             {
                 return false;
             }
             if (oldKind == KIND_CUTOUT)
             {
-                // Cutout geometry is the baked model. States sharing one baked
-                // model instance (leaves distance=1 vs 2, fire ages) render
-                // identically; distinct instances may differ — assume they do.
                 BlockModels models = MinecraftClient.getInstance().getBakedModelManager().getBlockModels();
                 return models.getModel(oldState) == models.getModel(newState);
             }
             VoxelShape a = shapeOut[0], b = shapeOut[1];
-            // Most blocks serve shapes from per-state static caches (full cubes
-            // are one singleton), so identity catches the common case; fall
-            // back to comparing the AABB decomposition the bake actually draws.
             return a == b || a.getBoundingBoxes().equals(b.getBoundingBoxes());
         }
         catch (Throwable t)
@@ -212,8 +147,6 @@ public final class BlockShadowCollector
         }
     }
 
-    /** Classify one state the way collectForLight would treat it; for
-     *  KIND_SHAPE the resolved shape is left in {@code shapeOut[slot]}. */
     private static int casterKind(BlockView world, BlockPos pos, BlockState state,
                                   VoxelShape[] shapeOut, int slot)
     {
@@ -231,7 +164,6 @@ public final class BlockShadowCollector
         }
         catch (Throwable t)
         {
-            // collectForLight treats a throwing layer lookup as non-cutout too
         }
         VoxelShape shape = state.getCullingShape(world, pos);
         if (shape == null || shape.isEmpty())

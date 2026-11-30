@@ -5,9 +5,6 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
-/**
- * This class represents a scale of an axis
- */
 public class Scale
 {
     private static final long ZOOM_DURATION_NS = 130_000_000L;
@@ -76,8 +73,6 @@ public class Scale
         this.anchor = scale.anchor;
     }
 
-    /* Convenience methods */
-
     public void set(double shift, double zoom)
     {
         this.setShift(shift);
@@ -113,7 +108,6 @@ public class Scale
     {
         int factor = (int) (60F / zoom);
 
-        /* Hardcoded caps */
         if (factor > 10000) factor = 10000;
         else if (factor > 5000) factor = 5000;
         else if (factor > 2500) factor = 2500;
@@ -128,8 +122,6 @@ public class Scale
 
         return factor <= 0 ? 1 : factor;
     }
-
-    /* Getters/setters */
 
     public void setShift(double shift)
     {
@@ -207,11 +199,6 @@ public class Scale
         return this.mult;
     }
 
-    /* Graphing code */
-
-    /**
-     * Convert the value to on-screen coordinate
-     */
     public double to(double value)
     {
         double factor = (this.inverse
@@ -227,9 +214,6 @@ public class Scale
         return factor;
     }
 
-    /**
-     * Convert on-screen coordinate to value
-     */
     public double from(double mouse)
     {
         if (this.area != null)
@@ -255,8 +239,6 @@ public class Scale
 
         return this.from(this.direction.getPosition(this.area, this.inverse ? 0 : 1));
     }
-
-    /* Viewport manipulation methods */
 
     public boolean isInView(double value)
     {
@@ -384,7 +366,6 @@ public class Scale
         this.anchor = 0F;
     }
 
-    /** Queue a wheel step from the last displayed scale, keeping its point under the cursor. */
     public void animateZoom(float anchor, double wheel)
     {
         this.animateZoom(anchor, wheel, 1D);
@@ -398,8 +379,6 @@ public class Scale
         }
 
         double direction = Math.signum(wheel);
-        /* Repeated steps accumulate; reversing the wheel responds immediately instead of
-         * first finishing the queued movement in the opposite direction. */
         double base = this.zoomAnimating && this.zoomDirection == direction && this.hasZoomArea()
             ? this.zoomTarget : this.getZoom();
         this.zoomStart = this.getZoom();
@@ -420,7 +399,6 @@ public class Scale
         this.zoomAnimating = this.zoomStart > 0 && this.zoomTarget != this.zoomStart;
     }
 
-    /** Advance once before rendering and hit testing; direct viewport changes cancel the animation. */
     public void updateZoom()
     {
         if (!this.zoomAnimating) return;
@@ -437,11 +415,9 @@ public class Scale
             : Math.exp(Math.log(this.zoomStart) + (Math.log(this.zoomTarget) - Math.log(this.zoomStart)) * eased);
 
         this.zoomAnchor(this.zoomAnchor, zoom - this.getZoom());
-        /* zoomAnchor uses the immediate setters, which cancel pending animation. */
         this.zoomAnimating = progress < 1D;
     }
 
-    /** Freeze at the displayed scale so a new gesture starts exactly where the user clicked. */
     public void stopZoom()
     {
         this.zoomAnimating = false;

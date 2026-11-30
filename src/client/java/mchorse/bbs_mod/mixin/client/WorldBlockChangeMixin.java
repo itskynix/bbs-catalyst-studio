@@ -57,11 +57,8 @@ public class WorldBlockChangeMixin
             }
         }
 
-        /* Recap: a block broken, placed or used goes into the recording at its tick, with its
-         * dimension and BlockEntity payload; over a block a shown recap set, it updates live state */
         RecapRecorder.onBlockChanged(world, pos, oldState, newState, null, toNbt);
 
-        /* A decay volume over this block rebuilds its surfaces in the very next frame */
         DecayFormRenderer.onBlockChanged(pos);
     }
 

@@ -14,8 +14,6 @@ public class MapType extends BaseType implements Iterable<Map.Entry<String, Base
 {
     public final Map<String, BaseType> elements;
 
-    /* Accessors */
-
     public MapType()
     {
         this(true);
@@ -88,8 +86,6 @@ public class MapType extends BaseType implements Iterable<Map.Entry<String, Base
         return this.elements.keySet();
     }
 
-    /* Byte array accessors */
-
     public void putByteArray(String key, byte[] value)
     {
         this.put(key, new ByteArrayType(value));
@@ -106,8 +102,6 @@ public class MapType extends BaseType implements Iterable<Map.Entry<String, Base
 
         return BaseType.is(value, BaseType.TYPE_BYTE_ARRAY) ? ((ByteArrayType) value).value : defaultValue;
     }
-
-    /* Boolean accessors */
 
     public void putBool(String key, boolean value)
     {
@@ -126,8 +120,6 @@ public class MapType extends BaseType implements Iterable<Map.Entry<String, Base
         return BaseType.isNumeric(value) ? value.asNumeric().boolValue() : defaultValue;
     }
 
-    /* Byte accessors */
-
     public void putByte(String key, byte value)
     {
         this.put(key, new ByteType(value));
@@ -144,8 +136,6 @@ public class MapType extends BaseType implements Iterable<Map.Entry<String, Base
 
         return BaseType.isNumeric(value) ? value.asNumeric().byteValue() : defaultValue;
     }
-
-    /* Short accessors */
 
     public void putShort(String key, short value)
     {
@@ -164,8 +154,6 @@ public class MapType extends BaseType implements Iterable<Map.Entry<String, Base
         return BaseType.isNumeric(value) ? value.asNumeric().shortValue() : defaultValue;
     }
 
-    /* Int accessors */
-
     public void putInt(String key, int value)
     {
         this.put(key, new IntType(value));
@@ -182,8 +170,6 @@ public class MapType extends BaseType implements Iterable<Map.Entry<String, Base
 
         return BaseType.isNumeric(value) ? value.asNumeric().intValue() : defaultValue;
     }
-
-    /* Float accessors */
 
     public void putFloat(String key, float value)
     {
@@ -202,8 +188,6 @@ public class MapType extends BaseType implements Iterable<Map.Entry<String, Base
         return BaseType.isNumeric(value) ? value.asNumeric().floatValue() : defaultValue;
     }
 
-    /* Long accessors */
-
     public void putLong(String key, long value)
     {
         this.put(key, new LongType(value));
@@ -220,8 +204,6 @@ public class MapType extends BaseType implements Iterable<Map.Entry<String, Base
 
         return BaseType.isNumeric(value) ? value.asNumeric().longValue() : defaultValue;
     }
-
-    /* Double accessors */
 
     public void putDouble(String key, double value)
     {
@@ -240,8 +222,6 @@ public class MapType extends BaseType implements Iterable<Map.Entry<String, Base
         return BaseType.isNumeric(value) ? value.asNumeric().doubleValue() : defaultValue;
     }
 
-    /* String accessors */
-
     public void putString(String key, String value)
     {
         this.put(key, new StringType(value));
@@ -258,8 +238,6 @@ public class MapType extends BaseType implements Iterable<Map.Entry<String, Base
 
         return BaseType.isString(value) ? ((StringType) value).value : defaultValue;
     }
-
-    /* Map and list accessors */
 
     public ListType getList(String key)
     {
@@ -284,8 +262,6 @@ public class MapType extends BaseType implements Iterable<Map.Entry<String, Base
 
         return BaseType.isMap(value) ? (MapType) value : defaultValue;
     }
-
-    /* Implementations */
 
     @Override
     public void traverseKeys(DataStorageContext context)

@@ -38,12 +38,6 @@ import org.joml.Vector4f;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Hover preview for keyframes: when the mouse rests on a keyframe point, a small
- * window shows what the keyframe holds — the actual color, the actual texture,
- * the form posed by a pose/bone keyframe, T/R/S numbers for transforms, and the
- * plain value for scalars.
- */
 public class UIKeyframePreviewTooltip implements ITooltip
 {
     private static final Area AREA = new Area();
@@ -57,8 +51,6 @@ public class UIKeyframePreviewTooltip implements ITooltip
 
     private final UIKeyframes keyframes;
 
-    /* Pose preview cache: the posed form copy is rebuilt only when the hovered
-     * keyframe (or its tick/value) changes, not every frame */
     private Keyframe poseKeyframe;
     private float poseTick;
     private Object poseValue;
@@ -121,8 +113,6 @@ public class UIKeyframePreviewTooltip implements ITooltip
             return null;
         }
 
-        /* No preview while dragging/selecting/etc., or in the Ctrl (remove/create)
-         * and Alt (duplicate/column select) modifier modes */
         if (this.keyframes.isInteracting() || Window.isCtrlPressed() || Window.isAltPressed())
         {
             return null;
@@ -138,13 +128,6 @@ public class UIKeyframePreviewTooltip implements ITooltip
         return pair != null && pair.b == KeyframeType.REGULAR ? pair : null;
     }
 
-    /* Layout */
-
-    /**
-     * Compute the preview window's area near the cursor (above and to the right of
-     * it, flipped/clamped to stay on screen) and render a semi-transparent backdrop
-     * for it.
-     */
     private Area start(UIContext context, int w, int h)
     {
         TooltipPlacement.nearMouse(context, w, h, CURSOR_OFFSET, false, 6, AREA);
@@ -163,8 +146,6 @@ public class UIKeyframePreviewTooltip implements ITooltip
 
         return AREA;
     }
-
-    /* Per-type previews */
 
     private void renderColor(UIContext context, Color color)
     {
@@ -201,7 +182,6 @@ public class UIKeyframePreviewTooltip implements ITooltip
             return;
         }
 
-        /* Fit big textures into the preview box, integer-upscale tiny ones */
         if (fw > TEXTURE_SIZE || fh > TEXTURE_SIZE)
         {
             float scale = TEXTURE_SIZE / (float) Math.max(fw, fh);
@@ -278,8 +258,6 @@ public class UIKeyframePreviewTooltip implements ITooltip
         }
     }
 
-    /* Pose form assembly */
-
     private void clearPoseCache()
     {
         this.poseKeyframe = null;
@@ -326,8 +304,6 @@ public class UIKeyframePreviewTooltip implements ITooltip
             return evaluated;
         }
 
-        /* Fallback for channels that don't live in a FormProperties (non-film
-         * editors): the keyframe's value lands on a clean copy's base state */
         Form copy = FormUtils.copy(owner);
 
         if (copy == null)
@@ -349,8 +325,6 @@ public class UIKeyframePreviewTooltip implements ITooltip
             return null;
         }
 
-        /* Bone track: the keyframe's transform stacks onto the base pose's bone,
-         * matching FormProperties.applyProperty */
         TrackId path = TrackId.parse(sheet.id, TrackKind.BONE);
 
         if (path == null || !(copy instanceof IPosedForm posedForm) || !(value instanceof Transform boneValue))
@@ -372,14 +346,6 @@ public class UIKeyframePreviewTooltip implements ITooltip
         return copy;
     }
 
-    /**
-     * The honest pose preview: the film's own playback code evaluates ALL channels
-     * at the keyframe's tick on a copy of the root form, so pose layers (pose,
-     * overlays, bone tracks) combine exactly like they do during playback. Returns
-     * the copy's counterpart of the owner form, or null when the channel doesn't
-     * belong to a {@link FormProperties} (non-film editors fall back to the plain
-     * "config + keyframe value" preview).
-     */
     private Form evaluateAtTick(UIKeyframeSheet sheet, Form owner, Keyframe keyframe)
     {
         if (!(sheet.channel.getParent() instanceof FormProperties properties))
@@ -400,8 +366,6 @@ public class UIKeyframePreviewTooltip implements ITooltip
 
         return path.isEmpty() ? copy : FormUtils.getForm(copy, path);
     }
-
-    /* Text previews */
 
     private List<String> getLines(IKeyframeFactory factory, Object value)
     {

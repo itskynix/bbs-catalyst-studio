@@ -72,29 +72,8 @@ import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
-/**
- * The config editor of the model panel: everything the model's {@link ModelConfig} says, laid out
- * over the preview it shares with the panel's other editor.
- *
- * <p>A strip of icon tabs over one page at a time ({@link Tab}): the general settings, the bones,
- * the welds, the armor, the held items, the first-person hands, the poses. The page that's open
- * decides what the preview shows ({@link #applyPreview()}) — the armor is worn on the armor page,
- * the items held on the items page, the first-person view is the first-person page, the model
- * sneaks on the poses page — so there is nothing to toggle by hand.</p>
- *
- * <p>The pages are built exactly once, in the constructor; opening a model only refills their
- * bodies ({@link #fill(ModelConfig)}). That's what keeps the fold state, the scroll position and
- * the focused control alive across an edit — a list add/remove refills just that list's container,
- * never the whole page.</p>
- *
- * <p>What is edited belongs to the panel — the open config, the live model instance behind it, the
- * preview, the undo over all of it — and this editor only says what the pages are and keeps them in
- * step with it. Its keybinds are its own, so they go quiet by themselves while the panel is showing
- * its other editor.</p>
- */
 public class UIModelConfigEditor extends UIElement
 {
-    /** The pages, in the order of their tabs. */
     public enum Tab
     {
         GENERAL(Icons.GEAR, UIKeys.FORMS_EDITORS_GENERAL),
@@ -118,32 +97,25 @@ public class UIModelConfigEditor extends UIElement
 
     private static final Tab[] TABS = Tab.values();
 
-    /** The tab strip's height — the dock stacks' one, since the strip is drawn like theirs. */
     private static final int TABS_HEIGHT = 20;
 
-    /** The page that was open last; kept across models and across leaving and re-entering the panel. */
     private static Tab lastTab = Tab.GENERAL;
 
     private static final CubeFace[] FACES = CubeFace.values();
 
-    /* The role dots of the bone tree: rightmost, a mirror bone is set; next to it, a picking override. */
     private static final int MARKER_MIRROR = Colors.A100 | Colors.CYAN;
     private static final int MARKER_PICKING = Colors.A100 | Colors.ORANGE;
 
-    /** The panel this editor lives in: what it edits, and the preview it edits it against. */
     private final UIModelEditorPanel modelPanel;
 
     public UITabStrip tabs;
 
     private final UIScrollView[] pages = new UIScrollView[TABS.length];
 
-    /** The config the pages are bound to; the panel's, handed over on every fill. */
     private ModelConfig data;
 
-    /** Which hand the held items page shows. */
     private boolean offHand;
 
-    /* The general page's sections, built once. */
     private UISection generalSection;
     private UISection renderSection;
     private UISection sizeSection;
@@ -151,7 +123,6 @@ public class UIModelConfigEditor extends UIElement
     private UISection warningsSection;
     private UISection[] sections;
 
-    /* The bodies refilled per model or per list change. Every body made by body() is listed here. */
     private final List<UIElement> bodies = new ArrayList<>();
     private UIElement proceduralBody;
     private int proceduralPreview;
@@ -161,11 +132,9 @@ public class UIModelConfigEditor extends UIElement
     private UIElement lookAtBody;
     private UIElement warningsBody;
 
-    /** The picked bone's / weld's settings, under their lists. */
     private UIElement bonePanel;
     private UIElement weldPanel;
 
-    /* The "list + settings" blocks: the attachment slots, the welds. The bone tree is one too, with its own list class. */
     private SlotBlock armor;
     private SlotBlock items;
     private SlotBlock firstPerson;
@@ -179,17 +148,13 @@ public class UIModelConfigEditor extends UIElement
     private UIIcon dupeWeld;
     private UIIcon removeWeld;
 
-    /** The poses page: the config's two poses picked by a tab strip, the editor of the picked one under it. */
     private UITabStrip poseTabs;
     private UIModelPoseEditor poseEditor;
 
-    /** Which pose the poses page shows: the default one, or the sneaking one. */
     private boolean defaultPose;
 
-    /** Whether the pose editor is in its two-column arrangement, which this pane's width decides. */
     private boolean wide;
 
-    /** Set while fill() refills everything, so the bodies don't each trigger a re-layout. */
     private boolean bulkFill;
 
     private final EntryClipboard welds = new EntryClipboard(PresetManager.MODEL_WELDS, "_CopyModelWeld");
@@ -204,18 +169,11 @@ public class UIModelConfigEditor extends UIElement
         this.registerKeybinds();
     }
 
-    /** The live model instance behind the open config — the panel's, asked fresh: a reload swaps it. */
     private ModelInstance instance()
     {
         return this.modelPanel.getInstance();
     }
 
-    /**
-     * What the preview shows while this editor is the open one: the armor is worn only on the armor
-     * page and the items held only on the items page (so each is seen against the bare model), the
-     * first-person page is the first-person view, and the model sneaks on the poses page — so the
-     * sneaking pose is what's being edited, the way the animator applies it in play.
-     */
     public void applyPreview()
     {
         UIModelEditorRenderer renderer = this.modelPanel.renderer;
@@ -226,11 +184,6 @@ public class UIModelConfigEditor extends UIElement
         renderer.getEntity().setSneaking(lastTab == Tab.POSES && !this.defaultPose);
     }
 
-    /**
-     * The pose editor's arrangement follows this pane's width — two columns once it's wide enough,
-     * the form editor's rule. Done as the width lands and before the children lay themselves out, so
-     * the new arrangement is what they measure against.
-     */
     @Override
     protected void afterResizeApplied()
     {
@@ -245,7 +198,6 @@ public class UIModelConfigEditor extends UIElement
         super.afterResizeApplied();
     }
 
-    /** The keys of the pages; registered here, so they go quiet while another editor is up. */
     private void registerKeybinds()
     {
         IKey category = UIKeys.MODEL_EDITOR_TITLE;
@@ -256,9 +208,6 @@ public class UIModelConfigEditor extends UIElement
         this.keys().register(Keys.MODEL_EDITOR_EXPAND_ALL, () -> this.setAllExpanded(true)).active(open).category(category);
         this.keys().register(Keys.MODEL_EDITOR_COLLAPSE_ALL, () -> this.setAllExpanded(false)).active(open).category(category);
     }
-
-    /* Tabs. The strip is the dock stacks' one — square icons, the name on a card under the cursor, the
-     * open one marked by the bar at its bottom edge. */
 
     private void createTabs()
     {
@@ -282,7 +231,6 @@ public class UIModelConfigEditor extends UIElement
         {
             UIIcon icon = new UIIcon(tab.icon, null);
 
-            /* Stays white under the cursor: the label card is the hover cue here */
             icon.hoverColor(Colors.WHITE).wh(TABS_HEIGHT, TABS_HEIGHT);
             this.tabs.addTab(icon);
         }
@@ -305,7 +253,6 @@ public class UIModelConfigEditor extends UIElement
         return this.pages[tab.ordinal()];
     }
 
-    /** Open a page: it's the one shown, and the preview follows it. */
     private void openTab(Tab tab)
     {
         if (tab == Tab.PROCEDURAL && this.data != null) this.fillProcedural();
@@ -313,7 +260,6 @@ public class UIModelConfigEditor extends UIElement
         this.modelPanel.refreshPreview();
     }
 
-    /** Show a page and nothing else — the preview is the panel's to sync, and it does it around this. */
     private void showPage(Tab tab)
     {
         lastTab = tab;
@@ -341,7 +287,6 @@ public class UIModelConfigEditor extends UIElement
         UIUtils.playClick();
     }
 
-    /** Ctrl+F: the bones page, with the caret in the tree's search box. */
     public void findBone()
     {
         this.openTab(Tab.BONES);
@@ -349,12 +294,8 @@ public class UIModelConfigEditor extends UIElement
         UIUtils.playClick();
     }
 
-    /* Page scaffolding. Built once here; only the bodies below get refilled. */
-
     private void createPages()
     {
-        /* General: what the loader had to work around, first and only when there is any; then the
-         * plain settings in a few folded sections. */
         this.warningsSection = this.section(UIKeys.MODEL_EDITOR_WARNINGS, true);
         this.warningsSection.title.tooltip(UIKeys.MODEL_EDITOR_WARNINGS_TOOLTIP);
         this.warningsBody = this.body();
@@ -382,8 +323,6 @@ public class UIModelConfigEditor extends UIElement
         this.proceduralBody = this.body();
         this.page(Tab.PROCEDURAL).add(this.proceduralBody);
 
-        /* Bones: the tree with the picked bone's settings under it — no header, it IS the page. The tree
-         * takes whatever height the page has left after the rest; the ask is a floor, not the wish. */
         this.bones = new UIModelBoneList((list) -> this.fillBone(), () -> this.data == null ? null : this.data.disabledBones, this::fillBone);
         this.bones.markers(this::boneMarkers, UIKeys.MODEL_EDITOR_BONES_LEGEND);
         this.bonesSearch = new UISearchList<>(this.bones);
@@ -392,9 +331,6 @@ public class UIModelConfigEditor extends UIElement
         this.bonePanel = this.body();
         this.page(Tab.BONES).add(this.bonesSearch, this.bonePanel);
 
-        /* Welds: the add/duplicate/remove strip over the list, the replay list's idiom — now that a weld
-         * is picked rather than edited inline, the strip's verbs have something to act on. The add icon
-         * pastes a copied weld as a new one on right click. */
         this.weldList = new UIWeldList((list) -> this.fillWeld());
         this.weldList.broken((weld) -> this.diagnoseWeld(weld) != null);
         this.weldList.h(UIWeldList.ROW_HEIGHT * 4).expand();
@@ -422,11 +358,9 @@ public class UIModelConfigEditor extends UIElement
         this.weldPanel = this.body();
         this.page(Tab.WELDS).add(UI.strip(addWeld, this.dupeWeld, this.removeWeld), this.weldList, this.weldPanel);
 
-        /* Armor: every piece the config can place, one row each, named by the piece. */
         this.armor = new SlotBlock((slot) -> ModelSlotKind.ARMOR, (slot) -> this.armorTypeLabel(this.armorTypeOf(slot)), () -> this.armorSlots());
         this.page(Tab.ARMOR).add(this.armor.list, this.armor.panel);
 
-        /* Held items: one hand at a time, picked by a tab strip, its slots editable. */
         this.itemsTabs = this.handTabs(() ->
         {
             this.items.list.deselect();
@@ -464,7 +398,6 @@ public class UIModelConfigEditor extends UIElement
 
         this.page(Tab.ITEMS).add(this.itemsTabs, UI.strip(addItem, this.dupeItem, this.removeItem), this.items.list, this.items.panel);
 
-        /* First person: the hand picked by the same tab strip as the items, its one slot under it. */
         this.fpTabs = this.handTabs(() -> this.firstPerson.fill());
         this.firstPerson = new SlotBlock(
             (slot) -> slot == this.data.fpMain ? ModelSlotKind.FIRST_PERSON_MAIN : ModelSlotKind.FIRST_PERSON_OFF,
@@ -472,11 +405,6 @@ public class UIModelConfigEditor extends UIElement
         );
         this.page(Tab.FIRST_PERSON).add(this.fpTabs, this.firstPerson.panel);
 
-        /* Poses: the sneaking pose and the default pose, picked by a tab strip, over the form editor's pose
-         * editor bound to the picked one — bare, since a model's pose has no material and no fix to show.
-         * The presets menu of the editor's bone list is where a pose is loaded from and saved to; the
-         * strip's own menu clears the shown one. The picked bone is on the viewport gizmo, and G/R/S
-         * start a gesture on it. */
         this.poseTabs = this.textTabs(110, () -> this.defaultPose ? 1 : 0, (index) ->
         {
             this.defaultPose = index == 1;
@@ -501,7 +429,6 @@ public class UIModelConfigEditor extends UIElement
         this.page(Tab.POSES).add(this.poseTabs, this.poseEditor);
     }
 
-    /** The main/off hand strip the items and the first-person pages share; both read {@link #offHand}. */
     private UITabStrip handTabs(Runnable onChange)
     {
         return this.textTabs(70, () -> this.offHand ? 1 : 0, (index) ->
@@ -511,7 +438,6 @@ public class UIModelConfigEditor extends UIElement
         }, UIKeys.MODEL_EDITOR_ITEMS_MAIN, UIKeys.MODEL_EDITOR_ITEMS_OFF);
     }
 
-    /** A row of word tabs over a page's content, {@code width} each; the owner keeps which one is active. */
     private UITabStrip textTabs(int width, IntSupplier active, IntConsumer onSelect, IKey... labels)
     {
         UITabStrip tabs = new UITabStrip(ScrollDirection.HORIZONTAL)
@@ -548,7 +474,6 @@ public class UIModelConfigEditor extends UIElement
         return section;
     }
 
-    /** A vertical container that gets emptied and refilled on its own; registered for clearBodies(). */
     private UIElement body()
     {
         UIElement body = new UIElement();
@@ -559,17 +484,12 @@ public class UIModelConfigEditor extends UIElement
         return body;
     }
 
-    /* Filling. fill() is the "a different model is open" path; the individual fillX() methods are
-     * what a list mutation calls, so an add or a remove only touches its own container. */
-
     public void fill(ModelConfig config)
     {
         this.data = config;
 
         if (config == null)
         {
-            /* The panel hides the whole editor pane when no model is open; empty the bodies too so
-             * the pages don't keep the closed model's config (and its widgets) alive. */
             this.clearBodies();
 
             return;
@@ -635,10 +555,6 @@ public class UIModelConfigEditor extends UIElement
         }
     }
 
-    /**
-     * Re-layout a page after a body changed height, keeping the scroll inside its new bounds.
-     * Suppressed while every page is being refilled at once, so that costs one layout pass, not nine.
-     */
     private void resizePage(Tab tab)
     {
         if (this.bulkFill)
@@ -701,7 +617,6 @@ public class UIModelConfigEditor extends UIElement
     private void assignProceduralBone(ProceduralBone role, String bone)
     {
         Map<String, String> assignments = new LinkedHashMap<>(this.data.proceduralBones.get());
-        /* A bone has one role: explicitly release any other role currently using it. */
         if (!bone.isEmpty())
         {
             for (ProceduralBone other : ProceduralBone.values())
@@ -745,7 +660,6 @@ public class UIModelConfigEditor extends UIElement
 
         ModelInstance instance = this.instance();
 
-        /* Only a .jem carries a CEM program to switch; for any other model the toggle would switch nothing. */
         if (instance != null && instance.cemAnimation != null)
         {
             this.renderBody.add(this.toggle(UIKeys.MODEL_EDITOR_CEM_ANIMATION, () -> this.data.cemAnimation, this.modelPanel::refresh));
@@ -766,10 +680,6 @@ public class UIModelConfigEditor extends UIElement
         this.resizePage(Tab.GENERAL);
     }
 
-    /**
-     * The loader's notes on this model (see {@link ModelInstance#warnings}), a line each, in a section
-     * that is there only while there is something to say - the column skips what is not visible.
-     */
     private void fillWarnings(List<String> warnings)
     {
         this.warningsSection.title(UIKeys.MODEL_EDITOR_WARNINGS.format(warnings.size()));
@@ -809,27 +719,13 @@ public class UIModelConfigEditor extends UIElement
         this.resizePage(Tab.GENERAL);
     }
 
-    /* Attachment slots (items in hand, armor, first-person) — a bone plus a transform, the transform on the
-     * viewport gizmo when the slot is the picked one of the open page. */
-
-    /**
-     * A "list + settings" block over attachment slots — what the armor, the held items and the
-     * first-person pages are, told apart only by where their slots come from: a fixed set with a
-     * name per slot (the armor pieces), the editable list of a hand (the items), or one slot at a
-     * time with no list at all (the first-person hand the tab strip picks). The picked slot's bone
-     * and transform sit under the list; with nothing picked the same fields stand empty and
-     * disabled, so the page keeps its height and the scroll doesn't jump on a pick.
-     */
     private class SlotBlock
     {
-        /** The slots to pick from; null for a block over one slot at a time. */
         public final UIEntryList<ArmorSlotValue> list;
         public final UIElement panel;
 
-        /** The picked slot on the viewport gizmo; null with nothing picked. */
         public ModelSlotTarget target;
 
-        /** Runs after every fill, for whatever the host keeps in step with the pick (the items' verb strip). */
         public Runnable onFill;
 
         private final Function<ArmorSlotValue, ModelSlotKind> kinds;
@@ -837,11 +733,6 @@ public class UIModelConfigEditor extends UIElement
         private final Supplier<List<ArmorSlotValue>> source;
         private final Supplier<ArmorSlotValue> fixed;
 
-        /**
-         * @param kinds  what kind of attachment a slot is
-         * @param labels the name a row carries besides the bone, null for rows that are the bone alone
-         * @param source the slots to list, asked again on every refill
-         */
         public SlotBlock(Function<ArmorSlotValue, ModelSlotKind> kinds, Function<ArmorSlotValue, IKey> labels, Supplier<List<ArmorSlotValue>> source)
         {
             this.kinds = kinds;
@@ -854,7 +745,6 @@ public class UIModelConfigEditor extends UIElement
             this.panel = UIModelConfigEditor.this.body();
         }
 
-        /** A block without a list: {@code fixed} names the one slot it edits, asked on every fill. */
         public SlotBlock(Function<ArmorSlotValue, ModelSlotKind> kinds, Supplier<ArmorSlotValue> fixed)
         {
             this.kinds = kinds;
@@ -866,7 +756,6 @@ public class UIModelConfigEditor extends UIElement
             this.panel = UIModelConfigEditor.this.body();
         }
 
-        /** How a row reads: the slot's own name with its bone after it once it has one; the bone alone ("?" until picked) for rows without a name. */
         private String name(ArmorSlotValue slot)
         {
             String bone = slot.group.get();
@@ -891,7 +780,6 @@ public class UIModelConfigEditor extends UIElement
             return this.list == null ? this.fixed.get() : this.list.getCurrentFirst();
         }
 
-        /** Re-list the slots from the source (none without a model), keeping the pick (slots are compared by identity). */
         public void refill()
         {
             if (this.list == null)
@@ -913,7 +801,6 @@ public class UIModelConfigEditor extends UIElement
             this.fill();
         }
 
-        /** The picked slot's settings — its bone and transform. */
         public void fill()
         {
             ArmorSlotValue picked = this.picked();
@@ -943,7 +830,6 @@ public class UIModelConfigEditor extends UIElement
         }
     }
 
-    /** The block on the open page, if it's a slot page; its picked slot is the one on the gizmo. */
     private SlotBlock shownBlock()
     {
         return switch (lastTab)
@@ -955,10 +841,6 @@ public class UIModelConfigEditor extends UIElement
         };
     }
 
-    /**
-     * What the viewport gizmo is on: the open slot page's picked slot, or the poses page's picked bone.
-     * The panel asks, and only while this editor is the open one.
-     */
     public ModelSlotTarget shownTarget()
     {
         if (lastTab == Tab.POSES)
@@ -971,7 +853,6 @@ public class UIModelConfigEditor extends UIElement
         return block == null ? null : block.target;
     }
 
-    /** The pose editor's picked bone as a gizmo target; null with no bone picked. */
     private ModelSlotTarget poseTarget()
     {
         String bone = this.data == null ? null : this.poseEditor.getGroup();
@@ -989,10 +870,6 @@ public class UIModelConfigEditor extends UIElement
         return block == this.armor ? Tab.ARMOR : block == this.items ? Tab.ITEMS : Tab.FIRST_PERSON;
     }
 
-    /**
-     * A slot's transform editor: edits go through the value's notify, so the undo handler catches them,
-     * and the runtime reads a copy of the transform, so it's rebuilt after every step of a drag.
-     */
     private UIPropTransform slotTransform(ArmorSlotValue slot, ModelSlotKind kind)
     {
         UIPropTransform transform = new UIPropTransform();
@@ -1008,9 +885,6 @@ public class UIModelConfigEditor extends UIElement
         );
         transform.setTransform(slot.transform.get());
 
-        /* G/R/S start a gesture on the shown slot without touching a handle — the way the arrows are
-         * used everywhere else, with the handles hidden in the settings. Only the slot the viewport is
-         * showing listens, or the keys would edit a slot that isn't on screen. */
         transform.hotkeyDrag(() ->
         {
             ModelSlotTarget target = this.shownTarget();
@@ -1060,7 +934,6 @@ public class UIModelConfigEditor extends UIElement
         this.insertItem(copy, this.itemsList().getAllTyped().indexOf(slot) + 1);
     }
 
-    /** Put a slot into the shown hand's list (at the end for {@code index < 0}) and pick it, so its settings are up at once. */
     private void insertItem(ArmorSlotValue slot, int index)
     {
         ModelConfig.ItemSlotList list = this.itemsList();
@@ -1105,7 +978,6 @@ public class UIModelConfigEditor extends UIElement
         this.fillItems();
     }
 
-    /** A value group as copyable data, or null if it doesn't serialise to a map (nothing to copy then). */
     private MapType presetData(BaseValue value)
     {
         BaseType data = value.toData();
@@ -1164,10 +1036,6 @@ public class UIModelConfigEditor extends UIElement
         this.firstPerson.refill();
     }
 
-    /* Poses: the shown pose is edited in place, on the model wearing it in the preview — the default pose
-     * is always on, the sneaking one while the entity sneaks (which the page makes it do). */
-
-    /** The pose the poses page shows and edits. */
     private ValuePose shownPose()
     {
         return this.defaultPose ? this.data.defaultPose : this.data.sneakingPose;
@@ -1184,14 +1052,11 @@ public class UIModelConfigEditor extends UIElement
         this.resizePage(Tab.POSES);
     }
 
-    /** Empty the shown pose; the editor is re-bound, since it holds the pose object itself. */
     private void clearPose()
     {
         this.shownPose().set(new Pose());
         this.fillPoses();
     }
-
-    /* Bones: the tree keeps its pick across a refill; the panel under it is the picked bone's settings. */
 
     private void fillBones()
     {
@@ -1207,11 +1072,6 @@ public class UIModelConfigEditor extends UIElement
         this.fillBone();
     }
 
-    /**
-     * A bone clicked in the preview picks it where a bone is picked: in the tree on the bones page, in
-     * the pose editor on the poses page; anywhere else the click is left alone (a bone is given to a
-     * slot through its picker or the eyedropper).
-     */
     public boolean selectBone(String bone)
     {
         if (lastTab == Tab.POSES)
@@ -1238,11 +1098,6 @@ public class UIModelConfigEditor extends UIElement
         return true;
     }
 
-    /**
-     * The picked bone's settings; refilled after every change to them, from either the panel or the tree's
-     * menu. With nothing picked the same fields stand empty and disabled, so the page keeps its height and
-     * the scroll doesn't jump on every pick.
-     */
     private void fillBone()
     {
         ModelConfig config = this.data;
@@ -1301,10 +1156,6 @@ public class UIModelConfigEditor extends UIElement
         };
     }
 
-    /**
-     * The bone's mirror: a flip pair is stored once, either way round, and the pose flip reads it
-     * from both sides — so it's shown on both bones too.
-     */
     private String mirrorOf(String bone)
     {
         Map<String, String> pairs = this.data.flippedParts.get();
@@ -1326,7 +1177,6 @@ public class UIModelConfigEditor extends UIElement
         return "";
     }
 
-    /** Pair the bone with {@code other}, dropping whatever either of them was paired with before; empty unpairs. */
     private void setMirror(String bone, String other)
     {
         BaseValue.edit(this.data.flippedParts, (v) ->
@@ -1358,9 +1208,6 @@ public class UIModelConfigEditor extends UIElement
         });
     }
 
-    /* Welds: the list keeps its pick across a refill (welds are compared by identity, and an undo keeps
-     * the same value objects); the panel under it is the picked weld's settings. */
-
     private void fillWelds()
     {
         ModelConfig config = this.data;
@@ -1376,10 +1223,6 @@ public class UIModelConfigEditor extends UIElement
         this.fillWeld();
     }
 
-    /**
-     * The picked weld's settings. With nothing picked the same fields stand empty and disabled (bound to a
-     * throwaway weld), so the page keeps its height; the issue line is there only while the weld has one.
-     */
     private void fillWeld()
     {
         WeldValue picked = this.data == null ? null : this.weldList.getCurrentFirst();
@@ -1389,9 +1232,6 @@ public class UIModelConfigEditor extends UIElement
         this.dupeWeld.setEnabled(picked != null);
         this.removeWeld.setEnabled(picked != null);
 
-        /* Bone/face changes can make the weld resolvable or not, so they refill the list and the panel to
-         * update the name and the issue line; the trackpads can't, so they only re-resolve (a refill
-         * mid-drag would orphan them). */
         this.weldPanel.removeAll();
 
         if (issue != null)
@@ -1413,11 +1253,6 @@ public class UIModelConfigEditor extends UIElement
         this.resizePage(Tab.WELDS);
     }
 
-    /**
-     * The one bone control of the panel: bound to its value (it relabels itself), its popup over the whole
-     * model — welds and slots are model config, so hidden bones stay pickable — its eyedropper armed on the
-     * preview, and the bone it names lit up in the preview while the cursor is over it.
-     */
     private UIBonePicker bonePicker(Supplier<String> get, Consumer<String> set, Runnable onChange)
     {
         return this.bonePicker(get, set, onChange, UIKeys.MODEL_EDITOR_PICK_BONE);
@@ -1550,7 +1385,6 @@ public class UIModelConfigEditor extends UIElement
         this.insertWeld(copy, this.data.welds.getAllTyped().indexOf(weld) + 1);
     }
 
-    /** Put a weld into the list (at the end for {@code index < 0}) and pick it, so its settings are up at once. */
     private void insertWeld(WeldValue weld, int index)
     {
         ModelConfig config = this.data;
@@ -1610,7 +1444,6 @@ public class UIModelConfigEditor extends UIElement
         }
     }
 
-    /** Re-resolve AND refill the list and panel — for edits that can change a weld's name or resolvability (bone/face picks). */
     private void refreshWelds()
     {
         this.invalidateWelds();
@@ -1641,12 +1474,6 @@ public class UIModelConfigEditor extends UIElement
         }
     }
 
-    /**
-     * A weld's context menu: the copy/paste/presets icon row on top, then the text actions — the same
-     * shape the replay and clip lists use. {@code source} being null means the menu hangs off the "add"
-     * button (nothing to copy from, so the row's copy icon disables itself), and {@code duplicate} /
-     * {@code remove} are null there for the same reason.
-     */
     private void fillWeldMenu(ContextMenuManager menu, Supplier<MapType> source, Consumer<MapType> target, Runnable duplicate, Runnable remove)
     {
         this.welds.aim(source, target);
@@ -1665,10 +1492,6 @@ public class UIModelConfigEditor extends UIElement
             menu.icon(MenuVerb.REMOVE, remove).label(UIKeys.MODEL_EDITOR_WELD_REMOVE);
         }
     }
-
-    /* Plain fields. All bound to a value through UIValues, so a right click offers "reset"; {@code after}
-     * runs after an edit AND after a reset, for settings that change more than the value (a rebuild, a
-     * geometry refresh). */
 
     private UIToggle toggle(IKey label, Supplier<ValueBoolean> value, Runnable after)
     {
@@ -1719,13 +1542,10 @@ public class UIModelConfigEditor extends UIElement
     }
 
 
-    /** One component of the scale vector; a right click on any of the three resets the whole vector. */
     private UITrackpad component(ValueVector3f value, int axis)
     {
         UITrackpad trackpad = new UITrackpad((v) ->
         {
-            /* Edit a copy so the stored vector stays at its old value until set() notifies — otherwise the
-             * undo handler would cache the already-mutated value and the change wouldn't be undoable. */
             Vector3f vector = new Vector3f(value.get());
 
             if (axis == 0) vector.x = v.floatValue();
@@ -1743,11 +1563,6 @@ public class UIModelConfigEditor extends UIElement
         return UIValues.resettable(trackpad, () -> this.data.scale, this::fillGeneral);
     }
 
-    /**
-     * A copy/paste controller whose copy source and paste target get re-pointed at whichever entry's
-     * context menu is being opened — the same "current selection" role the clip and replay lists give
-     * their controllers, except here the selection only lives as long as the menu.
-     */
     private class EntryClipboard
     {
         public final UICopyPasteController controller;

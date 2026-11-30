@@ -14,24 +14,10 @@ import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 
-/**
- * One bone of a model form, as a group of the bone's own properties (the pose is set to move in
- * here too). Mirrors {@link FormMaterial}: every default is neutral — an untouched bone behaves
- * exactly as if this object didn't exist — and {@link ValueBones} creates it lazily on the first
- * edit.
- *
- * <p>An animatable property is one compound value whose type serves both as the form's static
- * setting and as a film track's keyframe, which is what keeps a separate "animatable mirror"
- * class from ever existing. What refers to other bones — the IK chain's target, pole and length —
- * and what configures the solver's character — the chain's mode toggles — are plain static
- * settings next to it: numbers animate, addresses and modes configure.</p>
- */
 public class FormBone extends ValueGroup
 {
     public final ValueBoneConstraint constraints = new ValueBoneConstraint("constraints", new BoneConstraint());
 
-    /* The IK chain this bone is the tip of. The addresses and modes are the chain's structure;
-     * the animatable scalars (weight, softness, pole angle, enabled) live in {@link #ik}. */
     public final ValueString ikTarget = new ValueString("ik_target", "");
     public final ValueString ikPoleTarget = new ValueString("ik_pole_target", "");
     public final ValueInt ikChainLength = new ValueInt("ik_chain_length", 0);
@@ -44,12 +30,8 @@ public class FormBone extends ValueGroup
     public final ValueBoolean ikGroundClamping = new ValueBoolean("ik_ground_clamping", false);
     public final ValueBoneIK ik = new ValueBoneIK("ik", new IKControl());
 
-    /** The bone's joint freedom for any IK chain that solves through it (locks, limits, stiffness). */
     public final ValueJointDoF joint = new ValueJointDoF("joint", new JointDoF());
 
-    /* The physics chain this bone is the root of ({@code physicsEnd} names the chain's last bone
-     * down the hierarchy). The addresses and the simulation's configuration are static; the
-     * animatable scalars (weight, gravity, damping, stiffness, enabled) live in {@link #physics}. */
     public final ValueString physicsEnd = new ValueString("physics_end", "");
     public final ValueString physicsTargetBone = new ValueString("physics_target_bone", "");
     public final ValueInt physicsIterations = new ValueInt("physics_iterations", 4);
@@ -114,19 +96,16 @@ public class FormBone extends ValueGroup
         this.add(this.physics);
     }
 
-    /** Whether this bone is the root of a configured physics chain. */
     public boolean hasPhysicsChain()
     {
         return !this.physicsEnd.get().isEmpty();
     }
 
-    /** Whether this bone is the tip of a configured IK chain. */
     public boolean hasChain()
     {
         return !this.ikTarget.get().isEmpty();
     }
 
-    /** Whether every property is neutral — such a bone is skipped when the form persists. */
     @Override
     public boolean isDefault()
     {

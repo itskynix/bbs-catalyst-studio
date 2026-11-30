@@ -26,22 +26,11 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-/**
- * Reads the Iris options menu into a neutral snapshot for the shader curve picker.
- * Only call after checking that Iris is loaded; UI classes do not link Iris types.
- * Adapted from qualet's BBS Curve Fixer (see docs/third-party/curvefixer.md).
- */
 public final class IrisShaderMenu
 {
     private IrisShaderMenu()
     {}
 
-    /**
-     * Raw merged shader-pack translations (en_us fallback overlaid with {@code language}), without the
-     * breadcrumb path expansion {@code IrisUtils.getShadersLanguageMap} applies. Exposes the original
-     * keys: {@code option.<id>}, {@code screen.<id>}, {@code value.<id>.<val>}, {@code prefix.<id>},
-     * {@code suffix.<id>}, etc. — used by the refreshed picker to label cells with their short names.
-     */
     public static Map<String, String> getShadersRawLanguageMap(String language)
     {
         if (Iris.getCurrentPack().isPresent())
@@ -68,13 +57,6 @@ public final class IrisShaderMenu
         return Collections.emptyMap();
     }
 
-    /**
-     * Snapshot the currently loaded shader pack's options menu into the neutral {@link ShaderMenu}
-     * model and classify every option relative to {@code ShaderCurves.variableMap}.
-     *
-     * <p>Returns {@code null} when no pack is loaded — the picker is built lazily on open, and the
-     * data is only valid while a pack is present ({@code ShaderCurves.reset()} clears it on swap).</p>
-     */
     public static ShaderMenu buildShaderMenu()
     {
         Optional<ShaderPack> packOptional = Iris.getCurrentPack();
@@ -163,7 +145,6 @@ public final class IrisShaderMenu
                 return ShaderMenu.Cell.option(optionId, option.slider, false, curve, current, allowed, allowed.indexOf(current));
             }
 
-            /* Unknown option subtype — still record its presence in the menu set. */
             return ShaderMenu.Cell.option(optionId, option.slider, false, curve, null, Collections.emptyList(), -1);
         }
 

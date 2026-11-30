@@ -5,7 +5,6 @@ import net.minecraft.client.model.ModelPart;
 
 import java.util.Arrays;
 
-/** Reuses snapshots, but captures every live part before each evaluation. */
 final class BbsMobPoseScratch
 {
     private BbsMobPoseScratch nested;
@@ -26,7 +25,6 @@ final class BbsMobPoseScratch
 
     void capture(ModelPart part)
     {
-        // Traversal/capture finishes before the caller changes any model state.
         if (captured == states.length)
         {
             PartState[] grown = Arrays.copyOf(states, states.length * 2 + 8);
@@ -43,9 +41,6 @@ final class BbsMobPoseScratch
         active = false;
     }
 
-    /** BBS cleanup can fail through an optional integration. Always unwind every stage,
-     * preserving the original evaluation failure. BBS 2.6: popping the render context puts
-     * back what its pose overwrote; the captured states then restore everything else. */
     void release(MobRenderContext context, Throwable evaluationFailure)
     {
         Throwable failure = evaluationFailure;
@@ -75,7 +70,6 @@ final class BbsMobPoseScratch
 
         void capture(ModelPart part)
         {
-            // Read before retaining the reference (including on a null entry).
             x = part.pivotX; y = part.pivotY; z = part.pivotZ;
             pitch = part.pitch; yaw = part.yaw; roll = part.roll;
             sx = part.xScale; sy = part.yScale; sz = part.zScale;

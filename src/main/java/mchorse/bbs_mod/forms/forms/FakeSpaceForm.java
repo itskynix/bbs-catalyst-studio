@@ -17,50 +17,30 @@ import mchorse.bbs_mod.utils.colors.Color;
 
 import java.util.function.Supplier;
 
-/**
- * The artificial space scene: deep space that costs no blocks and has no collision.
- *
- * <p>Two parts. The <b>sky</b> - the deep space colour, the nebula and the star field - is drawn
- * around the camera at a distance nothing reaches, so it reads as infinitely far and never moves as
- * the camera does. The <b>scene</b> - the planets, their rings, the asteroid belt and the galaxy - is
- * real space around the form: placed in blocks relative to it, so the camera, an actor or a ship can
- * fly round a planet, over it, through its ring or between the asteroids.</p>
- *
- * <p>The planets are a list, each with its place, size, tilt, spin, colours or texture with its UV,
- * atmosphere and ring. The other values are top-level properties, so the dope sheet keys them - the
- * streak factor above all, which stretches the stars into streaks of light for a Big Rip or a warp.</p>
- */
 public class FakeSpaceForm extends Form
 {
     public static final Icon ICON = Icons.FIVE_STAR;
 
-    /** The name shown for the form; the client puts the translated one in */
     public static Supplier<String> displayNameSupplier = () -> "Artificial Space Scene";
 
-    /* The sky: the dome and the stars */
     public final ValueBoolean skyDome = new ValueBoolean("sky_dome", true);
     public final ValueColor backgroundColor = new ValueColor("background_color", new Color(0.008F, 0.012F, 0.03F, 1F));
     public final ValueFloat starDensity = new ValueFloat("star_density", 0.6F, 0F, 1F);
     public final ValueFloat starBrightness = new ValueFloat("star_brightness", 1F, 0F, 2F);
     public final ValueFloat starSize = new ValueFloat("star_size", 1F, 0.2F, 3F);
     public final ValueInt starSeed = new ValueInt("star_seed", 1, 0, 9999);
-    /** 0 is points, 1 is long streaks of light away from the form's front - the Big Rip and warp stretch */
     public final ValueFloat streakFactor = new ValueFloat("streak_factor", 0F, 0F, 1F);
 
-    /* The nebula colours across the sky */
     public final ValueFloat nebulaAmount = new ValueFloat("nebula_amount", 0.5F, 0F, 1F);
     public final ValueColor nebulaColorA = new ValueColor("nebula_color_a", new Color(0.23F, 0.10F, 0.42F, 1F));
     public final ValueColor nebulaColorB = new ValueColor("nebula_color_b", new Color(0.06F, 0.35F, 0.48F, 1F));
     public final ValueFloat nebulaScale = new ValueFloat("nebula_scale", 1.5F, 0.5F, 4F);
 
-    /* The light of the scene: where the sun is, around the horizon and above it */
     public final ValueFloat lightYaw = new ValueFloat("planet_light_yaw", -60F, -180F, 180F);
     public final ValueFloat lightPitch = new ValueFloat("light_pitch", 15F, -90F, 90F);
 
-    /** The planets */
     public final Planets planets = new Planets("planets");
 
-    /* The spiral galaxy: where it is in blocks from the form, how big, which way its disc faces */
     public final ValueBoolean galaxyEnabled = new ValueBoolean("galaxy_enabled", true);
     public final ValueFloat galaxyX = new ValueFloat("galaxy_x", 120F, -100000F, 100000F);
     public final ValueFloat galaxyY = new ValueFloat("galaxy_y", 140F, -100000F, 100000F);
@@ -73,7 +53,6 @@ public class FakeSpaceForm extends Form
     public final ValueColor galaxyCoreColor = new ValueColor("galaxy_core_color", new Color(1F, 0.88F, 0.66F, 1F));
     public final ValueColor galaxyArmColor = new ValueColor("galaxy_arm_color", new Color(0.50F, 0.61F, 1F, 1F));
 
-    /* The asteroid belt: a ring of tumbling rocks round the form */
     public final ValueInt asteroidCount = new ValueInt("asteroid_count", 80, 0, 300);
     public final ValueFloat asteroidRadius = new ValueFloat("asteroid_radius", 45F, 2F, 100000F);
     public final ValueFloat asteroidSpeed = new ValueFloat("asteroid_speed", 2F, -60F, 60F);
@@ -117,7 +96,6 @@ public class FakeSpaceForm extends Form
         this.add(this.asteroidSize);
         this.add(this.asteroidColor);
 
-        /* A fresh scene starts with a blue world and a ringed giant */
         Planet blue = this.planets.addPlanet();
 
         blue.name.set("Blue");
@@ -144,7 +122,6 @@ public class FakeSpaceForm extends Form
     {
         super.fromData(data);
 
-        /* A scene saved before the planets were a list had one planet on the sky; it is put into the scene where it was seen */
         if (data instanceof MapType map && map.has("planet_enabled") && !map.has("planets"))
         {
             this.planets.clearPlanets();
@@ -194,7 +171,6 @@ public class FakeSpaceForm extends Form
         return ICON;
     }
 
-    /** The planets of the scene */
     public static class Planets extends ValueList<Planet>
     {
         public Planets(String id)
@@ -202,7 +178,6 @@ public class FakeSpaceForm extends Form
             super(id);
         }
 
-        /** A new planet at its defaults, at the end of the list */
         public Planet addPlanet()
         {
             Planet planet = new Planet(String.valueOf(this.list.size()));
@@ -215,7 +190,6 @@ public class FakeSpaceForm extends Form
             return planet;
         }
 
-        /** A copy of a planet, nudged aside so both can be seen, right after it */
         public Planet duplicate(Planet planet)
         {
             Planet copy = new Planet("");
@@ -248,7 +222,6 @@ public class FakeSpaceForm extends Form
             this.sync();
         }
 
-        /** Always written, so a scene whose planets were all taken away does not get the starting ones back */
         @Override
         public boolean isDefault()
         {
@@ -262,11 +235,6 @@ public class FakeSpaceForm extends Form
         }
     }
 
-    /**
-     * One planet: where it is in blocks from the form, its radius in blocks, how its axis leans and how
-     * fast it turns about it, its surface - two procedural colours, or a texture laid on with an offset
-     * and a scale - its atmosphere, and its ring, whose sizes are times the planet's radius.
-     */
     public static class Planet extends ValueGroup
     {
         public final ValueString name = new ValueString("name", "");

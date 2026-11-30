@@ -28,11 +28,6 @@ import org.lwjgl.system.MemoryStack;
 import java.nio.FloatBuffer;
 import java.util.function.Consumer;
 
-/**
- * Color picker element
- *
- * This is the one that is responsible for picking colors
- */
 public class UIColorPicker extends UIElement
 {
     private static final int DRAG_HSV_PICKER = 1;
@@ -47,22 +42,12 @@ public class UIColorPicker extends UIElement
     private static final int INPUT_HEIGHT = 20;
     private static final int PREVIEW_SIZE = 20;
 
-    /**
-     * The preview shows both colors side by side: what the picker opened with on the left,
-     * what it holds now on the right — so a nudge can be judged against where it started,
-     * and pressing the left half goes back there.
-     */
     private static final int PREVIEW_WIDTH = PREVIEW_SIZE * 2 + 4;
 
     private static final int HEADER_HEIGHT = 30;
 
-    /**
-     * The popup is the same width in both color models, so switching between them moves
-     * nothing but the surface in the middle.
-     */
     private static final int POPUP_WIDTH = 180;
 
-    /** Space between the parts of the header row, which is tighter than the popup's own padding. */
     private static final int HEADER_GAP = 3;
 
     private static final int TABS_HEIGHT = 16;
@@ -77,12 +62,10 @@ public class UIColorPicker extends UIElement
     private static final int PALETTE_GAP = 15;
     private static final int WINDOW_BOTTOM_GAP = 4;
 
-    /** How far the ends of an RGB slider are kept clear so the marker never hangs off it. */
     private static final int SLIDER_INSET = 7;
 
     private static final int EYEDROPPER_SIZE = 20;
 
-    /** The patch of the sampled color shown beside the cursor while the eyedropper is armed. */
     private static final int SAMPLE_SIZE = 16;
 
     private static final ValueColors RECENT_COLORS_FALLBACK = new ValueColors("recent");
@@ -112,32 +95,18 @@ public class UIColorPicker extends UIElement
     private final Color tempColor = new Color();
     private final Color tempColor2 = new Color();
 
-    /**
-     * The color the popup opened with. Escape puts it back, and a color that never moved
-     * away from it isn't worth remembering among the recent ones.
-     */
     private final Color initial = new Color();
 
-    /**
-     * The color model the current layout was built for. Everything that paints or hits
-     * the surface reads this rather than the setting: the setting can change from another
-     * picker or the settings screen, and a popup laid out for one model must never be
-     * painted as the other. {@link #render} notices the drift and lays out again.
-     */
     private boolean layoutHsv;
 
-    /** Whether what's typed into the hex field can't be read as a color. */
     private boolean hexError;
 
-    /** Whether the next click takes its color off the screen rather than doing what it usually does. */
     private boolean picking;
 
-    /** What the eyedropper sees under the cursor, read once a frame while it's armed. */
     private int sampled;
 
     private final Color sampledColor = new Color();
 
-    /** One color over the checkboard behind it: opaque above the diagonal, as it really is below. */
     public static void renderAlphaPreviewQuad(Batcher2D batcher, int x1, int y1, int x2, int y2, Color color)
     {
         int argb = color.getARGBColor();
@@ -199,7 +168,6 @@ public class UIColorPicker extends UIElement
             }
         });
 
-        /* Only the favorites are put into an order by hand; the recent ones are ordered by time */
         this.favorite = new UIColorPalette(BBSSettings.favoriteColors, this::pickFromPalette).editable().sortable();
         this.favorite.onChanged(this::resize);
 
@@ -236,7 +204,6 @@ public class UIColorPicker extends UIElement
         this.syncHexInputAfterEdit();
     }
 
-    /** Show the current color in the numeric row, in the units of the model on show. */
     private void syncFields()
     {
         boolean hsv = this.layoutHsv;
@@ -253,11 +220,6 @@ public class UIColorPicker extends UIElement
         }
     }
 
-    /**
-     * One channel was typed or dragged in the numeric row. Channels are numbered the way
-     * {@link Color#set(float, int)} numbers them once shifted by one, so the fourth is alpha
-     * in both models.
-     */
     private void applyChannel(int channel, float value)
     {
         if (this.layoutHsv)
@@ -280,11 +242,6 @@ public class UIColorPicker extends UIElement
         this.setHexError(false);
     }
 
-    /**
-     * A color typed by hand. Half-typed input is left alone — it's on its way somewhere —
-     * but input of the right length that still isn't a color is marked instead of silently
-     * turning the color into black, which is what a failed parse used to hand back.
-     */
     private void applyColorFromHexInput(String string)
     {
         int digits = this.hexDigits(string);
@@ -314,7 +271,6 @@ public class UIColorPicker extends UIElement
         this.notifyColorChanged();
     }
 
-    /** How many hex digits were typed, without the leading hash. */
     private int hexDigits(String raw)
     {
         if (raw == null)
@@ -355,11 +311,6 @@ public class UIColorPicker extends UIElement
         this.setValue(color, this.editAlpha);
     }
 
-    /**
-     * @param withAlpha whether the value carries an alpha channel of its own. A six digit
-     *                  color handed to an alpha picker keeps the alpha the picker already
-     *                  has, rather than reading the missing channel as fully transparent.
-     */
     public void setValue(int color, boolean withAlpha)
     {
         float alpha = this.color.a;
@@ -374,7 +325,6 @@ public class UIColorPicker extends UIElement
         this.syncHsvFromColor();
     }
 
-    /** Place the popup and remember what it opened with, so Escape has somewhere to go back to. */
     public void setup(int x, int y)
     {
         this.xy(x, y);
@@ -400,15 +350,6 @@ public class UIColorPicker extends UIElement
         this.color.a = this.hsv.a;
     }
 
-    /* Eyedropper */
-
-    /**
-     * What the pixel under the cursor is, out of what's already been painted this frame.
-     *
-     * <p>The read happens at the top of this element's own painting, which is the moment
-     * everything under the popup is on screen and the popup itself is not — so the dropper
-     * sees the viewport, the panels and other people's colors, right through its own window.</p>
-     */
     private int readPixelUnderCursor(UIContext context)
     {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -420,10 +361,8 @@ public class UIColorPicker extends UIElement
             return this.color.getARGBColor();
         }
 
-        /* Nothing may still be sitting in a buffer: the read is of the framebuffer, not of the queue */
         context.batcher.flush();
 
-        /* The interface is drawn at its own scale; the framebuffer is in real pixels and upside down */
         float scale = width / (float) context.menu.width;
         int x = MathUtils.clamp(Math.round(context.globalX(context.mouseX) * scale), 0, width - 1);
         int y = MathUtils.clamp(height - 1 - Math.round(context.globalY(context.mouseY) * scale), 0, height - 1);
@@ -434,12 +373,10 @@ public class UIColorPicker extends UIElement
 
             GL11.glReadPixels(x, y, 1, 1, GL11.GL_RGBA, GL11.GL_FLOAT, floats);
 
-            /* Whatever is on screen is opaque; the alpha being edited is the picker's own */
             return this.sampledColor.set(floats.get(0), floats.get(1), floats.get(2), this.color.a).getARGBColor();
         }
     }
 
-    /** Take the sampled color and put the dropper away. */
     private void applySample()
     {
         this.picking = false;
@@ -448,18 +385,12 @@ public class UIColorPicker extends UIElement
         this.notifyColorChanged();
     }
 
-    /** A color chosen out of one of the palettes. */
     private void pickFromPalette(Color color)
     {
         this.setColor(color.getARGBColor());
         this.notifyColorChanged();
     }
 
-    /**
-     * Take a color handed in from outside the popup — the presets panel, say. Those are
-     * opaque, so a picker that edits alpha keeps the alpha it already has rather than
-     * being turned solid behind the user's back.
-     */
     public void applyOpaqueColor(Color color)
     {
         this.setValue(color.getRGBColor(), false);
@@ -470,8 +401,6 @@ public class UIColorPicker extends UIElement
     {
         return BBSSettings.recentColors == null ? RECENT_COLORS_FALLBACK : BBSSettings.recentColors;
     }
-
-    /* Managing recent and favorite colors */
 
     private void addToRecent()
     {
@@ -490,7 +419,6 @@ public class UIColorPicker extends UIElement
         this.resize();
     }
 
-    /** Settle on the current color: only one the user actually moved to is worth remembering. */
     private void closePicker()
     {
         this.removeFromParent();
@@ -501,14 +429,12 @@ public class UIColorPicker extends UIElement
         }
     }
 
-    /** Escape puts the color back the way it was when the popup opened, and closes it. */
     private void cancelPicker()
     {
         this.removeFromParent();
         this.revertToInitial();
     }
 
-    /** Back to the color the picker opened with, leaving it open. */
     private void revertToInitial()
     {
         if (this.color.equals(this.initial))
@@ -520,8 +446,6 @@ public class UIColorPicker extends UIElement
         this.syncHsvFromColor();
         this.notifyColorChanged();
     }
-
-    /* GuiElement overrides */
 
     @Override
     public void resize()
@@ -570,9 +494,6 @@ public class UIColorPicker extends UIElement
         layout.fieldsY = layout.surfaceY + layout.surfaceHeight + FIELDS_GAP;
         layout.paletteY = layout.fieldsY + FIELDS_HEIGHT + (layout.hsv ? HSV_SECTION_GAP : RGB_SECTION_GAP);
 
-        /* Both palettes are placed from the layout alone. Reading one's area to place the
-         * other would read it a layout late — the element's area only catches up with its
-         * flex in resize(), which runs after everything here. */
         layout.favoriteY = layout.paletteY;
         layout.recentY = layout.favoriteHeight > 0 ? layout.paletteY + layout.favoriteHeight + PALETTE_GAP : layout.paletteY;
 
@@ -627,11 +548,6 @@ public class UIColorPicker extends UIElement
         this.recent.set(contentX, this.area.y + layout.recentY, layout.paletteWidth, layout.recentHeight);
     }
 
-    /**
-     * The saturation/value field is a square — saturation across, value down, at the same
-     * rate — so its side is whatever the sliders down its right leave, and the popup grows
-     * to that. The sliders stand as tall as it does.
-     */
     private int hsvSize(int width)
     {
         int sliders = HSV_SLIDER_GAP + HSV_SLIDER_WIDTH + (this.editAlpha ? HSV_SLIDER_GAP + HSV_SLIDER_WIDTH : 0);
@@ -690,7 +606,6 @@ public class UIColorPicker extends UIElement
     {
         if (this.picking)
         {
-            /* Pressing the dropper again is how it's put away, so that press stays its own */
             if (context.mouseButton == 0 && !this.eyedropper.area.isInside(context))
             {
                 this.applySample();
@@ -739,7 +654,6 @@ public class UIColorPicker extends UIElement
     {
         if (context.isPressed(GLFW.GLFW_KEY_ESCAPE))
         {
-            /* Escape puts the dropper away first; the picker itself stays open */
             if (this.picking)
             {
                 this.picking = false;
@@ -758,7 +672,6 @@ public class UIColorPicker extends UIElement
     @Override
     public void render(UIContext context)
     {
-        /* The setting may have been changed elsewhere while this popup was open */
         if (this.layoutHsv != this.isHsvPicker())
         {
             this.resize();
@@ -766,7 +679,6 @@ public class UIColorPicker extends UIElement
 
         this.handleDragging(context);
 
-        /* Before anything of this popup is painted: what the dropper sees is what's under it */
         if (this.picking)
         {
             this.sampled = this.readPixelUnderCursor(context);
@@ -794,7 +706,6 @@ public class UIColorPicker extends UIElement
         }
     }
 
-    /** What the dropper sees right now, beside the cursor, over everything else. */
     private void renderSample(UIContext context)
     {
         int x = context.mouseX + 10;
@@ -913,7 +824,6 @@ public class UIColorPicker extends UIElement
         this.notifyColorChanged();
     }
 
-    /** The strip a channel is dragged along; channels are numbered as {@link Color#set(float, int)} numbers them. */
     private Area rgbSlider(int channel)
     {
         switch (channel)
@@ -932,7 +842,6 @@ public class UIColorPicker extends UIElement
         }
     }
 
-    /** Where a channel's marker sits along its strip. */
     private int markerX(Area slider, float value)
     {
         return slider.x + SLIDER_INSET + (int) ((slider.w - SLIDER_INSET * 2) * value);
@@ -943,10 +852,6 @@ public class UIColorPicker extends UIElement
         return BBSSettings.colorPickerHsvTab.get();
     }
 
-    /**
-     * Switch color models. The choice is remembered globally, so every picker opens on
-     * the tab the last one was left on; the settings screen has no row for it.
-     */
     private void setHsvPicker(boolean hsv)
     {
         if (this.isHsvPicker() == hsv)
@@ -1066,7 +971,6 @@ public class UIColorPicker extends UIElement
         batcher.gradientHBox(area.x, area.y, area.ex(), area.ey(), left, right);
     }
 
-    /** The well the square and its sliders sit in: a step below the popup, like every other field. */
     private void renderSliderBackdrop(Batcher2D batcher, Area picker, int right)
     {
         batcher.box(picker.x - 1, picker.y - 1, right + 1, picker.ey() + 1, BBSSettings.deepSurface());
@@ -1077,11 +981,6 @@ public class UIColorPicker extends UIElement
         this.renderSwatch(batcher, x1, y1, x2, y2, this.color);
     }
 
-    /**
-     * The picker floats over whatever it was opened from, so it takes the raised surface of
-     * the tonal map and the shadow every other popup casts — the same background as a context
-     * menu or an overlay panel, rather than a fixed grey of its own.
-     */
     private void renderBackground(UIContext context)
     {
         if (!UITheme.floating(context, this.area.x, this.area.y, this.area.ex(), this.area.ey()))
@@ -1091,7 +990,6 @@ public class UIColorPicker extends UIElement
         }
     }
 
-    /** One color as a patch: over a checkboard, split along the diagonal, when alpha is edited. */
     private void renderSwatch(Batcher2D batcher, int x1, int y1, int x2, int y2, Color color)
     {
         if (this.editAlpha)
@@ -1105,7 +1003,6 @@ public class UIColorPicker extends UIElement
         }
     }
 
-    /** The color the picker opened with beside the one it holds now. */
     private void renderPreview(UIContext context)
     {
         Batcher2D batcher = context.batcher;
@@ -1114,7 +1011,6 @@ public class UIColorPicker extends UIElement
         this.renderSwatch(batcher, this.preview.x, this.preview.y, half, this.preview.ey(), this.initial);
         this.renderSwatch(batcher, half, this.preview.y, this.preview.ex(), this.preview.ey(), this.color);
 
-        /* A seam down the middle, so two nearly equal colors still read as two patches */
         batcher.box(half, this.preview.y, half + 1, this.preview.ey(), Colors.A25);
         batcher.outline(this.preview.x, this.preview.y, this.preview.ex(), this.preview.ey(), Colors.A25);
 
@@ -1125,7 +1021,6 @@ public class UIColorPicker extends UIElement
         }
     }
 
-    /** Whether the cursor is over the half of the preview that puts the original color back. */
     private boolean isOverInitial(UIContext context)
     {
         return this.preview.isInside(context) && context.mouseX < this.preview.x + this.preview.w / 2;

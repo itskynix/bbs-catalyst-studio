@@ -78,7 +78,6 @@ public class VoxModelLoader implements IModelLoader
                 BasicFileAttributes paletteAttributes = Files.readAttributes(paletteFile.toPath(), BasicFileAttributes.class);
                 int compare = paletteAttributes.lastModifiedTime().compareTo(voxAttributes.lastModifiedTime());
 
-                /* If palette is older than vox, then it needs to be regenerated */
                 if (compare >= 0)
                 {
                     return;

@@ -13,9 +13,6 @@ public class Animation implements IMapSerializable
     public final String id;
     public final MolangParser parser;
 
-    /**
-     * Animation length in seconds
-     */
     private double length;
 
     public Map<String, AnimationPart> parts = new HashMap<>();

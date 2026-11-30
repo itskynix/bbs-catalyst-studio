@@ -4,7 +4,6 @@ import org.joml.Matrix4f;
 import mchorse.bbs_mod.physics.engine.PhysicsCache;
 import mchorse.bbs_mod.physics.engine.PoseFrame;
 
-/** One reference frame per rig; shared by every bone of a ragdoll. */
 final class RecordedFrame
 {
     private final int channel;

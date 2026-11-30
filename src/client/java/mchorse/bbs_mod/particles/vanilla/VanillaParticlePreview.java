@@ -20,7 +20,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/** Static particle samples shared by the type picker and form thumbnails. */
 public class VanillaParticlePreview
 {
     private static final Map<Identifier, Optional<Preview>> PREVIEWS = new HashMap<>();
@@ -42,7 +41,6 @@ public class VanillaParticlePreview
 
         if (texture instanceof SpriteAtlasTexture atlas)
         {
-            /* Resolve current UVs rather than keeping sprites across atlas reloads. */
             Sprite sprite = atlas.getSprite(preview.sprite());
 
             context.batcher.texturedBox(atlas.getGlId(), preview.color(), x, y, size, size,
@@ -50,7 +48,6 @@ public class VanillaParticlePreview
         }
         else
         {
-            /* Custom model particles and modded types without a sprite still keep their slot. */
             context.batcher.scaledIcon(Icons.PARTICLE, fallbackColor, x, y, size);
         }
     }
@@ -61,8 +58,6 @@ public class VanillaParticlePreview
 
         if (particle.getNamespace().equals("minecraft"))
         {
-            /* These types use block/item models or emit another particle instead of owning sprites.
-             * Argument-dependent types use a representative sample, without changing form settings. */
             String blockSprite = switch (particle.getPath())
             {
                 case "block" -> "block/stone";
@@ -100,13 +95,11 @@ public class VanillaParticlePreview
 
                 if (textures != null && !textures.isEmpty())
                 {
-                    /* A middle frame is readable even for effects which start with an empty frame. */
                     return Optional.of(new Preview(SpriteAtlasTexture.PARTICLE_ATLAS_TEXTURE, textures.get(textures.size() / 2), color));
                 }
             }
             catch (IOException | RuntimeException e)
             {
-                /* A missing or malformed resource-pack definition must not prevent picking a type. */
             }
         }
 
@@ -115,8 +108,6 @@ public class VanillaParticlePreview
 
     private static int sampleColor(String particle)
     {
-        /* Vanilla applies these tints in particle factories, not in the texture definitions.
-         * Parameterized/random colors are representative defaults for the type picker. */
         return switch (particle)
         {
             case "dust" -> 0xFFFF3030;

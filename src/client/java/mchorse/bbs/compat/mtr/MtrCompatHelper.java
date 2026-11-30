@@ -27,10 +27,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.zip.GZIPOutputStream;
 
-/**
- * Isolated compatibility helper for Minecraft Transit Railway (MTR).
- * Prevents class-loading errors when MTR is not present in the runtime environment.
- */
 public final class MtrCompatHelper
 {
     private static final boolean MTR_LOADED = FabricLoader.getInstance().isModLoaded("mtr");
@@ -104,7 +100,6 @@ public final class MtrCompatHelper
 
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final Set<String> LOGGED_FAILURES = new HashSet<>();
-    /** Upper bound of a compressed vehicle snapshot stored in a film (bytes) */
     private static final int MAX_SNAPSHOT_BYTES = 1024 * 1024;
 
     private static final Map<Long, VehicleSnapshot> INITIAL_VEHICLE_SNAPSHOTS = new HashMap<>();
@@ -238,10 +233,6 @@ public final class MtrCompatHelper
         return MathHelper.wrapDegrees(playerYaw - vehicleYawDeg);
     }
 
-    /**
-     * Finds the live MTR vehicle by {@code vehicleId} in {@code MinecraftClientData.getInstance().vehicles}
-     * and returns the smoothed {@link PositionAndRotation} of {@code carNumber}, or {@code null} if not found.
-     */
     public static PositionAndRotation getVehicleCarPose(long vehicleId, int carNumber)
     {
         if (!isMtrLoaded() || vehicleId == 0L || carNumber < 0)
@@ -318,9 +309,6 @@ public final class MtrCompatHelper
         return null;
     }
 
-    /**
-     * Transforms local MTR car coordinates and relative angles into absolute world coordinates and angles.
-     */
     public static TransformedPose transformToWorld(PositionAndRotation pose, float localX, float localY, float localZ, float localYaw, float localPitch)
     {
         if (pose == null)
@@ -335,10 +323,6 @@ public final class MtrCompatHelper
         return new TransformedPose(worldPos.x, worldPos.y, worldPos.z, worldYaw, worldPitch);
     }
 
-    /**
-     * Dispatches an MTR vehicle matching {@code sidingId} (siding ID, vehicle ID, or route name)
-     * toward {@code targetStationId}. Captures a depot snapshot for scrubbing protection.
-     */
     public static long dispatchVehicle(String sidingId, long targetStationId)
     {
         if (!isMtrLoaded())
@@ -385,11 +369,6 @@ public final class MtrCompatHelper
         }
     }
 
-    /**
-     * Trigger-based (edge-triggered) door state transition on the given MTR vehicle.
-     * Avoids overwriting {@code doorValue} on every render/tick frame so MTR's native
-     * door animation and motor sounds run smoothly without flickering.
-     */
     public static void setTrainDoorState(long vehicleId, boolean open)
     {
         if (!isMtrLoaded() || vehicleId == 0L)
@@ -444,10 +423,6 @@ public final class MtrCompatHelper
         {}
     }
 
-    /**
-     * Scrubbing protection: safely recalls/resets a dispatched vehicle back to its depot/siding
-     * when the timeline cursor is rewound before {@code block.startTick}.
-     */
     public static void recallVehicleToDepot(String sidingId, long vehicleId)
     {
         if (!isMtrLoaded())
@@ -474,7 +449,6 @@ public final class MtrCompatHelper
 
             long resolvedId = (Long) methodVehicleGetId.invoke(vehicle);
 
-            /* Hand the vehicle back to MTR: its own simulation and the next server update take over */
             LAST_DOOR_STATES.remove(resolvedId);
             INITIAL_VEHICLE_SNAPSHOTS.remove(resolvedId);
             MtrGovernor.release(resolvedId);
@@ -483,12 +457,6 @@ public final class MtrCompatHelper
         {}
     }
 
-    /**
-     * Finds the live vehicle that stands in for a recorded one and pins it to the given state
-     * through {@link MtrGovernor}.
-     *
-     * @return the live vehicle ID, or 0 when no matching vehicle is loaded on the client
-     */
     public static long governVehicle(String ownerId, long recordedVehicleId, long sidingId, double railProgress, double speed, double doorValue, int doorMultiplier, boolean reversed)
     {
         if (!isMtrLoaded() || Double.isNaN(railProgress))
@@ -527,11 +495,6 @@ public final class MtrCompatHelper
         }
     }
 
-    /**
-     * Strict lookup: the vehicle already standing in for the recorded one, the recorded ID itself,
-     * or the vehicle of the same siding that is closest to the wanted rail progress. Never an
-     * arbitrary vehicle.
-     */
     private static Object findGovernableVehicle(long recordedVehicleId, long sidingId, double railProgress) throws Exception
     {
         Object clientData = methodClientDataGetInstance.invoke(null);
@@ -611,13 +574,6 @@ public final class MtrCompatHelper
         }
     }
 
-    /**
-     * The only place that writes a governed vehicle. Called by {@link MtrGovernor} both when a
-     * target is set and right after MTR's own simulation step.
-     *
-     * @param fromSimulation true when called after MTR's simulation step; only then doors are
-     *                       written, so MTR's old/new door value edge (door sounds) stays intact
-     */
     static void writeGovernedState(Object vehicle, MtrGovernor.Target target, boolean fromSimulation)
     {
         initPoseReflection();
@@ -649,7 +605,6 @@ public final class MtrCompatHelper
                 return;
             }
 
-            /* No catch-up animation towards whatever the server last said */
             if (fieldPersistentSmoothedRailProgress != null)
             {
                 fieldPersistentSmoothedRailProgress.setDouble(persistentData, target.railProgress);
@@ -681,10 +636,6 @@ public final class MtrCompatHelper
         }
     }
 
-    /**
-     * After a server update a governed vehicle may exist twice: the instance BBS refused to drop
-     * and the fresh one the server sent. Keeps the newest instance of each and pins it again.
-     */
     @SuppressWarnings("unchecked")
     static void dedupeAndEnforceGoverned(Map<Long, MtrGovernor.Target> targets)
     {
@@ -735,7 +686,6 @@ public final class MtrCompatHelper
 
                 if (remaining > 1)
                 {
-                    /* Older duplicate; it shares its persistent data with the fresh one, so no dispose */
                     it.remove();
                     counts.put(id, remaining - 1);
                 }
@@ -751,10 +701,6 @@ public final class MtrCompatHelper
         }
     }
 
-    /**
-     * Fills the identity of {@code track} (who the vehicle is, which path it runs on, and a
-     * serialized snapshot of it) from the live vehicle at record time.
-     */
     public static void captureVehicleIdentity(MtrVehicleTrack track, long vehicleId)
     {
         if (!isMtrLoaded() || track == null || vehicleId == 0L)
@@ -823,7 +769,6 @@ public final class MtrCompatHelper
                     gzip.write(json.getBytes(StandardCharsets.UTF_8));
                 }
 
-                /* A vehicle with an enormous path is not worth bloating the film file for */
                 if (bytes.size() <= MAX_SNAPSHOT_BYTES)
                 {
                     track.snapshot = Base64.getEncoder().encodeToString(bytes.toByteArray());
@@ -844,9 +789,6 @@ public final class MtrCompatHelper
         }
     }
 
-    /**
-     * Populates {@code frame.mtrRailProgress} and {@code frame.mtrSpeed} from the live MTR vehicle during recording.
-     */
     public static void populateRecordedVehicleProgress(mchorse.bbs_mod.film.replays.RecordFrame frame)
     {
         if (!isMtrLoaded() || frame == null || frame.mtrVehicleId == 0L)
@@ -885,11 +827,6 @@ public final class MtrCompatHelper
         {}
     }
 
-    /**
-     * Synchronizes a dispatched vehicle's rail progress and station stop dwell phase along the timeline block.
-     * Uses recorded {@code initialRailProgress}, {@code initialSpeed}, and {@code stationStopRailProgress}
-     * when present so playback is locked to scene ticks rather than live world time.
-     */
     public static void syncVehicleProgress(
         String sidingId,
         long vehicleId,
@@ -945,7 +882,6 @@ public final class MtrCompatHelper
             }
             else if (hasRecordedStart && initialSpeed > 0.0001D && openDoorsTick > dispatchTick)
             {
-                /* MTR speed is in meters per millisecond; 1 scene tick = 50 ms */
                 stationStopProgress = startProgress + initialSpeed * (double) (openDoorsTick - dispatchTick) * 50D;
             }
             else
@@ -987,18 +923,12 @@ public final class MtrCompatHelper
                 targetSpeed = (departEndProgress - stationStopProgress) / (double) (remainSpan * 50F);
             }
 
-            /* Hand-made blocks (no recorded trace): the synthetic curve goes through the governor too,
-             * doors stay with MTR's own edge-triggered override */
             MtrGovernor.govern("legacy:" + resolvedId, 0L, resolvedId, vehicle, targetProgress, targetSpeed, Double.NaN, 0, -1);
         }
         catch (Throwable ignored)
         {}
     }
 
-    /**
-     * Returns the siding ID or vehicle ID string of the vehicle the player is currently riding
-     * or the nearest MTR vehicle in the client world.
-     */
     public static String detectNearestVehicleOrSidingId()
     {
         if (!isMtrLoaded())
@@ -1073,10 +1003,6 @@ public final class MtrCompatHelper
         return "";
     }
 
-    /**
-     * Samples the live state of the MTR vehicle the local player is currently riding,
-     * or the nearest active MTR vehicle within range during recording.
-     */
     public static VehicleLiveState sampleTrackedVehicleState(long preferredVehicleId)
     {
         if (!isMtrLoaded())
@@ -1615,11 +1541,6 @@ public final class MtrCompatHelper
         return new PositionAndRotation(x, y, z, yaw, pitch);
     }
 
-    /**
-     * When the local client player is actively riding the same MTR vehicle, MTR's {@code RenderVehicles}
-     * renders the vehicle relative to {@code clientPlayerEntity.getPos()} rather than raw {@code smoothedRailProgress}
-     * to eliminate camera shake. Applying the identical delta keeps replay actors locked to the rendered car mesh.
-     */
     private static PositionAndRotation applyLocalRidingVisualOffset(long vehicleId, List<?> smoothedCars, boolean hasPitch, PositionAndRotation renderingPose)
     {
         if (methodGetRidingCarAndOffset == null)
@@ -1989,8 +1910,6 @@ public final class MtrCompatHelper
 
     private static Field getAccessibleField(Class<?> clazz, String name)
     {
-        /* MTR declares simulation fields (railProgress, speed, reversed) on generated schema
-         * superclasses, so the whole hierarchy has to be searched */
         for (Class<?> current = clazz; current != null && current != Object.class; current = current.getSuperclass())
         {
             try

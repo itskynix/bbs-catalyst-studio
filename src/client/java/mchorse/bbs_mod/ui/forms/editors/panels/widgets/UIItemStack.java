@@ -30,7 +30,6 @@ public class UIItemStack extends UIElement
     private ItemStack stack;
     private boolean opened;
 
-    /** Ghost icon shown in the slot square while it is empty, like vanilla armor slots. */
     private Icon placeholder;
 
     public UIItemStack(Consumer<ItemStack> callback)
@@ -162,12 +161,6 @@ public class UIItemStack extends UIElement
         super.render(context);
     }
 
-    /**
-     * Delivers {@code stack} to the local player via the vanilla {@code /give} command,
-     * preserving count and NBT (custom name, enchantments, etc.). Silently ignored if the
-     * stack is empty or the player has no active network connection. Requires the player
-     * to have sufficient permissions for {@code /give}.
-     */
     static void giveToPlayer(ItemStack stack)
     {
         if (stack == null || stack.isEmpty())

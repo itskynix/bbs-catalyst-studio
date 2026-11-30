@@ -27,34 +27,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Turns the blocks around a scene into static bodies, so physics lands on the world the film is
- * actually shot in instead of on an invented floor.
- *
- * <p>Built once, from a box of blocks around <em>every place the film keeps something simulated</em>
- * — the scene's origin, and the starting spot of each actor whose tree carries any physics. One
- * area was not enough, and that was found the hard way rather than reasoned about: a balloon
- * placed ninety blocks from the film's first actor fell through the world, because the world had
- * only ever been collected around that first actor — from the viewport, indistinguishable from
- * collision being broken. Overlapping areas are collected once.</p>
- *
- * <p><b>In sections, so the world can change under a scene.</b> The blocks go into one static body
- * per sixteen-block cube of the world ({@link Section}), every cube the areas reach having a body
- * from the start, an empty one holding only a placeholder far under the world. A block broken or
- * placed while a film is open is then one section rebuilt from the world as it is now and swapped
- * into its body ({@link #rebuild}) — a few thousand blocks read at most, never the whole window — and
- * the set of bodies never changes, so the scene's checkpoints stay valid around the edit.</p>
- *
- * <p>Blocks with every neighbour a full cube are skipped. Nothing can ever touch them, and in a
- * region this size they are the overwhelming majority — everything under the surface. Skipping
- * them is the difference between a few thousand boxes and a few tens of thousands.</p>
- */
 public final class WorldCollider
 {
-    /** The edge of a section, in blocks. */
     public static final int SECTION = 16;
 
-    /** One sixteen-block cube of the collected world: its place, and the shape its body stands on now. */
     public static final class Section
     {
         public final int sx;
@@ -62,7 +38,6 @@ public final class WorldCollider
         public final int sz;
         ConstShape shape;
         int boxes;
-        /** The batch of world edits this section was last rebuilt for, so scenes sharing the window build it once. */
         int generation = -1;
 
         Section(int sx, int sy, int sz)
@@ -78,21 +53,6 @@ public final class WorldCollider
         }
     }
 
-    /**
-     * The regions of the world a scene collected its collision from, and how many boxes came out.
-     * Each area is the block its region is centred on, in the scene's own coordinates.
-     *
-     * <p>Kept by the scene rather than recomputed from the settings, because the settings can be
-     * changed while a film is open and the region a body is being judged against has to be the one
-     * that was actually built.</p>
-     *
-     * <p>Along with the sections the blocks went into, empty when there were none: a scene built for
-     * the same film after BBS rebuilt its cast stands on the same blocks without collecting them
-     * again (see {@link #adopt}). A shape belongs to no world, so it outlives the one it was built
-     * for. And with a digest of every box in it, in the order they went in, and of every edit
-     * since: two windows with the same digest are the same ground to the last box, which is what a
-     * recording kept on disk is checked against (see {@link RecordingStore}).</p>
-     */
     public static final class Window
     {
         private final int radius;
@@ -100,7 +60,6 @@ public final class WorldCollider
         private final int above;
         private int boxes;
         private final List<int[]> areas;
-        /** The areas in world coordinates: [baseX, baseY, baseZ, minY, maxY], as they were collected. */
         private final List<int[]> accepted;
         private final List<Section> sections;
         private byte[] ground;
@@ -158,11 +117,6 @@ public final class WorldCollider
             return this.ground;
         }
 
-        /**
-         * Lets go of the shapes, once no scene will stand on them again: a scene going without
-         * handing them on, or a handover nobody took. The bodies standing on them keep their own
-         * hold for as long as their world lasts.
-         */
         public void release()
         {
             for (Section section : this.sections)
@@ -172,11 +126,6 @@ public final class WorldCollider
             }
         }
 
-        /**
-         * Whether every one of {@code centers} sits inside a region of this window with the margin a
-         * build would have skipped it by — so a build from those centres would have collected
-         * nothing this window lacks. In world coordinates, against the scene's origin.
-         */
         public boolean covers(List<double[]> centers, double originX, double originY, double originZ)
         {
             for (double[] center : centers)
@@ -194,13 +143,6 @@ public final class WorldCollider
             return true;
         }
 
-        /**
-         * Whether a point in the scene's own coordinates still has blocks under it. Outside every
-         * region there is nothing to land on and a body falls forever, which from the viewport is
-         * indistinguishable from a body that fell through the floor — telling the two apart is the
-         * whole reason this is asked. Approximate at the world's ceiling and bedrock, where a
-         * region is clamped to what exists; a distinction that does not matter to the question.
-         */
         public boolean contains(double x, double y, double z)
         {
             for (int[] area : this.areas)
@@ -216,13 +158,11 @@ public final class WorldCollider
             return false;
         }
 
-        /** Whether a block of the world (world coordinates) is one this window collected. */
         public boolean collects(int x, int y, int z)
         {
             return claimedBy(this.accepted, this.accepted.size(), x, y, z, this.radius);
         }
 
-        /** The index of the section holding a block of the world, or -1 when no section does. */
         public int sectionOf(int x, int y, int z)
         {
             for (int i = 0; i < this.sections.size(); i++)
@@ -236,7 +176,6 @@ public final class WorldCollider
             return -1;
         }
 
-        /** The shape section {@code index} stands on after the batch of edits {@code generation}: built for it the first time it is asked, the same shape after. */
         public ConstShape shapeFor(World world, int index, int generation)
         {
             Section section = this.sections.get(index);
@@ -251,12 +190,6 @@ public final class WorldCollider
             return section.shape;
         }
 
-        /**
-         * Builds section {@code index} again from the world as it is now and keeps the new shape,
-         * letting go of the old one; returns the new shape for the caller's own body, or null when
-         * it could not be built. The digest takes the edit in, so a recording kept on disk is no
-         * longer taken for this ground.
-         */
         public ConstShape rebuild(World world, int index)
         {
             Section section = this.sections.get(index);
@@ -334,34 +267,15 @@ public final class WorldCollider
         }
     }
 
-    /**
-     * Jolt rounds a box's corners by this much to make contacts cheaper, and the radius may not
-     * exceed the box's smallest half extent — thin blocks like pressure plates are thinner than
-     * the default, so it is clamped per shape.
-     */
     private static final float CONVEX_RADIUS = 0.05F;
 
-    /** Thinner than this and the box is not worth handing to the solver. */
     private static final float MIN_HALF_EXTENT = 0.005F;
 
-    /** How far under the world's floor an empty section keeps its placeholder, where nothing ever reaches. */
     private static final int PLACEHOLDER_DEPTH = 256;
 
     private WorldCollider()
     {}
 
-    /**
-     * Adds the world's collision around {@code centers} to the scene — the first centre is the
-     * scene's origin and is always collected; the rest are the starting spots of whatever else the
-     * film simulates. A centre already covered by an earlier region, with a quarter-radius to
-     * spare, brings nothing of its own and is skipped; a block two overlapping regions both reach
-     * is collected once. How far each region reaches is the film's — see {@link
-     * mchorse.bbs_mod.physics.engine.FilmPhysics#worldRadius}.
-     *
-     * @param bodies where the ids of the bodies made are put, one per section in the window's order
-     * @return the regions that were collected, with the number of boxes in them — zero boxes
-     *         meaning there was nothing solid to add and no body was created
-     */
     public static Window build(PhysicsWorld physics, World world, double originX, double originY, double originZ, List<double[]> centers,
         int radius, int below, int above, List<Integer> bodies)
     {
@@ -373,7 +287,6 @@ public final class WorldCollider
             return new Window(radius, below, above, 0, areas, new ArrayList<>(0), new ArrayList<>(0), ground.put("no world").digest(), originX, originY, originZ);
         }
 
-        /* Which centres deserve a region of their own: [baseX, baseY, baseZ, minY, maxY] each. */
         List<int[]> accepted = new ArrayList<>(1);
 
         for (double[] center : centers)
@@ -401,7 +314,6 @@ public final class WorldCollider
             return new Window(radius, below, above, 0, areas, accepted, new ArrayList<>(0), ground.put("nothing accepted").digest(), originX, originY, originZ);
         }
 
-        /* Every section the areas reach, in a fixed order, each with its own compound */
         Map<Long, Section> sections = new LinkedHashMap<>();
         Map<Long, StaticCompoundShapeSettings> compounds = new LinkedHashMap<>();
 
@@ -441,10 +353,6 @@ public final class WorldCollider
             int spanY = maxY - minY + 1;
             int spanZ = radius * 2 + 1;
 
-            /* Which blocks of the region are full cubes, measured once. The burial test asks about
-             * six neighbours per block, and asking the world for them would re-read and re-shape
-             * most of the region six times over — a million lookups for a region this size, every
-             * time a scene is built, which in the editor is every change to the cast. */
             boolean[] full = new boolean[spanX * spanY * spanZ];
 
             for (int y = minY; y <= maxY; y++)
@@ -473,7 +381,6 @@ public final class WorldCollider
                 {
                     for (int z = baseZ - radius; z <= baseZ + radius; z++)
                     {
-                        /* An earlier region already collected this block: once is enough. */
                         if (claimedBy(accepted, at, x, y, z, radius))
                         {
                             continue;
@@ -557,8 +464,6 @@ public final class WorldCollider
                 return new Window(radius, below, above, 0, new ArrayList<>(0), accepted, new ArrayList<>(0), ground.put("failed").digest(), originX, originY, originZ);
             }
 
-            /* A hold of its own on the compound, kept by the window for as long as some scene stands
-             * on it (see Window#release); the result and the settings are done with. */
             section.shape = JoltRelease.take(result);
             JoltRelease.release(compound);
             list.add(section);
@@ -577,11 +482,6 @@ public final class WorldCollider
         return new Window(radius, below, above, boxes, areas, accepted, list, ground.put(boxes).digest(), originX, originY, originZ);
     }
 
-    /**
-     * Stands a scene on the blocks another scene of the same film collected — the same bodies, made
-     * the same way, without reading a block of the world. Only for a scene centred where that one
-     * was, since the shapes sit around its origin.
-     */
     public static Window adopt(PhysicsWorld physics, Window window, List<Integer> bodies)
     {
         for (Section section : window.sections)
@@ -592,7 +492,6 @@ public final class WorldCollider
         return window;
     }
 
-    /** One body at the scene's origin; every block of its section sits inside it as a child shape. */
     private static int addGround(PhysicsWorld physics, ConstShape shape)
     {
         BodyCreationSettings settings = new BodyCreationSettings(shape, new RVec3(0D, 0D, 0D), Quat.sIdentity(), EMotionType.Static, PhysicsLayers.STATIC);
@@ -606,7 +505,6 @@ public final class WorldCollider
         return id;
     }
 
-    /** What an empty section stands on: one small box far under the world, where nothing ever goes. */
     private static void addPlaceholder(StaticCompoundShapeSettings compound, Section section, World world, double originX, double originY, double originZ)
     {
         BoxShape leaf = new BoxShape(new Vec3(0.25F, 0.25F, 0.25F), 0.05F);
@@ -623,12 +521,6 @@ public final class WorldCollider
         return ((long) (sx & 0x3FFFFF) << 42) | ((long) (sy & 0xFFFFF) << 22) | (sz & 0x3FFFFF);
     }
 
-    /**
-     * Whether this centre sits inside an already-accepted region with a quarter of the radius to
-     * spare — close enough that a region of its own would be almost entirely the same blocks. The
-     * margin is what keeps something standing near a region's edge from losing the ground just
-     * beyond it.
-     */
     private static boolean isCovered(List<int[]> accepted, int baseX, int baseY, int baseZ, int radius, int below, int above)
     {
         int margin = radius / 4;
@@ -647,7 +539,6 @@ public final class WorldCollider
         return false;
     }
 
-    /** Whether a block is inside one of the first {@code count} regions — for {@code count} = the region at hand, already collected by an earlier one. */
     private static boolean claimedBy(List<int[]> accepted, int count, int x, int y, int z, int radius)
     {
         for (int i = 0; i < count; i++)
@@ -668,15 +559,6 @@ public final class WorldCollider
         return ((y * spanX) + (x + radius)) * spanZ + (z + radius);
     }
 
-    /**
-     * Whether every side of this block is covered by a full cube, which makes it unreachable and
-     * so not worth simulating. Checked only for blocks that are full cubes themselves — a slab or
-     * a fence is part of the surface however it is surrounded.
-     *
-     * <p>Answered from the measured grid, and only from the world for a neighbour just outside it
-     * — the region's own outer shell, a few per cent of it. Treating those as open instead would
-     * wall the whole region in boxes nothing can ever reach.</p>
-     */
     private static boolean isBuried(World world, BlockPos.Mutable probe, boolean[] full, int baseX, int minY, int baseZ, int x, int y, int z, int spanX, int spanY, int spanZ, int radius)
     {
         for (Direction direction : Direction.values())
@@ -711,7 +593,6 @@ public final class WorldCollider
         return true;
     }
 
-    /** The same test against the world alone, for one section rebuilt after an edit. */
     private static boolean isBuried(World world, BlockPos.Mutable probe, int x, int y, int z)
     {
         for (Direction direction : Direction.values())
@@ -748,8 +629,6 @@ public final class WorldCollider
 
         BoxShape leaf = new BoxShape(new Vec3(halfX, halfY, halfZ), radius);
 
-        /* The compound holds every box it is given; thousands of them a world, each kept alive by
-         * this hold alone once the world was gone, until it was let go of here. */
         compound.addShape(new Vec3(centerX, centerY, centerZ), Quat.sIdentity(), leaf);
         JoltRelease.release(leaf);
 

@@ -40,7 +40,6 @@ public class CubicVAOBuilderRenderer implements ICubicRenderer
 
     private Map<ModelGroup, Map<String, ModelVAO>> model;
 
-    /* Temporary variables to avoid allocating and GC vectors */
     private ModelVertex modelVertex = new ModelVertex();
     private Vector3f normal = new Vector3f();
     private Vector4f vertex = new Vector4f();
@@ -50,8 +49,6 @@ public class CubicVAOBuilderRenderer implements ICubicRenderer
         this.model = model;
     }
 
-    /* A lattice bakes the bent shape instead: only the bones it reaches get a VAO, with every point
-     * moved through it in the model's rest space (a bone's space turned into it by its initial pose) */
     private LatticeDeform lattice;
     private Matrix4f rest;
     private Matrix4f restInverse;
@@ -64,7 +61,6 @@ public class CubicVAOBuilderRenderer implements ICubicRenderer
         this.lattice = lattice;
     }
 
-    /** Accumulated triangle data for a single material within a group. */
     private static class MaterialBucket
     {
         private final List<Float> vertices = new ArrayList<>();
@@ -90,8 +86,6 @@ public class CubicVAOBuilderRenderer implements ICubicRenderer
             this.restInverse = new Matrix4f(this.rest).invert();
         }
 
-        /* A group with shape-keyed meshes morphs per frame, so it gets no VAO and renders immediate —
-         * the rest of the model still bakes and rides the GPU (see ModelInstance#renderHybrid). */
         for (ModelMesh mesh : group.meshes)
         {
             if (!mesh.data.isEmpty())
@@ -100,8 +94,6 @@ public class CubicVAOBuilderRenderer implements ICubicRenderer
             }
         }
 
-        /* Split a group's geometry by material so each material can be drawn with its own
-         * texture: a cube or a mesh belongs to the material it names, the default ("") otherwise. */
         Map<String, MaterialBucket> buckets = new LinkedHashMap<>();
 
         for (ModelCube cube : group.cubes)
@@ -206,7 +198,6 @@ public class CubicVAOBuilderRenderer implements ICubicRenderer
             u2.set(baseData.uvs.get(i * 3 + 1));
             u3.set(baseData.uvs.get(i * 3 + 2));
 
-            /* Write vertices */
             this.normal.set(n1.x, n1.y, n1.z);
             stack.peek().getNormalMatrix().transform(this.normal);
             this.modelVertex.set(v1, u1, model);
@@ -226,7 +217,6 @@ public class CubicVAOBuilderRenderer implements ICubicRenderer
         stack.pop();
     }
 
-    /** Write a cube vertex with its own normal, transformed per vertex. */
     private void writeVertex(MaterialBucket bucket, MatrixStack stack, ModelGroup group, ModelVertex vertex)
     {
         this.normal.set(vertex.normal.x, vertex.normal.y, vertex.normal.z);
@@ -235,7 +225,6 @@ public class CubicVAOBuilderRenderer implements ICubicRenderer
         this.writeVertex(bucket, stack, group, vertex, this.normal);
     }
 
-    /** A quad as a grid of small ones the lattice can curve; baked once, so it can be fine */
     private void writeBentQuad(MaterialBucket bucket, MatrixStack stack, ModelGroup group, ModelQuad quad)
     {
         int n = this.lattice.split();

@@ -104,7 +104,6 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
         @Override
         protected boolean subMouseClicked(UIContext context)
         {
-            /* Scrolled track labels can lie behind the ruler corner. */
             return this.area.isInside(context);
         }
     };
@@ -113,34 +112,18 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
     public Map<TrackCategory, UIIcon> tabButtons = new HashMap<>();
     private TrackCategory category = TrackCategory.REPLAY;
 
-    /* Keyframes */
     public UIKeyframeEditor keyframeEditor;
 
-    /**
-     * The gizmo target for the replay's own placement in the world. It has no fields on
-     * screen — the record is edited by dragging the actor, not by typing — but it is a
-     * child all the same, so it can reach the UI context; its gesture is driven by
-     * {@link mchorse.bbs_mod.ui.utils.GizmoInteraction#update} rather than by a render.
-     * It outlives the keyframe editor, which is rebuilt on every replay and category
-     * switch, so a running drag survives whatever the selection does underneath it.
-     */
     public final UIReplayPropTransform replayTransform = new UIReplayPropTransform();
 
-    /* Action clips share the timeline area; the toggle below the categories switches to them. */
     private UIClipsPanel actionTimeline;
     private UIIcon actionsToggle;
     private UIIcon graphToggle;
     private boolean actionsMode;
-    /* «All tracks» view: shows every category's tracks at once, bypassing the category filter. */
     private UIIcon allToggle;
     private UIIcon sectionsToggle;
     private boolean allMode;
 
-    /*
-     * The POV timeline: the replay seen from inside its own head. Its pages sit on a bar of their own
-     * in place of the categories, and its overlay clips share the area the way the action clips do.
-     * Only player-shaped replays have one (see ReplayPov.supports).
-     */
     private UITimelineCategoryBar povBar;
     private final Map<PovPage, UIIcon> povButtons = new EnumMap<>(PovPage.class);
     private UIClipsPanel povActionTimeline;
@@ -151,7 +134,6 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
     private boolean povActionsMode;
     private PovPage povPage = PovPage.HOTBAR;
 
-    /* Clips */
     private UIFilmPanel filmPanel;
     private Film film;
     private Replay replay;
@@ -162,11 +144,6 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
     private Set<String> keys = new LinkedHashSet<>();
     private int poseOverlayCount;
     private int transformOverlayCount;
-    /**
-     * Which rows the user left unfolded, per replay. Every rebuild of the timeline throws the dope
-     * sheet away — switching category, toggling "all tracks", changing the track filter — so this
-     * state is handed to each new sheet, which folds in it directly rather than keeping a copy.
-     */
     private final Map<String, FoldState<String>> expandedTracksByReplay = new HashMap<>();
     private final Map<String, String> selectedPartsByReplay = new HashMap<>();
     private String selectedPart = "";
@@ -182,13 +159,11 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
         return TrackStyle.color(key);
     }
 
-    /** The key a sheet is identified by in track filters (global and per-form) and in name/colour overrides. */
     public static String getSheetFilterKey(UIKeyframeSheet sheet)
     {
         return sheet.getFilterKey();
     }
 
-    /** The form a sheet belongs to, whether it backs a form property or carries its owner directly (bones, materials, IK). */
     public static Form getSheetForm(UIKeyframeSheet sheet)
     {
         if (sheet.form != null)
@@ -199,7 +174,6 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
         return sheet.property == null ? null : FormUtils.getForm(sheet.property);
     }
 
-    /** Single home of the category rule: tabs only filter now, so collectors always gather and this decides where a sheet lands. */
     public static TrackCategory categoryOf(UIKeyframeSheet sheet)
     {
         Form owner = getSheetForm(sheet);
@@ -214,10 +188,6 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
         return categoryOf(sheet.id, sheet.property != null || sheet.form != null);
     }
 
-    /**
-     * @param owned whether the track belongs to a form at all — a replay's own curated channels
-     *              (position, hotbar, sticks) do not, and they are the Replay tab
-     */
     public static TrackCategory categoryOf(TrackId track, boolean owned)
     {
         return TrackCategories.categoryOf(track, owned);
@@ -318,7 +288,6 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
             return;
         }
 
-        /* Any clip timeline: the film studio's camera editor or Recap Studio's; the colour is the clip's own factory's */
         int color = clip.getParent() instanceof Clips owner ? owner.getFactory().getData(clip).color : 0x888888;
         int left = Math.max(area.x, x1);
         int right = Math.min(area.ex(), x2);
@@ -339,8 +308,6 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
         this.iconBar = new UITimelineCategoryBar(CATEGORY_BAR_WIDTH * 3);
         this.iconBar.relative(this);
 
-        /* «All tracks» heads the bar: it is not one of the categories but what you see instead of
-         * them, so it sits above the rule that separates the two. */
         this.allToggle = new UIIcon(Icons.LIST, b -> this.setAllTracks());
         this.allToggle.tooltip(UIKeys.FILM_REPLAY_ALL_TRACKS, Direction.RIGHT);
         this.allToggle.highlight(() -> !this.actionsMode && this.allMode, Direction.LEFT);
@@ -360,17 +327,14 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
         this.sectionsToggle = new UIIcon(Icons.COLLAPSE_ALL, b -> this.toggleAllSections());
         this.sectionsToggle.tooltip(L10n.lang("bbs.ui.film.replays.collapse_all"), Direction.RIGHT);
 
-        /* Actions timeline, pinned to the bottom of the bar. */
         this.actionsToggle = new UIIcon(Icons.ACTION, b -> this.toggleActionsMode());
         this.actionsToggle.tooltip(UIKeys.FILM_REPLAY_ACTIONS_TIMELINE, Direction.RIGHT);
         this.actionsToggle.highlight(() -> this.actionsMode, Direction.LEFT);
 
-        /* Dope sheet <-> graph editor, for the track under the cursor or the selected one. */
         this.graphToggle = new UIIcon(Icons.CURVES, b -> this.toggleGraphEditor());
         this.graphToggle.tooltip(UIKeys.KEYFRAMES_GRAPH_EDITOR, Direction.RIGHT);
         this.graphToggle.highlight(() -> this.keyframeEditor != null && this.keyframeEditor.view.isEditing(), Direction.LEFT);
 
-        /* Into the POV timeline, right above the action clips */
         this.povToggle = new UIIcon(Icons.USER, b -> this.setPovMode(true));
         this.povToggle.tooltip(UIKeys.FILM_REPLAY_POV_TIMELINE, Direction.RIGHT);
 
@@ -387,7 +351,6 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
             this.povButtons.put(page, button);
         }
 
-        /* Inside it: its overlay clips, and below them the way back to the replay's tracks */
         this.povActionsToggle = new UIIcon(Icons.ACTION, b -> this.setPovActionsMode(!this.povActionsMode));
         this.povActionsToggle.tooltip(UIKeys.FILM_REPLAY_POV_ACTIONS_TIMELINE, Direction.RIGHT);
         this.povActionsToggle.highlight(() -> this.povMode && this.povActionsMode, Direction.LEFT);
@@ -396,8 +359,6 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
         this.povBack.tooltip(UIKeys.FILM_REPLAY_POV_BACK, Direction.RIGHT);
         this.layoutActionsToggle();
 
-        /* Everything at once is the view to open on: a category is a way to narrow down, and
-         * narrowing before the animator has seen what there is hides tracks they came for. */
         this.setAllTracks();
 
         TrackCategories.registerShortcuts(this.keys(), () -> TrackCategories.values().stream()
@@ -438,14 +399,6 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
         this.updateChannelsList();
     }
 
-    /**
-     * Bring the replay's own tracks into view, for when something outside the timeline starts
-     * writing to them — dragging the replay gizmo. Without this the keys land on x/y/z and the
-     * angles while the timeline is showing bones or materials, and the edit happens off screen.
-     *
-     * <p>"All tracks" already shows them, so it is left alone: it is the wider view, and
-     * dropping out of it into a single category would be a step back, not forward.
-     */
     public void showReplayTracks()
     {
         if (this.povMode || this.actionsMode || (!this.allMode && this.category != TrackCategory.REPLAY))
@@ -454,7 +407,6 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
         }
     }
 
-    /** Show every category's tracks at once, bypassing the category filter. */
     private void setAllTracks()
     {
         this.actionsMode = false;
@@ -569,10 +521,6 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
 
     public void setReplay(Replay replay, boolean select, OrbitReaction orbit)
     {
-        /* Guard against re-entry: scrollToReplay() below picks the replay in the list,
-         * which fires the list's selection callback and calls setReplay() again. The
-         * outermost call owns the orbit reaction, so the nested call is redundant and
-         * must not override it (otherwise undo would teleport via the SWITCH callback). */
         if (this.settingReplay)
         {
             return;
@@ -645,7 +593,6 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
             this.keyframeEditor = null;
         }
 
-        /* Another replay picked, or its form changed, and there is no point of view left to show */
         if (this.povMode && !ReplayPov.supports(this.replay))
         {
             this.povMode = false;
@@ -678,12 +625,10 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
 
         if (this.povMode)
         {
-            /* The POV timeline shows its page and nothing else; the category tabs are put away with their bar */
             this.collectPovSheets(sheets);
         }
         else
         {
-            /* Replay channels remain accessible alongside any selected part's own properties. */
             this.collectCuratedSheets(sheets);
             UIReplaysEditorUtils.buildSheets(catalog, sheets);
 
@@ -692,7 +637,6 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
                 if (category != TrackCategory.REPLAY && category != TrackCategory.FORM && category != TrackCategory.POSE)
                     this.updateTab(category, sheets);
             }
-            /* Reattach in registry order, including tabs which became visible again. */
             for (TrackCategory category : TrackCategories.values())
             {
                 UIIcon button = this.tabButtons.get(category);
@@ -713,10 +657,8 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
 
         Set<String> disabled = BBSSettings.disabledSheets.get();
 
-        /* The body-part tree already chose the owner; tabs narrow down its properties. */
         sheets.removeIf((v) -> !this.povMode && !this.allMode && categoryOf(v) != this.category);
 
-        /* The tab isn't empty by itself - so if the filter empties it, the timeline has to stay (see below). */
         boolean hadTracks = !sheets.isEmpty();
 
         sheets.removeIf((v) ->
@@ -743,11 +685,6 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
             return false;
         });
 
-        /*
-         * Filtering every track off used to drop the timeline itself, and the track filter lives in its
-         * context menu - so «disable all» locked the user out of the only way back. Keep the (empty)
-         * timeline whenever the tab had tracks before the filter ran; the dope sheet says why it's blank.
-         */
         boolean filteredOutEverything = hadTracks && sheets.isEmpty();
 
         UIReplaysEditorUtils.pruneTree(sheets);
@@ -762,7 +699,6 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
 
             this.layoutActionsToggle();
 
-            /* Reset */
             if (lastEditor != null)
             {
                 this.keyframeEditor.view.copyViewport(lastEditor);
@@ -809,8 +745,6 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
 
                 }
 
-                /* Not gated on a MODEL form: baking a pose into per-bone tracks is a pose
-                 * operation, and a mob form has a skeleton to bake onto just the same. */
                 if (posedForm != null && sheet.selection.hasAny() && posedForm.hasBoneTracks())
                 {
                     menu.action(Icons.LIMB, UIKeys.FILM_REPLAY_CONTEXT_POSES_TO_LIMBS, () ->
@@ -844,9 +778,6 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
                     {
                         menu.action(Icons.KEY, UIKeys.FILM_REPLAY_CONTEXT_BAKE_IK, () ->
                         {
-                            /* The range on offer ends where the replay's own motion ends — past its
-                             * last keyframe the solve only repeats itself, and a film is usually
-                             * longer than any one replay in it. A replay without keyframes gets the film. */
                             int lastTick = (int) Math.ceil(this.replay.getLastKeyframeTick());
 
                             if (lastTick < 0)
@@ -900,7 +831,6 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
             this.keyframeEditor.view.getDopeSheet().setExpanded(this.getExpandedTracks());
 
             this.add(this.keyframeEditor);
-            /* Category bar + actions toggle on top so they overlay the track names column. */
             this.bringBarToFront();
             this.updateTimelineModeVisibility();
         }
@@ -938,11 +868,6 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
         }
     }
 
-    /**
-     * One page of the POV timeline, folded into sections. Its own channels go by their ids like the
-     * replay's do, and the hotbar slots and the head rotation are the replay's own channels, borrowed
-     * under the names they already have — a slot keyed here is the slot the replay plays.
-     */
     private void collectPovSheets(List<UIKeyframeSheet> sheets)
     {
         ReplayPov pov = this.replay.pov;
@@ -1004,7 +929,6 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
         }
     }
 
-    /** What a fresh keyframe holds on a POV channel: the value the game would show unanimated. */
     private static Object povSeed(String key)
     {
         return switch (key)
@@ -1034,12 +958,6 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
         };
     }
 
-    /**
-     * Show a category's tab only while the replay actually has tracks of that kind, and bounce the
-     * active category back to Model when it does not. Asked of the collected sheets, so "does this replay have
-     * IK" is the same question as "which tracks land in the IK tab" — it used to be a separate walk
-     * of the form tree per category, with its own idea of the answer.
-     */
     private void updateTab(TrackCategory category, List<UIKeyframeSheet> sheets)
     {
         UIIcon button = this.tabButtons.get(category);
@@ -1083,12 +1001,6 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
         }
     }
 
-    /**
-     * Rows the user has unfolded in this replay's timeline. Handed to the dope sheet as-is, so folding
-     * a row there lands here directly — there is nothing to read back out when the timeline is rebuilt,
-     * which is what the old save-and-restore step existed for (and it had to know which tracks the
-     * current category could even answer for).
-     */
     public FoldState<String> getExpandedTracks()
     {
         return this.expandedTracksByReplay.computeIfAbsent(this.replay == null ? "" : this.replay.getId(), (k) ->
@@ -1102,7 +1014,6 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
         });
     }
 
-    /** Pose tracks unfolded right now — what {@code insertFrame} keys by, per limb or as a whole pose. */
     public FoldState<String> getExpandedPoseTabIds()
     {
         return this.getExpandedTracks();
@@ -1120,7 +1031,6 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
         this.updateTimelineModeVisibility();
     }
 
-    /** The action-clips timeline shares this editor's timeline area; the actions toggle switches to it. */
     public void attachActionTimeline(UIClipsPanel actionTimeline)
     {
         this.actionTimeline = actionTimeline;
@@ -1130,7 +1040,6 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
         this.updateTimelineModeVisibility();
     }
 
-    /** The POV overlay clips share this editor's timeline area too; the POV timeline's own toggle switches to them. */
     public void attachPovActionTimeline(UIClipsPanel povActionTimeline)
     {
         this.povActionTimeline = povActionTimeline;
@@ -1145,7 +1054,6 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
         return this.povMode;
     }
 
-    /** Open or close the POV timeline; only a replay with a point of view has one to open. */
     public void setPovMode(boolean povMode)
     {
         if (povMode && !ReplayPov.supports(this.replay))
@@ -1184,10 +1092,6 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
         this.updateTimelineModeVisibility();
     }
 
-    /**
-     * The POV editor button: the POV timeline of the picked replay, or of the first replay in the
-     * film with a point of view when the picked one has none. False when the film has none at all.
-     */
     public boolean openPov()
     {
         if (!ReplayPov.supports(this.replay) && this.film != null)
@@ -1214,7 +1118,6 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
         return true;
     }
 
-    /** Whether the timeline area is showing clips (the replay's actions or the POV's overlays) rather than keyframes. */
     private boolean isClipsView()
     {
         return this.povMode ? this.povActionsMode : this.actionsMode;
@@ -1239,7 +1142,6 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
 
         this.actionsMode = actionsMode;
 
-        /* The replay's action clips are the replay timeline's, so asking for them leaves the POV one */
         if (actionsMode && this.povMode)
         {
             this.povMode = false;
@@ -1250,10 +1152,6 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
         this.updateTimelineModeVisibility();
     }
 
-    /**
-     * Show either the keyframe timeline or the action-clips timeline in the same area;
-     * their parameters share editArea, so only the active mode's panel is shown.
-     */
     private void updateTimelineModeVisibility()
     {
         boolean keyframes = !this.isClipsView();
@@ -1281,7 +1179,6 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
         }
     }
 
-    /** Keep the category bar and the actions toggle above the timelines. */
     private void bringBarToFront()
     {
         UIElement[] front = {this.iconBar, this.povBar, this.sectionsToggle, this.graphToggle, this.actionsToggle,
@@ -1298,11 +1195,6 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
         this.add(front);
     }
 
-    /**
-     * Pin the timeline switches below the category buttons: the action clips at the very bottom and
-     * the POV timeline above them — or, inside the POV timeline, the way back at the bottom and its
-     * overlay clips above it. Folding and the graph stack on top of whichever pair is there.
-     */
     private void layoutActionsToggle()
     {
         int bottom = this.povMode || ReplayPov.supports(this.replay) ? 40 : 20;
@@ -1328,24 +1220,10 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
         this.pickFormBone(form, bone, false);
     }
 
-    /**
-     * Bone pick from the 3D viewport with the Shift / Ctrl offer gestures. The gizmo
-     * sphere's deferred pick goes through here so clicking a bone on the sphere behaves
-     * like a direct bone click — Shift opens the hierarchy menu, Ctrl multi-selects —
-     * instead of only doing a plain select.
-     */
     public void pickFormWithOffers(UIContext context, Form form, String bone)
     {
         UIReplaysEditorUtils.pickFormWithOffers(context, new Pair<>(form, bone), this::pickFormBone);
     }
-
-    /**
-     * Picking a model bone in the viewport is a pose edit, but the pose/bone tracks
-     * only exist in the {@link TrackCategory#POSE} category. So when another category
-     * is open, jump to Pose first (and out of actions mode) before delegating to the
-     * shared pick logic — otherwise the click finds no pose sheet in the current graph
-     * and silently does nothing, forcing a manual tab switch.
-     */
 
     @Override
     public BoneSelection getBoneSelection()
@@ -1364,7 +1242,6 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
 
         if (!(form instanceof IPosedForm) || (bone != null && !bone.isEmpty()))
         {
-            /* A bone is posed on the replay timeline, not the POV one */
             if (this.povMode)
             {
                 this.setPovMode(false);
@@ -1385,8 +1262,6 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
 
     public boolean clickViewport(UIContext context, Area area)
     {
-        /* In flight the buttons are the flight camera's, so the left one is left for it to
-         * pick up as free look; only the middle one has to be handed over by hand. */
         if (this.filmPanel.isFlying() && area.isInside(context) && context.mouseButton == 2)
         {
             this.filmPanel.dashboard.orbit.start(2, context.mouseX, context.mouseY);
@@ -1408,9 +1283,6 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
 
         StencilFormFramebuffer stencil = this.filmPanel.getController().getStencil();
 
-        /* In orbit mode left-drag rotates the camera anywhere, even over a form.
-         * The form selection is deferred to release, so a click still selects but a
-         * drag orbits instead of being swallowed by the form under the cursor. */
         if (area.isInside(context) && context.mouseButton == 0 && this.filmPanel.getController().orbit.enabled)
         {
             this.pendingPick = stencil.hasPicked() ? stencil.getPicked() : null;
@@ -1521,14 +1393,12 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
     @Override
     public void render(UIContext context)
     {
-        /* Settings can change while this timeline remains open behind another panel. */
         if (this.replay != null && (this.poseOverlayCount != BBSSettings.recordingPoseOverlays.get()
             || this.transformOverlayCount != BBSSettings.recordingTransformOverlays.get()))
         {
             this.updateChannelsList();
         }
 
-        /* Hide category bar + actions toggle while the "edit track" overlay is open */
         boolean notEditing = this.keyframeEditor == null || !this.keyframeEditor.view.isEditing();
 
         boolean bar = this.timelineVisible && notEditing;
@@ -1642,7 +1512,6 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
     {
         super.collectUndoData(data);
 
-        /* The undo chain walks every element, including a replay editor no film has been given yet */
         if (this.film == null || this.film.replays == null)
         {
             return;
@@ -1655,7 +1524,6 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
         data.put("selection", DataStorageUtils.intListToData(this.replaysList.replays.getCurrentIndices()));
     }
 
-    /** A page of the POV timeline, each with its own channels. */
     public enum PovPage
     {
         HOTBAR(Icons.HOTBAR), HANDS(Icons.LIMB), VISION(Icons.VISIBLE);
@@ -1673,16 +1541,10 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
         }
     }
 
-    /**
-     * How the orbit camera should react when the selected replay is set.
-     */
     public enum OrbitReaction
     {
-        /** Reset the orbit camera to its default position. */
         RESET,
-        /** Treat it as a user switching replays — teleport the pivot onto the replay if the setting allows. */
         SWITCH,
-        /** Leave the orbit camera untouched (used when restoring selection during undo/redo). */
         KEEP
     }
 }

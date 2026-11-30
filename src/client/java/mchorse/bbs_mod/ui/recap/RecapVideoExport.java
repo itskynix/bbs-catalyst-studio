@@ -14,24 +14,6 @@ import mchorse.bbs_mod.utils.StringUtils;
 import java.io.File;
 import java.util.List;
 
-/**
- * A video of a recap, from the start of its timeline to its end, through the shared video
- * recorder, the same one the film studio delivers with.
- *
- * <p><b>Time.</b> While a video is recorded the game runs a fixed share of a tick a frame, the
- * video's frame rate, whatever the machine can draw; the recap plays on those ticks, so every frame
- * is the timeline at {@code ticks + transition} exactly and two exports of one recap are the same
- * video.</p>
- *
- * <p><b>Whole frames.</b> The recap's blocks are all put in with their light before a frame is
- * drawn, and a frame whose blocks or light are not done is held, the clock not moving on, until
- * they are ({@link RecapWorldOverlay#isSettled}). The warm up only ends once the first moment is
- * settled.</p>
- *
- * <p>Everything the viewport shows is in the video: the clips, the effects, the time of day, the
- * weather and the view settings; the sound clips are rendered into the video's sound track, and
- * the game's own sounds with it when the video settings ask for them.</p>
- */
 public class RecapVideoExport extends VideoExportSession
 {
     private final UIRecapEditor editor;
@@ -51,10 +33,6 @@ public class RecapVideoExport extends VideoExportSession
 
     private String movieName;
 
-    /**
-     * Starts the export as the delivery panel set it up: its profile (format, codec, frame rate,
-     * range), the file's name and the size; false when it could not be started.
-     */
     public boolean start(mchorse.bbs_mod.camera.export.VideoExportProfile profile, String name, int width, int height)
     {
         this.profile = profile;
@@ -65,7 +43,6 @@ public class RecapVideoExport extends VideoExportSession
         width += width % 2;
         height += height % 2;
 
-        /* At least a short warm up: the frame is resized and the first moment settles in it */
         long delay = Math.max(250L, (long) (Math.max(0F, BBSSettings.videoDelay.get()) * 1000F));
 
         return this.begin(BBSRendering.getTexture().id, width, height, delay);
@@ -86,7 +63,6 @@ public class RecapVideoExport extends VideoExportSession
         this.startTick = 0;
         this.endTick = length;
 
-        /* The delivery panel's own range, kept inside the timeline */
         if (this.profile != null && this.profile.getRangeType() == mchorse.bbs_mod.camera.export.VideoExportProfile.RangeType.CUSTOM)
         {
             this.startTick = Math.max(0, Math.min(length - 1, this.profile.getCustomStartTick()));
@@ -127,7 +103,6 @@ public class RecapVideoExport extends VideoExportSession
         return true;
     }
 
-    /** Switches the singleplayer host player to Spectator during export so dimension jumps never drop them into the void. */
     private void enterExportSpectator()
     {
         net.minecraft.client.MinecraftClient mc = net.minecraft.client.MinecraftClient.getInstance();
@@ -166,7 +141,6 @@ public class RecapVideoExport extends VideoExportSession
         });
     }
 
-    /** Restores the live player's original game mode once export finishes or is cancelled. */
     private void restoreExportGameMode()
     {
         net.minecraft.world.GameMode mode = this.savedGameMode;
@@ -230,7 +204,6 @@ public class RecapVideoExport extends VideoExportSession
         return (name.isEmpty() ? "recap" : name) + " " + StringUtils.createTimestampFilename();
     }
 
-    /** A name no earlier video of the folder has, so the encoder never stops to ask about one. */
     private static String uniqueName(File folder, String base)
     {
         String candidate = base;
@@ -301,13 +274,11 @@ public class RecapVideoExport extends VideoExportSession
         return this.editor.getRecord() == null || !this.editor.isSceneShown();
     }
 
-    /** The warm up ends deterministically once the first moment's blocks, light and pre-roll are settled. */
     @Override
     protected boolean isWarmupReady()
     {
         this.warmupTicks += 1;
 
-        /* Light that never settles must not keep the video from ever starting */
         if (this.warmupTicks > 200)
         {
             return true;

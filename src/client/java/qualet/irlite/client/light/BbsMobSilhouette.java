@@ -24,10 +24,6 @@ import mchorse.bbs_mod.mixin.client.bbs.MobFormRendererAccessor;
 import java.util.HashSet;
 import java.util.WeakHashMap;
 
-/** Villager MobForms, including the baseline scene. Runs the actual vanilla+BBS
- * evaluated renderer into a CPU-only vertex sink. The signature sees final bones,
- * feature geometry, UVs and alpha, not an inferred pose from entity position/age.
- * The whitelist excludes renderers/features with direct GPU work or labels/items. */
 public final class BbsMobSilhouette
 {
     private final WeakHashMap<Object, Long> identities = new WeakHashMap<>();
@@ -48,7 +44,6 @@ public final class BbsMobSilhouette
 
     private final HashSet<String> reported = new HashSet<>();
 
-    /** @see BbsModelSilhouette#DEBUG */
     private CasterRevision unknown(String reason)
     {
         if (BbsModelSilhouette.DEBUG && reported.add(reason)) System.out.println("[irlite] caster-revision(mob): UNKNOWN because " + reason);
@@ -74,7 +69,6 @@ public final class BbsMobSilhouette
         access.irlite$ensureEntity();
         if (!(access.irlite$entity() instanceof VillagerEntity entity) || entity.getClass() != VillagerEntity.class)
             return unknown("renderer entity is not a plain VillagerEntity");
-        // BBS 2.6: the form pose rides a MobRenderContext bound to the renderer's rig.
         MobRig rig = renderer.getRig();
         if (rig == null) return unknown("no mob rig for the villager renderer");
         if (entity.hasCustomName()) return unknown("villager with custom name");
@@ -82,8 +76,6 @@ public final class BbsMobSilhouette
         if (entity instanceof ISelectorOwnerProvider provider)
         {
             provider.getOwner().check();
-            // Dispatcher wraps the vanilla render with BBS's morph renderer.
-            // A nested morph could issue direct GL draws instead of using our sink.
             if (provider.getOwner().getForm() != null) return unknown("villager morphed by a selector");
         }
         var dispatcher = MinecraftClient.getInstance().getEntityRenderDispatcher();
@@ -110,16 +102,10 @@ public final class BbsMobSilhouette
         try
         {
             model.getPart().traverse().forEachOrdered(saved::capture);
-            // MobFormRenderer supplies default overlay (v=10) in the shadow path.
             entity.hurtTime = 0;
-            // BBS 2.7 folds the pose overlay tracks into one pose and pushes it alone, so the
-            // probe has to merge the same way or it evaluates a pose the renderer never draws.
             form.syncOverlayTracks();
             context = MobRenderContext.push(rig,
                 MobPoseApplier.merge(form.pose.get(), form.poseOverlay.get(), form.additionalOverlays), null);
-            // Use the SAME dispatcher as MobFormRenderer, including its vanilla
-            // ground-shadow geometry and camera-dependent alpha. Rendering only
-            // vanilla.render would omit that silhouette-relevant output.
             dispatcher.render(entity, 0, 0, 0, 0, tickDelta, new MatrixStack(), layer -> {
                 String name = layer.toString();
                 material.string(name);
@@ -136,8 +122,6 @@ public final class BbsMobSilhouette
         {
             try
             {
-                // Also restore after an exception before BBS's TAIL pose cleanup
-                // or inside an optional cleanup accessor.
                 saved.release(context, evaluationFailure);
             }
             finally

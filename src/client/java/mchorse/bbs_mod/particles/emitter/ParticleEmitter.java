@@ -53,11 +53,9 @@ public class ParticleEmitter
     public boolean running = true;
     private Particle uiParticle;
 
-    /* Intermediate values */
     public Vector3d lastGlobal = new Vector3d();
     public Matrix3f rotation = new Matrix3f();
 
-    /* Runtime properties */
     public float spawnRemainder;
     public int index;
     public int age;
@@ -70,7 +68,6 @@ public class ParticleEmitter
     public float random3 = (float) Math.random();
     public float random4 = (float) Math.random();
 
-    /* Camera properties */
     public float cYaw;
     public float cPitch;
 
@@ -85,7 +82,6 @@ public class ParticleEmitter
     public float user5;
     public float user6;
 
-    /* Cached variable references to avoid hash look-ups */
     private Variable varIndex;
     private Variable varAge;
     private Variable varLifetime;
@@ -167,8 +163,6 @@ public class ParticleEmitter
         this.user5 = e;
         this.user6 = f;
     }
-
-    /* Variable related code */
 
     public void setupVariables()
     {
@@ -301,9 +295,6 @@ public class ParticleEmitter
         this.random4 = (float) Math.random();
     }
 
-    /**
-     * Update this current emitter
-     */
     public void update()
     {
         if (this.scheme == null)
@@ -327,9 +318,6 @@ public class ParticleEmitter
         }
     }
 
-    /**
-     * Update all particles
-     */
     private void updateParticles()
     {
         Iterator<Particle> it = this.particles.iterator();
@@ -347,9 +335,6 @@ public class ParticleEmitter
         }
     }
 
-    /**
-     * Update a single particle
-     */
     private void updateParticle(Particle particle)
     {
         particle.update(this);
@@ -375,9 +360,6 @@ public class ParticleEmitter
         return null;
     }
 
-    /**
-     * Spawn a particle
-     */
     public void spawnParticle(float offset)
     {
         if (!this.running)
@@ -388,9 +370,6 @@ public class ParticleEmitter
         this.particles.add(this.createParticle(offset));
     }
 
-    /**
-     * Create a new particle
-     */
     private Particle createParticle(float offset)
     {
         Particle particle = new Particle(this.index, offset);
@@ -428,9 +407,6 @@ public class ParticleEmitter
         return particle;
     }
 
-    /**
-     * Render the particle on screen
-     */
     public void renderUI(MatrixStack stack, float transition)
     {
         if (this.scheme == null)
@@ -471,9 +447,6 @@ public class ParticleEmitter
         }
     }
 
-    /**
-     * Render all the particles in this particle emitter
-     */
     public void render(VertexFormat format, Supplier<ShaderProgram> program, MatrixStack stack, int overlay, float transition, boolean blend)
     {
         if (this.scheme == null)
@@ -509,10 +482,6 @@ public class ParticleEmitter
 
             RenderSystem.setShader(program);
 
-            /* Of Bedrock's materials only particles_blend blends the texture's (and the
-             * particle's own) alpha, while particles_opaque and particles_alpha merely cut out
-             * transparent pixels, which the particle shader does on its own. Picking passes
-             * disallow blending: their colors are form IDs rather than pixels */
             if (blend && this.scheme.material == ParticleMaterial.BLEND)
             {
                 RenderSystem.enableBlend();

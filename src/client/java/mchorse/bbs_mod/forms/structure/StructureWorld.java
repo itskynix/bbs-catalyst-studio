@@ -38,26 +38,10 @@ import org.slf4j.Logger;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Fake {@link World} backing the block entity renderers of a structure form.
- *
- * <p>Block entity renderers (chests, signs, beds, BBS model blocks) call {@link #setWorld} and then
- * query the world for neighbors and light. Feeding them the real {@code mc.world} answers those
- * queries at unrelated real-world coordinates (double chests fail to pair, etc.). This world instead
- * redirects {@link #getBlockState}/{@link #getFluidState}/{@link #getBlockEntity} to the structure
- * data, so neighbor lookups resolve within the structure.</p>
- *
- * <p>Everything else is borrowed from the real client world: the constructor copies its properties,
- * dimension, registries and profiler, and the remaining abstract methods delegate to it (or no-op
- * for mutators that must never touch the real world). Construction needs a live client world for
- * those registries — {@link #create} returns {@code null} otherwise and the caller falls back to
- * {@code mc.world}.</p>
- */
 public class StructureWorld extends World
 {
     private static final Logger LOGGER = LogUtils.getLogger();
 
-    /** The fallback below is a silent downgrade in quality, so it is worth saying once — but only once. */
     private static boolean reportedFailure;
 
     private final ClientWorld delegate;
@@ -72,10 +56,10 @@ public class StructureWorld extends World
             delegate.getRegistryManager(),
             delegate.getDimensionEntry(),
             delegate.getProfilerSupplier(),
-            true,  /* client side */
-            false, /* not a debug world */
-            0L,    /* biome-zoomer seed; unused, biome comes from the structure view */
-            0      /* no chained neighbor updates */
+            true,
+            false,
+            0L,
+            0
         );
 
         this.delegate = delegate;
@@ -83,7 +67,6 @@ public class StructureWorld extends World
         this.blockEntities = blockEntities;
     }
 
-    /** Build a structure-backed world, or {@code null} if there is no client world to borrow from. */
     @Nullable
     public static World create(StructureRenderData data, Map<BlockPos, BlockEntity> blockEntities)
     {
@@ -100,9 +83,6 @@ public class StructureWorld extends World
         }
         catch (Exception e)
         {
-            /* Properties not castable / accessor missing on this build. The caller falls back to
-             * mc.world, where block entities resolve their neighbours at unrelated coordinates —
-             * double chests stop pairing and the like. Worth knowing about when that shows up. */
             if (!reportedFailure)
             {
                 reportedFailure = true;
@@ -113,8 +93,6 @@ public class StructureWorld extends World
             return null;
         }
     }
-
-    /* --- Structure-backed reads --------------------------------------------------------------- */
 
     @Override
     public BlockState getBlockState(BlockPos pos)
@@ -134,8 +112,6 @@ public class StructureWorld extends World
     {
         return this.blockEntities.get(pos);
     }
-
-    /* --- Borrowed from the real client world -------------------------------------------------- */
 
     @Override
     public ChunkManager getChunkManager()
@@ -204,8 +180,6 @@ public class StructureWorld extends World
     {
         return List.of();
     }
-
-    /* --- Inert: a render-only world never mutates state or resolves entities/maps -------------- */
 
     @Override
     protected EntityLookup<Entity> getEntityLookup()

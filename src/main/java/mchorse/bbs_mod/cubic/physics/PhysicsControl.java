@@ -5,16 +5,8 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.utils.interps.AutoBezier;
 import mchorse.bbs_mod.utils.interps.IInterp;
 
-/**
- * The animatable per-chain physics scalars, layered over the form's physics config at
- * playback (the chain structure — root/end/target bone — stays on the config). Mirrors
- * {@link mchorse.bbs_mod.cubic.ik.IKControl}, the IK track's element. Floats interpolate;
- * the boolean steps.
- */
 public class PhysicsControl extends ChainControl<PhysicsControl>
 {
-    /* Mirrors ModelPhysicsIO's defaults; duplicated because that config class lives
-     * in the client source set and this keyframe value lives in main. */
     public static final float DEFAULT_WEIGHT = 1F;
     public static final float DEFAULT_GRAVITY = 1F;
     public static final float DEFAULT_DAMPING = 0.15F;

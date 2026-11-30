@@ -5,10 +5,6 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.film.Films;
 
-/**
- * Static session controller for Live Multi-Track Replay Recording.
- * Coordinates starting, stopping, track switching, and HUD exposure.
- */
 public class MultiTrackReplaySession
 {
     private static MultiTrackRecorder activeRecorder;

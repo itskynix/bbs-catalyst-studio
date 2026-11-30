@@ -4,12 +4,6 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-/**
- * A rubber-band selection: the rectangle stretched from where the button went down to where
- * the cursor is. The corners are kept in whatever space the host presses in (content
- * coordinates of a scrolled view, usually), so the host asks {@link #getArea()} in the same
- * space.
- */
 public class Marquee extends DragGesture
 {
     private final Area area = new Area();
@@ -37,7 +31,6 @@ public class Marquee extends DragGesture
         return super.update(x, y);
     }
 
-    /** The rectangle as it stands, normalised so width and height are never negative. */
     public Area getArea()
     {
         int x1 = Math.min(this.startX, this.endX);
@@ -50,7 +43,6 @@ public class Marquee extends DragGesture
         return this.area;
     }
 
-    /** Draw the band; {@code offsetX/Y} carry it from the host's space to the screen. */
     public void render(UIContext context, int offsetX, int offsetY)
     {
         if (!this.isActive())

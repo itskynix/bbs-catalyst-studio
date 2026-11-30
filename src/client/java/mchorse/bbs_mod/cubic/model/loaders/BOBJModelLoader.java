@@ -37,8 +37,6 @@ public class BOBJModelLoader implements IModelLoader
     {
         Link modelBOBJ = IModelLoader.getLink(model.combine("model.bobj"), links, ".bobj");
 
-        /* No BOBJ file in this model's folder — it's not a BOBJ model, let the
-         * next loader handle it instead of noisily failing to open a missing file. */
         if (!links.contains(modelBOBJ))
         {
             return null;
@@ -76,8 +74,6 @@ public class BOBJModelLoader implements IModelLoader
 
                 ModelInstance instance = new ModelInstance(id, bobjModel, this.convertAnimations(bobjData, new Animations(models.parser)), modelTexture);
 
-                /* Each BOBJ mesh is its own material (keyed by mesh name): load its default texture
-                 * from a folder named after the mesh; without one it falls back to the model texture. */
                 for (BOBJLoader.CompiledData mesh : compiledMeshes)
                 {
                     String material = mesh.mesh.name;
@@ -92,7 +88,6 @@ public class BOBJModelLoader implements IModelLoader
                     }
                     else
                     {
-                        /* No texture yet: surface an empty folder for this mesh to drop one into. */
                         IModelLoader.ensureMaterialFolder(models.provider, model, material);
                     }
                 }
@@ -206,7 +201,6 @@ public class BOBJModelLoader implements IModelLoader
             animation.parts.put(entry.getKey(), part);
         }
 
-        /* Insert head keyframes */
         AnimationPart head = animation.parts.get("head");
 
         if (head == null)
@@ -242,7 +236,6 @@ public class BOBJModelLoader implements IModelLoader
 
             Keyframe<MolangExpression> keyframe = keyframeChannel.get(index);
 
-            /* Fill in interpolation and bezier handles */
             keyframe.getInterpolation().setInterp(b.interpolation.interp);
             keyframe.lx = a.frame - a.leftX;
             keyframe.ly = a.leftY - a.value;

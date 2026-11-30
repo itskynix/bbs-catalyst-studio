@@ -10,11 +10,6 @@ import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
-/**
- * Framebuffers handed out by size and taken back after the draw. Forms that render into a
- * framebuffer of their own ask here instead of keeping one each, so a hundred of them cost
- * as many buffers as there are sizes on screen at once, not a hundred.
- */
 public class FramebufferPool
 {
     private static final int MAX_IDLE_BUFFERS = 8;

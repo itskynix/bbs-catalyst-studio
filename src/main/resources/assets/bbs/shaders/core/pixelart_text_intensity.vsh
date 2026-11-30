@@ -17,7 +17,6 @@ out float vertexDistance;
 out vec4 vertexColor;
 out vec2 texCoord0;
 
-/* Same distance the vanilla include used to give up to 1.20.4; 1.21 dropped the model-view form. */
 float bbs_fog_distance(mat4 modelViewMat, vec3 pos, int shape)
 {
     if (shape == 0)

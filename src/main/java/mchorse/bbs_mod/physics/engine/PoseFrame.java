@@ -4,7 +4,6 @@ import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-/** Interpolate physical poses in world space, then express them in the current render frame. */
 public final class PoseFrame
 {
     private final Matrix4f previous = new Matrix4f();

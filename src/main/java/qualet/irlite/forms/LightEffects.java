@@ -6,22 +6,8 @@ import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 
-/**
- * A light's own volumetric and outline settings, plus the two replay lists that
- * restrict who it lights and who it outlines.
- *
- * <p>This is only a holder of definitions: {@link LightForm} registers every leaf
- * directly on itself, because BBS collects animation tracks from a form's direct
- * properties only — a nested group would keep these off the timeline.</p>
- *
- * <p>Modes (the booleans and the outline target) are form-editor switches and are
- * hidden from the timeline; the numbers animate. The look knobs mirror the global
- * IRLights settings one to one; the quality knobs (march steps and tap strides)
- * deliberately stay global — see {@code LightEffectsRegistration}.</p>
- */
 public final class LightEffects extends ValueGroup
 {
-    /* Volumetric: OFF = global settings unless numeric tracks are animating this section. */
     public final ValueBoolean customVl = new ValueBoolean("custom_vl", false);
     public final ValueBoolean vlEnabled = new ValueBoolean("vl_enabled", true);
     public final ValueFloat vlIntensity = new ValueFloat("vl_intensity", 1F, 0F, 5F);
@@ -35,13 +21,10 @@ public final class LightEffects extends ValueGroup
     public final ValueFloat vlNoiseSpeed = new ValueFloat("vl_noise_speed", 0.25F, 0F, 3F);
     public final ValueFloat vlNoiseMorph = new ValueFloat("vl_noise_morph", 0F, 0F, 3F);
 
-    /* Outline: OFF = global settings unless numeric tracks or automatic replay selection override it. */
     public final ValueBoolean customOutline = new ValueBoolean("custom_outline", false);
     public final ValueBoolean outline = new ValueBoolean("outline", true);
     public final ValueInt outlineTarget = new ValueInt("outline_target", 1, 0, 2);
     public final ValueFloat outlineStrength = new ValueFloat("outline_strength", 0.65F, 0F, 3F);
-    /* Zero inherits the global thickness, preserving films saved before this property existed. */
-    /* Float tracks retain interpolation in BBS; the renderer rounds to whole pixels. */
     public final ValueFloat outlinePixelSize = new ValueFloat("outline_pixel_size", 0F, 0F, 6F);
     public final ValueFloat outlineFresnel = new ValueFloat("outline_fresnel", 2.2F, 1F, 4F);
     public final ValueFloat outlineBack = new ValueFloat("outline_back", 1F, 0F, 2F);
@@ -50,9 +33,6 @@ public final class LightEffects extends ValueGroup
     public final ValueBoolean outlineGlow = new ValueBoolean("outline_glow", false);
     public final ValueFloat outlineGlowStrength = new ValueFloat("outline_glow_strength", 0.12F, 0F, 0.75F);
 
-    /* Replay linking. Each list is a stepped string track: a JSON of the film id and the
-     * stable ids of the chosen replays (see ReplaySelection). Enabled + empty = nobody;
-     * disabled keeps the list but imposes nothing. */
     public final ValueBoolean selectedReplays = new ValueBoolean("selected_replays", false);
     public final ValueReplaySelection outlineReplays = new ValueReplaySelection("outline_replays");
     public final ValueBoolean selectedLightReplays = new ValueBoolean("selected_light_replays", false);
@@ -92,8 +72,6 @@ public final class LightEffects extends ValueGroup
         this.add(this.selectedLightReplays);
         this.add(this.lightReplays);
 
-        /* Switches are edited in the form editor, not keyframed: BBS lists and creates
-         * tracks only for visible values (TrackCatalog / FormProperties.create). */
         for (BaseValue value : this.getAll())
         {
             if (value instanceof ValueBoolean || value == this.outlineTarget)
@@ -103,7 +81,6 @@ public final class LightEffects extends ValueGroup
         }
     }
 
-    /** Whether the light asks the renderer for anything beyond the global settings. */
     public boolean isDefault()
     {
         return !this.customVl.get() && !this.customOutline.get()

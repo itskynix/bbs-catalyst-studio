@@ -9,10 +9,6 @@ public abstract class TooltipStyle
     public static final TooltipStyle LIGHT = new LightTooltipStyle();
     public static final TooltipStyle DARK = new DarkTooltipStyle();
 
-    /**
-     * Tooltips follow the surfaces they sit on: a light interface gets the
-     * light tooltip. Nothing picks this by hand any more.
-     */
     public static TooltipStyle get()
     {
         return BBSSettings.lightSurfaces() ? LIGHT : DARK;

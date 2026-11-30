@@ -32,7 +32,6 @@ public class StencilFormFramebuffer
     private int index;
     private Map<Integer, Pair<Form, String>> indexMap = new HashMap<>();
 
-    /** Reused readback buffer for the tolerance region pick (grows as needed). */
     private FloatBuffer pickBuffer;
 
     public Framebuffer getFramebuffer()
@@ -40,17 +39,11 @@ public class StencilFormFramebuffer
         return this.framebuffer;
     }
 
-    /**
-     * Draw the stencil buffer over the area with the picked form lit up: the preview shader is
-     * told which index it is looking for and what colour to paint it, and the buffer is drawn
-     * flipped, the way it was rendered.
-     */
     public void renderPreview(UIContext context, Area area)
     {
         this.renderPreview(context, area, this.getIndex());
     }
 
-    /** Same, lighting up {@code index} instead of what is under the cursor — a host pointing at a bone from a list. */
     public void renderPreview(UIContext context, Area area, int index)
     {
         Texture texture = this.getFramebuffer().getMainTexture();
@@ -77,7 +70,6 @@ public class StencilFormFramebuffer
             0, texture.height, texture.width, 0, texture.width, texture.height);
     }
 
-    /** Rim around everything drawn with {@code index}: a silhouette outline instead of the filled highlight of {@link #renderPreview}. */
     public void renderOutline(UIContext context, Area area, int index, int color)
     {
         ShaderProgram program = BBSShaders.getPickerOutlineProgram();
@@ -117,7 +109,6 @@ public class StencilFormFramebuffer
         return this.indexMap.get(this.index);
     }
 
-    /** The id the last pass drew {@code bone} of {@code form} with, or 0 when it wasn't drawn. */
     public int indexOf(Form form, String bone)
     {
         for (Map.Entry<Integer, Pair<Form, String>> entry : this.indexMap.entrySet())
@@ -183,8 +174,6 @@ public class StencilFormFramebuffer
         this.pickGUI(context.mouseX - area.x, area.h - context.mouseY + area.y);
     }
 
-    /** {@link #pickGUI(UIContext, Area)} with a gizmo-handle hover tolerance
-     *  ({@code radius} in GUI pixels; ids in {@code [1, handleMax]} grab from nearby). */
     public void pickGUI(UIContext context, Area area, int radius, int handleMax)
     {
         float scale = BBSModClient.getGUIScale();
@@ -209,7 +198,6 @@ public class StencilFormFramebuffer
 
             GL11.glReadPixels(x, y, 1, 1, GL11.GL_RGBA, GL11.GL_FLOAT, floats);
 
-            /* TODO: make other channels work */
             int r = (int) (floats.get() * 255F);
             int g = (int) (floats.get() * 255F);
             int b = (int) (floats.get() * 255F);
@@ -219,15 +207,6 @@ public class StencilFormFramebuffer
         }
     }
 
-    /**
-     * Pick, but let ids in {@code [1, handleMax]} (the gizmo's handles) grab from
-     * nearby: search a {@code radius}-pixel disc around the cursor and take the
-     * <em>nearest</em> such id, so a thin line captures when the cursor is beside
-     * it — the way a typical 3D gizmo hovers. Anything outside that id range (form
-     * parts / bones) still resolves at the exact pixel under the cursor, so only
-     * the handles get the tolerance. {@code radius} is in framebuffer pixels;
-     * {@code radius <= 0} falls back to the plain single-pixel {@link #pick}.
-     */
     public void pick(int x, int y, int radius, int handleMax)
     {
         if (radius <= 0 || this.framebuffer == null)
@@ -254,8 +233,6 @@ public class StencilFormFramebuffer
 
         int needed = w * h * 4;
 
-        /* A large tolerance × GUI scale can make this region far bigger than the
-         * LWJGL frame stack holds, so read into a cached heap buffer instead. */
         if (this.pickBuffer == null || this.pickBuffer.capacity() < needed)
         {
             this.pickBuffer = BufferUtils.createFloatBuffer(needed);
@@ -332,7 +309,6 @@ public class StencilFormFramebuffer
         this.indexMap.clear();
     }
 
-    /** Nothing under the cursor, while what the pass drew stays known (for {@link #indexOf}). */
     public void clearIndex()
     {
         this.index = 0;

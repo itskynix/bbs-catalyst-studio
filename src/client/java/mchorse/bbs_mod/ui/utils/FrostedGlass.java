@@ -21,22 +21,10 @@ import org.joml.Vector3f;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
 
-/**
- * The frosted pane under a see-through window of the Glass Aero theme: what is behind the window,
- * lightly blurred everywhere, and inside a soft circle round the pointer blurred much further, veiled
- * and grained, fading out towards the circle's edge. The window's own tint and content are drawn
- * over it, so everything on the window stays sharp.
- *
- * <p>The picture behind is copied at the moment the pane is drawn, so a window over another one
- * frosts the one below it. Turned off together with the interface blur setting; draws nothing when
- * the shader could not be built or the interface is not going into the game's own framebuffer.</p>
- */
 public final class FrostedGlass
 {
-    /** How far round the pointer the thicker frost reaches, in interface units */
     private static final float FOCUS = 96F;
 
-    /** Half, quarter and eighth of the screen: each step a linear copy of the one before */
     private static final Framebuffer[] LEVELS = new Framebuffer[3];
 
     private static int width;
@@ -48,14 +36,12 @@ public final class FrostedGlass
     private FrostedGlass()
     {}
 
-    /** Where the pointer is this frame, in the coordinates the windows are drawn in */
     public static void pointer(float x, float y)
     {
         pointerX = x;
         pointerY = y;
     }
 
-    /** Whether the pane was drawn; when not, the caller keeps its ground solid enough to read */
     public static boolean paint(Batcher2D batcher, float x1, float y1, float x2, float y2, float radius)
     {
         return paint(batcher, x1, y1, x2, y2, radius, 1F);
@@ -77,7 +63,6 @@ public final class FrostedGlass
             return false;
         }
 
-        /* Whatever is still waiting in a batch belongs under the pane */
         batcher.flush();
 
         if (!capture(main))
@@ -115,7 +100,6 @@ public final class FrostedGlass
 
         int color = Colors.setA(Colors.WHITE, Math.min(1F, alpha));
 
-        /* The texture coordinates carry the position itself: the shader shapes the pane from it */
         vertex(builder, matrix, x1, y2, color);
         vertex(builder, matrix, x2, y2, color);
         vertex(builder, matrix, x2, y1, color);
@@ -154,10 +138,8 @@ public final class FrostedGlass
         }
     }
 
-    /** Copy the screen down the chain; leaves main bound as it found it */
     private static boolean capture(Framebuffer main)
     {
-        /* A scissor left on by the interface would cut the copies */
         boolean scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
 
         try
@@ -205,7 +187,6 @@ public final class FrostedGlass
 
     private static void rebuild(Framebuffer main)
     {
-        /* A new framebuffer clears itself, which moves the viewport */
         int[] viewport = new int[4];
 
         GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport);

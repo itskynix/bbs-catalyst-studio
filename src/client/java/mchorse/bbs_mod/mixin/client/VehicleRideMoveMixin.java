@@ -11,13 +11,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/**
- * A player sitting in a film's vehicle has their hips on the seat, and under a low seat that puts
- * their feet a little into the ground. The server would take that for walking into a block and pull
- * them back out every tick; for the server's copy of the seated player it is no new collision. Only
- * in single player, where that copy is the one this client seats; see {@code VehicleRide#sit} for
- * another server.
- */
 @Mixin(ServerPlayNetworkHandler.class)
 public class VehicleRideMoveMixin
 {

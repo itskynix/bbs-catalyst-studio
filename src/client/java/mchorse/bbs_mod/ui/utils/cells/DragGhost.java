@@ -5,17 +5,11 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-/**
- * What a drag carries, drawn beside the cursor: a small stack of cards (up to three, one
- * per item), the front one painted by the host, and a count when there are several. Lit
- * when the cursor is over somewhere the drop would land.
- */
 public class DragGhost
 {
     public static final int OFFSET = 10;
     public static final int STEP = 4;
 
-    /** Paints the front card's picture into the given rectangle. */
     public interface Painter
     {
         public void paint(UIContext context, int x, int y, int w, int h);
@@ -49,7 +43,6 @@ public class DragGhost
         }
     }
 
-    /** A caption under the ghost — "Copy…" while Ctrl is held. */
     public static void label(UIContext context, String label, int mouseX, int mouseY, int h, boolean landing)
     {
         int x = mouseX + OFFSET;

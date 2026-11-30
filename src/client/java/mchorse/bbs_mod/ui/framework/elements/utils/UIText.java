@@ -23,10 +23,6 @@ public class UIText extends UIElement implements ITextColoring
     private boolean updates;
     private String lastString;
 
-    /**
-     * Inner width the current {@link #text} was wrapped against; a different width means the
-     * wrap is stale
-     */
     private int wrappedWidth = -1;
 
     public UIText(String text)
@@ -130,11 +126,6 @@ public class UIText extends UIElement implements ITextColoring
         this.color(color, shadow);
     }
 
-    /**
-     * Wrap the text against the current width if the cached wrap is stale, and take the
-     * resulting height. Returns whether the height changed, i.e. whether whoever lays this
-     * element out has to run again.
-     */
     private boolean wrap()
     {
         int width = this.area.w - this.paddingH * 2;
@@ -144,8 +135,6 @@ public class UIText extends UIElement implements ITextColoring
             return false;
         }
 
-        /* New text (or first wrap) means the height flex was never applied yet, so a pass is
-         * owed even if the line count happens to match */
         boolean fresh = this.text == null;
         int before = this.height();
 
@@ -160,8 +149,6 @@ public class UIText extends UIElement implements ITextColoring
     @Override
     public void resize()
     {
-        /* Width is known from the previous pass in the common case, so the height is right
-         * before the flex is applied and no second pass is needed */
         if (this.area.w > 0)
         {
             this.wrap();
@@ -175,10 +162,6 @@ public class UIText extends UIElement implements ITextColoring
         }
     }
 
-    /**
-     * The height changed after layout already ran: ask for another pass next frame rather
-     * than resizing the container from inside a render or a resize
-     */
     private void requestLayout()
     {
         UIElement container = this.getParentContainer();

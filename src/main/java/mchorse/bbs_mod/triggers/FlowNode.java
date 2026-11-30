@@ -7,11 +7,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * One card of the flow: its type, where it sits on the board, and its values. {@link #params} holds
- * the node's settings and, under each data input's name, the value that input reads while nothing
- * is wired in; "inputs" and "outputs" hold how many growable pins it has.
- */
 public class FlowNode
 {
     public int id;
@@ -63,8 +58,6 @@ public class FlowNode
         return this.params.getOrDefault(id, "");
     }
 
-    /* Growable inputs */
-
     public int inputCount()
     {
         FlowNodeType type = this.getType();
@@ -88,8 +81,6 @@ public class FlowNode
             this.params.putIfAbsent(FlowNodeType.input(i), type == null ? "0" : type.growInputFallback);
         }
     }
-
-    /* Growable outputs */
 
     public int outputCount()
     {
@@ -118,9 +109,6 @@ public class FlowNode
         }
     }
 
-    /* Pins as the card shows them */
-
-    /** Every execution output: the fixed ones, then the grown ones. */
     public List<String> execOutputs()
     {
         FlowNodeType type = this.getType();
@@ -144,7 +132,6 @@ public class FlowNode
         return outputs;
     }
 
-    /** Every data input by name: the fixed ones, then the grown in0, in1... */
     public List<String> dataInputs()
     {
         FlowNodeType type = this.getType();
@@ -176,7 +163,6 @@ public class FlowNode
         return inputs;
     }
 
-    /** The distinct {names} of a template, in order; a name is letters, digits, _ or -, up to 32 of them. */
     public static List<String> templateNames(String template)
     {
         List<String> names = new ArrayList<>();
@@ -211,7 +197,6 @@ public class FlowNode
         return names;
     }
 
-    /** What a data input expects, before anything is wired into it. */
     public String declaredInputType(String pin)
     {
         FlowNodeType type = this.getType();

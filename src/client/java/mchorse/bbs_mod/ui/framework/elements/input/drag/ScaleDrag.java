@@ -7,12 +7,6 @@ import org.joml.Matrix3f;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
-/**
- * Ray-based scale by ratio of cursor-to-origin distances along the active
- * axis. The "lever" picked at drag start defines 1.0; pulling further
- * multiplies the scale, dragging closer shrinks it. Falls back to additive
- * delta if the starting projection is too small to safely divide by.
- */
 public class ScaleDrag extends DragStrategy
 {
     private final Matrix3f worldBasis = new Matrix3f();
@@ -25,11 +19,6 @@ public class ScaleDrag extends DragStrategy
         super(ctx, TransformOp.SCALE, axis, axis2);
     }
 
-    /**
-     * Anchor the drag on a plane that contains the picked axis and faces
-     * the camera. The cursor's projection onto that axis at start defines
-     * the "1.0" lever for the ratio.
-     */
     @Override
     public void begin(int mouseX, int mouseY)
     {
@@ -42,10 +31,6 @@ public class ScaleDrag extends DragStrategy
             return;
         }
 
-        /* Always the bone's own frame: a per-axis scale in any other frame is a
-         * shear on a rotated bone, which the T·R·S channels can't represent, so
-         * scale deliberately ignores the space toggle (the editor hides its
-         * space chip for the same reason). */
         this.worldBasis.set(drag.frameBasis(TransformSpace.LOCAL));
 
         if (this.axis2 == null)

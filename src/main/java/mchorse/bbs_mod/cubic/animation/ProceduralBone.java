@@ -4,7 +4,6 @@ import mchorse.bbs_mod.cubic.IModel;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import java.util.Map;
 
-/** Missing entries preserve legacy names; an explicitly empty entry disables the role. */
 public enum ProceduralBone
 {
     HEAD("head"), TORSO("torso"), RIGHT_ARM("right_arm"), LEFT_ARM("left_arm"),

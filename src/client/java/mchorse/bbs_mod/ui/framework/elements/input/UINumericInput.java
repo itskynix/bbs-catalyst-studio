@@ -27,23 +27,8 @@ import mchorse.bbs_mod.utils.Factor;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-/**
- * Everything a numeric field is besides its mouse gesture: the value with its
- * limits, the drag steps, the text box that spells the number (including math
- * expressions), and the events that bracket a drag.
- *
- * Subclasses add only the way a value is picked with the mouse —
- * {@link UITrackpad} drags it relatively over an infinite range, while
- * {@link UISliderTrackpad} positions it along a bounded track. Everything else
- * lives here so the two can never drift apart again.
- *
- * The self type {@code T} exists so the builder chain keeps returning the
- * concrete class ({@code new UITrackpad().limit(0, 1).integer()} stays a
- * {@code UITrackpad}).
- */
 public abstract class UINumericInput <T extends UINumericInput<T>> extends UIBaseTextbox
 {
-    /** How long a press must be held before it counts as a drag rather than a click. */
     protected static final long DRAG_DELAY = 150L;
 
     private static final Set<Character> allowedNumberCharacters = ".-+/*^%() ".chars()
@@ -65,7 +50,6 @@ public abstract class UINumericInput <T extends UINumericInput<T>> extends UIBas
 
     protected double value;
 
-    /* Trackpad options */
     public double strong = 1D;
     public double normal = 0.25D;
     public double weak = 0.05D;
@@ -80,7 +64,6 @@ public abstract class UINumericInput <T extends UINumericInput<T>> extends UIBas
     public boolean allowCanceling = true;
     public IKey forcedLabel;
 
-    /** When the current gesture began, so a click can be told from a drag. */
     protected long dragTime;
 
     static
@@ -122,8 +105,6 @@ public abstract class UINumericInput <T extends UINumericInput<T>> extends UIBas
     {
         return (T) this;
     }
-
-    /* Builders */
 
     public T max(double max)
     {
@@ -236,8 +217,6 @@ public abstract class UINumericInput <T extends UINumericInput<T>> extends UIBas
         return this.self();
     }
 
-    /* Values presets */
-
     public T degrees()
     {
         return this.increment(15D).values(1D, 0.1D, 5D);
@@ -248,15 +227,6 @@ public abstract class UINumericInput <T extends UINumericInput<T>> extends UIBas
         return this.increment(1 / 16D).values(1 / 32D, 1 / 128D, 1 / 2D);
     }
 
-    /**
-     * Steps for a multiplier that lives around 1 (a scale). Without a preset
-     * these fields fall back to the generic default, which is tuned for
-     * whole-number values and moves a scale about eight times faster than the
-     * same drag moves a translate — both in the field itself and in the
-     * hotkey lever that borrows the field's step ({@code additiveFactor}).
-     * Landed between the two: a hair over the translate step, since a scale
-     * covers its useful range in far less travel than a position does.
-     */
     public T factor()
     {
         return this.increment(0.25D).values(0.05D, 0.01D, 0.25D);
@@ -267,32 +237,16 @@ public abstract class UINumericInput <T extends UINumericInput<T>> extends UIBas
         return this.values(0.1D, 0.01D, 1);
     }
 
-    /**
-     * An angle bounded to half a turn either way — a rotation limit, a pole
-     * angle, a cone half-angle. Every such field in the mod goes through here,
-     * so they all drag and scroll by the same amount and none of them accepts
-     * letters: the same knob has to feel the same wherever the animator meets
-     * it, whether it is on the constraints tab, in an IK joint or in physics.
-     */
     public T angle180()
     {
         return this.degrees().onlyNumbers().limit(-180D, 180D);
     }
 
-    /**
-     * A normalized 0..1 factor — weight, softness, stiffness, damping. Same
-     * reasoning as {@link #angle180()}: one set of steps for the whole family.
-     */
     public T normalized()
     {
         return this.onlyNumbers().values(0.05D, 0.01D, 0.2D).increment(0.01D).limit(0D, 1D);
     }
 
-    /* Value */
-
-    /**
-     * Whether this field is being dragged
-     */
     public abstract boolean isDragging();
 
     public boolean isDraggingTime()
@@ -300,10 +254,6 @@ public abstract class UINumericInput <T extends UINumericInput<T>> extends UIBas
         return this.isDragging() && System.currentTimeMillis() - this.dragTime > DRAG_DELAY;
     }
 
-    /**
-     * A numeric field is also being worked in while its value is dragged, not only while its text
-     * is focused — a bound field re-read mid-drag would snap back under the cursor.
-     */
     @Override
     public boolean isUserEditing()
     {
@@ -315,10 +265,6 @@ public abstract class UINumericInput <T extends UINumericInput<T>> extends UIBas
         return this.value;
     }
 
-    /**
-     * Set the value of the field. The input value would be rounded up to 3
-     * decimal places.
-     */
     public void setValue(double value)
     {
         this.setValueInternal(value);
@@ -329,10 +275,6 @@ public abstract class UINumericInput <T extends UINumericInput<T>> extends UIBas
         }
     }
 
-    /**
-     * Set value of this field and also notify the listener so it could detect
-     * the value change.
-     */
     public void setValueAndNotify(double value)
     {
         double oldValue = this.value;
@@ -346,11 +288,6 @@ public abstract class UINumericInput <T extends UINumericInput<T>> extends UIBas
         this.value = this.normalize(value);
     }
 
-    /**
-     * What this field would actually store for the given input. Drag code
-     * compares against this rather than the raw value, so a gesture that lands
-     * outside the limits (or between two integers) stops notifying every frame.
-     */
     protected double normalize(double value)
     {
         value = MathUtils.clamp(value, this.min, this.max);
@@ -386,8 +323,6 @@ public abstract class UINumericInput <T extends UINumericInput<T>> extends UIBas
         return value * globalFactor.getValue();
     }
 
-    /* Drag gesture */
-
     protected void emitDragStart()
     {
         this.dragTime = System.currentTimeMillis();
@@ -398,8 +333,6 @@ public abstract class UINumericInput <T extends UINumericInput<T>> extends UIBas
     {
         this.getEvents().emit(new UITrackpadDragEndEvent(this));
     }
-
-    /* Text input */
 
     @Override
     public void focus(UIContext context)
@@ -420,7 +353,6 @@ public abstract class UINumericInput <T extends UINumericInput<T>> extends UIBas
 
         this.textbox.setFocused(false);
 
-        /* Reset the value in case it's out of range */
         if (this.delayedInput)
         {
             this.setValueAndNotify(this.value);
@@ -431,23 +363,6 @@ public abstract class UINumericInput <T extends UINumericInput<T>> extends UIBas
         }
     }
 
-    /**
-     * Set the value from one of this field's own gestures — an arrow key, the
-     * scroll wheel, the negate shortcut — any of which can happen while the
-     * field is being typed into.
-     *
-     * While the field is focused, the text box is what spells the value out,
-     * and {@link #setValue(double)} deliberately refuses to respell a focused
-     * box (an update coming from the outside must not eat what is half typed).
-     * These gestures are not such an outside update — they are this field's own
-     * edit — so they respell the box themselves, otherwise the number visibly
-     * stops moving until the field is left.
-     *
-     * Not named {@code applyValue}: {@link UISliderTrackpad} already has a method
-     * by that name for its drag, and a base-class twin would be silently
-     * overridden by it — the arrow keys on a slider would then stop respelling
-     * the box, which is the very bug this exists to fix.
-     */
     protected void setValueFromGesture(double value)
     {
         this.setValueAndNotify(value);
@@ -495,9 +410,6 @@ public abstract class UINumericInput <T extends UINumericInput<T>> extends UIBas
         {}
     }
 
-    /**
-     * Feed an event into the text box and adopt whatever number it now spells.
-     */
     protected boolean editText(BooleanSupplier input)
     {
         String old = this.textbox.getText();
@@ -573,7 +485,6 @@ public abstract class UINumericInput <T extends UINumericInput<T>> extends UIBas
         }
         else if (this.area.isInside(context))
         {
-            /* Not with ctrl — Ctrl+minus is the global GUI scale shortcut */
             if (!context.isFocused() && !Window.isCtrlPressed() && (context.isPressed(GLFW.GLFW_KEY_MINUS) || context.isPressed(GLFW.GLFW_KEY_KP_SUBTRACT)))
             {
                 this.setValueAndNotify(-this.value);

@@ -10,12 +10,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.function.Predicate;
 
-/**
- * Keeps BBS-governed vehicles alive across MTR server updates: the server can neither drop them
- * from the client (despawn, recall to depot) nor leave a second copy behind.
- *
- * <p>Verified against MTR 4.0.5 for 1.20.4.</p>
- */
 @Pseudo
 @Mixin(targets = "org.mtr.mod.packet.PacketUpdateVehiclesLifts", remap = false)
 public abstract class PacketUpdateVehiclesLiftsMixin

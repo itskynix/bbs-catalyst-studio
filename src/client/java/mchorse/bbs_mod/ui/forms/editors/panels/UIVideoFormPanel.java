@@ -18,7 +18,6 @@ import java.util.function.Consumer;
 public class UIVideoFormPanel extends UIFormPanel<VideoForm>
 {
     public UIToggle extrude;
-    /** Depth, alpha cutoff and side shading: only there while the video is extruded */
     public UIElement extrudeOptions;
 
     public UIVideoFormPanel(UIForm editor)

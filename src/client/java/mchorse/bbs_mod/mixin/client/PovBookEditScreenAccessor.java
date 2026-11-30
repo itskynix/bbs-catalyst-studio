@@ -6,7 +6,6 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 
 import java.util.List;
 
-/** The book and quill being written: its pages, the page open, the signing and the title, for a live take's interface clips */
 @Mixin(BookEditScreen.class)
 public interface PovBookEditScreenAccessor
 {

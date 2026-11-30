@@ -35,7 +35,6 @@ public class RenderTickCounterMixin
 
         if (videoRecorder.isRecording())
         {
-            /^ A shown recap's last frame was not settled: the same moment again, the clock held ^/
             if (mchorse.bbs_mod.recap.RecapWorldOverlay.takeHold())
             {
                 BBSRendering.canRender = true;
@@ -51,10 +50,6 @@ public class RenderTickCounterMixin
 
             if (this.heldFrames == 0)
             {
-                /^ When frame rate limiting is enabled, throttle the recording to the video
-                 * frame rate in real time, so a powerful machine doesn't render the recording
-                 * faster than wall-clock time. We hold the frame (without advancing the world)
-                 * until enough real time has passed to produce the next frame. ^/
                 if (BBSSettings.videoLimitFrameRate.get())
                 {
                     long frameInterval = (long) (1000F / BBSRendering.getVideoFrameRate());
@@ -129,7 +124,6 @@ public class RenderTickCounterMixin
 
         if (videoRecorder.isRecording())
         {
-            /* A shown recap's last frame was not settled: the same moment again, the clock held */
             if (mchorse.bbs_mod.recap.RecapWorldOverlay.takeHold())
             {
                 BBSRendering.canRender = true;
@@ -145,10 +139,6 @@ public class RenderTickCounterMixin
 
             if (this.heldFrames == 0)
             {
-                /* When frame rate limiting is enabled, throttle the recording to the video
-                 * frame rate in real time, so a powerful machine doesn't render the recording
-                 * faster than wall-clock time. We hold the frame (without advancing the world)
-                 * until enough real time has passed to produce the next frame. */
                 if (BBSSettings.videoLimitFrameRate.get())
                 {
                     long frameInterval = (long) (1000F / BBSRendering.getVideoFrameRate());

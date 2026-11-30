@@ -8,21 +8,8 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.Hand;
 import net.minecraft.util.UseAction;
 
-/**
- * The item use state of a body, as everything that poses or dresses it needs it:
- * which vanilla use branch is running in a hand, for how long, and on which stack.
- *
- * <p>A film's actor never ticks an item use - the use is an action clip, and
- * {@link mchorse.bbs_mod.film.replays.ReplayItemUse} reads the state off it. Only
- * the client knows which replay drives which body, so the film controllers publish
- * the states through a {@link Source} they install, and everyone else asks here.</p>
- */
 public class ItemUsePose
 {
-    /**
-     * Which vanilla animation branch runs, how long it has been running
-     * (fractional ticks), the stack driving it and how long the whole use lasts.
-     */
     public record Use(UseAction action, float elapsed, ItemStack stack, float window)
     {}
 
@@ -39,11 +26,6 @@ public class ItemUsePose
         ItemUsePose.source = source;
     }
 
-    /**
-     * The first person arm is drawn from the very same bones, and vanilla poses
-     * it flat (its renderArm zeroes the arm's pitch) - so the use poses must not
-     * leak into it.
-     */
     public static void setSuppressed(boolean suppressed)
     {
         ItemUsePose.suppressed = suppressed;
@@ -61,12 +43,6 @@ public class ItemUsePose
         return use == null ? live(entity, mainHand) : use;
     }
 
-    /**
-     * Whatever the entity is doing right now, for everyone the film doesn't
-     * drive: a player morphed into a form outside of a film, and the player
-     * being recorded (the clips that would answer for them are only written
-     * when the take ends).
-     */
     private static Use live(IEntity entity, boolean mainHand)
     {
         if (!(entity instanceof MCEntity mc) || !(mc.getMcEntity() instanceof LivingEntity living) || !living.isUsingItem())

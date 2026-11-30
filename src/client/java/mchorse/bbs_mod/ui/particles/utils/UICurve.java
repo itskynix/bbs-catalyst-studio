@@ -42,7 +42,6 @@ public class UICurve extends UIElement
     private int lastX;
     private int lastY;
 
-    /* x = min, y = max */
     private Vector2d range = new Vector2d();
 
     public UICurve(UIParticleSchemeSection section)
@@ -260,14 +259,12 @@ public class UICurve extends UIElement
 
         builder = Bufs.begin(VertexFormat.DrawMode.DEBUG_LINES, VertexFormats.POSITION_COLOR);
 
-        /* Top and bottom */
         builder.vertex(matrix, this.area.x, this.graph.y, 0F).color(0.5F, 0.5F, 0.5F, 0.5F)/*$ nx*/.next()/**/;
         builder.vertex(matrix, this.area.ex(), this.graph.y, 0F).color(0.5F, 0.5F, 0.5F, 0.5F)/*$ nx*/.next()/**/;
 
         builder.vertex(matrix, this.area.x, this.graph.ey(), 0F).color(0.5F, 0.5F, 0.5F, 0.5F)/*$ nx*/.next()/**/;
         builder.vertex(matrix, this.area.ex(), this.graph.ey(), 0F).color(0.5F, 0.5F, 0.5F, 0.5F)/*$ nx*/.next()/**/;
 
-        /* Left and right */
         builder.vertex(matrix, this.graph.x, this.area.y, 0F).color(0.5F, 0.5F, 0.5F, 0.5F)/*$ nx*/.next()/**/;
         builder.vertex(matrix, this.graph.x, this.area.ey(), 0F).color(0.5F, 0.5F, 0.5F, 0.5F)/*$ nx*/.next()/**/;
 
@@ -279,7 +276,6 @@ public class UICurve extends UIElement
             Vector2d first = this.getVector(1, this.range.x, this.range.y);
             Vector2d last = this.getVector(c - 2, this.range.x, this.range.y);
 
-            /* Hermite bounds */
             builder.vertex(matrix, (float) first.x, this.graph.y, 0F).color(0.25F, 0.25F, 0.25F, 0.5F)/*$ nx*/.next()/**/;
             builder.vertex(matrix, (float) first.x, this.graph.ey(), 0F).color(0.25F, 0.25F, 0.25F, 0.5F)/*$ nx*/.next()/**/;
 

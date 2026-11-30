@@ -12,78 +12,39 @@ import net.minecraft.client.MinecraftClient;
 import java.util.function.BooleanSupplier;
 import java.util.function.IntSupplier;
 
-/**
- * Scroll
- * 
- * This class is responsible for storing information for scrollable one 
- * directional objects. 
- */
 public class Scroll
 {
     private static Area temporary = new Area();
 
-    /** How much wider than it looks the scrollbar is to the mouse, on the content side */
     private static final int GRAB_TOLERANCE = 3;
 
-    /** Middle click autoscroll: no movement within this many pixels of where it started */
     private static final int AUTOSCROLL_DEAD_ZONE = 6;
     private static final double AUTOSCROLL_SPEED = 6D;
     private static final double AUTOSCROLL_EXPONENT = 1.25D;
-    /** How long (ns) an autoscroll its area stopped updating still holds the next click */
     private static final long AUTOSCROLL_ALIVE = 250_000_000L;
 
-    /** The one scroll area being autoscrolled, if any: there is one mouse, so there is one at most */
     private static Scroll autoscrolling;
 
     private int autoscrollX;
     private int autoscrollY;
     private long autoscrollTime;
 
-    /**
-     * Size of an element/item in the scroll area
-     */
     public int scrollItemSize;
 
-    /**
-     * Size of the scrolling area 
-     */
     public int scrollSize;
 
-    /**
-     * Scroll position 
-     */
     private double scroll;
 
-    /**
-     * Whether this scroll area gets dragged 
-     */
     public boolean dragging;
 
-    /**
-     * Speed of how fast shit's scrolling  
-     */
     public int scrollSpeed = 10;
 
-    /**
-     * Scroll direction
-     */
     public ScrollDirection direction = ScrollDirection.VERTICAL;
 
-    /**
-     * Whether the scrollbar should be on opposite side (default is right
-     * for vertical and bottom for horizontal)
-     */
     public boolean opposite;
 
-    /**
-     * Whether this scroll area should cancel mouse events when mouse scroll
-     * reaches the end
-     */
     public boolean cancelScrollEdge = false;
 
-    /**
-     * Whether the scrollbar should be rendered and handled by input methods
-     */
     public boolean scrollbar = true;
 
     public final Area area;
@@ -96,7 +57,6 @@ public class Scroll
     public static final int HANDLE_COLOR = 0xff4d525a;
     public static final int HANDLE_ACTIVE_COLOR = 0xff6e747c;
 
-    /* Band along the edges within which a drag keeps scrolling, and how fast (per frame) */
     public static final int AUTO_SCROLL_EDGE = 24;
     public static final int AUTO_SCROLL_SPEED = 6;
 
@@ -234,9 +194,6 @@ public class Scroll
         return this.scroll;
     }
 
-    /**
-     * Force set scroll
-     */
     public void setScroll(double x)
     {
         this.scroll = this.targetScroll = x;
@@ -244,23 +201,11 @@ public class Scroll
         this.clamp();
     }
 
-    /**
-     * Scroll by relative amount 
-     */
     public void scrollBy(double x)
     {
         this.scrollTo(this.targetScroll + x);
     }
 
-    /**
-     * Keep scrolling while a drag rests near the start or end edge of the area, so
-     * something carried across the view can reach what's scrolled out of sight. Call it
-     * every frame the drag is on; it does nothing when the cursor is outside the area
-     * or away from its edges.
-     *
-     * @param edge  band along each edge (in pixels) that triggers scrolling
-     * @param speed pixels scrolled per call
-     */
     public void autoScrollAt(int x, int y, int edge, double speed)
     {
         if (!this.area.isInside(x, y))
@@ -283,9 +228,6 @@ public class Scroll
         }
     }
 
-    /**
-     * Scroll to the position in the scroll area 
-     */
     public void scrollTo(double x)
     {
         this.targetScroll = x;
@@ -320,9 +262,6 @@ public class Scroll
         }
     }
 
-    /**
-     * Clamp scroll to the bounds of the scroll size; 
-     */
     public void clamp()
     {
         int size = this.direction.getSide(this.area);
@@ -350,9 +289,6 @@ public class Scroll
         this.scrollSize = scroll.scrollSize;
     }
 
-    /**
-     * Get index of the cursor based on the {@link #scrollItemSize}.  
-     */
     public int getIndex(int x, int y)
     {
         int axis = this.direction.getScroll(this.area, this, x, y);
@@ -375,9 +311,6 @@ public class Scroll
         return this.scrollSize > this.direction.getSide(this.area);
     }
 
-    /**
-     * Calculates scroll bar's height 
-     */
     public int getScrollbar()
     {
         int maxSize = this.direction.getSide(this.area);
@@ -417,10 +350,6 @@ public class Scroll
         return temporary;
     }
 
-    /**
-     * The scroll area as the mouse sees it: a few pixels wider on the side of the content, so a
-     * thin bar is not a pixel hunt.
-     */
     private Area getGrabArea()
     {
         Area area = this.getScrollArea();
@@ -474,14 +403,6 @@ public class Scroll
         return temporary;
     }
 
-    /* Middle click autoscroll */
-
-    /**
-     * Middle click in a scroll area that has somewhere to go starts the autoscroll: the farther the
-     * mouse goes from where it was clicked, the faster the area scrolls that way. Any click, or
-     * escape, ends it (see {@link #stopAutoscroll()}, called by the menu before anything else gets
-     * the input).
-     */
     public boolean startAutoscroll(UIContext context)
     {
         if (context.mouseButton != 2 || !this.area.isInside(context) || !this.hasScrollbar())
@@ -502,12 +423,6 @@ public class Scroll
         return autoscrolling == this;
     }
 
-    /**
-     * Ends the autoscroll in progress; whether there was one, i.e. whether the input is spent. Only
-     * one that was still moving a moment ago counts: an area taken off screen mid-scroll (its panel
-     * switched away, its menu closed) stops being updated, and without this its leftover would have
-     * swallowed the first click anywhere, whenever that came.
-     */
     public static boolean stopAutoscroll()
     {
         boolean was = autoscrolling != null && System.nanoTime() - autoscrolling.autoscrollTime < AUTOSCROLL_ALIVE;
@@ -549,16 +464,11 @@ public class Scroll
         batcher.icon(Icons.ALL_DIRECTIONS, Colors.WHITE, x, y, 0.5F, 0.5F);
     }
 
-    /* GUI code for easier manipulations */
-
     public boolean mouseClicked(UIContext context)
     {
         return context.mouseButton == 0 && this.mouseClicked(context.mouseX, context.mouseY);
     }
 
-    /**
-     * This method should be invoked to register dragging 
-     */
     public boolean mouseClicked(int x, int y)
     {
         if (!this.scrollbar)
@@ -599,9 +509,6 @@ public class Scroll
         return canceled;
     }
 
-    /**
-     * This method should be invoked when mouse wheel is scrolling 
-     */
     public boolean mouseScroll(int x, int y, double scroll)
     {
         scroll = -scroll;
@@ -638,9 +545,6 @@ public class Scroll
         this.mouseReleased(context.mouseX, context.mouseY);
     }
 
-    /**
-     * When mouse button gets released
-     */
     public void mouseReleased(int x, int y)
     {
         this.dragging = false;
@@ -651,10 +555,6 @@ public class Scroll
         this.drag(context.mouseX, context.mouseY);
     }
 
-    /**
-     * This should be invoked in a rendering or and update method. It's
-     * responsible for scrolling through this view when dragging. 
-     */
     public void drag(int x, int y)
     {
         float smoothing = BBSSettings.getScrollSmoothingIntensity();
@@ -663,8 +563,6 @@ public class Scroll
         {
             float delta = MinecraftClient.getInstance()./*$ gfd*/getLastFrameDuration()/**/;
 
-            /* The higher the FPS, the smaller the lerp factor is,
-             * the lower the FPS, the bigger the factor is */
             this.scroll = Lerps.lerp(this.scroll, this.targetScroll, Math.min(1F, delta / (2.5F * smoothing)));
         }
         else
@@ -688,9 +586,6 @@ public class Scroll
         }
     }
 
-    /**
-     * This method is responsible for render a scroll bar
-     */
     public void renderScrollbar(Batcher2D batcher)
     {
         if (autoscrolling == this)

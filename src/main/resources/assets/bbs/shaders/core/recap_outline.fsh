@@ -22,7 +22,6 @@ bool covered(ivec2 p, ivec2 size)
     return texelFetch(Sampler0, p, 0).a > 0.1;
 }
 
-/* One line around the whole silhouette: only the pixels outside it, near it */
 void main()
 {
     ivec2 size = textureSize(Sampler0, 0);

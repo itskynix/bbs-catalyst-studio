@@ -62,13 +62,11 @@ public class GeoModelParser
             JsonObject boneElement = element.getAsJsonObject();
             ModelGroup bone = new ModelGroup(boneElement.get("name").getAsString());
 
-            /* Fill hierarchy information */
             String parent = boneElement.has("parent") ? boneElement.get("parent").getAsString() : "";
             List<String> list = hierarchy.computeIfAbsent(parent, (k) -> new ArrayList<>());
 
             list.add(bone.id);
 
-            /* Setup initial transformations */
             if (boneElement.has("pivot"))
             {
                 parseVector(boneElement.get("pivot"), bone.initial.translate);
@@ -89,7 +87,6 @@ public class GeoModelParser
 
             bone.initial.translate.x *= -1;
 
-            /* Setup cubes */
             if (boneElement.has("cubes"))
             {
                 parseCubes(model, bone, boneElement.get("cubes").getAsJsonArray());
@@ -98,7 +95,6 @@ public class GeoModelParser
             flatBones.put(bone.id, bone);
         }
 
-        /* Setup hierarchy */
         for (Map.Entry<String, List<String>> entry : hierarchy.entrySet())
         {
             if (entry.getKey().isEmpty())

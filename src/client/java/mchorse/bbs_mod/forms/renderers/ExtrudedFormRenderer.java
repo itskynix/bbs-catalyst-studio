@@ -62,7 +62,6 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
         stack.scale(1.5F, 1.5F, 4F);
         stack.scale(this.form.uiScale.get(), this.form.uiScale.get(), this.form.uiScale.get());
 
-        /* Shading fix */
         stack.peek().getNormalMatrix().getScale(Vectors.EMPTY_3F);
         stack.peek().getNormalMatrix().scale(1F / Vectors.EMPTY_3F.x, -1F / Vectors.EMPTY_3F.y, 1F / Vectors.EMPTY_3F.z);
 
@@ -99,10 +98,6 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
         this.renderModel(shader, context.stack, context.overlay, context.light, context.color, context.getTransition(), !context.isPicking());
     }
 
-    /**
-     * The extrusion grows from its middle: the depth axis is scaled, so the faces on its sides
-     * follow it and the front and back stay where the picture is.
-     */
     private void renderModel(Supplier<ShaderProgram> shader, MatrixStack matrices, int overlay, int light, int overlayColor, float transition, boolean defer)
     {
         float depth = this.form.extrudeDepth.get();
@@ -115,7 +110,6 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
         }
 
         matrices.push();
-        /* Flat is not zero: a zero scale would have no normals left */
         matrices.scale(1F, 1F, Math.max(depth, 0.001F));
         this.renderExtrusion(shader, matrices, overlay, light, overlayColor, transition, defer);
         matrices.pop();
@@ -160,7 +154,6 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
             gameRenderer.getLightmapTextureManager().enable();
             gameRenderer.getOverlayTexture().setupOverlayColor();
 
-            /* Dissolve and shatter are for the visible draw (defer), never the editor's preview or picking */
             FormFxValues fx = this.form.fx;
 
             if (defer && fx.isShattering())
@@ -179,16 +172,9 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
                 && FormFx.beginDissolveVao(fx, ModelVAORenderer.captureModelView(matrices), -0.5F, 1F);
             boolean irisWorld = BBSRendering.isIrisShadersEnabled() && BBSRendering.isRenderingWorld();
 
-            /* Same law as model forms under Iris: the draw always runs right now, in the phase
-             * its program is meant for (the end-of-frame replay lands after a deferred pack's
-             * shading composite — Photon never shades it), and texture translucency at full
-             * colour degrades to alpha cutout — transparent texels become holes, semi-transparent
-             * ones draw solid. */
             boolean cutout = defer && irisWorld && textureObject != null && textureObject.hasTranslucency()
                 && color.a >= 1F;
 
-            /* A dissolving form burns in the model shader, and draws right now - the deferred pass
-             * would replay it after the dissolve was ended */
             ShaderProgram finalShader = dissolve ? BBSShaders.getModel() : (cutout ? GameRenderer.getRenderTypeEntityCutoutProgram() : shader.get());
             boolean wasActive = false;
 
@@ -217,8 +203,6 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
                 }
                 else if (defer && !dissolve && FormTranslucentQueue.needsWholeDefer(finalShader, null, color.a))
                 {
-                    /* A uniform colour fade defers the whole draw into the sorted end-of-frame
-                     * pass with depth kept on, so the faded form still self-occludes. */
                     Matrix4f modelView = ModelVAORenderer.captureModelView(matrices);
                     Matrix3f normalMat = new Matrix3f(matrices.peek().getNormalMatrix());
 
@@ -249,11 +233,6 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
         }
     }
 
-    /**
-     * The extrusion broken into pieces on the CPU: the triangles it is made of, cut down until each is
-     * no bigger than a chunk, every one moved with the chunk it falls in. The texture stays on them, so
-     * the pieces are bits of the picture, front, back and sides together.
-     */
     private void renderShattered(Link texture, MatrixStack matrices, Color color, int light, int overlay, ShatterField field)
     {
         ModelVAOData source = BBSModClient.getTextures().getExtruder().getSource(texture);
@@ -288,7 +267,6 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
         Bufs.draw(builder);
     }
 
-    /** One triangle: split in four while it is bigger than a chunk, then moved as part of its chunk. */
     private void shatterTriangle(BufferBuilder builder, Matrix4f matrix, Matrix3f normalMatrix, ShatterField field, Color color, int light, int overlay, float[] p, float[] n, float[] t, int depth)
     {
         float longest = 0F;
@@ -305,7 +283,6 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
 
         if (depth < 6 && longest > field.getCell() * field.getCell())
         {
-            /* The corners and the middle of each edge make four triangles */
             float[] mp = new float[9];
             float[] mn = new float[9];
             float[] mt = new float[6];
@@ -326,7 +303,6 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
                 }
             }
 
-            /* Edge midpoints: 0 is between corners 0 and 1, 1 between 1 and 2, 2 between 2 and 0 */
             this.shatterTriangle(builder, matrix, normalMatrix, field, color, light, overlay, this.pick(p, 0, mp, 0, mp, 2), this.pick(n, 0, mn, 0, mn, 2), this.pick2(t, 0, mt, 0, mt, 2), depth + 1);
             this.shatterTriangle(builder, matrix, normalMatrix, field, color, light, overlay, this.pick(p, 1, mp, 1, mp, 0), this.pick(n, 1, mn, 1, mn, 0), this.pick2(t, 1, mt, 1, mt, 0), depth + 1);
             this.shatterTriangle(builder, matrix, normalMatrix, field, color, light, overlay, this.pick(p, 2, mp, 2, mp, 1), this.pick(n, 2, mn, 2, mn, 1), this.pick2(t, 2, mt, 2, mt, 1), depth + 1);
@@ -364,7 +340,6 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
         }
     }
 
-    /** The triangle made of corner a of the first array and entries b and c of the other two, three numbers each. */
     private float[] pick(float[] corners, int a, float[] first, int b, float[] second, int c)
     {
         return new float[] {
@@ -374,7 +349,6 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
         };
     }
 
-    /** The same, for texture coordinates: two numbers each. */
     private float[] pick2(float[] corners, int a, float[] first, int b, float[] second, int c)
     {
         return new float[] {

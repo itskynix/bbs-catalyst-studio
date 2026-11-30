@@ -20,10 +20,6 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.Locale;
 
-/**
- * Modern New Catalyst Project Creation Dialog.
- * Allows configuring Project Name, FPS, Duration, Resolution and quick presets.
- */
 public class UICatalystNewProjectDialog extends UIOverlayPanel
 {
     public final UICatalystPanel panel;
@@ -40,7 +36,6 @@ public class UICatalystNewProjectDialog extends UIOverlayPanel
 
         this.panel = panel;
 
-        /* 1. Project Name */
         UILabel nameLabel = UI.label(UIKeys.CATALYST_PROJECTS_NAME);
         nameLabel.labelAnchor(0, 0.5F).h(14);
 
@@ -48,7 +43,6 @@ public class UICatalystNewProjectDialog extends UIOverlayPanel
         this.nameBox.setText("Project_" + (System.currentTimeMillis() % 10000));
         this.nameBox.h(20);
 
-        /* 2. Framerate & Duration */
         UILabel fpsLabel = UI.label(UIKeys.CATALYST_PROJECTS_FPS);
         fpsLabel.labelAnchor(0, 0.5F).h(14);
         UIElement fpsDurationLabels = UI.row(5, 0, 14, fpsLabel).h(14);
@@ -60,7 +54,6 @@ public class UICatalystNewProjectDialog extends UIOverlayPanel
 
         UIElement fpsDurationInputs = UI.row(5, 0, 20, this.fpsInput).h(20);
 
-        /* 3. Resolution */
         UILabel resLabel = UI.label(UIKeys.CATALYST_PROJECTS_RESOLUTION);
         resLabel.labelAnchor(0, 0.5F).h(14);
 
@@ -75,7 +68,6 @@ public class UICatalystNewProjectDialog extends UIOverlayPanel
         this.heightInput.h(20);
         UIElement resInputs = UI.row(5, 0, 20, this.widthInput, this.heightInput).h(20);
 
-        /* 4. Quick Resolution Presets */
         UIButton p1080 = new UIButton(IKey.raw("1080p"), (b) ->
         {
             this.widthInput.setValue(1920);
@@ -99,10 +91,8 @@ public class UICatalystNewProjectDialog extends UIOverlayPanel
 
         UIElement presetsRow = UI.row(5, 0, 20, p1080, p4k, pShorts, p720).h(20);
 
-        /* 5. Bottom Action Buttons */
         this.createBtn = new UIButton(UIKeys.CATALYST_DIALOG_CREATE, (b) -> this.createProject()).primary();
         UIButton cancelBtn = new UIButton(UIKeys.GENERAL_CLOSE, (b) -> this.close());
-        /* The actions live in the footer strip, so they stay inside the frame however short the window is */
         this.footer(FOOTER);
 
         UIElement buttonsRow = UI.row(6, 0, 22, cancelBtn, this.createBtn);
@@ -110,7 +100,6 @@ public class UICatalystNewProjectDialog extends UIOverlayPanel
         buttonsRow.relative(this).x(1F, -214).y(1F, -FOOTER + 7).w(202).h(22);
         this.add(buttonsRow);
 
-        /* Structured vertical form; it scrolls when the window is too short for it */
         UIScrollView form = UI.scrollView(
             5,
             12,
@@ -169,7 +158,6 @@ public class UICatalystNewProjectDialog extends UIOverlayPanel
         }
 
         int fps = (int) this.fpsInput.getValue();
-        /* No length to ask for: the timeline grows with its clips, and an empty one shows ten seconds of ruler */
         double durationSeconds = 10.0;
         int width = (int) this.widthInput.getValue();
         int height = (int) this.heightInput.getValue();

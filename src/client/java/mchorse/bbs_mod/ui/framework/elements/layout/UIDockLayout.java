@@ -39,66 +39,36 @@ import mchorse.bbs_mod.ui.utils.UIUtils;
 import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
 
-/**
- * Reusable dockable-panel layout. Owns a set of registered panels and arranges them per an
- * {@link EditorLayoutNode} tree provided by an {@link ILayoutSource}: resizable splitters,
- * tab/stack grouping, lock toggle and reset, and drag-to-dock against either a single panel or
- * the whole layout depending on how close to the dock's rim the panel is dropped.
- *
- * <p>Panels are registered with {@link #addPanel} and become direct children of this element.
- * Film- or particle-specific behavior (which panels exist, default tree, frameless preview,
- * data gating, follow-up visibility) is supplied as configuration so a single implementation
- * serves both editors.
- */
 public class UIDockLayout extends UIElement
 {
     public static final int TAB_HEADER_HEIGHT_PX = 18;
-    /** Space a panel's content leaves at the top while unlocked; the drag strip fills all of it. */
     private static final int DRAG_STRIP_HEIGHT_PX = 20;
     private static final int SPLITTER_HANDLE_PX = 14;
     private static final int SPLITTER_HANDLE_LINE_PX = 1;
     private static final int SPLITTER_LINK_HITBOX_PADDING_PX = 8;
     private static final int DROP_ZONE_CENTER = -1;
-    /** Outermost band of the dock: dropping here splits against the whole layout, not one panel. */
     private static final int DROP_EDITOR_EDGE_PX = 16;
-    /** Edge band of a panel, in pixels so the gesture feels the same on a narrow and a wide panel. */
     private static final int DROP_PANEL_EDGE_PX = 48;
-    /** ...but never more than this share of the panel, so the centre stays reachable when it is tiny. */
     private static final float DROP_PANEL_EDGE_MAX = 0.25F;
-    /** Share a panel takes when dropped against the whole layout: a side column, not a half. */
     private static final float DROP_ROOT_RATIO = 0.25F;
-    /** Solid outline on the highlighted edge; a wash alone would sink into the 3D viewport. */
     private static final int DROP_OUTLINE_PX = 2;
-    /** Share of the target the highlight covers. It marks the zone, not the size the panel ends up. */
     private static final float DROP_HIGHLIGHT_RATIO = 0.2F;
     private static final int DOCK_STACK_TABS_HEIGHT_PX = 20;
-    /** Splitter drags stop where a side would become too small to use, measured in pixels. */
     private static final int MIN_PANEL_SIZE_PX = 80;
-    /** Movement (px, manhattan) before a pressed tab turns into a panel drag instead of a click. */
     private static final int DRAG_START_THRESHOLD_PX = 4;
-    /** Dwell time over another stack's tab, mid-drag, before that tab is flipped open. */
     private static final long SPRING_LOAD_DELAY_MS = 500;
     private static final int LAYOUT_UNDO_CAP = 32;
-    /** Two clicks on a seam within this window even the split back out. */
     private static final long SPLITTER_DOUBLE_CLICK_MS = 300;
     private static final int PANEL_GAP_PX = 4;
     private static final float PANEL_EDGE_EPS = 0.001F;
-    /** Normalized handle thickness, so horizontal and vertical handles have comparable grab size. */
     private static final float SPLITTER_HANDLE_THICKNESS_NORM = 0.02F;
-    /** Shared zero gutter for the frameless panel, which is flush with its slot. */
     private static final int[] NO_GUTTER = new int[4];
 
     private final Map<String, UIDockSlot> slotById = new LinkedHashMap<>();
 
-    /**
-     * Panels on the left or right edge sliding in as they are shown and out as they are hidden
-     * (the interface animation settings time them), and the side each one slides on: -1 left,
-     * 1 right. One sliding out keeps being drawn where it was until it is gone.
-     */
     private final Map<String, SlideState> slides = new HashMap<>();
     private final Map<String, Integer> slideSides = new HashMap<>();
 
-    /** How close (pixels) to an edge of the dock a panel counts as standing on it */
     private static final int SLIDE_EDGE = 8;
     private final Map<String, Icon> iconById = new HashMap<>();
     private final Map<String, IKey> labelById = new HashMap<>();
@@ -107,9 +77,7 @@ public class UIDockLayout extends UIElement
     private final List<UIDockStackTabs> dockStackTabs = new ArrayList<>();
     private final Map<String, DockStackInfo> dockStackByPanelId = new HashMap<>();
     private final List<Integer> draggedSplitterIndices = new ArrayList<>();
-    /** Undo history of structural layout changes; snapshots are cheap because the tree is immutable. */
     private final List<LayoutSnapshot> layoutUndo = new ArrayList<>();
-    /** The tree as it stood when a splitter drag began, pushed as one undo entry at drag end. */
     private EditorLayoutNode splitterDragUndoRoot;
     private int lastSplitterClickIndex = -1;
     private long lastSplitterClickTime;
@@ -119,28 +87,21 @@ public class UIDockLayout extends UIElement
 
     private boolean layoutLocked = true;
     private String draggingPanelId;
-    /** Panel the drag would land on, or null when {@link #dropTargetIsRoot} aims at the whole layout. */
     private String dropTargetPanelId;
     private boolean dropTargetIsRoot;
     private int dropTargetZone = DROP_ZONE_CENTER;
-    /** Tab strip and tab the drag is over, for the insertion caret between tabs. */
     private UIDockStackTabs dropTargetTabStrip;
     private int dropTargetTabIndex = -1;
-    /** Session-only: which panel is blown up to the whole dock; the stored tree is untouched. */
     private String maximizedPanelId;
-    /* A pressed tab is a click until it moves DRAG_START_THRESHOLD_PX, then it is a panel drag. */
     private String tabPressPanelId;
     private int tabPressX;
     private int tabPressY;
     private boolean dragFromTab;
-    /** Set by Esc: the in-flight drag is dead, ignore it until the mouse is released. */
     private boolean panelDragCancelled;
     private String springTabPanelId;
     private long springTabSince;
-    /** Spring-load fires from inside a render pass, so the actual flip waits for the next one. */
     private String pendingSpringPanelId;
 
-    /* Configuration */
     private ILayoutSource source;
     private String framelessPanelId;
     private Supplier<Boolean> gate = () -> true;
@@ -150,8 +111,6 @@ public class UIDockLayout extends UIElement
     private Consumer<String> closeHandler;
     private Consumer<String> drawerHandler;
     private UnaryOperator<EditorLayoutNode> ensureFn = UnaryOperator.identity();
-
-    /* Configuration setters */
 
     public UIDockLayout core(String... panelIds)
     {
@@ -221,7 +180,6 @@ public class UIDockLayout extends UIElement
         return this;
     }
 
-    /** Initial lock state, e.g. restored from settings; the default is locked. */
     public UIDockLayout locked(boolean locked)
     {
         this.layoutLocked = locked;
@@ -229,7 +187,6 @@ public class UIDockLayout extends UIElement
         return this;
     }
 
-    /** Panel id whose surface/borders/gutter are skipped (e.g. a frameless 3D preview viewport). */
     public UIDockLayout frameless(String panelId)
     {
         this.framelessPanelId = panelId;
@@ -244,7 +201,6 @@ public class UIDockLayout extends UIElement
         return this;
     }
 
-    /** Run after every layout rebuild so the host can re-sync its own visibility. */
     public UIDockLayout onChanged(Runnable onChanged)
     {
         this.onChanged = onChanged;
@@ -252,11 +208,6 @@ public class UIDockLayout extends UIElement
         return this;
     }
 
-    /**
-     * Run once the layout has settled into new bounds: after a drop, a maximize, an undo, a tab
-     * switch or the end of a splitter drag &mdash; but not on every frame of that drag. Hosts use
-     * it for anything that has to follow panel sizes, such as the auto-sized preview.
-     */
     public UIDockLayout onLayoutSettled(Runnable onLayoutSettled)
     {
         this.onLayoutSettled = onLayoutSettled;
@@ -264,11 +215,6 @@ public class UIDockLayout extends UIElement
         return this;
     }
 
-    /**
-     * Preferred placement for panels missing from a loaded tree. Runs before the generic backstop,
-     * which appends whatever the hook did not place, so a hook only has to describe the cases it
-     * cares about.
-     */
     public UIDockLayout ensure(UnaryOperator<EditorLayoutNode> ensureFn)
     {
         this.ensureFn = ensureFn;
@@ -276,10 +222,6 @@ public class UIDockLayout extends UIElement
         return this;
     }
 
-    /**
-     * Register a panel. The panel becomes a direct child of this element and is arranged by the
-     * layout. Call {@link #mount()} once after registering all panels.
-     */
     public UIDockLayout addPanel(String id, UIElement panel, Icon icon, IKey label)
     {
         this.iconById.put(id, icon == null ? Icons.FILE : icon);
@@ -289,7 +231,6 @@ public class UIDockLayout extends UIElement
         return this;
     }
 
-    /** Add all children in z-order and run the first layout pass. Call after {@link #addPanel}s. */
     public void mount()
     {
         this.add(this.canvas);
@@ -303,10 +244,6 @@ public class UIDockLayout extends UIElement
         this.setupFlex(false);
     }
 
-    /**
-     * Space the drag strip occupies at the top of an unlocked panel. Panel content that would sit
-     * underneath it has to be pushed down by this much.
-     */
     public static int dragStripHeightPx()
     {
         return DRAG_STRIP_HEIGHT_PX;
@@ -344,7 +281,6 @@ public class UIDockLayout extends UIElement
         return false;
     }
 
-    /** Re-apply panel/handle/tab visibility, e.g. after the host's gate condition changed. */
     public void refreshVisibility()
     {
         this.updateTabVisibility();
@@ -360,8 +296,6 @@ public class UIDockLayout extends UIElement
         return this.labelById.getOrDefault(panelId, IKey.EMPTY);
     }
 
-    /* Layout settings access */
-
     private EditorLayoutNode layoutRoot()
     {
         return this.source.getRoot();
@@ -372,9 +306,6 @@ public class UIDockLayout extends UIElement
         this.source.setRoot(root);
     }
 
-    /* Public actions */
-
-    /** Full re-read for a source switch: drag state, undo history and maximize don't carry over. */
     public void refresh()
     {
         this.layoutUndo.clear();
@@ -403,7 +334,6 @@ public class UIDockLayout extends UIElement
         this.setupFlex(true);
     }
 
-    /** Current layout tree (with all required panels ensured), e.g. for serializing into a preset. */
     public EditorLayoutNode getLayoutRoot()
     {
         return this.ensureLayoutPanels(this.layoutRoot());
@@ -420,7 +350,6 @@ public class UIDockLayout extends UIElement
         }
     }
 
-    /** Steps the layout back to how it stood before the last structural change. */
     public boolean undoLayout()
     {
         if (this.layoutUndo.isEmpty())
@@ -440,7 +369,6 @@ public class UIDockLayout extends UIElement
         return true;
     }
 
-    /** Blow the hovered panel up to the whole dock, or restore if one already is. */
     public boolean toggleMaximizeUnderCursor()
     {
         UIContext context = this.getContext();
@@ -585,9 +513,6 @@ public class UIDockLayout extends UIElement
         }
     }
 
-    /* Layout build */
-
-    /** Drop what this dock cannot show, apply the host's placement hints, then backstop the rest. */
     private EditorLayoutNode ensureLayoutPanels(EditorLayoutNode root)
     {
         EditorLayoutNode out = this.ensureRegisteredPanels(this.ensureFn.apply(this.pruneUnknownPanels(root)));
@@ -597,10 +522,6 @@ public class UIDockLayout extends UIElement
         return out;
     }
 
-    /**
-     * A hidden panel that made it back into the tree anyway — through a preset or an older save —
-     * is visibly there, so the hidden flag has to yield, or the panels menu would lie about it.
-     */
     private void reconcileHiddenPanels(EditorLayoutNode root)
     {
         Set<String> hidden = this.source.getHiddenPanels();
@@ -620,11 +541,6 @@ public class UIDockLayout extends UIElement
         }
     }
 
-    /**
-     * Panel ids with no registered panel — a layout from another editor, or one renamed since it was
-     * saved — would otherwise keep their share of the space as a hole that nothing can be dropped
-     * into and only a reset can clear.
-     */
     private EditorLayoutNode pruneUnknownPanels(EditorLayoutNode root)
     {
         HashSet<String> ids = new HashSet<>();
@@ -656,8 +572,6 @@ public class UIDockLayout extends UIElement
         {
             if (!ids.contains(id) && !hidden.contains(id))
             {
-                /* Root-level append: a missing panel comes back as a side column, not as half of
-                 * whatever leaf happened to be first in the tree. */
                 out = EditorLayoutNode.copyWithInsertSplitAtRoot(out, id, EditorLayoutNode.EDGE_RIGHT, DROP_ROOT_RATIO);
             }
         }
@@ -675,10 +589,7 @@ public class UIDockLayout extends UIElement
             this.setLayoutRoot(root);
         }
 
-        /* While a panel is maximized the pass runs on a one-panel tree; the stored layout stays intact. */
         LayoutPass pass = this.computeLayoutPass(this.effectiveLayoutTree(root));
-        /* Same splitter count means the existing handle elements still map onto the new tree
-         * one-for-one; only their bounds and the splitter each one drives have to be refreshed. */
         boolean reuseHandles = resize && pass.handles.size() == this.splitterHandles.size();
 
         this.splitterHandleInfos.clear();
@@ -718,7 +629,6 @@ public class UIDockLayout extends UIElement
         {
             this.resize();
 
-            /* Mid-drag the bounds change every frame; the host only wants the settled result. */
             if (this.draggedSplitterIndices.isEmpty())
             {
                 this.onLayoutSettled.run();
@@ -726,11 +636,6 @@ public class UIDockLayout extends UIElement
         }
     }
 
-    /**
-     * Walks the tree once and produces everything the pass needs: a slot per panel/stack, a handle
-     * per splitter, and each slot's gaps. Gaps come last because they depend on where the frameless
-     * panel landed, which is only known once every slot has a rectangle.
-     */
     private LayoutPass computeLayoutPass(EditorLayoutNode root)
     {
         LayoutPass pass = new LayoutPass();
@@ -837,19 +742,10 @@ public class UIDockLayout extends UIElement
         this.onChanged.run();
     }
 
-    /* Splitter handles */
-
-    /**
-     * The handle is a fixed-width strip centred on the seam, expressed as the seam's fraction plus
-     * a pixel offset. Keeping the pixels in the flex rather than converting them against the current
-     * area is what lets a window resize be handled by the flex pass alone.
-     */
     private void applySplitterHandleBounds(UIDraggable handle, SplitterHandleInfo info)
     {
         int half = SPLITTER_HANDLE_PX / 2;
 
-        /* Handles are reused across layout changes, so the drag axis has to follow the splitter the
-         * handle currently stands for rather than the one it was created for. */
         handle.referenceAxis(!info.horizontal, info.horizontal);
 
         if (info.horizontal)
@@ -896,7 +792,6 @@ public class UIDockLayout extends UIElement
             }
         };
 
-        /* Disable the handle entirely (no click, no resize cursor) when panel resizing is turned off. */
         handle.enabled(() -> BBSSettings.editorResizablePanels.get());
 
         handle.dragEnd(() ->
@@ -915,16 +810,11 @@ public class UIDockLayout extends UIElement
         return handle;
     }
 
-    /**
-     * Double-clicking a seam evens its two sides out. Returns true when this click completed a pair,
-     * in which case it must not also start a drag.
-     */
     private boolean consumeSplitterDoubleClick(int index)
     {
         long now = System.currentTimeMillis();
         boolean paired = index == this.lastSplitterClickIndex && now - this.lastSplitterClickTime <= SPLITTER_DOUBLE_CLICK_MS;
 
-        /* Reset rather than keep the index, so a third click starts a fresh pair. */
         this.lastSplitterClickIndex = paired ? -1 : index;
         this.lastSplitterClickTime = now;
 
@@ -995,10 +885,6 @@ public class UIDockLayout extends UIElement
         this.splitterDragUndoRoot = null;
     }
 
-    /**
-     * All dragged splitters are applied in one rebuild: they are identified by node, and rebuilding
-     * the path to one of them would replace the nodes the others are still pointing at.
-     */
     private void applySplitterDrag(int mouseX, int mouseY)
     {
         if (this.draggedSplitterIndices.isEmpty())
@@ -1044,9 +930,6 @@ public class UIDockLayout extends UIElement
         float lengthPx = info.horizontal ? info.ph * eh : info.pw * ew;
         float need = lengthPx > 0 ? MIN_PANEL_SIZE_PX / lengthPx : 1F;
 
-        /* Keep both sides usable in pixels, not in shares; deep in the tree a share of a share can
-         * shrink a panel to nothing. When the pair is too small even for that, the model's own
-         * clamp is all that is left. */
         if (need <= 0.5F)
         {
             lo = Math.max(lo, need);
@@ -1151,13 +1034,6 @@ public class UIDockLayout extends UIElement
         return false;
     }
 
-    /* Dock stacks */
-
-    /**
-     * Per-edge gaps so seams between panels don't double up: a full gap where a side does not get
-     * a matching half from the other side (the outer edge or the frameless panel), and a half gap
-     * where a regular neighbour meets it. Returns left, top, right, bottom offsets in pixels.
-     */
     private int[] panelGutter(DockStackInfo info, float[] frameless)
     {
         int half = PANEL_GAP_PX / 2;
@@ -1288,8 +1164,6 @@ public class UIDockLayout extends UIElement
         return true;
     }
 
-    /* Panel drag-to-dock */
-
     private void clearPanelDragState()
     {
         this.draggingPanelId = null;
@@ -1325,7 +1199,6 @@ public class UIDockLayout extends UIElement
         }
         else if (zone == DROP_ZONE_CENTER && Window.isShiftPressed())
         {
-            /* Shift turns the stack drop into an exchange: both panels keep their stacks/splits. */
             newRoot = EditorLayoutNode.copyWithSwappedPanels(root, dragId, targetId);
         }
         else if (zone == DROP_ZONE_CENTER)
@@ -1350,12 +1223,10 @@ public class UIDockLayout extends UIElement
         return new UIDockHeader(this, panelId);
     }
 
-    /** Recomputes what the dragged panel would land on. Runs every frame while a drag is live. */
     private void updateDropTarget(int mouseX, int mouseY)
     {
         this.clearDropTarget();
 
-        /* While maximized the tree on screen is not the tree being edited, so drops are disabled. */
         if (this.maximizedPanelId != null)
         {
             this.clearSpringLoad();
@@ -1363,7 +1234,6 @@ public class UIDockLayout extends UIElement
             return;
         }
 
-        /* Tabs are the smallest target, so they win over the bands around them. */
         for (UIDockStackTabs tabs : this.dockStackTabs)
         {
             if (!tabs.isVisible() || !tabs.area.isInside(mouseX, mouseY))
@@ -1390,8 +1260,6 @@ public class UIDockLayout extends UIElement
 
         this.clearSpringLoad();
 
-        /* The dock's own rim comes next: right at the screen edge you dock against everything,
-         * a little further in against the panel you are over. */
         int editorEdge = nearestEdge(this.area, mouseX, mouseY, DROP_EDITOR_EDGE_PX, DROP_EDITOR_EDGE_PX);
 
         if (editorEdge != DROP_ZONE_CENTER)
@@ -1402,7 +1270,6 @@ public class UIDockLayout extends UIElement
             return;
         }
 
-        /* Slots never overlap, so the first hit is the only hit. */
         for (Map.Entry<String, UIDockSlot> e : this.slotById.entrySet())
         {
             UIDockSlot slot = e.getValue();
@@ -1424,11 +1291,6 @@ public class UIDockLayout extends UIElement
         }
     }
 
-    /**
-     * Dropping a stack's own tab onto an edge of the slot it already lives in means "pull it out and
-     * put it on that side". The split has to be built against a panel that stays behind, otherwise
-     * the target and the dragged panel are the same one and the drop is discarded as a no-op.
-     */
     private String resolveEdgeDropTarget(String panelId, int zone)
     {
         if (zone == DROP_ZONE_CENTER || !panelId.equals(this.draggingPanelId))
@@ -1454,7 +1316,6 @@ public class UIDockLayout extends UIElement
         return panelId;
     }
 
-    /** Dwelling on another stack's tab mid-drag flips to it, so covered panels can be aimed into. */
     private void updateSpringLoad(String tabPanelId)
     {
         if (tabPanelId.equals(this.draggingPanelId))
@@ -1476,8 +1337,6 @@ public class UIDockLayout extends UIElement
 
         if (now - this.springTabSince >= SPRING_LOAD_DELAY_MS)
         {
-            /* Deferred: this runs while the dock's children are being iterated, and flipping a tab
-             * rebuilds the tab strips. */
             this.pendingSpringPanelId = tabPanelId;
             this.clearSpringLoad();
         }
@@ -1502,7 +1361,6 @@ public class UIDockLayout extends UIElement
         this.clearPanelDragState();
     }
 
-    /** Kills the in-flight drag; the cancelled flag mutes the drag until the mouse is released. */
     private void cancelPanelDrag()
     {
         this.draggingPanelId = null;
@@ -1512,9 +1370,6 @@ public class UIDockLayout extends UIElement
         this.clearSpringLoad();
         this.clearDropTarget();
     }
-
-    /* Dragging by a stack tab: press arms it, movement past the threshold starts the drag,
-     * release either drops the panel or, if it never moved, activates the tab as a click. */
 
     private void onTabPressed(String panelId, int mouseX, int mouseY)
     {
@@ -1535,7 +1390,6 @@ public class UIDockLayout extends UIElement
 
         if (pressed == null)
         {
-            /* A cancelled press keeps its flag until release; this is the release. */
             if (this.draggingPanelId == null)
             {
                 this.panelDragCancelled = false;
@@ -1562,10 +1416,6 @@ public class UIDockLayout extends UIElement
         }
     }
 
-    /**
-     * Runs at the top of {@link #render}, before the children are walked, so the layout rebuilds it
-     * can trigger are safe here.
-     */
     private void updateTabDrag(UIContext context)
     {
         if (this.tabPressPanelId == null || this.panelDragCancelled)
@@ -1573,8 +1423,6 @@ public class UIDockLayout extends UIElement
             return;
         }
 
-        /* The release event can miss us when the strip it started on was rebuilt mid-drag, which
-         * would leave the press armed and turn the next mouse move into a phantom drag. */
         if (!Window.isMouseButtonPressed(GLFW.GLFW_MOUSE_BUTTON_LEFT))
         {
             this.onTabsReleased();
@@ -1606,8 +1454,6 @@ public class UIDockLayout extends UIElement
             this.updateDropTarget(context.mouseX, context.mouseY);
         }
     }
-
-    /* Hiding and showing panels */
 
     public boolean canHidePanel(String panelId)
     {
@@ -1736,9 +1582,6 @@ public class UIDockLayout extends UIElement
         }
     }
 
-    /* Sliding */
-
-    /** Which edge a panel stands on, as laid out right now: -1 left, 1 right, 0 neither (or both). */
     private int edgeOf(UIDockSlot slot)
     {
         boolean left = slot.area.x - this.area.x <= SLIDE_EDGE;
@@ -1747,7 +1590,6 @@ public class UIDockLayout extends UIElement
         return left == right ? 0 : (left ? -1 : 1);
     }
 
-    /** A panel about to be hidden slides out from where it is, if it stands on a side edge. */
     private void slideOut(String panelId)
     {
         UIDockSlot slot = this.slotById.get(panelId);
@@ -1775,7 +1617,6 @@ public class UIDockLayout extends UIElement
         }
     }
 
-    /** A panel just shown slides in to where the layout put it, if that is on a side edge. */
     private void slideIn(String panelId)
     {
         UIDockSlot slot = this.slotById.get(panelId);
@@ -1814,7 +1655,6 @@ public class UIDockLayout extends UIElement
         return state != null && state.isClosing();
     }
 
-    /** Moves the slides on; a panel done sliding out is hidden for good. Once a frame. */
     private void updateSlides()
     {
         if (this.slides.isEmpty())
@@ -1852,11 +1692,6 @@ public class UIDockLayout extends UIElement
         }
     }
 
-    /**
-     * How far (pixels, right is positive) a panel is drawn off its place this frame: all the way
-     * past its edge of the dock at 0, none at 1. Only the drawing moves; the panel's area, and so
-     * what the mouse hits, stays where it settles, as the pop-up windows do.
-     */
     public float slideShift(UIDockSlot slot)
     {
         SlideState state = this.slides.get(slot.getPanelId());
@@ -1872,10 +1707,6 @@ public class UIDockLayout extends UIElement
         return (float) ((1D - state.shown()) * distance * side);
     }
 
-    /**
-     * Menu entries that bring hidden panels back. Hosts surface these in their own menus too, so a
-     * panel hidden while unlocked can still be recovered after the layout is locked again.
-     */
     public void fillHiddenPanelsMenu(ContextMenuManager menu)
     {
         Set<String> hidden = this.source.getHiddenPanels();
@@ -1889,7 +1720,6 @@ public class UIDockLayout extends UIElement
         }
     }
 
-    /** Right-click menu of a panel's drag strip: maximize, hide, bring hidden panels back. */
     public void fillSlotContextMenu(ContextMenuManager menu, String panelId)
     {
         if (!this.gate.get())
@@ -1916,7 +1746,6 @@ public class UIDockLayout extends UIElement
         }
     }
 
-    /** The tree the layout pass actually renders: the stored one, or a single maximized panel. */
     private EditorLayoutNode effectiveLayoutTree(EditorLayoutNode root)
     {
         if (this.maximizedPanelId != null
@@ -1954,10 +1783,6 @@ public class UIDockLayout extends UIElement
         return Math.min(DROP_PANEL_EDGE_PX, (int) (size * DROP_PANEL_EDGE_MAX));
     }
 
-    /**
-     * The edge whose band the cursor is in, picked by distance rather than by which check runs
-     * first &mdash; near a corner the closer edge is the one the user is aiming at.
-     */
     private static int nearestEdge(Area area, int mouseX, int mouseY, int bandX, int bandY)
     {
         int left = mouseX - area.x;
@@ -1999,14 +1824,11 @@ public class UIDockLayout extends UIElement
         return zone;
     }
 
-    /* Rendering */
-
     private boolean isFrameless(String panelId)
     {
         return this.framelessPanelId != null && this.framelessPanelId.equals(panelId);
     }
 
-    /** The canvas behind the slots; each slot paints its own recessed surface and border. */
     private void renderCanvas(UIContext context)
     {
         this.area.render(context.batcher, BBSSettings.baseSurface());
@@ -2055,7 +1877,6 @@ public class UIDockLayout extends UIElement
         return super.subMouseReleased(context);
     }
 
-    /** Insertion caret between tabs plus the ghost badge of the dragged panel, on top of everything. */
     private void renderDragOverlay(UIContext context)
     {
         if (this.draggingPanelId == null || this.panelDragCancelled || this.maximizedPanelId != null)
@@ -2076,11 +1897,8 @@ public class UIDockLayout extends UIElement
         int cardX = context.mouseX + 12;
         int cardY = context.mouseY + 12;
 
-        /* Drop shadow */
         context.batcher.box(cardX + 2, cardY + 2, cardX + cardW + 2, cardY + cardH + 2, 0x55000000);
-        /* Ghost badge background */
         context.batcher.box(cardX, cardY, cardX + cardW, cardY + cardH, 0xD01E1E1E);
-        /* 1px subtle outline */
         context.batcher.outline(cardX, cardY, cardX + cardW, cardY + cardH, 0x55FFFFFF);
 
         int curX = cardX + 6;
@@ -2096,11 +1914,6 @@ public class UIDockLayout extends UIElement
         }
     }
 
-    /**
-     * Marks where the panel would land: a band along the edge it will dock to, densest at that edge
-     * and thinning inwards, so it reads as the panel being pulled to that side while leaving the
-     * content it passes over legible. Centre drops have no direction, so they get a feathered rim.
-     */
     private void renderDropZoneHighlight(UIContext context)
     {
         if (this.layoutLocked || this.draggingPanelId == null || !this.hasDropTarget())
@@ -2144,7 +1957,6 @@ public class UIDockLayout extends UIElement
         }
     }
 
-    /** A band hugging the edge being docked to: solid line on the edge itself, fading inwards. */
     private void renderDropEdge(UIContext context, Area a, int zone)
     {
         int strong = BBSSettings.primaryColor(Colors.A50);
@@ -2177,16 +1989,11 @@ public class UIDockLayout extends UIElement
         }
     }
 
-    /**
-     * A feathered rim around the whole area: the outline says where the panel goes, while the
-     * middle stays clear so the content underneath is still recognisable.
-     */
     private void renderDropGlow(UIContext context, Area a)
     {
         int strong = BBSSettings.primaryColor(Colors.A50);
         int fade = BBSSettings.primaryColor(0);
         int rim = BBSSettings.primaryColor(Colors.A100);
-        /* Same share per axis as an edge drop, so both highlights feel like one family. */
         int dx = Math.max(1, Math.min((int) (a.w * DROP_HIGHLIGHT_RATIO), a.w / 2));
         int dy = Math.max(1, Math.min((int) (a.h * DROP_HIGHLIGHT_RATIO), a.h / 2));
 
@@ -2333,11 +2140,6 @@ public class UIDockLayout extends UIElement
         }
     }
 
-    /**
-     * The frame a panel sits in. Owns everything the dock draws around a panel &mdash; its surface,
-     * its border and its drag handle &mdash; and insets the panel itself so the handle never covers
-     * content. That inset is why hosts don't need to know the dock is unlocked.
-     */
     public static class UIDockSlot extends UIElement
     {
         private final UIDockLayout layout;
@@ -2368,7 +2170,6 @@ public class UIDockLayout extends UIElement
             return this.panel;
         }
 
-        /** Push the panel down by the drag strip while the layout is unlocked. */
         public void setContentInset(int inset)
         {
             this.panel.y(0F, inset).h(1F, -inset);
@@ -2391,7 +2192,6 @@ public class UIDockLayout extends UIElement
                 return;
             }
 
-            /* Through the context, so the scissors of the panels inside and the mouse move along */
             context.shiftX(-shift);
 
             try
@@ -2413,7 +2213,6 @@ public class UIDockLayout extends UIElement
 
             super.render(context);
 
-            /* After the children so the inset shadow shows even over panels that paint opaquely. */
             if (this.isFramed() && BBSSettings.interfaceShadows.get())
             {
                 int fade = Colors.setA(Colors.A100, 0F);
@@ -2427,7 +2226,6 @@ public class UIDockLayout extends UIElement
         }
     }
 
-    /** One undo step: the tree plus the hidden set that went with it. */
     private static class LayoutSnapshot
     {
         public final EditorLayoutNode root;
@@ -2440,14 +2238,12 @@ public class UIDockLayout extends UIElement
         }
     }
 
-    /** Everything one walk of the tree produces. */
     private static class LayoutPass
     {
         public final List<DockStackInfo> slots = new ArrayList<>();
         public final List<SplitterHandleInfo> handles = new ArrayList<>();
     }
 
-    /** One splitter handle: the node it drives, its normalized rect, and its parent's rect. */
     private static class SplitterHandleInfo
     {
         public final EditorLayoutNode.SplitterNode node;
@@ -2478,7 +2274,6 @@ public class UIDockLayout extends UIElement
         public final float y;
         public final float w;
         public final float h;
-        /** Left, top, right, bottom gaps in pixels; filled in once the whole pass is known. */
         public int[] gutter = NO_GUTTER;
 
         public DockStackInfo(List<String> panelIds, String activePanelId, float x, float y, float w, float h)
@@ -2502,10 +2297,6 @@ public class UIDockLayout extends UIElement
         }
     }
 
-    /**
-     * The tab strip of a stack: square icon tabs on the shared strip, plus the dock's own press
-     * handling - a press arms a panel drag and only activates the tab if it never moved.
-     */
     private static class UIDockStackTabs extends UITabStrip
     {
         private final UIDockLayout layout;
@@ -2541,7 +2332,6 @@ public class UIDockLayout extends UIElement
                 {
                     UIIcon tab = new UIIcon(this.layout.getDockPanelIcon(panelId), null);
 
-                    /* Stays white under the cursor: the label card is the hover cue here */
                     tab.hoverColor(Colors.WHITE).wh(DOCK_STACK_TABS_HEIGHT_PX, DOCK_STACK_TABS_HEIGHT_PX);
                     this.addTab(tab);
                 }
@@ -2558,7 +2348,6 @@ public class UIDockLayout extends UIElement
         @Override
         protected boolean pressTab(int index, UIContext context)
         {
-            /* Activation waits for the release: the same press may grow into a drag. */
             this.layout.onTabPressed(this.panelIds.get(index), context.mouseX, context.mouseY);
 
             return true;

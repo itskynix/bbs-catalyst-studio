@@ -11,30 +11,14 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import java.util.function.BiFunction;
 import java.util.function.Supplier;
 
-/**
- * A post-process volume, the way an engine's is: a box in the world, from
- * {@code [-width/2, 0, -length/2]} to {@code [width/2, height, length/2]} of the form, with a stack of
- * effects from the post-process library that is laid over the frame while the camera is inside. Past
- * the box the effects fade out over the blend radius; an unbound volume covers the whole world.
- *
- * <p>The stack's layers keep what effect they are, whether they are on and their colour. What a
- * replay keyframes - each layer's intensity and parameters - lives in {@link #SLOTS} slots of
- * top-level properties, because only top-level properties are tracks. A layer holds on to its slot,
- * so moving it up or down the stack takes its keyframes along, and only the slots in use (and only
- * the parameters their effect has) are visible, so the dope sheet lists nothing for effects that
- * are not in the stack.</p>
- */
 public class PostProcessForm extends Form
 {
     public static final Icon ICON = Icons.SPARKLES;
 
-    /** How many effects one volume stacks */
     public static final int SLOTS = 8;
 
-    /** The name shown for the form; the client puts the translated one in */
     public static Supplier<String> displayNameSupplier = () -> "Post-Process Volume";
 
-    /** A slot track's name from the effect id and the parameter (-1 for the intensity); the client puts the translated one in */
     public static BiFunction<String, Integer, String> trackNameSupplier = (effect, param) -> effect + (param < 0 ? " intensity" : " p" + (param + 1));
 
     public final ValueFloat width = new ValueFloat("width", 10F, 0.5F, 512F);
@@ -78,7 +62,6 @@ public class PostProcessForm extends Form
         }
     }
 
-    /** The layer that holds a slot, or null when the slot is free */
     public PostEffectStack.Layer layerInSlot(int slot)
     {
         for (PostEffectStack.Layer layer : this.stack.getAllTyped())
@@ -92,7 +75,6 @@ public class PostProcessForm extends Form
         return null;
     }
 
-    /** Adds an effect at its defaults in the first free slot; null when every slot is taken */
     public PostEffectStack.Layer addEffect(PostEffect effect)
     {
         int free = -1;
@@ -124,7 +106,6 @@ public class PostProcessForm extends Form
         return layer;
     }
 
-    /** What the dope sheet calls a slot's track: the effect in it, and which of its values */
     public String slotTrackName(SlotValue value)
     {
         PostEffectStack.Layer layer = this.layerInSlot(value.slot);
@@ -196,11 +177,6 @@ public class PostProcessForm extends Form
         return ICON;
     }
 
-    /**
-     * A keyframable value of one slot: the intensity (param -1) or one parameter of the effect the
-     * slot's layer is. It is a track only while it means something - its slot holds a layer, and
-     * that layer's effect has this parameter.
-     */
     public static class SlotValue extends ValueFloat
     {
         private final PostProcessForm form;

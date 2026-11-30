@@ -16,8 +16,6 @@ public class UIActionsConfigKeyframeFactory extends UIKeyframeFactory<ActionsCon
 {
     public UIActionsConfigEditor actionsEditor;
 
-    /* Which arrangement the fields are in (null until the first layout), so a resize
-     * that stays on the same side of the threshold doesn't rebuild the subtree */
     private Boolean wide;
 
     public UIActionsConfigKeyframeFactory(Keyframe<ActionsConfig> keyframe, UIKeyframes editor)

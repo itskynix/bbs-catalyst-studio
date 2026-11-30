@@ -54,12 +54,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-/**
- * Texture picker GUI
- * 
- * This bad boy allows picking a texture from the file browser, and also 
- * it allows creating multi-skins. See {@link MultiLink} for more information.
- */
 public class UITexturePicker extends UIElement implements IImportPathProvider, IUITabs
 {
     public UIIcon close;
@@ -73,11 +67,6 @@ public class UITexturePicker extends UIElement implements IImportPathProvider, I
     public UIElement browseContent;
     public UITexturePainter painter;
 
-    /**
-     * Open textures shown as tabs 1..N (tab 0 is the file browser). Shared across every picker so the
-     * dashboard manager and the "select texture" pop-up show one and the same set of tabs, and the tabs
-     * survive a pop-up being closed and reopened.
-     */
     private static final List<UITextureEditor> EDITORS = new ArrayList<>();
     private int currentTab = 0;
 
@@ -135,7 +124,6 @@ public class UITexturePicker extends UIElement implements IImportPathProvider, I
             if (TextureFiles.isTexture(link) && !string.contains(":textures/banners/")) list.add(string);
         }
 
-        /* A URL may go on past the extension */
         for (Link link : BBSMod.getProvider().getLinksFromPath(new Link("http", "")))
         {
             String string = link.toString();
@@ -175,7 +163,6 @@ public class UITexturePicker extends UIElement implements IImportPathProvider, I
 
         this.browseContent = new UIElement();
         this.close = new UIIcon(Icons.CLOSE, (b) -> this.close());
-        /* The multiskin column and its editor are built first: the browser places them in its side panel */
         this.multiList = new UIFilteredLinkList((list) -> this.setFilteredLink(list.get(0)));
         this.multiList.sorting();
 
@@ -377,10 +364,6 @@ public class UITexturePicker extends UIElement implements IImportPathProvider, I
         this.browser.openFolder();
     }
 
-    /**
-     * Grid click: selects the texture (single click), and opens it in a tab on a double click of
-     * the same file.
-     */
     public void onFileClicked(Link link)
     {
         boolean doubleClick = this.doubleClick.hit(link);
@@ -393,10 +376,6 @@ public class UITexturePicker extends UIElement implements IImportPathProvider, I
         }
     }
 
-    /**
-     * Opens {@code link} as a texture tab (tabs 1..N) on top of the browser tab: focuses an existing
-     * tab for it, otherwise loads it into a fresh editor and appends a tab. Fired by the pencil.
-     */
     public void openTexture(Link link)
     {
         if (link == null)
@@ -434,7 +413,6 @@ public class UITexturePicker extends UIElement implements IImportPathProvider, I
         }
     }
 
-    /** Opens {@code link} like {@link #openTexture} and turns its animation on, if it wasn't already. */
     public void openTextureAnimated(Link link)
     {
         this.openTexture(link);
@@ -447,7 +425,6 @@ public class UITexturePicker extends UIElement implements IImportPathProvider, I
         }
     }
 
-    /** Shows tab {@code index}: the file browser for tab 0, otherwise the painter for editor {@code index - 1}. */
     private void showTab(int index)
     {
         this.currentTab = index;
@@ -464,11 +441,6 @@ public class UITexturePicker extends UIElement implements IImportPathProvider, I
         this.resize();
     }
 
-    /**
-     * Re-attaches the shared open textures after another picker changed them: re-hosts the current
-     * texture in this picker's painter (a pop-up may have grabbed it) and clamps to the browser tab if
-     * the current texture was closed elsewhere. Call when this picker becomes active again.
-     */
     public void syncToSharedTabs()
     {
         if (this.currentTab < 0 || this.currentTab > EDITORS.size())
@@ -503,10 +475,6 @@ public class UITexturePicker extends UIElement implements IImportPathProvider, I
         this.tabs.sync();
     }
 
-    /**
-     * A Save As changed {@code editor}'s link: close any other tab that already referenced the new
-     * link (its file was just overwritten) and refresh the strip.
-     */
     private void onTextureRenamed(UITextureEditor editor, Link newLink)
     {
         for (int i = EDITORS.size() - 1; i >= 0; i--)
@@ -524,8 +492,6 @@ public class UITexturePicker extends UIElement implements IImportPathProvider, I
         this.currentTab = EDITORS.indexOf(editor) + 1;
         this.tabs.sync();
     }
-
-    /* IUITabs — tab 0 is the browser, tabs 1..N are open textures */
 
     @Override
     public boolean areTabsEnabled()
@@ -694,9 +660,6 @@ public class UITexturePicker extends UIElement implements IImportPathProvider, I
         this.setMulti(link, false, true);
     }
 
-    /**
-     * Add a {@link Link} to the MultiLink
-     */
     private void addMulti()
     {
         FilteredLink filtered = this.currentFiltered.copyFiltered();
@@ -706,9 +669,6 @@ public class UITexturePicker extends UIElement implements IImportPathProvider, I
         this.setFilteredLink(this.multiList.getCurrent().get(0));
     }
 
-    /**
-     * Remove currently selected {@link Link} from multiLink
-     */
     private void removeMulti()
     {
         int index = this.multiList.getIndex();
@@ -720,7 +680,6 @@ public class UITexturePicker extends UIElement implements IImportPathProvider, I
 
         if (this.multiList.getList().size() == 1)
         {
-            /* A multiskin of one skin is just that texture: taking out the last one ends the multiskin */
             this.setMulti(this.multiList.getList().get(0).path, true);
 
             return;
@@ -755,7 +714,6 @@ public class UITexturePicker extends UIElement implements IImportPathProvider, I
         }
     }
 
-    /** Put the skin's editor away, if it's open: it has nothing to stand on without the multiskin column. */
     public void closeEditor()
     {
         if (this.editor.isVisible())
@@ -769,10 +727,6 @@ public class UITexturePicker extends UIElement implements IImportPathProvider, I
         this.displayCurrent(link, false);
     }
 
-    /**
-     * Display current resource location (it's just for visual, not
-     * logic)
-     */
     protected void displayCurrent(Link link, boolean scroll)
     {
         this.current = link;
@@ -780,9 +734,6 @@ public class UITexturePicker extends UIElement implements IImportPathProvider, I
         this.browser.setCurrent(link, scroll);
     }
 
-    /**
-     * Select current resource location
-     */
     public void selectCurrent(Link link)
     {
         if (link != null && !BBSModClient.getTextures().has(link))
@@ -869,9 +820,6 @@ public class UITexturePicker extends UIElement implements IImportPathProvider, I
         {
             if (show)
             {
-                /* The multiskin itself is only ever handed to the callback: it isn't a file,
-                 * so it can't be the current texture the browser shows (in the dashboard
-                 * manager, with no callback, it used to become one and led into a "multi:" folder) */
                 if (this.callback != null)
                 {
                     this.multiLink.recalculateId();
@@ -933,11 +881,8 @@ public class UITexturePicker extends UIElement implements IImportPathProvider, I
     @Override
     public void render(UIContext context)
     {
-        /* Draw the background (browser tab only; the painter draws its own) */
         if (this.currentTab == 0)
         {
-            /* In the dashboard the panel stands on the dashboard's own background; a pop-up
-             * paints the same "background" colour from the settings under itself */
             if (this.canBeClosed)
             {
                 this.browseContent.area.render(context.batcher, BBSSettings.backgroundColor.get());

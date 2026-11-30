@@ -11,30 +11,14 @@ import java.util.Map;
 
 public class BOBJArmature
 {
-    /**
-     * Name of this armature 
-     */
     public String name;
 
-    /**
-     * Map of all bones in this armature 
-     */
     public Map<String, BOBJBone> bones = new HashMap<String, BOBJBone>();
 
-    /**
-     * List of all bones stored in {@link #bones}, but ordered by index 
-     */
     public List<BOBJBone> orderedBones = new ArrayList<BOBJBone>();
 
-    /**
-     * Array of matrices which are going to be used for transforming 
-     * vertices.
-     */
     public Matrix4f[] matrices;
 
-    /**
-     * Whether this armature was initialized already 
-     */
     private boolean initialized;
 
     public BOBJArmature(String name)
@@ -48,16 +32,10 @@ public class BOBJArmature
         this.orderedBones.add(bone);
     }
 
-    /**
-     * Initiate the armature. This method is responsible for connecting 
-     * parent bones to their children and initializing matrix array. 
-     * This method should be invoked only once.
-     */
     public void initArmature()
     {
         if (!this.initialized)
         {
-            /* "Connect" parent bones to children bones */
             for (BOBJBone bone : this.bones.values())
             {
                 if (!bone.parent.isEmpty())
@@ -73,7 +51,6 @@ public class BOBJArmature
                 }
             }
 
-            /* Sort bones according to their index */
             this.orderedBones.sort(Comparator.comparingInt((o) -> o.index));
 
             this.matrices = new Matrix4f[this.orderedBones.size()];
@@ -81,9 +58,6 @@ public class BOBJArmature
         }
     }
 
-    /**
-     * Setup matrices  
-     */
     public void setupMatrices()
     {
         for (BOBJBone bone : this.orderedBones)

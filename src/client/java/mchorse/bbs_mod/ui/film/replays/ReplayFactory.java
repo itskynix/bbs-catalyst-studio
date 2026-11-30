@@ -18,14 +18,8 @@ import net.minecraft.util.math.Vec3i;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
-/**
- * Ways of building a new replay inside a film from something that already exists: a point in the
- * world, the camera's flight, a model block, a cut-out structure. Pure data assembly — the list
- * that offers these keeps its dialogs and refreshes itself, this only knows films and replays.
- */
 public class ReplayFactory
 {
-    /** A replay standing at the given spot, facing the given way. */
     public static Replay atPosition(Film film, Vector3d position, float pitch, float yaw)
     {
         Replay replay = film.replays.addReplay();
@@ -44,7 +38,6 @@ public class ReplayFactory
         return replay;
     }
 
-    /** The camera's flight baked into position and rotation keyframes, tick by tick. */
     public static Replay fromCamera(Film film, int duration)
     {
         Position position = new Position();
@@ -83,7 +76,6 @@ public class ReplayFactory
         return replay;
     }
 
-    /** The model block's form as a replay, standing exactly where the block shows it. */
     public static Replay fromModelBlock(Film film, ModelBlockEntity modelBlock)
     {
         Replay replay = film.replays.addReplay();
@@ -105,9 +97,6 @@ public class ReplayFactory
         replay.keyframes.y.insert(0, y);
         replay.keyframes.z.insert(0, z);
 
-        /* Mode-aware read: on a quaternion-mode transform the euler channels are
-         * stale zeros — reading them raw would take the yaw-only path with yaw 0
-         * and silently drop the block's whole rotation. */
         Vector3f rotation = transform.getEulerRotation(new Vector3f());
 
         if (!transform.isDefault())
@@ -138,7 +127,6 @@ public class ReplayFactory
         return replay;
     }
 
-    /** The cut region's form, dropped in at the very spot it was cut from. */
     public static Replay fromStructure(Film film, String id, BlockPos min, Vec3i size)
     {
         StructureForm form = new StructureForm();
@@ -151,8 +139,6 @@ public class ReplayFactory
         replay.category.set("");
         replay.form.set(form);
 
-        /* The form centres its footprint and stands on its lowest layer, so this is the one
-         * position at which the structure covers the blocks it was made from */
         replay.keyframes.x.insert(0, min.getX() + size.getX() / 2D);
         replay.keyframes.y.insert(0, (double) min.getY());
         replay.keyframes.z.insert(0, min.getZ() + size.getZ() / 2D);

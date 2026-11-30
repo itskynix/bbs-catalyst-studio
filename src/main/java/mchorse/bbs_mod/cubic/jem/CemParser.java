@@ -25,39 +25,16 @@ import mchorse.bbs_mod.math.functions.classic.Ln;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Expression parser for OptiFine CEM animations.
- *
- * <p>It reuses BBS's {@link MathBuilder} engine (operators, precedence, ternary, function parsing)
- * but is a <b>separate, isolated</b> parser so its CEM-specific semantics never affect the shared
- * {@link mchorse.bbs_mod.math.molang.MolangParser MoLang} parser. The key differences from MoLang:</p>
- * <ul>
- *     <li>Trigonometry is in <b>radians</b> (MoLang overrides it to degrees) — CEM uses radians and
- *     converts with {@code torad}/{@code todeg}.</li>
- *     <li>{@code lerp(k, x, y)} has a different argument order than MoLang's {@code lerp}.</li>
- *     <li>{@code random(seed)} returns 0..1 (MoLang's {@code random} scales by its arguments).</li>
- *     <li>Adds CEM functions: {@code if}/{@code ifb}, {@code between}, {@code equals}, {@code in},
- *     {@code signum}, {@code frac}, {@code fmod}, {@code tan}, {@code torad}, {@code todeg},
- *     {@code log} (natural log), {@code wraprad}, {@code print}/{@code printb}; and the constants
- *     {@code pi}, {@code true}, {@code false}.</li>
- *     <li>Unknown variables (model variables like {@code head.rx}, entity variables {@code var.*}/
- *     {@code varb.*}, render parameters) are auto-created with a default value of 0, so an expression
- *     never fails to resolve a name — the animation runtime fills the values each frame.</li>
- * </ul>
- */
 public class CemParser extends MathBuilder
 {
     public CemParser()
     {
         super();
 
-        /* CEM constants (lowercase pi, plus boolean literals). */
         this.register("pi", Math.PI);
         this.register("true", 1);
         this.register("false", 0);
 
-        /* CEM functions. The base MathBuilder already provides radian trig (sin/cos/...), abs, clamp,
-         * min/max, floor/ceil/round, exp, sqrt, pow with matching semantics. */
         this.functions.put("tan", Tan.class);
         this.functions.put("frac", Frac.class);
         this.functions.put("signum", Signum.class);
@@ -74,17 +51,12 @@ public class CemParser extends MathBuilder
         this.functions.put("print", Print.class);
         this.functions.put("printb", Print.class);
 
-        /* Override the functions whose semantics differ from BBS's built-ins. */
         this.functions.put("lerp", CemLerp.class);
         this.functions.put("random", CemRandom.class);
         this.functions.put("max", CemMax.class);
         this.functions.put("min", CemMin.class);
     }
 
-    /**
-     * Parse a single CEM expression, returning a constant 0 on failure so a malformed expression
-     * degrades gracefully instead of breaking the whole animation.
-     */
     public IExpression parseExpression(String expression)
     {
         try
@@ -99,31 +71,17 @@ public class CemParser extends MathBuilder
         }
     }
 
-    /**
-     * Smooth over two CEM quirks the math engine doesn't handle natively:
-     * <ul>
-     *     <li>Unary plus (e.g. {@code torad(+12*...)}) — stripped, since the engine only understands
-     *     unary minus.</li>
-     *     <li>{@code nbt(...)} — OptiFine's entity-NBT query function takes a non-math string DSL
-     *     (paths, regexes — with parentheses of their own). Every call is cut out whole, parentheses
-     *     balanced, and replaced by 0 (proper entity-NBT support is a later stage), so the rest of the
-     *     expression still evaluates instead of failing wholesale.</li>
-     * </ul>
-     */
     private String preprocess(String expression)
     {
         expression = stripNbtCalls(expression);
 
-        /* Drop unary plus right after the start, an opening paren, a comma or another operator. */
         expression = expression.replaceAll("(^|[-+*/%^&|<>=!(,])\\s*\\+", "$1");
 
         return expression;
     }
 
-    /** The head of an {@code nbt(} call: the name must not be the tail of a longer identifier. */
     private static final Pattern NBT_CALL = Pattern.compile("(?<![A-Za-z0-9_.])nbt\\s*\\(");
 
-    /** Replace every {@code nbt(...)} call by {@code 0}, its parentheses balanced — the DSL inside has its own. */
     static String stripNbtCalls(String expression)
     {
         Matcher matcher = NBT_CALL.matcher(expression);
@@ -141,7 +99,6 @@ public class CemParser extends MathBuilder
         return out.append(expression, from, expression.length()).toString();
     }
 
-    /** Index of the parenthesis closing the one at {@code open}, or -1 when the expression ends first. */
     private static int closingParen(String expression, int open)
     {
         int depth = 0;
@@ -173,11 +130,6 @@ public class CemParser extends MathBuilder
         this.getVariable(name).set(value);
     }
 
-    /**
-     * CEM has no ternary operator and instead uses {@code :} inside hierarchical model-variable names
-     * (e.g. {@code leg4:Hoof.rx}). So {@code :} (and the unused {@code ?}) must NOT be treated as
-     * operators here, otherwise such names would be split apart.
-     */
     @Override
     protected boolean isOperator(String s)
     {
@@ -189,10 +141,6 @@ public class CemParser extends MathBuilder
         return super.isOperator(s);
     }
 
-    /**
-     * Resolve a variable, creating it (default 0) on first reference so any model/entity/render name
-     * an expression uses always exists.
-     */
     @Override
     protected Variable getVariable(String name)
     {

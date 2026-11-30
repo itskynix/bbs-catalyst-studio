@@ -10,16 +10,10 @@ import java.util.stream.Collectors;
 
 public class FontRenderer
 {
-    /** What the interface has always stepped lines by with the default font. */
     public static final int DEFAULT_LINE_HEIGHT = 12;
 
     private TextRenderer renderer;
 
-    /**
-     * {@link TextRenderer#fontHeight} is a constant 9 whichever font is drawing, so
-     * a custom font has to bring its own metrics along - see
-     * {@link mchorse.bbs_mod.fonts.FontManager}.
-     */
     private int height;
     private int lineHeight = DEFAULT_LINE_HEIGHT;
 
@@ -50,7 +44,6 @@ public class FontRenderer
 
     private static void styleToString(StringBuilder b, Style style)
     {
-        /* Ew... */
         if (!style.isEmpty())
         {
             b.append("\u00A7r");
@@ -113,7 +106,6 @@ public class FontRenderer
         return this.height;
     }
 
-    /** How far apart the baselines of two lines of this font sit. */
     public int getLineHeight()
     {
         return this.lineHeight;

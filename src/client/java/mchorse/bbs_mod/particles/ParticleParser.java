@@ -64,38 +64,31 @@ public class ParticleParser
 
     public ParticleParser()
     {
-        /* Meta components */
         this.components.put("emitter_local_space", ParticleComponentLocalSpace.class);
         this.components.put("emitter_initialization", ParticleComponentInitialization.class);
 
-        /* Rate */
         this.components.put("emitter_rate_instant", ParticleComponentRateInstant.class);
         this.components.put("emitter_rate_steady", ParticleComponentRateSteady.class);
 
-        /* Lifetime emitter */
         this.components.put("emitter_lifetime_looping", ParticleComponentLifetimeLooping.class);
         this.components.put("emitter_lifetime_once", ParticleComponentLifetimeOnce.class);
         this.components.put("emitter_lifetime_expression", ParticleComponentLifetimeExpression.class);
 
-        /* Shapes */
         this.components.put("emitter_shape_disc", ParticleComponentShapeDisc.class);
         this.components.put("emitter_shape_box", ParticleComponentShapeBox.class);
         this.components.put("emitter_shape_entity_aabb", ParticleComponentShapeEntityAABB.class);
         this.components.put("emitter_shape_point", ParticleComponentShapePoint.class);
         this.components.put("emitter_shape_sphere", ParticleComponentShapeSphere.class);
 
-        /* Lifetime particle */
         this.components.put("particle_lifetime_expression", ParticleComponentParticleLifetime.class);
         this.components.put("particle_expire_if_in_blocks", ParticleComponentExpireInBlocks.class);
         this.components.put("particle_expire_if_not_in_blocks", ParticleComponentExpireNotInBlocks.class);
         this.components.put("particle_kill_plane", ParticleComponentKillPlane.class);
 
-        /* Appearance */
         this.components.put("particle_appearance_billboard", ParticleComponentAppearanceBillboard.class);
         this.components.put("particle_appearance_lighting", ParticleComponentAppearanceLighting.class);
         this.components.put("particle_appearance_tinting", ParticleComponentAppearanceTinting.class);
 
-        /* Motion & Rotation */
         this.components.put("particle_initial_speed", ParticleComponentInitialSpeed.class);
         this.components.put("particle_initial_spin", ParticleComponentInitialSpin.class);
         this.components.put("particle_motion_collision", ParticleComponentMotionCollision.class);
@@ -115,7 +108,6 @@ public class ParticleParser
             throw new Exception("The root element of Bedrock particle should be an object!");
         }
 
-        /* Skip format_version check to avoid breaking semi-compatible particles */
         MapType root = data.asMap();
 
         try
@@ -149,9 +141,6 @@ public class ParticleParser
         this.parseComponents(scheme, this.getObject(effect, "components", "No particle_effect.components was found..."));
     }
 
-    /**
-     * Parse description object (which contains ID of the particle, material type and texture)
-     */
     private void parseDescription(ParticleScheme scheme, MapType description) throws Exception
     {
         if (description.has("identifier"))
@@ -186,9 +175,6 @@ public class ParticleParser
         }
     }
 
-    /**
-     * Parse curves object
-     */
     private void parseCurves(ParticleScheme scheme, MapType curves) throws Exception
     {
         for (Map.Entry<String, BaseType> entry : curves)
@@ -237,7 +223,6 @@ public class ParticleParser
 
     private MapType getObject(MapType map, String key, String message) throws Exception
     {
-        /* Skip format_version check to avoid breaking semi-compatible particles */
         if (!map.has(key, BaseType.TYPE_MAP))
         {
             throw new Exception(message);
@@ -246,9 +231,6 @@ public class ParticleParser
         return map.get(key).asMap();
     }
 
-    /**
-     * Turn given bedrock scheme into JSON
-     */
     public MapType toData(ParticleScheme scheme)
     {
         MapType data = new MapType();

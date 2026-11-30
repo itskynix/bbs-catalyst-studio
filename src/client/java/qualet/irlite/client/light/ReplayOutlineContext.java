@@ -22,38 +22,13 @@ import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.Map;
 
-/**
- * Which replay is being drawn right now, as a small integer the shader can read.
- *
- * <p>Both replay filters (who a light lights, who it outlines) need the shader to know,
- * per pixel, which replay put that pixel there. This class hands out one token per
- * (film, replay) — stable for as long as the world lives, so a replay keeps its number
- * from frame to frame — tags every film entity with its token at the start of the frame,
- * and while a form renders exposes the token as the Iris uniform {@code irlite_replayId}.
- * The patched gbuffers write it (with depth) into an extra colour attachment for the
- * deferred outline; the forward surface pass reads the uniform directly.</p>
- *
- * <p>Body parts may use their own entity. Their form ancestry identifies the owning
- * replay even when BBS postpones a part until the end of the render pass. Vanilla
- * batches entity geometry, so the batch is flushed at every tag change — otherwise a
- * form's triangles would be drawn later, under whatever tag was current then.</p>
- *
- * <p>Zero means "no replay": UI previews, picking, the Iris shadow pass and the mod's
- * own shadow bake all render untagged, and a bare light form is never tagged (it cannot
- * be a target — see {@link ReplaySelection#isSelectable}).</p>
- */
 public final class ReplayOutlineContext
 {
-    /** Entities drawn this frame -> their token. Identity: an IEntity is not a value. */
     private static final IdentityHashMap<IEntity, Integer> ENTITIES = new IdentityHashMap<>();
-    /** Runtime root forms -> replay token, for parts with a private render entity. */
     private static final IdentityHashMap<Form, Integer> FORMS = new IdentityHashMap<>();
-    /** Tokens ever handed out in this world: film id -> replay id -> token. */
     private static final Map<String, Map<String, Integer>> TOKENS = new HashMap<>();
-    /** Tokens of the replays that actually have an entity this frame. */
     private static final Map<String, Map<String, Integer>> ACTIVE = new HashMap<>();
 
-    /** Tokens ride a float render target, so they must stay exactly representable. */
     private static final int MAX_TOKEN = 1 << 24;
     private static final boolean IRIS_LOADED = FabricLoader.getInstance().isModLoaded("iris");
 
@@ -62,7 +37,6 @@ public final class ReplayOutlineContext
     private static int currentId;
     private static Runnable listener;
 
-    /** Lets Iris re-upload the uniform only when the tag actually changes. */
     public static void setListener(Runnable value)
     {
         listener = value;
@@ -76,7 +50,6 @@ public final class ReplayOutlineContext
         return currentId;
     }
 
-    /** The token of {@code replay} in {@code film} this frame, or 0 when it has no entity. */
     public static int resolve(String film, String replay)
     {
         Map<String, Integer> ids = ACTIVE.get(film);
@@ -84,7 +57,6 @@ public final class ReplayOutlineContext
         return ids == null ? 0 : ids.getOrDefault(replay, 0);
     }
 
-    /** Once per frame, before any form renders: re-tag the film entities. */
     public static void beginFrame()
     {
         if (!IRIS_LOADED)
@@ -166,7 +138,6 @@ public final class ReplayOutlineContext
         }
     }
 
-    /** Resolve ownership from the actual form tree, never from the preceding draw. */
     static int renderId(Form form, IEntity entity)
     {
         Integer token = ENTITIES.get(entity);
@@ -204,10 +175,6 @@ public final class ReplayOutlineContext
         }
     }
 
-    /**
-     * Render {@code renderer} under its entity's or owning root form's replay tag. Called in place of
-     * {@code FormRenderer.render} by {@code FormUtilsClientMixin}.
-     */
     public static void render(FormRenderer<?> renderer, FormRenderingContext context)
     {
         if (!IRIS_LOADED)
@@ -230,13 +197,6 @@ public final class ReplayOutlineContext
 
         VertexConsumerProvider.Immediate consumers = MinecraftClient.getInstance().getBufferBuilders().getEntityVertexConsumers();
 
-        /* ModelFormRenderer draws cubic BBS models and BOBJ/OBJ through BBS's own
-         * immediate/VAO pipeline. It never queues their faces in Minecraft's shared
-         * entity Immediate, so flushing that unrelated buffer here only perturbs the
-         * GL state ModelFormRenderer expects on entry. On BBS 2.6 that manifested as
-         * front-face culling: only the models' inside faces remained visible, even
-         * with Iris shaders disabled. Keep the replay uniform scope, but leave the
-         * shared batch untouched for this synchronous renderer. */
         if (renderer instanceof ModelFormRenderer)
         {
             set(id);
@@ -273,8 +233,6 @@ public final class ReplayOutlineContext
         }
     }
 
-    /** A tag boundary may flush arbitrary vanilla layers. Do not let their
-     * culling phase become the input state of the BBS renderer that follows. */
     private static void drawPreservingCull(VertexConsumerProvider.Immediate consumers)
     {
         boolean enabled = GL11.glIsEnabled(GL11.GL_CULL_FACE);

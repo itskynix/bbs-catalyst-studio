@@ -20,9 +20,6 @@ public class PlayerEntityFilmPoseMixin
 
             if (pose != null)
             {
-                /* Vanilla rejects crouching while creative flight is enabled. Use the same pose
-                 * the film writes at END_WORLD_TICK throughout the tick, without changing flight
-                 * permissions or overriding the recorded swimming/gliding pose with a crouch. */
                 player.setPose(pose.pose());
                 info.cancel();
             }

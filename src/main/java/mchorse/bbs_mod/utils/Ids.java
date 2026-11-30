@@ -2,9 +2,6 @@ package mchorse.bbs_mod.utils;
 
 import net.minecraft.util.Identifier;
 
-/**
- * Identifier factory that hides the constructor going private in 1.21.
- */
 public class Ids
 {
     public static Identifier of(String namespace, String path)

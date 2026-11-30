@@ -28,7 +28,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The IRLite shader patcher, rendered as controls inside the IRLite settings section. */
 public final class UIPatcherSection
 {
     private static final Logger LOG = LoggerFactory.getLogger("irlite");
@@ -38,17 +37,12 @@ public final class UIPatcherSection
     private static final int META_COLOR = 0xAAAAAA;
     private static final int WARN_COLOR = 0xFFAA33;
 
-    // Selection persists across settings refreshes.
     private static String selectedPack;
     private static Path selectedPatch;
     private static boolean createNew = false;
     private static IKey status = L10n.lang("irlights.patcher.status.idle", "Select a shaderpack and a patch for it.");
     private static int statusColor = Colors.WHITE;
 
-    // UIText (not UILabel): both wrap onto multiple lines instead of truncating with
-    // "..." at the panel edge. A failed-patch status is a full sentence, and the meta
-    // line carries the target shaderpack name — cutting either off soft-locks the user
-    // (they can't see what went wrong or which pack the patch actually needs).
     private static UIText metaLabel;
     private static UIText statusLabel;
     private static Runnable rebuild;
@@ -63,7 +57,6 @@ public final class UIPatcherSection
         List<String> packs = Shaderpacks.list();
         List<Path> patches = PatchLibrary.list();
 
-        // --- shaderpack list (header row: label + refresh + open folder) ---
         UIIcon refresh = new UIIcon(Icons.REFRESH, (b) ->
         {
             if (rebuild != null)
@@ -98,7 +91,6 @@ public final class UIPatcherSection
         }
         options.add(packList);
 
-        // --- patch list (header row: label + open folder) ---
         UIIcon openPatches = new UIIcon(Icons.FOLDER, (b) -> PatchLibrary.openFolder());
         openPatches.tooltip(L10n.lang("irlights.patcher.open_patches", "Open patches folder"));
 
@@ -124,12 +116,10 @@ public final class UIPatcherSection
         }
         options.add(patchList);
 
-        // --- selected-patch meta (which shaderpack it's for + match state) ---
         metaLabel = new UIText(IKey.constant("")).color(META_COLOR, true);
         options.add(metaLabel);
         updateMeta(packList);
 
-        // --- options + primary actions ---
         UIToggle createNewToggle = new UIToggle(L10n.lang("irlights.patcher.create_new", "Create new pack each time"), (t) -> createNew = t.getValue());
         createNewToggle.setValue(createNew);
         options.add(createNewToggle);
@@ -143,7 +133,6 @@ public final class UIPatcherSection
         options.add(statusLabel);
     }
 
-    /** Parses the selected patch for the metadata line; auto-selects a matching pack when none is chosen. */
     private static void updateMeta(UILabelList<String> packList)
     {
         if (metaLabel == null)
@@ -185,14 +174,10 @@ public final class UIPatcherSection
             }
         }
 
-        // Friendly, plain-language meta line: which shaderpack the patch is for and
-        // whether the selected pack matches. Colour carries the signal (green = matches,
-        // amber = different pack, red = unreadable) — no jargon, no op counts.
         boolean hasTarget = !parsed.target.isEmpty();
 
         if (selectedPack == null)
         {
-            // A patch is chosen but no shaderpack yet — point the user at the right one.
             setMeta(hasTarget
                 ? L10n.lang("irlights.patcher.meta.select_target", "This patch is for the %s shaderpack. Select it above.").format(parsed.target)
                 : L10n.lang("irlights.patcher.meta.select_any", "Select a shaderpack above to continue."), META_COLOR);
@@ -207,7 +192,6 @@ public final class UIPatcherSection
         }
     }
 
-    /** Shared head of Validate/Patch: both need a pack, a patch and a successful parse. */
     private static IrlPatch parseSelected()
     {
         if (selectedPack == null)
@@ -268,16 +252,12 @@ public final class UIPatcherSection
         }
         applyResult(false, result, outName);
 
-        // Re-read lists so a newly created patched pack shows up.
         if (rebuild != null)
         {
             rebuild.run();
         }
     }
 
-    /** Maps the shared irl-core {@link PatchResult} into one friendly status line.
-    *  The full per-op detail still goes to the {@code irlite} log; this keeps the
-    *  shared engine text untouched (the user never sees the raw English summary). */
     private static void applyResult(boolean validate, PatchResult result, String outputName)
     {
         if (result.ok)
@@ -331,7 +311,6 @@ public final class UIPatcherSection
         }
     }
 
-    /** A header row with the label flexing on the left and fixed icon buttons on the right (icons vertically centered with the text). */
     private static UIElement headerRow(IKey text, UIIcon... icons)
     {
         int rowH = 18;
@@ -341,9 +320,6 @@ public final class UIPatcherSection
         row.h(rowH);
         row.marginTop(6);
 
-        // Vertically center the label text so it lines up with the centered icons.
-        // anchorY centers within (area.h - fontHeight), so the label must span the
-        // full row height — UILabel otherwise auto-sizes to the font height.
         UILabel header = UI.label(text);
         header.labelAnchor(0F, 0.5F);
         header.h(rowH);

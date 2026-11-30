@@ -13,26 +13,10 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import java.util.List;
 import java.util.function.Supplier;
 
-/**
- * Draws the film's markers, extending their lines across the timeline when its grid is enabled,
- * and answers which one the mouse is over on the ruler strip.
- *
- * <p>Not a widget: the ruler belongs to the timeline that painted it ({@code UIClips},
- * {@code UIFilmKeyframes}), and every one of them measures ticks with its own {@link Scale} and its
- * own clip offset. So this takes the geometry as arguments and keeps only what is genuinely its
- * own — which marker is being dragged and where it has been dragged to. One instance per timeline,
- * all of them reading the same {@link FilmMarkers} off the film.
- *
- * <p>The markers go on <em>after</em> the ruler's notches rather than under them: a notch is a
- * measuring aid and a marker is an author's note, so where the two land on the same pixel the note
- * wins. That is the opposite of the audio waveform and clip gradient, which are backdrop.
- */
 public class UIMarkersController
 {
-    /** How far from a marker's line the mouse still counts as being on it. */
     public static final int HIT_DISTANCE = 4;
 
-    /** Thicker than the playhead's hairline: a marker is a landmark, not a readout. */
     private static final int LINE_WIDTH = 2;
     private static final int PIN_HEIGHT = 7;
     private static final int PIN_WIDTH = 5;
@@ -51,8 +35,6 @@ public class UIMarkersController
     {
         return this.markers.get();
     }
-
-    /* Dragging */
 
     public FilmMarker getDragged()
     {
@@ -85,32 +67,17 @@ public class UIMarkersController
         this.dragged = null;
     }
 
-    /**
-     * Where a marker is drawn right now: its own tick, unless it is the one being dragged, in which
-     * case the gesture's tick. The value is only written back when the gesture ends, so a drag
-     * across the timeline is one undo step rather than one per pixel.
-     */
     public int getDisplayTick(FilmMarker marker)
     {
         return marker == this.dragged ? this.dragTick : marker.tick.get();
     }
 
-    /* Hit testing */
-
-    /**
-     * The ruler strip of <em>this</em> timeline: bounded horizontally too, or two timelines stacked
-     * at the same height would both answer for a mouse sitting over one of them.
-     */
     public boolean isInRuler(Area area, int mouseX, int mouseY)
     {
         return mouseX >= area.x && mouseX < area.ex()
             && mouseY >= area.y && mouseY < TimelineRulerRenderer.getRulerBottom(area);
     }
 
-    /**
-     * @return The marker under the mouse, or {@code null}. Only the ruler strip counts — below it
-     * the timeline's own content has the click.
-     */
     public FilmMarker getMarkerAt(Area area, Scale scale, int mouseX, int mouseY, int clipOffset)
     {
         FilmMarkers markers = this.getMarkers();
@@ -137,8 +104,6 @@ public class UIMarkersController
 
         return closest;
     }
-
-    /* Rendering */
 
     public void render(UIContext context, Area area, Scale scale, int clipOffset)
     {
@@ -186,8 +151,6 @@ public class UIMarkersController
                 continue;
             }
 
-            /* Titles are dropped rather than overlapped: past a certain density the ruler is a row
-             * of pins and the panel is where names get read. The hovered one always shows. */
             int available = i + 1 < c
                 ? (int) scale.to(this.getDisplayTick(sorted.get(i + 1)) - clipOffset) - x - PIN_WIDTH
                 : Integer.MAX_VALUE;

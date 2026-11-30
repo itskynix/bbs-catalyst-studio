@@ -10,10 +10,6 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * The cubic-bezier easing presets the user saved from the interpolation editor, kept in
- * {@code custom_interpolations.json} next to the other settings so they outlive the game.
- */
 public class CustomInterpolations
 {
     private static final double EPSILON = 1.0E-6D;
@@ -84,10 +80,6 @@ public class CustomInterpolations
         }
     }
 
-    /**
-     * Adds a preset. One with the same name, or the very same curve, is overwritten in place
-     * without asking; any other duplicate of it is dropped.
-     */
     public static void save(String name, double x1, double y1, double x2, double y2)
     {
         List<Preset> list = getPresets();

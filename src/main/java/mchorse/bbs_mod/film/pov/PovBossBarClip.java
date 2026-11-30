@@ -9,14 +9,9 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * A boss bar at the top of the replay's screen. A preset gives the name, colour and style of the
- * game's own bosses; the channels, when keyed, override them and fill the bar (0 to 1).
- */
 public class PovBossBarClip extends PovClip
 {
     public static final List<String> PRESETS = Collections.unmodifiableList(Arrays.asList("custom", "ender_dragon", "wither", "raid"));
-    /** The game's colours and styles, in its order */
     public static final List<String> COLORS = Collections.unmodifiableList(Arrays.asList("pink", "blue", "red", "green", "yellow", "purple", "white"));
     public static final List<String> STYLES = Collections.unmodifiableList(Arrays.asList("progress", "notched_6", "notched_10", "notched_12", "notched_20"));
 

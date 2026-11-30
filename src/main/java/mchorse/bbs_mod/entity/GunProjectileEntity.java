@@ -188,7 +188,6 @@ public class GunProjectileEntity extends ProjectileEntity implements IEntityForm
             }
         }
 
-        /* Movement code */
         Vec3d v = this.getVelocity();
 
         if (this.prevPitch == 0F && this.prevYaw == 0F)

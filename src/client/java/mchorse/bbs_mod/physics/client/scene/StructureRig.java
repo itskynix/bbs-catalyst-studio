@@ -23,7 +23,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** One body per solid block. Intact blocks follow the form; a blast releases them permanently. */
 public final class StructureRig implements SceneRig
 {
     private final StructureForm form;
@@ -66,7 +65,6 @@ public final class StructureRig implements SceneRig
         {
             throw new IllegalArgumentException("Destruction requires a positive, non-zero structure scale.");
         }
-        /* A sheared box cannot be represented by a rotated/scaled voxel collider. */
         Matrix4f rigid = new Matrix4f().translationRotateScale(frame.getTranslation(new Vector3f()),
             frame.getUnnormalizedRotation(new Quaternionf()).normalize(), scale);
         if (!rigid.equals(frame, 0.001F))
@@ -100,14 +98,12 @@ public final class StructureRig implements SceneRig
         return new StructureRig(form, path, state, ids, channels);
     }
 
-    /** How many bodies {@link #build} makes of {@code form}: one per block that collides. */
     static int bodies(StructureForm form)
     {
         StructureRenderData data = StructureManager.get(form.structure.get());
         return data == null ? 0 : solids(data, form).size();
     }
 
-    /** Every block that collides, with its boxes, bottom layer first. */
     private static Map<BlockPos, List<Box>> solids(StructureRenderData data, StructureForm form)
     {
         StructureRenderWorld blockWorld = new StructureRenderWorld(data, form.biome.get());
@@ -122,13 +118,11 @@ public final class StructureRig implements SceneRig
         return solids;
     }
 
-    /** Voxel collision, centred on the block cell rather than the shape's centre of mass. */
     static ConstShape shape(List<Box> boxes, Vector3f scale)
     {
         StaticCompoundShapeSettings compound = new StaticCompoundShapeSettings();
         for (Box box : boxes)
         {
-            /* Sizes from the bounds: Yarn names the length getters differently on 1.20.1 and 1.20.4. */
             float x = Math.max(0.001F, (float) (box.maxX - box.minX) * scale.x * 0.5F);
             float y = Math.max(0.001F, (float) (box.maxY - box.minY) * scale.y * 0.5F);
             float z = Math.max(0.001F, (float) (box.maxZ - box.minZ) * scale.z * 0.5F);
@@ -143,7 +137,6 @@ public final class StructureRig implements SceneRig
         try
         {
             if (result.hasError()) throw new IllegalArgumentException(result.getError());
-            /* The caller's to let go of once its body has it. */
             return JoltRelease.take(result);
         }
         finally
@@ -186,7 +179,6 @@ public final class StructureRig implements SceneRig
         }
     }
 
-    /** Which blocks have broken off: each is a dynamic body on the moving layer from then on. */
     @Override
     public void remember(RigMemory memory)
     {

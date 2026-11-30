@@ -9,9 +9,6 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.function.Supplier;
 
-/**
- * Folder based manager
- */
 public abstract class FolderManager <T extends ValueGroup> implements IManager<T>
 {
     protected Supplier<File> folder;
@@ -71,9 +68,6 @@ public abstract class FolderManager <T extends ValueGroup> implements IManager<T
         return file != null && file.delete();
     }
 
-    /**
-     * Add a folder.
-     */
     public boolean addFolder(String path)
     {
         if (path == null)
@@ -91,9 +85,6 @@ public abstract class FolderManager <T extends ValueGroup> implements IManager<T
         return folder.mkdirs();
     }
 
-    /**
-     * Rename given folder to another name. From and to arguments expect trailing slashes!
-     */
     public boolean renameFolder(String from, String to)
     {
         if (from == null || to == null)
@@ -118,9 +109,6 @@ public abstract class FolderManager <T extends ValueGroup> implements IManager<T
         return false;
     }
 
-    /**
-     * Delete given folder. It only works if the folder is empty.
-     */
     public boolean deleteFolder(String path)
     {
         if (path == null)
@@ -230,7 +218,6 @@ public abstract class FolderManager <T extends ValueGroup> implements IManager<T
             Path basePath = base.toPath().toAbsolutePath().normalize();
             Path filePath = file.toPath().toAbsolutePath().normalize();
 
-            /* Prevent directory traversal outside the base folder */
             if (!filePath.startsWith(basePath))
             {
                 return null;
@@ -265,7 +252,6 @@ public abstract class FolderManager <T extends ValueGroup> implements IManager<T
             Path basePath = base.toPath().toAbsolutePath().normalize();
             Path filePath = file.toPath().toAbsolutePath().normalize();
 
-            /* Prevent directory traversal outside the base folder */
             if (!filePath.startsWith(basePath))
             {
                 return null;

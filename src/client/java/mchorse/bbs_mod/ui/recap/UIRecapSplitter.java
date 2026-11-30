@@ -5,10 +5,6 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 
 import java.util.function.IntConsumer;
 
-/**
- * The gap between two panels of the recap editor, which resizes them when dragged. A vertical one
- * hands over the pointer's x, a horizontal one its y; the editor works out the sizes from it.
- */
 public class UIRecapSplitter extends UIElement
 {
     private final boolean vertical;

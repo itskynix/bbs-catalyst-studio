@@ -44,7 +44,6 @@ public class PlaceBlockActionClip extends BlockActionClip
     {
         super.relocate(relocation);
 
-        /* Stairs, logs and the like face the way the replay now faces */
         if (relocation.quarterTurns() != 0)
         {
             this.state.set(this.state.get().rotate(relocation.rotation()));

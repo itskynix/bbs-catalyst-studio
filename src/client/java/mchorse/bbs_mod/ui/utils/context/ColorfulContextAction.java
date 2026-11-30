@@ -17,7 +17,6 @@ public class ColorfulContextAction extends ContextAction
         this.color = color;
     }
 
-    /** The row is lit in its colour when it is the active one: a soft rounded pill, with no bar down the edge. */
     @Override
     protected void renderBackground(UIContext context, int x, int y, int w, int h, boolean hover, boolean selected)
     {

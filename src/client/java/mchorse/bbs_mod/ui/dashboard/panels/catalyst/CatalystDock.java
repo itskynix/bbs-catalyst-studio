@@ -30,13 +30,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * The edit page's dockable layout, the film editor's dock with Catalyst's own panels: the library,
- * the program monitor, the inspector and the timeline. The monitor and the timeline are core: they
- * have no title bar and cannot be closed or moved. The library and the inspector can be dragged,
- * stacked, closed, or shrunk into a drawer, a tab on the left or right edge that slides the panel
- * over the page when it is clicked.
- */
 public class CatalystDock
 {
     private static final String LAYOUT = ValueEditorLayout.CATALYST;
@@ -65,7 +58,6 @@ public class CatalystDock
 
         host.add(this.dock);
 
-        /* The library drawer sits on the left edge, the inspector's on the right */
         this.addDrawer(CatalystLayouts.MEDIA, media, Icons.FOLDER, UIKeys.CATALYST_NLE_PANEL_MEDIA, true);
         this.addDrawer(CatalystLayouts.INSPECTOR, inspector, Icons.PROPERTIES, UIKeys.CATALYST_NLE_PANEL_INSPECTOR, false);
     }
@@ -108,8 +100,6 @@ public class CatalystDock
         };
     }
 
-    /* ── Panels ── */
-
     public boolean isPanelVisible(String panelId)
     {
         Drawer drawer = this.drawers.get(panelId);
@@ -117,7 +107,6 @@ public class CatalystDock
         return !this.dock.isPanelHidden(panelId) || (drawer != null && drawer.active);
     }
 
-    /** Shows the panel if it is hidden, hides it if it is on screen or in a drawer */
     public void togglePanel(String panelId)
     {
         if (this.isPanelVisible(panelId))
@@ -130,7 +119,6 @@ public class CatalystDock
         }
     }
 
-    /** The close button of a panel's title bar */
     private void closePanel(String panelId)
     {
         Drawer drawer = this.drawers.get(panelId);
@@ -144,8 +132,6 @@ public class CatalystDock
             this.dock.hidePanel(panelId);
         }
     }
-
-    /* ── Layout actions ── */
 
     public boolean isLocked()
     {
@@ -178,7 +164,6 @@ public class CatalystDock
             return;
         }
 
-        /* A template shows every panel: the ones that were closed or in a drawer come back */
         this.restoreDrawers();
         this.dock.showPanels(Arrays.asList(CatalystLayouts.MEDIA, CatalystLayouts.INSPECTOR));
         this.dock.applyLayoutRoot(EditorLayoutNode.fromData(layout));
@@ -194,7 +179,6 @@ public class CatalystDock
         UICatalystLayoutPresetsOverlayPanel.promptSave(this.host.getContext(), this::getPresetData, null);
     }
 
-    /** The Window and Layout menu of the menu bar while the edit page is up */
     public void fillWindowMenu(ContextMenuManager menu)
     {
         menu.action(this.isPanelVisible(CatalystLayouts.MEDIA) ? Icons.CHECKMARK : Icons.NONE, UIKeys.CATALYST_NLE_PANEL_MEDIA, () -> this.togglePanel(CatalystLayouts.MEDIA));
@@ -204,8 +188,6 @@ public class CatalystDock
         menu.action(Icons.REFRESH, UIKeys.FILM_MENU_RESET_LAYOUT, this::resetLayout);
         menu.action(this.dock.isLocked() ? Icons.UNLOCKED : Icons.LOCKED, this.dock.isLocked() ? UIKeys.FILM_LAYOUT_UNLOCK : UIKeys.FILM_LAYOUT_LOCK, this::toggleLock);
     }
-
-    /* ── Drawers ── */
 
     private void addDrawer(String panelId, UIElement panel, Icon icon, IKey title, boolean left)
     {
@@ -235,7 +217,6 @@ public class CatalystDock
         this.drawers.put(panelId, drawer);
     }
 
-    /** "Shrink to drawer" in a panel's menu: the panel leaves the layout for a tab on its edge */
     private void dockAsDrawer(String panelId)
     {
         Drawer drawer = this.drawers.get(panelId);
@@ -265,7 +246,6 @@ public class CatalystDock
 
     private void openOverlay(Drawer drawer)
     {
-        /* One drawer over the page at a time */
         for (Drawer other : this.drawers.values())
         {
             if (other != drawer && other.open)
@@ -302,7 +282,6 @@ public class CatalystDock
         drawer.overlay.setVisible(false);
     }
 
-    /** The panel goes back into its dock slot, where it sits under the title bar */
     private void returnToSlot(Drawer drawer)
     {
         if (drawer.panel.getParent() == drawer.overlay.content)
@@ -316,7 +295,6 @@ public class CatalystDock
         {
             int inset = slot.dragHandle.isVisible() ? UIDockLayout.TAB_HEADER_HEIGHT_PX : 0;
 
-            /* A drawer that was never opened never took the panel out of its slot */
             if (drawer.panel.getParent() != slot)
             {
                 slot.add(drawer.panel);
@@ -335,14 +313,12 @@ public class CatalystDock
         this.returnToSlot(drawer);
     }
 
-    /** Back into the layout as a panel again */
     public void restoreDrawer(Drawer drawer)
     {
         this.endDrawer(drawer);
         this.dock.showPanel(drawer.panelId);
     }
 
-    /** The drawer and its tab go away and the panel stays closed */
     public void closeDrawerForGood(Drawer drawer)
     {
         this.endDrawer(drawer);
@@ -360,7 +336,6 @@ public class CatalystDock
         }
     }
 
-    /** Whether a drawer is slid over the page, which the page checks before it handles keys and drops */
     public boolean isDrawerOpen()
     {
         for (Drawer drawer : this.drawers.values())
@@ -397,7 +372,6 @@ public class CatalystDock
         }
     }
 
-    /** A drawer's face over the page: a title bar with its buttons, and the panel under it */
     public static class DrawerContainer extends UIElement
     {
         public final UIElement content;
@@ -494,7 +468,6 @@ public class CatalystDock
             super.render(context);
         }
 
-        /* Whatever the drawer covers does not see the mouse */
         @Override
         protected boolean subMouseClicked(UIContext context)
         {

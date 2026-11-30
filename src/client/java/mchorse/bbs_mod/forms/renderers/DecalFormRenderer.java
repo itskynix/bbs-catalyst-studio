@@ -125,7 +125,6 @@ public class DecalFormRenderer extends FormRenderer<DecalForm>
 
         BufferBuilder builder = Bufs.begin(VertexFormat.DrawMode.TRIANGLES, format);
 
-        /* Front face */
         this.vertex(builder, matrix, normal, -halfW, -halfH, 0F, 0F, 1F, color, light, 1F);
         this.vertex(builder, matrix, normal, halfW, -halfH, 0F, 1F, 1F, color, light, 1F);
         this.vertex(builder, matrix, normal, halfW, halfH, 0F, 1F, 0F, color, light, 1F);
@@ -262,22 +261,18 @@ public class DecalFormRenderer extends FormRenderer<DecalForm>
                                 continue;
                             }
 
-                            /* Quad vertices in world space */
                             this.getFaceVertices(dir, bMinX, bMaxX, bMinY, bMaxY, bMinZ, bMaxZ, p0, p1, p2, p3);
 
-                            /* Project into decal space */
                             Vector3f l0 = invMatrix.transformPosition(new Vector3f(p0));
                             Vector3f l1 = invMatrix.transformPosition(new Vector3f(p1));
                             Vector3f l2 = invMatrix.transformPosition(new Vector3f(p2));
                             Vector3f l3 = invMatrix.transformPosition(new Vector3f(p3));
 
-                            /* Check if within decal bounds */
                             if (!this.isInBounds(l0, l1, l2, l3, halfW, halfH, halfD))
                             {
                                 continue;
                             }
 
-                            /* UV computation */
                             float u0 = (l0.x / (halfW * 2F)) + 0.5F;
                             float v0 = 0.5F - (l0.y / (halfH * 2F));
 
@@ -290,19 +285,16 @@ public class DecalFormRenderer extends FormRenderer<DecalForm>
                             float u3 = (l3.x / (halfW * 2F)) + 0.5F;
                             float v3 = 0.5F - (l3.y / (halfH * 2F));
 
-                            /* Apply normal offset for z-fighting prevention */
                             p0.add(norm.x * offset, norm.y * offset, norm.z * offset);
                             p1.add(norm.x * offset, norm.y * offset, norm.z * offset);
                             p2.add(norm.x * offset, norm.y * offset, norm.z * offset);
                             p3.add(norm.x * offset, norm.y * offset, norm.z * offset);
 
-                            /* Vertex to local stack space */
                             Vector3f v0Pos = invMatrix.transformPosition(new Vector3f(p0));
                             Vector3f v1Pos = invMatrix.transformPosition(new Vector3f(p1));
                             Vector3f v2Pos = invMatrix.transformPosition(new Vector3f(p2));
                             Vector3f v3Pos = invMatrix.transformPosition(new Vector3f(p3));
 
-                            /* Draw 2 triangles */
                             this.vertex(builder, worldMatrix, normalMat, v0Pos.x, v0Pos.y, v0Pos.z, u0, v0, baseColor, light, 1F);
                             this.vertex(builder, worldMatrix, normalMat, v1Pos.x, v1Pos.y, v1Pos.z, u1, v1, baseColor, light, 1F);
                             this.vertex(builder, worldMatrix, normalMat, v2Pos.x, v2Pos.y, v2Pos.z, u2, v2, baseColor, light, 1F);

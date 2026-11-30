@@ -17,12 +17,6 @@ import org.joml.Vector3f;
 import org.joml.Vector3i;
 import org.joml.Vector4i;
 
-/**
- * Orbit camera class.
- *
- * This generic orbit camera class can be used in multiple ways where orbit-like
- * camera control is needed.
- */
 public class OrbitCamera
 {
     public Vector3d position = new Vector3d();
@@ -37,7 +31,6 @@ public class OrbitCamera
     });
     public float fov;
 
-    /* The state the input drives; position/rotation/fov smoothly chase these. */
     protected final Vector3d targetPosition = new Vector3d();
     protected final Vector3f targetRotation = new Vector3f();
     protected float targetFov;
@@ -46,7 +39,6 @@ public class OrbitCamera
     protected int lastX;
     protected int lastY;
 
-    /** What Alt, nothing and Ctrl make of an editor camera's speed. */
     public static final float SPEED_LOW = 0.05F;
     public static final float SPEED_NORMAL = 0.25F;
     public static final float SPEED_HIGH = 1F;
@@ -62,10 +54,6 @@ public class OrbitCamera
 
     protected boolean fovRoll = true;
 
-    /**
-     * Whether the camera turns with the mouse without a button held down. Flight's free look
-     * asks for it, and while it lasts the mouse is the camera's rather than the cursor's.
-     */
     protected boolean freeLook;
 
     public void setFovRoll(boolean fovRoll)
@@ -98,10 +86,6 @@ public class OrbitCamera
         this.syncTarget();
     }
 
-    /**
-     * Snap the smoothing target onto the current state, so the camera doesn't
-     * glide when it's being synced rather than driven by input.
-     */
     protected void syncTarget()
     {
         this.targetPosition.set(this.position);
@@ -196,27 +180,16 @@ public class OrbitCamera
         return this.dragging >= 0;
     }
 
-    /**
-     * Calculate the final position.
-     */
     public Vector3d getFinalPosition()
     {
         return this.finalPosition.set(this.position);
     }
 
-    /**
-     * Get looking direction vector.
-     */
     public Vector3f getLook()
     {
         return Matrices.rotation(this.rotation.x, MathUtils.PI - this.rotation.y);
     }
 
-    /**
-     * How far an editor camera turns per pixel of drag, the modifier keys included. It is the
-     * same everywhere one is dragged - the film's orbit and the model previews - so it is
-     * answered here rather than by each of them.
-     */
     public static float dragAngleSpeed()
     {
         float factor = Window.isCtrlPressed() ? SPEED_HIGH : (Window.isAltPressed() ? SPEED_LOW : SPEED_NORMAL);
@@ -255,15 +228,10 @@ public class OrbitCamera
         return rotate;
     }
 
-    /**
-     * Drag the mouse Should be called in rendering.
-     */
     public boolean drag(int mouseX, int mouseY)
     {
         float angleFactor = this.getAngleSpeed();
 
-        /* Free look turns the camera as though the left button were held down, but a button
-         * that is actually held still speaks for itself - roll and FOV stay where they are. */
         int dragging = this.dragging < 0 && this.freeLook ? 0 : this.dragging;
 
         if (dragging == 0)
@@ -416,10 +384,6 @@ public class OrbitCamera
         return changed;
     }
 
-    /**
-     * Ease the rendered position/rotation/fov toward the input-driven target,
-     * frame-rate independently. Smoothness 0 snaps (instant, legacy behaviour).
-     */
     protected void applySmoothing()
     {
         float smoothness = BBSSettings.editorCameraSmoothness.get();

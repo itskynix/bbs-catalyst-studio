@@ -12,16 +12,13 @@ import mchorse.bbs_mod.utils.colors.Color;
 
 public class ExtrudedForm extends Form
 {
-    /** Also what its main tab in the form editor wears — see {@link Form#getIcon()}. */
     public static final Icon ICON = Icons.MATERIAL;
 
     public final ValueLink texture = new ValueLink("texture", null);
     public final ValueColor color = new ValueColor("color", Color.white());
     public final ValueBoolean billboard = new ValueBoolean("billboard", false);
     public final ValueBoolean shading = new ValueBoolean("shading", true);
-    /** How thick the extrusion is, as a multiple of its natural depth: 0 is flat, 1 as made. A track of the timeline. */
     public final ValueFloat extrudeDepth = new ValueFloat("extrude_depth", 1F, 0F, 20F);
-    /** Dissolve and shatter: the extrusion burning away or breaking apart. */
     public final FormFxValues fx = new FormFxValues(this);
 
     public ExtrudedForm()

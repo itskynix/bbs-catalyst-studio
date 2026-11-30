@@ -5,24 +5,8 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * What OptiFine calls the parts of a vanilla entity model, where the two vocabularies differ.
- *
- * <p>A {@code .jem} addresses parts by OptiFine's names — the cow's legs are {@code leg1} to {@code leg4},
- * the horse's neck is {@code neck}, the blaze's rods {@code stick1} to {@code stick12} — while the game's
- * model has {@code right_hind_leg}, {@code head_parts} and {@code part0}. Everything that lays the vanilla
- * model over a {@code .jem} goes through this table: the rig hangs OptiFine-named parts on OptiFine-named
- * parents, and a vanilla part's pose reaches the program under the name the pack reads.</p>
- *
- * <p>Only the names that differ are listed; a name absent from an entity's table is the same on both
- * sides, and an entity nobody listed maps every name to itself. The facts are OptiFine's, as its
- * {@code cem_model.txt} documents them and as Entity Model Features implements them, checked here
- * against the 1.20.4 models; the entity is looked up by its plain name (see {@link CemNames#entity}),
- * and a family shares one table — the quadrupeds, the humanoids, the horses.</p>
- */
 public final class CemPartNames
 {
-    /** The vocabulary of an entity nobody had to translate: every name is the same on both sides. */
     public static final CemPartNames SAME = new CemPartNames(Collections.emptyMap());
 
     private static final Map<String, CemPartNames> BY_ENTITY = new HashMap<>();
@@ -103,25 +87,21 @@ public final class CemPartNames
         this.toOptifine = Collections.unmodifiableMap(toOptifine);
     }
 
-    /** The vocabulary of an entity, by its plain name — {@link #SAME} for one nobody had to translate. */
     public static CemPartNames of(String entity)
     {
         return BY_ENTITY.getOrDefault(entity, SAME);
     }
 
-    /** The vanilla part a {@code .jem} part stands for; the name itself where the two agree. */
     public String vanilla(String part)
     {
         return this.toVanilla.getOrDefault(part, part);
     }
 
-    /** The name a {@code .jem} gives a vanilla part; the name itself where the two agree. */
     public String optifine(String vanillaPart)
     {
         return this.toOptifine.getOrDefault(vanillaPart, vanillaPart);
     }
 
-    /** One table shared by every entity of a family. */
     private static void family(Map<String, String> names, String... entities)
     {
         CemPartNames family = new CemPartNames(names);
@@ -132,7 +112,6 @@ public final class CemPartNames
         }
     }
 
-    /** OptiFine name, vanilla name, OptiFine name, vanilla name... */
     private static Map<String, String> names(String... pairs)
     {
         return with(Collections.emptyMap(), pairs);
@@ -159,7 +138,6 @@ public final class CemPartNames
         return names;
     }
 
-    /** {@code stick1} → {@code part0} up to {@code stick12} → {@code part11}: OptiFine counts from one, vanilla from zero. */
     private static Map<String, String> numbered(String optifine, String vanilla, int count)
     {
         Map<String, String> names = new LinkedHashMap<>();

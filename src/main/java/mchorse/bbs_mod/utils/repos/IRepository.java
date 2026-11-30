@@ -32,8 +32,6 @@ public interface IRepository<T extends IDataSerializable>
         callback.accept(List.of());
     }
 
-    /* Folders */
-
     public File getFolder();
 
     public void addFolder(String path, Consumer<Boolean> callback);

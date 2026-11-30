@@ -13,11 +13,6 @@ import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-/**
- * One bone of a posed form's pose. Its transform is added onto whatever the pose already holds, so
- * a bone track layers over the form's own pose and over the form's whole-pose track — several
- * tracks can drive the same bone and they sum.
- */
 public class BoneTrack implements TrackBehaviour
 {
     @Override
@@ -41,7 +36,6 @@ public class BoneTrack implements TrackBehaviour
             return;
         }
 
-        /* Copy on write */
         if (posedForm.getPose().getRuntimeValue() == null)
         {
             posedForm.getPose().setRuntimeValue(posedForm.getPose().getOriginalValue().copy());
@@ -51,16 +45,4 @@ public class BoneTrack implements TrackBehaviour
 
         transform.add((Transform) TrackBlend.value(channel, new PoseTransform(), segment, blend));
     }
-
-    /*
-     * No reset. A bone track ADDS onto the pose, and the pose is copied on write as a whole, so the
-     * only way to take one contribution back would be to drop the whole runtime pose — which belongs
-     * to whoever else is also driving it. That matters because an animation state releases after
-     * EVERY render of the form (see FormRenderer#render), while a film writes its pose once per
-     * frame: dropping the pose here would leave the form unposed for every further pass of the same
-     * frame — the shadow pass, a second viewport, a preview.
-     *
-     * Undoing one contribution properly needs the pose to be a stack of contributions rather than one
-     * value written in place, which is a separate piece of work.
-     */
 }

@@ -28,17 +28,13 @@ public class ParticleScheme extends ValueGroup {
     public static final Link DEFAULT_TEXTURE = Link.assets("textures/default_atlas.png");
     public static final ParticleParser PARSER = new ParticleParser();
 
-    /* Particles identifier */
     public String identifier = "";
 
-    /* Particle description */
     public ParticleMaterial material = ParticleMaterial.OPAQUE;
     public Link texture = DEFAULT_TEXTURE;
 
-    /* Particle's curves */
     public Map<String, ParticleCurve> curves = new HashMap<>();
 
-    /* Particle's components */
     public List<ParticleComponentBase> components = new ArrayList<>();
     public List<IComponentEmitterInitialize> emitterInitializes = Collections.emptyList();
     public List<IComponentEmitterUpdate> emitterUpdates = Collections.emptyList();
@@ -46,7 +42,6 @@ public class ParticleScheme extends ValueGroup {
     public List<IComponentParticleUpdate> particleUpdates = Collections.emptyList();
     public List<IComponentParticleRender> particleRender = Collections.emptyList();
 
-    /* MoLang integration */
     public final ParticleMolangParser parser;
     public Particle particle;
     public ParticleEmitter emitter;
@@ -75,10 +70,6 @@ public class ParticleScheme extends ValueGroup {
         return PARSER.toData(scheme);
     }
 
-    /**
-     * Probably it's very expensive, but it's much easier than implementing copy methods
-     * to every component in the particle system...
-     */
     public static ParticleScheme dupe(ParticleScheme scheme)
     {
         return parse(toData(scheme));
@@ -90,7 +81,6 @@ public class ParticleScheme extends ValueGroup {
 
         this.parser = new ParticleMolangParser(this);
 
-        /* Default variables */
         this.parser.register("variable.particle_age");
         this.parser.register("variable.particle_lifetime");
         this.parser.register("variable.particle_random_1");
@@ -116,7 +106,6 @@ public class ParticleScheme extends ValueGroup {
         this.particleUpdates = this.getComponents(IComponentParticleUpdate.class);
         this.particleRender = this.getComponents(IComponentParticleRender.class);
 
-        /* Link variables with curves */
         for (Map.Entry<String, ParticleCurve> entry : this.curves.entrySet())
         {
             entry.getValue().variable = this.parser.getOrCreateVariable(entry.getKey());
@@ -222,9 +211,6 @@ public class ParticleScheme extends ValueGroup {
         return (T) this.add(subclass);
     }
 
-    /**
-     * Update curve values
-     */
     public void updateCurves()
     {
         for (ParticleCurve curve : this.curves.values())

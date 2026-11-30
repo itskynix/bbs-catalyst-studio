@@ -3,13 +3,6 @@ package mchorse.bbs_mod.math;
 import java.util.HashSet;
 import java.util.Set;
 
-/**
- * Operation enumeration
- * 
- * This enumeration provides different hardcoded enumerations of default 
- * math operators such addition, substraction, multiplication, division, 
- * modulo and power.
- */
 public enum Operation
 {
     ADD("+", 1)
@@ -41,7 +34,6 @@ public enum Operation
         @Override
         public double calculate(double a, double b)
         {
-            /* To avoid any exceptions */
             return a / (b == 0 ? 1 : b);
         }
     },
@@ -186,15 +178,8 @@ public enum Operation
         }
     }
 
-    /**
-     * String-ified name of this operation  
-     */
     public final String sign;
 
-    /**
-     * Value of this operation in relation to other operations (i.e 
-     * precedence importance)  
-     */
     public final int value;
 
     private Operation(String sign, int value)
@@ -203,8 +188,5 @@ public enum Operation
         this.value = value;
     }
 
-    /**
-     * Calculate the value based on given two doubles 
-     */
     public abstract double calculate(double a, double b);
 }

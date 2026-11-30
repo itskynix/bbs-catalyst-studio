@@ -138,7 +138,7 @@ public class Wave
                     f = (float) Double.longBitsToDouble(bits);
                 }
             }
-            else // Integer PCM (Little Endian)
+            else
             {
                 if (this.bitsPerSample == 8 && idx < this.data.length)
                 {
@@ -156,7 +156,7 @@ public class Wave
                 {
                     int b0 = this.data[idx] & 0xFF;
                     int b1 = this.data[idx + 1] & 0xFF;
-                    int b2 = this.data[idx + 2]; // signed byte
+                    int b2 = this.data[idx + 2];
                     int val24 = (b2 << 16) | (b1 << 8) | b0;
                     f = val24 / 8388608.0f;
                 }
@@ -165,7 +165,7 @@ public class Wave
                     int b0 = this.data[idx] & 0xFF;
                     int b1 = this.data[idx + 1] & 0xFF;
                     int b2 = this.data[idx + 2] & 0xFF;
-                    int b3 = this.data[idx + 3]; // signed byte
+                    int b3 = this.data[idx + 3];
                     int val32 = (b3 << 24) | (b2 << 16) | (b1 << 8) | b0;
                     f = val32 / 2147483648.0f;
                 }
@@ -297,10 +297,8 @@ public class Wave
             byte b1 = current.data[i * 2 + 1];
 
             int outIdx = i * 4;
-            /* Left channel */
             outData[outIdx] = b0;
             outData[outIdx + 1] = b1;
-            /* Right channel (identical copy of left for true 2-channel stereo upmix) */
             outData[outIdx + 2] = b0;
             outData[outIdx + 3] = b1;
         }
@@ -341,10 +339,6 @@ public class Wave
 
         double ratio = (double) current.sampleRate / (double) targetSampleRate;
 
-        /* Anti-aliasing cutoff factor:
-         * If downsampling (ratio > 1.0, e.g. 96k -> 48k), bandwidth must be restricted to target Nyquist (1.0 / ratio).
-         * If upsampling (ratio <= 1.0, e.g. 44.1k -> 48k), input Nyquist is already lower than target, so cutoff is 1.0.
-         */
         double cutoff = ratio > 1.0 ? (1.0 / ratio) * 0.96 : 0.96;
         int filterRadius = ratio > 1.0 ? (int) Math.ceil(12.0 * ratio) : 12;
         filterRadius = Math.max(8, Math.min(64, filterRadius));
@@ -376,7 +370,6 @@ public class Wave
                     sinc = Math.sin(piX) / piX;
                 }
 
-                /* Blackman-Nuttall window for > 90dB stopband attenuation */
                 double u = d / filterRadius;
                 if (u < -1.0 || u > 1.0)
                 {
@@ -451,7 +444,6 @@ public class Wave
             current = current.convertToStereo();
         }
 
-        /* Preserve pristine 44.1 kHz and 48 kHz standard sample rates without downsampling */
         if (current.sampleRate > 48000)
         {
             current = current.resample(48000);
@@ -487,11 +479,6 @@ public class Wave
         return cues;
     }
 
-    /**
-     * Improved sample rate conversion with linear interpolation
-     * Reduces aliasing distortion and frequency loss during audio mixing
-     * Fixed stereo to mono conversion and sample position calculation
-     */
     public void add(ByteBuffer buffer, Wave wave, float offset, float shift, float duration)
     {
         this.add(buffer, wave, offset, shift, duration, 1F);
@@ -505,27 +492,21 @@ public class Wave
 
         end = this.truncate(Math.min(end, this.data.length));
 
-        /* Calculate sample rate ratio for conversion */
         float ratio = (float) wave.sampleRate / (float) this.sampleRate;
         
         
-        /* Use linear interpolation for better quality when sample rates differ */
         boolean useLinearInterpolation = Math.abs(ratio - 1.0f) > 0.01f;
 
-        /* Calculate step size based on channel count and sample rate ratio */
         int targetStep = this.numChannels * this.getBytesPerSample();
         int sourceStep = wave.numChannels * wave.getBytesPerSample();
 
         for (int i = 0; start + i < end; i += targetStep)
         {
-            /* Fixed sample position calculation to prevent duration doubling
-             * Account for channel count difference in stereo to mono conversion */
             float sampleIndex = (i / targetStep) * ratio;
             float exactPos = waveStart + sampleIndex * sourceStep;
             int a = this.truncate((int) exactPos);
             int b = start + i;
 
-            /* Ensure we don't go beyond the source audio data range */
             int requiredSourceBytes = useLinearInterpolation ? sourceStep * 2 : sourceStep;
 
             if (a + requiredSourceBytes - 1 >= wave.data.length)
@@ -533,7 +514,6 @@ public class Wave
                 break;
             }
 
-            /* Ensure we don't go beyond the target audio data range */
             if (b + targetStep - 1 >= this.data.length)
             {
                 break;
@@ -543,16 +523,12 @@ public class Wave
             
             if (useLinearInterpolation)
             {
-                /* Linear interpolation for better sample rate conversion */
                 waveShort = this.getLinearInterpolatedSample(wave, exactPos);
             }
             else
             {
-                /* Direct sample access when sample rates match
-                 * Handle stereo to mono conversion by averaging channels */
                 if (wave.numChannels == 2 && this.numChannels == 1)
                 {
-                    /* Stereo to mono conversion: average left and right channels */
                     buffer.position(0);
                     buffer.put(wave.data[a]);
                     buffer.put(wave.data[a + 1]);
@@ -569,7 +545,6 @@ public class Wave
                 }
                 else
                 {
-                    /* Direct sample access for same channel configuration */
                     buffer.position(0);
                     buffer.put(wave.data[a]);
                     buffer.put(wave.data[a + 1]);
@@ -583,33 +558,25 @@ public class Wave
 
             int bytesShort = buffer.getShort(0);
             
-            /* Improved audio mixing algorithm with smart volume normalization
-             * Convert to float for precise calculations */
             float waveFloat = waveShort / (float) Short.MAX_VALUE * gain;
             float bytesFloat = bytesShort / (float) Short.MAX_VALUE;
             
-            /* Calculate sum and check for clipping */
             float sum = waveFloat + bytesFloat;
             
-            /* Apply smart normalization only when clipping would occur */
             float mixedFloat;
 
             if (sum > 1F || sum < -1F)
             {
-                /* Dynamic normalization to preserve as much volume as possible */
                 float absSum = Math.abs(sum);
                 float normalizationFactor = 1F / absSum;
 
-                /* Slight headroom */
                 mixedFloat = sum * normalizationFactor * 0.95F;
             }
             else
             {
-                /* No clipping, use direct sum to preserve volume */
                 mixedFloat = sum;
             }
             
-            /* Convert back to short */
             int finalShort = (int) (mixedFloat * Short.MAX_VALUE);
 
             buffer.putShort(0, (short) MathUtils.clamp(finalShort, Short.MIN_VALUE, Short.MAX_VALUE));
@@ -620,41 +587,29 @@ public class Wave
         
     }
     
-    /**
-     * Linear interpolation between samples for high-quality sample rate conversion
-     * Reduces aliasing and preserves high-frequency content better than nearest neighbor
-     * Fixed fraction calculation and stereo to mono handling
-     */
     private int getLinearInterpolatedSample(Wave wave, float exactPos)
     {
         int bytesPerSample = wave.getBytesPerSample();
         int sourceStep = wave.numChannels * bytesPerSample;
         
-        /* Calculate base index aligned to sample boundaries */
         int baseIndex = this.truncate((int) exactPos);
-        /* Fixed fraction calculation to account for actual sample size */
         float fraction = (exactPos - baseIndex) / sourceStep;
 
-        /* Ensure we have valid sample positions */
-        int requiredBytes = sourceStep * 2; // Need two samples for interpolation
+        int requiredBytes = sourceStep * 2;
 
         if (baseIndex + requiredBytes - 1 >= wave.data.length || baseIndex < 0)
         {
-            /* Return silence if out of bounds */
             return 0;
         }
 
-        /* Get the two surrounding samples for interpolation */
         ByteBuffer buffer = MemoryUtil.memAlloc(4);
         
-        /* First sample (handle stereo to mono conversion if needed) */
         buffer.position(0);
 
         short sample1;
 
         if (wave.numChannels == 2 && this.numChannels == 1)
         {
-            /* Stereo to mono: average left and right channels */
             buffer.put(wave.data[baseIndex]);
             buffer.put(wave.data[baseIndex + 1]);
 
@@ -670,14 +625,12 @@ public class Wave
         }
         else
         {
-            /* Direct sample access */
             buffer.put(wave.data[baseIndex]);
             buffer.put(wave.data[baseIndex + 1]);
 
             sample1 = buffer.getShort(0);
         }
         
-        /* Second sample (handle stereo to mono conversion if needed) */
         buffer.position(0);
 
         int nextSampleIndex = baseIndex + sourceStep;
@@ -685,7 +638,6 @@ public class Wave
 
         if (wave.numChannels == 2 && this.numChannels == 1)
         {
-            /* Stereo to mono: average left and right channels */
             buffer.put(wave.data[nextSampleIndex]);
             buffer.put(wave.data[nextSampleIndex + 1]);
 
@@ -701,7 +653,6 @@ public class Wave
         }
         else
         {
-            /* Direct sample access */
             buffer.put(wave.data[nextSampleIndex]);
             buffer.put(wave.data[nextSampleIndex + 1]);
 
@@ -710,7 +661,6 @@ public class Wave
         
         MemoryUtil.memFree(buffer);
         
-        /* Linear interpolation: sample1 + (sample2 - sample1) * fraction */
         float interpolated = sample1 + (sample2 - sample1) * fraction;
 
         return (int) MathUtils.clamp(interpolated, Short.MIN_VALUE, Short.MAX_VALUE);
@@ -721,10 +671,6 @@ public class Wave
         return offset - offset % 2;
     }
 
-    /**
-     * Creates an excerpt (slice copy) of this Wave in the time range [fromSeconds, toSeconds),
-     * preserving all channels (mono, stereo, etc.) and alignment.
-     */
     public Wave excerpt(float fromSeconds, float toSeconds)
     {
         float duration = this.getDuration();
@@ -783,12 +729,6 @@ public class Wave
         return copy;
     }
 
-    /**
-     * Creates a mono excerpt (copy) of this Wave in the time range [fromSeconds, toSeconds).
-     * - Clamps out-of-bounds times to [0, duration]
-     * - If the clamped range is empty, returns an empty Wave (same format, empty data)
-     * - Assumes PCM-like layout and mono; does not handle stereo/channel remapping
-     */
     public Wave excerptMono(float fromSeconds, float toSeconds)
     {
         float duration = this.getDuration();

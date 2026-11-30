@@ -35,7 +35,6 @@ public class UIPointLightFormPanel extends UIFormPanel<PointLightForm>
         this.anisotropy = IrliteTrackpads.create((v) -> this.form.anisotropy.set(v.floatValue()), -0.95, 0.95);
         this.vlDensity = IrliteTrackpads.create((v) -> this.form.vlDensity.set(v.floatValue()), 0.005, 0.5);
         this.bulbSize = IrliteTrackpads.create((v) -> this.form.bulbSize.set(v.floatValue()), 0, 2);
-        // "Entities only" and "Blocks only" are mutually exclusive (both on = light lights nothing).
         this.entitiesOnly = new UIToggle(L10n.lang("irlights.forms.entities_only", "Entities only"), (b) -> {
             this.form.entitiesOnly.set(b.getValue());
             if (b.getValue())
@@ -53,14 +52,11 @@ public class UIPointLightFormPanel extends UIFormPanel<PointLightForm>
             }
         });
         this.shadows = new UIToggle(L10n.lang("irlights.forms.shadows", "Cast Shadows"), (b) -> this.form.shadows.set(b.getValue()));
-        // Light linking restricts diffuse and specular; Outline has its own independent list.
         this.lightReplays = new LightReplayWidgets(this,
             L10n.lang("irlights.forms.replays.light_selected_only", "Light: selected replays only"),
             L10n.lang("irlights.forms.replays.choose_lit", "Choose lit replays..."),
             () -> this.form.effects.selectedLightReplays, () -> this.form.effects.lightReplays);
 
-        // Collapsible sections need BBS's UISection (newer 2.3.x builds only). On older
-        // BBS the class is absent, so fall back to a flat option list — see IrliteBbsCompat.
         if (IrliteBbsCompat.SECTIONS)
         {
             this.options.add(

@@ -3,10 +3,6 @@ package mchorse.bbs_mod.utils;
 import com.mojang.blaze3d.systems.RenderSystem;
 import org.joml.Matrix4f;
 
-/**
- * The global model-view stack of the render system. It is a {@code MatrixStack} up to 1.20.4 and
- * a plain JOML stack since 1.21, so everything that pushes onto it goes through here.
- */
 public class ModelViewStack
 {
     public static void push()
@@ -36,7 +32,6 @@ public class ModelViewStack
         //?}
     }
 
-    /** Multiplies the top of the stack with the matrix (the matrix is applied last). */
     public static void multiply(Matrix4f matrix)
     {
         //? if >=1.21 {
@@ -46,7 +41,6 @@ public class ModelViewStack
         //?}
     }
 
-    /** The top of the stack; it is live, so changing it changes the stack. */
     public static Matrix4f top()
     {
         //? if >=1.21 {
@@ -56,7 +50,6 @@ public class ModelViewStack
         //?}
     }
 
-    /** Resets the top of the stack, normal matrix included where there still is one. */
     public static void identityTop()
     {
         //? if >=1.21 {

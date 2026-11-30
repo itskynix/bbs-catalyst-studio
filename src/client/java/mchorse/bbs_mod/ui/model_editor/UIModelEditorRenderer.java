@@ -61,50 +61,20 @@ import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-/**
- * The model editor's viewport: the orbit preview of {@link UIFormRenderer} with what the
- * config being edited needs to be seen.
- *
- * <ul>
- * <li>A pick stencil over the model — so a bone lights up under the cursor and under the
- * cursor of a row that names it ({@link #highlight}), the bone pickers' eyedropper works
- * ({@link UIBonePicker.Viewport}), and a click on a bone reports it to the panel. With cube
- * picking on ({@link #setCubePicking}), the click also says which cube of the bone it landed
- * on — the stencil names the bone, a ray through its cubes names the cube; with shift held it
- * names the bone alone — and the cubes the panel has picked are outlined ({@link #outlines}),
- * what a click would pick faintly.</li>
- * <li>The transform gizmo on the picked attachment slot or pose bone ({@link #target}): drawn
- * in the frame the renderer applies the transform in, so dragging a handle moves the item
- * (or the bone) exactly as the numbers would.</li>
- * <li>A first-person view ({@link #setFirstPerson}): the game's own hand frame and lens,
- * showing the first-person slots the way {@code ModelFormRenderer#renderArm} does in play —
- * the only way those slots were ever visible before.</li>
- * <li>The armor and the held items ({@link #setEquipment}), worn while the page that edits
- * them is open, so each is seen against the bare model.</li>
- * </ul>
- */
 public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewport, UIBonePicker.Viewport
 {
-    /** Vanilla's near plane for the hand ({@code GameRenderer#getBasicProjectionMatrix}). */
     private static final float FIRST_PERSON_NEAR = 0.05F;
 
-    /** The cube under the cursor — in the viewport, or its row in the tree: white, and faint next to the pick's own outlines. */
     static final int HOVER_COLOR = Colors.setA(Colors.WHITE, 0.6F);
 
-    /**
-     * Half the thickness of a cube's outline bars, in blocks: well under what {@link Draw#renderBox}
-     * draws by default, whose bars outweigh a cube of a few pixels.
-     */
     private static final float OUTLINE_THICKNESS = 1 / 256F;
 
-    /** A click on the model: the bone, and the cube of it under the cursor (-1 without cube picking); whether the click was taken. */
     @FunctionalInterface
     public interface Pick
     {
         boolean pick(String bone, int cube);
     }
 
-    /** A cube to outline in the viewport, and in what colour. */
     public record Outline(ModelNode node, int color)
     {}
 
@@ -112,31 +82,23 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
     private final StencilMap stencilMap = new StencilMap();
     private final GizmoInteraction gizmo = new GizmoInteraction(this);
 
-    /** The bone matrices of the frame being drawn, as the slots' frames are built on them. */
     private MatrixCache bones;
 
-    /** The transition they were drawn at, for the fresh samples a pose drag takes. */
     private float transition;
 
     private Supplier<ModelSlotTarget> target = () -> null;
     private Pick onPick;
 
-    /** What the panel wants outlined, asked every frame so its pick stays the truth. */
     private Supplier<List<Outline>> outlines = List::of;
 
-    /** Whether a click names the cube it landed on, and the cube under the cursor is outlined. */
     private boolean cubePicking;
 
-    /** What a click would pick this frame, when cube picking is on — a cube, or its group with shift held; null off the model. */
     private ModelNode hovered;
 
-    /** The stencil id the model's first bone was drawn with; a bone's id is that plus its index. */
     private int stencilBase;
 
-    /** The armed eyedropper; null when idle. */
     private Consumer<String> bonePicking;
 
-    /** A bone a row asked to light up this frame; consumed by {@link #render}. */
     private String highlighted;
 
     private int proceduralPreview = -1;
@@ -149,7 +111,6 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
         this.entity.setPitch(0F);
         this.entity.setSwimming(false);
         this.entity.setLeaningPitch(0F);
-        /* Finish a preview swing and settle interpolated state before leaving the page. */
         this.entity.getLimbAnimator().setSpeed(0F);
         for (int i = 0; i < 7; i++) this.entity.update();
     }
@@ -157,14 +118,9 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
     private boolean firstPerson;
     private boolean firstPersonShown;
 
-    /* The orbit lens, put back when the first-person view is left. */
     private float orbitFov;
     private float orbitNear;
 
-    /**
-     * Something in every slot the config can place, so the slots are seen the moment they get a bone —
-     * a varied set, so each region reads at a glance.
-     */
     private static final Map<EquipmentSlot, Item> EQUIPMENT = Map.of(
         EquipmentSlot.MAINHAND, Items.DIAMOND_SWORD,
         EquipmentSlot.OFFHAND, Items.NETHERITE_SWORD,
@@ -174,7 +130,6 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
         EquipmentSlot.FEET, Items.NETHERITE_BOOTS
     );
 
-    /** What the preview wears: the armor pieces, the items in the hands — each only while its page is open. */
     public void setEquipment(boolean armor, boolean items)
     {
         for (Map.Entry<EquipmentSlot, Item> entry : EQUIPMENT.entrySet())
@@ -188,7 +143,6 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
         }
     }
 
-    /** The slot the gizmo is on, asked every frame so the panel's selection stays the truth. */
     public UIModelEditorRenderer target(Supplier<ModelSlotTarget> target)
     {
         this.target = target;
@@ -196,7 +150,6 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
         return this;
     }
 
-    /** A bone clicked in the viewport (outside of an eyedropper pick), and the cube of it when those are picked; answers whether it took the click. */
     public UIModelEditorRenderer onPick(Pick callback)
     {
         this.onPick = callback;
@@ -204,7 +157,6 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
         return this;
     }
 
-    /** The cubes to outline, asked every frame. */
     public UIModelEditorRenderer outlines(Supplier<List<Outline>> outlines)
     {
         this.outlines = outlines;
@@ -212,14 +164,12 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
         return this;
     }
 
-    /** Whether a click names the cube it landed on — the model editor's way; the config editor picks bones. */
     public void setCubePicking(boolean cubePicking)
     {
         this.cubePicking = cubePicking;
         this.hovered = null;
     }
 
-    /** Light {@code bone} up this frame, the way it lights up under the cursor. */
     public void highlight(String bone)
     {
         if (bone != null && !bone.isEmpty())
@@ -257,8 +207,6 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
         this.stencil.clearPicking();
     }
 
-    /* Eyedropper */
-
     @Override
     public void startPicking(Consumer<String> callback)
     {
@@ -278,8 +226,6 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
             callback.accept(null);
         }
     }
-
-    /* Gizmo */
 
     @Override
     public StencilFormFramebuffer getGizmoStencil()
@@ -312,12 +258,6 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
         return Gizmo.INSTANCE.start(stencilIndex, context.mouseX, context.mouseY, target.editor(), this.buildGizmoDrag(target));
     }
 
-    /**
-     * A click on the model inside the gizmo's sphere, which takes the press first and hands it over
-     * on release if it didn't turn into a drag. It picks what a click anywhere else on the model
-     * picks ({@link #pickAt}) — with the bone alone, a ctrl-click on a cube near the gizmo would
-     * add its whole group to the pick instead.
-     */
     @Override
     public void pickGizmoForm(UIContext context, Form form, String bone)
     {
@@ -327,18 +267,12 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
         }
     }
 
-    /**
-     * Hand a click on {@code bone} to the panel's tree — with cube picking on, the cube of the bone
-     * under the cursor, on the geometry itself, and with shift held the group whose geometry it is.
-     * Whether the panel took it.
-     */
     private boolean pickAt(UIContext context, String bone)
     {
         int cube = -1;
         Model model = this.cubePicking ? this.cubicModel() : null;
         ModelGroup group = model == null ? null : this.hoveredGroup(model);
 
-        /* Shift picks the group itself rather than the cube of it under the cursor. */
         if (group != null)
         {
             bone = group.id;
@@ -348,9 +282,6 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
         return this.onPick.pick(bone, cube);
     }
 
-    /* Cubes: which one the cursor is on, and outlining the picked ones */
-
-    /** The cubic model being drawn, or null for none (or one that isn't cubic). */
     private Model cubicModel()
     {
         FormRenderer renderer = FormUtilsClient.getRenderer(this.form);
@@ -363,11 +294,6 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
         return null;
     }
 
-    /**
-     * The group whose geometry the stencil finds under the cursor. By its stencil id rather than by
-     * the name the pick carries: the config can hand a bone's picks to another bone, and that is
-     * right for picking bones, but a cube is looked for on the geometry the cursor is actually on.
-     */
     private ModelGroup hoveredGroup(Model model)
     {
         Pair<Form, String> pair = this.stencil.hasPicked() ? this.stencil.getPicked() : null;
@@ -383,10 +309,6 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
         return index >= 0 && index < groups.size() ? groups.get(index) : null;
     }
 
-    /**
-     * The cube of {@code group} the cursor is on, or -1 for none: the ray through the cursor, cast
-     * in the frame the bones were captured in, against the group's cubes as they stand there.
-     */
     private int pickCube(UIContext context, ModelGroup group)
     {
         MatrixCacheEntry entry = this.boneEntry(group.id);
@@ -396,8 +318,6 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
             return -1;
         }
 
-        /* The ray, from the camera through the pixel, then lifted out of the scene into the form's
-         * own frame — the one the bones were captured in (see UIModelRenderer#toSceneMatrix). */
         Vector3f offset = new Vector3f();
         Vector3f direction = CameraUtils.getMouseRay(this.camera.projection, this.camera.view, context.mouseX, context.mouseY, this.area.x, this.area.y, this.area.w, this.area.h, offset);
         Vector3d position = new Vector3d(this.camera.position).add(offset);
@@ -409,11 +329,6 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
         return ModelCubeFrames.pick(entry, group, origin, direction);
     }
 
-    /**
-     * What a click would pick right now, as an address: the cube under the cursor — or, with shift
-     * held, the group whose geometry it is, the way a click with shift picks it. Null off the model,
-     * or with cube picking off.
-     */
     private ModelNode hoveredNode(UIContext context)
     {
         Model model = this.cubePicking && this.area.isInside(context) ? this.cubicModel() : null;
@@ -434,10 +349,6 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
         return cube < 0 ? null : ModelNode.cube(group.id, cube);
     }
 
-    /**
-     * Selection and hover outlines use the model's depth so only visible edges are drawn.
-     * Keep depth writes off so the outlines do not occlude each other or later overlays.
-     */
     private void renderOutlines(UIContext context)
     {
         List<Outline> outlines = this.outlines.get();
@@ -479,7 +390,6 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
         RenderSystem.depthMask(true);
     }
 
-    /** A group read as the shape it carries: every cube of it and of every group under it. */
     private void renderSubtreeOutline(MatrixStack stack, Model model, ModelGroup group, int color)
     {
         if (group == null)
@@ -518,11 +428,6 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
         stack.pop();
     }
 
-    /**
-     * The slot whose gizmo is drawn: the picked one, when this view shows it — the held items
-     * and armor in the orbit view, the first-person hands in the first-person view — and its
-     * bone was actually rendered.
-     */
     private ModelSlotTarget shownTarget()
     {
         ModelSlotTarget target = this.target.get();
@@ -542,17 +447,11 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
         return entry == null ? null : entry.matrix();
     }
 
-    /** The bone's frames of the frame being drawn. */
     private MatrixCacheEntry boneEntry(String bone)
     {
         return this.bones != null && this.bones.has(bone) ? this.bones.get(bone) : null;
     }
 
-    /**
-     * The bone's frames evaluated right now, off the pose as it currently is — what a pose drag's
-     * samplers need: they nudge the pose and read back where the bone went. The channel cache is
-     * dropped first, since the sneaking pose isn't part of its key (only the form's pose is).
-     */
     private MatrixCacheEntry sampleBone(String bone)
     {
         FormRenderer renderer = FormUtilsClient.getRenderer(this.form);
@@ -567,10 +466,6 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
         return bones != null && bones.has(bone) ? bones.get(bone) : null;
     }
 
-    /**
-     * The bone matrices of the pose just drawn, the way the form editor reads them for its gizmo —
-     * once per frame, since the gizmo's placement, its pick stencil and a drag's samplers all ask.
-     */
     private void captureBones(UIContext context)
     {
         FormRenderer renderer = FormUtilsClient.getRenderer(this.form);
@@ -579,11 +474,6 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
         this.bones = renderer == null ? null : renderer.collectMatrices(this.entity, this.transition);
     }
 
-    /**
-     * The first-person hand isn't animated (it's drawn from the rest pose, as in play), so its bones
-     * are read straight off the pose the hand was just drawn in, not the animated one the form's
-     * capture evaluates. Matches how the hand is placed: the arm frame, then the bones.
-     */
     private void captureFirstPersonBones(ModelFormRenderer renderer)
     {
         ModelInstance instance = renderer.getModel();
@@ -601,13 +491,6 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
         this.bones = bones;
     }
 
-    /**
-     * The frame the slot's transform is applied in — everything the renderer multiplies onto
-     * the stack before the transform. Kept in lockstep with {@code ModelFormRenderer}: the
-     * held item's bone plus vanilla's item-in-hand adjustment, the armor piece's bare bone, the
-     * first-person hand's arm frame ({@link ModelFormRenderer#applyFirstPersonArm}) turned
-     * around like {@code renderFirstPersonHand} turns it.
-     */
     private Matrix4f parentFrame(ModelSlotTarget target)
     {
         Matrix4f frame = new Matrix4f();
@@ -654,28 +537,15 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
         return frame;
     }
 
-    /** What the target lets the gizmo offer; everything, for a target with nothing to say about it. */
     private static Gizmo.HandleMask maskOf(ModelSlotTarget target)
     {
         return target.mask() == null ? Gizmo.HandleMask.ALL : target.mask();
     }
 
-    /**
-     * Where the gizmo sits for {@code space}: on the slot's own frame for LOCAL, at the slot's
-     * position on the parent frame otherwise — the form editor's placement convention. A pose
-     * bone is placed the way the form editor places a bone: its full matrix for LOCAL, the frame
-     * before its own rotation for every other space; a cube of a group stands on its own pivot, in
-     * its own turn for LOCAL and in its group's for the rest ({@link ModelCubeFrames}).
-     *
-     * @param fresh re-evaluate the bones instead of reading the drawn frame's — for a drag's
-     *              samplers, which need to see the pose they just nudged
-     */
     private Matrix4f origin(ModelSlotTarget target, TransformSpace space, boolean fresh)
     {
         if (target.kind() == ModelSlotKind.POSE || target.kind() == ModelSlotKind.ANCHOR)
         {
-            /* A drag's samplers nudge the editor's transform and read the bone back: an editor over a
-             * stand-in has to land the nudge in the model first. */
             if (fresh && target.apply() != null)
             {
                 target.apply().run();
@@ -693,8 +563,6 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
 
         if (target.kind() == ModelSlotKind.CUBE)
         {
-            /* The same stand-in dance as a group's rest, one level down: the cube's numbers are
-             * pushed into the model first, then the bone is read back and the cube placed in it. */
             if (fresh && target.apply() != null)
             {
                 target.apply().run();
@@ -724,10 +592,6 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
             origin.translate(transform.translate);
         }
 
-        /* A first-person slot places the whole model branch under its bone, so the transform's own
-         * origin is the model's root — which can be far off the hand on screen. The gizmo goes to the
-         * bone instead, keeping the frame it edits in; a rotation still turns about the root, as the
-         * transform does. */
         if (target.kind().firstPerson)
         {
             Matrix4f bone = this.boneMatrix(target);
@@ -745,11 +609,6 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
         return origin;
     }
 
-    /**
-     * The drag context for a slot, mirroring the form editor's (see its {@code buildGizmoDrag}). Also what
-     * the slot's transform editor asks for when a G/R/S hotkey starts a gesture without a handle; null
-     * until the gizmo has been drawn once, which is where the drag's frame is read back from.
-     */
     public GizmoDrag buildGizmoDrag(ModelSlotTarget target)
     {
         GizmoDrag drag = GizmoDrag.fromRenderedGizmo(this.camera, this.area);
@@ -773,12 +632,6 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
         return drag;
     }
 
-    /**
-     * The additive euler base under a pose bone's channels — the bone's evaluated rotation (rest,
-     * actions, the sneaking pose) minus the pose's own contribution, so gizmo deltas compose at the
-     * effective angles; the form editor's rule ({@code FormUtils#additivePoseRotationBase}). Null
-     * for the slots and for a pose that merges multiplicatively (a quaternion, a fix weight).
-     */
     private Vector3f poseRotationBase(ModelSlotTarget target)
     {
         if (target.kind() != ModelSlotKind.POSE || !(target.editor().getTransform() instanceof PoseTransform pose))
@@ -796,7 +649,6 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
         return entry == null || entry.evaluatedRotation() == null ? null : new Vector3f(entry.evaluatedRotation()).sub(pose.rotate);
     }
 
-    /** Move the stack to the gizmo's placement, reoriented into the editor's active space. */
     private void placeGizmo(MatrixStack stack, ModelSlotTarget target)
     {
         TransformSpace space = target.editor().getSpace();
@@ -804,8 +656,6 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
         MatrixStackUtils.multiply(stack, MatrixStackUtils.stripScale(this.origin(target, space, false)));
         Gizmo.INSTANCE.reorientForSpace(stack, space, this.camera.view, this.getSceneAxes());
     }
-
-    /* Rendering */
 
     private void ensureFramebuffer()
     {
@@ -821,12 +671,6 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
         this.ensureFramebuffer();
     }
 
-    /**
-     * The first-person view borrows the game's lens for the hand: the player's field of view
-     * and vanilla's near plane, from the eye, looking straight ahead. The orbit's position and
-     * rotation are overwritten every frame while the view is on, and put back by
-     * {@link #setFirstPerson} when it's left.
-     */
     @Override
     protected void setupViewport(UIContext context)
     {
@@ -850,11 +694,6 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
         }
     }
 
-    /**
-     * Tick the form so its animator runs — the idle plays, and a played animation moves. The stub is
-     * handed the client's world along the way: the armor in the slots reads its trims off the world's
-     * registries.
-     */
     @Override
     protected void update()
     {
@@ -901,21 +740,15 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
         }
         else
         {
-            /* The same deferred translucency the form editor's viewport gets: semi-transparent
-             * pixels draw after the opaque ones, sorted, without hiding bones behind them. */
             FormTranslucentQueue.begin();
             FormUtilsClient.render(this.form, formContext);
             FormTranslucentQueue.flush();
             this.captureBones(context);
         }
 
-        /* The cube under the cursor is found on the bones just captured and the bone the last
-         * frame's stencil found — a frame behind at most, which the eye doesn't see. */
         this.hovered = this.hoveredNode(context);
         this.renderOutlines(context);
 
-        /* Keep the gizmo the same on-screen size as in the film preview; set before both the
-         * visual and the stencil pass so the drawn handles and their pick hitbox match. */
         Gizmo.INSTANCE.setViewportHeight(this.area.h);
 
         ModelSlotTarget shown = this.shownTarget();
@@ -927,8 +760,6 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
 
         boolean inside = this.area.isInside(context);
 
-        /* The stencil is drawn under the cursor, and also while a row elsewhere points at a bone —
-         * that is how the bone gets lit up without the cursor being here. */
         if (inside || (this.highlighted != null && !this.firstPerson))
         {
             GlStateManager._disableScissorTest();
@@ -937,7 +768,6 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
             this.stencilBase = this.stencilMap.objectIndex;
             this.stencil.apply();
 
-            /* The first-person hand has no stencil pass; only the gizmo's handles pick there. */
             if (!this.firstPerson)
             {
                 FormUtilsClient.render(this.form, formContext.stencilMap(this.stencilMap));
@@ -976,11 +806,6 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
         this.gizmo.update(context);
     }
 
-    /**
-     * The hand the picked first-person slot is for (the main hand when none is picked), placed
-     * where the game places an empty first-person hand. Remembers whether anything was drawn,
-     * so the view can say why it's empty.
-     */
     private void renderFirstPerson(UIContext context)
     {
         this.firstPersonShown = false;
@@ -1035,7 +860,6 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
             this.renderFirstPersonOverlay(context);
         }
 
-        /* What's lit up: the pick under the cursor, else the bone a row pointed at this frame. */
         int index = this.stencil.hasPicked() ? this.stencil.getIndex() : this.highlighted == null ? 0 : this.stencil.indexOf(this.form, this.highlighted);
 
         this.highlighted = null;
@@ -1056,12 +880,10 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
         }
         else if (this.bonePicking != null && this.area.isInside(context))
         {
-            /* An armed eyedropper over empty space explains itself at the cursor. */
             context.batcher.textCard(UIKeys.BONE_PICKER_CLICK_BONE.get(), context.mouseX + 12, context.mouseY + 8);
         }
     }
 
-    /** The game's frame: its edge, a crosshair where the game's would be, and why the view is empty when it is. */
     private void renderFirstPersonOverlay(UIContext context)
     {
         int cx = this.area.mx();
@@ -1081,8 +903,6 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
         }
     }
 
-    /* Input */
-
     @Override
     public boolean subMouseClicked(UIContext context)
     {
@@ -1091,9 +911,6 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
             return super.subMouseClicked(context);
         }
 
-        /* An armed eyedropper wins over everything else the click could do — that's the whole
-         * point of the mode. A left click disarms it: a bone delivers, a miss cancels; a right
-         * click just cancels. */
         if (this.bonePicking != null)
         {
             if (context.mouseButton == 1)
@@ -1120,9 +937,6 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
             return true;
         }
 
-        /* A left click on a bone picks it in the panel's tree, the way the form editor picks a bone —
-         * with cube picking on, the cube of the bone under the cursor, on the geometry itself; when
-         * the panel takes it, the click is spent, so it doesn't start an orbit as well. */
         if (context.mouseButton == 0 && this.stencil.hasPicked() && this.onPick != null)
         {
             Pair<Form, String> pair = this.stencil.getPicked();
@@ -1133,7 +947,6 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
             }
         }
 
-        /* No orbiting in the first-person view: the lens is the game's, not the user's. */
         if (this.firstPerson)
         {
             return context.mouseButton == 0 || context.mouseButton == 2;

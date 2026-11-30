@@ -14,7 +14,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** The world heard from a recorded entity, looking the camera's way, when Recap Studio asks for it. */
 @Mixin(SoundSystem.class)
 public class RecapListenerMixin
 {

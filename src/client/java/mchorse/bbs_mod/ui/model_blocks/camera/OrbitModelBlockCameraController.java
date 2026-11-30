@@ -14,14 +14,6 @@ import mchorse.bbs_mod.utils.pose.Transform;
 import net.minecraft.util.math.BlockPos;
 import org.joml.Vector3f;
 
-/**
- * The orbit of the model blocks panel: what it turns around is the selected block's model.
- * It is how that panel is flown at all — there is no flight beside it, so the wheel is always
- * the zoom and WASD always walks the pivot.
- *
- * <p>Nothing is followed: a block stands where it was put, and its transform is what the user
- * is dragging about, so hanging the camera off it would pull the view along with every drag.</p>
- */
 public class OrbitModelBlockCameraController extends OrbitViewportController
 {
     private final UIModelBlockPanel panel;
@@ -39,7 +31,6 @@ public class OrbitModelBlockCameraController extends OrbitViewportController
         return this.panel.getContext();
     }
 
-    /** The world is drawn across the whole screen here, which is what the gizmo also projects into. */
     @Override
     protected Area getViewport()
     {
@@ -58,11 +49,6 @@ public class OrbitModelBlockCameraController extends OrbitViewportController
         return this.panel.dashboard.orbit.getSpeed();
     }
 
-    /**
-     * The world camera of the dashboard is handed a position, a rotation and a field of view
-     * and nothing else - whoever renders the world builds its own matrices. So the copy used
-     * for the panning ray gets them built here, from that same viewport.
-     */
     @Override
     protected void syncRayMatrices(Camera camera)
     {
@@ -73,7 +59,6 @@ public class OrbitModelBlockCameraController extends OrbitViewportController
         camera.updateView();
     }
 
-    /** Nobody else sets it while this orbit drives the camera, and the ray above reads it. */
     @Override
     public void setup(Camera camera, float transition)
     {
@@ -88,11 +73,6 @@ public class OrbitModelBlockCameraController extends OrbitViewportController
         return this.panel.getModelBlock() != null;
     }
 
-    /**
-     * The middle of the block's model: where its transform puts it, raised by half the form's
-     * own height. The block's cell says nothing about how tall what stands in it is, and an
-     * orbit around the floor of a two-block statue swings it through the frame.
-     */
     @Override
     protected Vector3f getSubjectPivot(float transition)
     {

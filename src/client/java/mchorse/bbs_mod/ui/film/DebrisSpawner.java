@@ -19,14 +19,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * Turns the bursts of the debris clips into particles. A burst fires once, when playback runs into
- * the clip's first ticks; scrubbing into the middle of a clip fires nothing, and leaving the clip
- * arms it again.
- */
 public class DebrisSpawner
 {
-    /** How far into the clip a burst may still fire (a frame can land a tick late) */
     private static final int FIRE_WINDOW = 2;
 
     private static final Set<DebrisClip> FIRED = new HashSet<>();
@@ -57,7 +51,6 @@ public class DebrisSpawner
     {
         MinecraftClient mc = MinecraftClient.getInstance();
 
-        /* Same clip, same scatter: a re-rendered take throws its debris the same way */
         Random random = Random.create(Double.doubleToLongBits(clip.x.get()) * 31L + Double.doubleToLongBits(clip.z.get()) + clip.tick.get());
         int count = clip.count.get();
         double x = clip.x.get();
@@ -66,7 +59,6 @@ public class DebrisSpawner
 
         for (int i = 0; i < count; i++)
         {
-            /* A sphere of directions leaning upward: shrapnel goes out in every direction, but nothing digs into the ground */
             double vx = random.nextGaussian();
             double vy = random.nextGaussian() * 0.6D + 0.45D;
             double vz = random.nextGaussian();
@@ -87,7 +79,6 @@ public class DebrisSpawner
 
             if (particle != null)
             {
-                /* The particle constructors flatten whatever velocity they are given into a slow drift of their own; the throw is set after. */
                 particle.setVelocity(vx * speed, vy * speed, vz * speed);
                 mc.particleManager.addParticle(particle);
             }
@@ -97,7 +88,6 @@ public class DebrisSpawner
     private record Kind(ParticleEffect effect, double speed, int weight)
     {}
 
-    /** Weighted: sparks and shards up front, smoke only as a minor accent */
     private static Kind pick(DebrisClip clip, Random random)
     {
         List<Kind> kinds = new ArrayList<>();

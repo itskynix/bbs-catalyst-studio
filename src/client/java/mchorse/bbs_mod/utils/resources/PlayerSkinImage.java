@@ -3,21 +3,8 @@ package mchorse.bbs_mod.utils.resources;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 
-/**
- * Bringing a downloaded player skin into the layout the models expect: 64x64 with an alpha
- * channel. See {@link PlayerSkins} for where the picture comes from.
- *
- * <p>Skins from before 1.8 are 64x32 — they have one arm and one leg, and the game mirrors
- * them into the bottom half when it loads them. A skin that arrived that way would otherwise
- * be a model with two blank limbs, so it is grown here the same way, off the render thread.</p>
- */
 public class PlayerSkinImage
 {
-    /**
-     * The skin as 64x64 ARGB: an old 64x32 skin gets its second arm and leg mirrored into the
-     * bottom half and its base layer forced opaque (old skins carry junk in the alpha there).
-     * Anything already in the modern layout is only copied into an ARGB image.
-     */
     public static BufferedImage normalize(BufferedImage image)
     {
         boolean legacy = image.getHeight() * 2 == image.getWidth();
@@ -36,10 +23,8 @@ public class PlayerSkinImage
         return result;
     }
 
-    /** Where the game copies the old skin's limbs to, in 64x64 coordinates. */
     private static void remapLegacy(BufferedImage image)
     {
-        /* HD skins are the same layout on a bigger grid */
         int scale = Math.max(1, image.getWidth() / 64);
 
         copyRect(image, scale, 4, 16, 16, 32, 4, 4);
@@ -61,12 +46,6 @@ public class PlayerSkinImage
         setOpaque(image, scale, 16, 48, 32, 16);
     }
 
-    /**
-     * Skins from back then had no alpha at all, so a player without a hat still has the hat
-     * half of the head painted — leaving it would put a solid block around every old skin's
-     * head. Painted means every pixel of it is opaque, which is what makes it safe to drop;
-     * a hat that was drawn with transparency is left alone.
-     */
     private static void clearOpaqueHat(BufferedImage image, int scale)
     {
         int x = 32 * scale;
@@ -94,7 +73,6 @@ public class PlayerSkinImage
         }
     }
 
-    /** Copies a part of the skin somewhere else, mirrored horizontally the way limbs are. */
     private static void copyRect(BufferedImage image, int scale, int x, int y, int dx, int dy, int width, int height)
     {
         x *= scale;

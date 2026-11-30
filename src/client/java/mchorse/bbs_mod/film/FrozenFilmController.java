@@ -5,26 +5,6 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 
 import java.util.Map;
 
-/**
- * The film's frame left standing in the world after the film editor's screen goes away.
- *
- * <p>It is the stopped editor without the editor: the same replay entities, the same properties, at
- * the one tick the cursor was sitting on. The tick itself never moves &mdash; nothing here advances
- * it &mdash; so what stays in the world is the frame that was on screen.
- *
- * <p>Whether the forms keep <em>living</em> on that tick is the editor's own call, carried over in
- * {@code animated}: the film editor's "freeze when paused" toggle decides the very same thing for a
- * stopped timeline (see {@code UIFilmController#isPaused}, which is that toggle inverted, and how
- * {@code FilmEditorController} reads it through {@code isPlaying}). Frozen, the frame is a statue;
- * animated, the forms run their own clock and idle away exactly as they did with the editor open.
- *
- * <p>Deliberately blind to the film's actor entities ({@link #getActors()} returns {@code null}):
- * those are real entities and the player, steered by the server only while the editor holds them,
- * and a frozen frame that kept driving them would keep re-applying a stale tick's position and
- * rotation &mdash; pinning the player in place after they left the UI. The replays themselves stay:
- * an actor's body is drawn from its keyframes like every other replay's, so a replay flagged as an
- * actor is left standing in the frame even though its entity left with the editor.
- */
 public class FrozenFilmController extends BaseFilmController
 {
     private final int tick;
@@ -59,10 +39,6 @@ public class FrozenFilmController extends BaseFilmController
         return this.tick;
     }
 
-    /**
-     * When frozen, the pose belongs to the tick and not to the clock: updating the form would walk
-     * its animation states forward and the frame would drift off what the editor was showing.
-     */
     @Override
     protected void updateEntityAndForm(IEntity entity, int tick)
     {
@@ -81,9 +57,6 @@ public class FrozenFilmController extends BaseFilmController
         {
             if (this.partialTick > 0.0F && replay != null)
             {
-                /* Sub-frame interpolation from Catalyst Studio: entity keyframes at tick+1 are sampled
-                 * so that vanilla rendering (which interpolates prev to curr via partial tick) renders
-                 * the interpolated sub-frame smoothly. */
                 entity.setPrevX(entity.getX());
                 entity.setPrevY(entity.getY());
                 entity.setPrevZ(entity.getZ());
@@ -97,9 +70,6 @@ public class FrozenFilmController extends BaseFilmController
             }
             else
             {
-                /* Nothing moves, so the previous tick is this tick — otherwise the entity would render
-                 * interpolating towards its keyframed spot from wherever it was created. Animated, the
-                 * entity's own update keeps that snapshot, same as in the editor. */
                 entity.setPrevX(entity.getX());
                 entity.setPrevY(entity.getY());
                 entity.setPrevZ(entity.getZ());
@@ -111,12 +81,6 @@ public class FrozenFilmController extends BaseFilmController
         }
     }
 
-    /**
-     * Frozen, properties must resolve at the captured tick exactly, not at tick + partial, or the
-     * pose would sit a fraction of a tick ahead of the one the editor drew. Animated, the partial
-     * has to come through &mdash; it is what makes the forms move between ticks.
-     * When partialTick > 0 (e.g. sub-frame interpolation from Catalyst Studio), that partial is used.
-     */
     @Override
     protected float getTransition(IEntity entity, float transition)
     {

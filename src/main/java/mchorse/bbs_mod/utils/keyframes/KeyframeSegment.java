@@ -5,12 +5,6 @@ import mchorse.bbs_mod.utils.interps.IInterp;
 import mchorse.bbs_mod.utils.interps.Interpolations;
 import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
 
-/**
- * Keyframe segment.
- *
- * This structure contains all the necessary data to create an interpolated
- * value.
- */
 public class KeyframeSegment <T>
 {
     public Keyframe<T> a;
@@ -18,12 +12,10 @@ public class KeyframeSegment <T>
 
     public Keyframe<T> preA;
     public Keyframe<T> postB;
-    /** Outgoing key at b; a loop seam can start again at a different source key. */
     public Keyframe<T> nextStart;
     public float duration;
     public float offset;
     public float x;
-    /** Difference between film time and the source pass of a finite loop. */
     public float timeOffset;
 
     public KeyframeSegment()
@@ -52,11 +44,6 @@ public class KeyframeSegment <T>
         this.fill(a, b, channel.indexOf(a));
     }
 
-    /**
-     * Fill with the index of {@code a} already in hand. The binary search that finds a segment
-     * knows this index; taking it here keeps the neighbour lookup O(1) instead of re-scanning
-     * the channel for a keyframe the caller just pulled out of it.
-     */
     public void fill(Keyframe<T> a, Keyframe<T> b, int index)
     {
         this.timeOffset = 0;
@@ -120,11 +107,6 @@ public class KeyframeSegment <T>
         return this.getInterpolationProgress(false);
     }
 
-    /**
-     * Remap time without changing the value curve. Adjacent splines share the
-     * time derivative at their common key, preserving an already smooth join.
-     * Cubic model animations store the interpolation on the destination key.
-     */
     public float getInterpolationProgress(boolean destinationInterpolation)
     {
         float progress = this.a.remapMotion(this.x);
@@ -163,9 +145,6 @@ public class KeyframeSegment <T>
             return progress;
         }
 
-        /* Two monotone rational quadratics retain f(midpoint) = 0.5 and
-         * meet with the original warp's derivative at the handle. Positive
-         * derivatives keep time moving forward even at extreme shifts. */
         double middleSlope = 1D / (4D * midpoint * (1D - midpoint));
 
         return this.x <= midpoint
@@ -186,7 +165,6 @@ public class KeyframeSegment <T>
     {
         float gap = end.getTick() - start.getTick();
 
-        /* An explicit hold or a truncated transition has no smooth join. */
         return gap > 0F && (start.getDuration() <= 0F || start.getDuration() == gap);
     }
 

@@ -50,23 +50,12 @@ public class ModelManager implements IWatchDogListener
 {
     public static final String MODELS_PREFIX = "models/";
 
-    /** A new model's texture sheet, a side: the box unwrap of its cube fills the top half exactly. */
     private static final int NEW_MODEL_TEXTURE = 64;
 
-    /** A new model's cube, a side in pixels: one block. */
     private static final int NEW_MODEL_CUBE = 16;
 
-    /**
-     * Model loaders an addon added.
-     *
-     * <p>Suppliers rather than loaders: the list is rebuilt from scratch on every asset
-     * reload, so anything added to it directly would survive exactly until the user saved a
-     * file in the assets folder.</p>
-     */
     private static final List<Supplier<IModelLoader>> EXTRA_LOADERS = new ArrayList<>();
 
-    /* Loaded models only (a concurrent map holds no nulls); which keys were ever queued lives
-     * in {@link #requested} — both sides are touched by the render thread and the loader. */
     public final Map<String, ModelInstance> models = new ConcurrentHashMap<>();
     private final Set<String> requested = ConcurrentHashMap.newKeySet();
     public final List<IModelLoader> loaders = new ArrayList<>();
@@ -91,7 +80,6 @@ public class ModelManager implements IWatchDogListener
         this.loaders.addAll(createLoaders());
     }
 
-    /** Teaches BBS to read a model format of an addon's. */
     public static void registerLoader(Supplier<IModelLoader> loader)
     {
         EXTRA_LOADERS.add(loader);
@@ -115,9 +103,6 @@ public class ModelManager implements IWatchDogListener
         return loaders;
     }
 
-    /**
-     * Get all models that can be loaded by
-     */
     public List<String> getAvailableKeys()
     {
         List<Link> models = new ArrayList<>(BBSMod.getProvider().getLinksFromPath(Link.assets("models"), true));
@@ -155,8 +140,6 @@ public class ModelManager implements IWatchDogListener
             return model;
         }
 
-        /* Queued exactly once; a failed load stays in requested and is never retried, which
-         * is what the old null-in-the-map marker meant. */
         if (this.requested.add(id))
         {
             this.loader.add(id);
@@ -172,8 +155,6 @@ public class ModelManager implements IWatchDogListener
         Collection<Link> links = this.provider.getLinksFromPath(modelLink, true);
         MapType config = this.loadConfig(modelLink);
 
-        /* Fresh loaders per load: BOBJModelLoader keeps state between calls, and the shared
-         * set would leak one model's leftovers into the next. */
         for (IModelLoader loader : createLoaders())
         {
             model = loader.load(id, this, modelLink, links, config);
@@ -213,11 +194,6 @@ public class ModelManager implements IWatchDogListener
         return null;
     }
 
-    /**
-     * Write a model's {@link ModelConfig} back to its {@code config.json}, in the user assets folder
-     * ({@code config/bbs/assets/models/<id>/}). For a built-in model served from the jar this forks a
-     * user copy that overrides it on the next load. Returns whether the file was written.
-     */
     public boolean saveConfig(String id, ModelConfig config)
     {
         return this.saveConfig(id, config.toData().asMap());
@@ -237,15 +213,6 @@ public class ModelManager implements IWatchDogListener
         return DataToString.writeSilently(file, data, true);
     }
 
-    /**
-     * Make a new model from scratch in the user assets folder ({@code config/bbs/assets/models/<id>/}):
-     * a {@code model.bbs.json} with one group holding one block-sized cube on the floor, and a white
-     * {@code model.png} it is unwrapped onto. The cube is not decoration — a model with no groups
-     * doesn't load at all, and one with an empty group opens as an empty viewport.
-     *
-     * <p>Refuses a folder that is already there, model or not: writing into it would turn somebody's
-     * textures into a model. Returns whether the model was written.</p>
-     */
     public boolean createModel(String id)
     {
         Link link = Link.assets(MODELS_PREFIX + id);
@@ -294,19 +261,11 @@ public class ModelManager implements IWatchDogListener
             return false;
         }
 
-        /* A model once asked for under this name and not found is never looked for again. */
         this.forget(id);
 
         return true;
     }
 
-    /**
-     * Write a model's groups back to the file it was read from, over the file as it stands: its
-     * animations stay as they are (the instance's list also holds the ones the config pulls in from
-     * other files, and those must not end up baked in), and so does anything else in it, such as
-     * the exporter's version stamp. Only for a model the editor may edit
-     * ({@link ModelInstance#getModelFile()}); returns whether the file was written.
-     */
     public boolean saveModel(ModelInstance instance, List<String[]> renames)
     {
         Link link = instance.getModelFile();
@@ -329,7 +288,6 @@ public class ModelManager implements IWatchDogListener
         return DataToString.writeSilently(file, data, true);
     }
 
-    /** Move the bone keys of every animation in the file along the renames, oldest first. */
     private static void renameAnimationBones(MapType animations, List<String[]> renames)
     {
         for (Map.Entry<String, BaseType> entry : animations)
@@ -354,7 +312,6 @@ public class ModelManager implements IWatchDogListener
         }
     }
 
-    /** The file as it stands, to be written over in place; an empty ordered map when it can't be read. */
     private MapType readModelFile(File file)
     {
         MapType data = null;
@@ -412,10 +369,6 @@ public class ModelManager implements IWatchDogListener
             || link.path.endsWith("/config.json");
     }
 
-    /**
-     * Watch dog listener implementation. This is a pretty bad hardcoded
-     * solution that would only work for the cubic model loader.
-     */
     @Override
     public void accept(Path path, WatchDogEvent event)
     {
@@ -435,16 +388,11 @@ public class ModelManager implements IWatchDogListener
 
         if (this.isRelodable(link))
         {
-            /* A model is the folder the file sits in. */
             this.forget(StringUtils.parentPath(modelPath));
 
             return;
         }
 
-        /* Not a file a loader reads. A deleted model folder arrives exactly this way - by the time the
-         * event is handled the path is no longer a directory, so it names the model itself - and without
-         * this a model deleted and put back under the same name came back as the copy still in memory,
-         * which is what made a rejoin the only way to see it change. */
         this.forget(modelPath);
 
         for (String key : new ArrayList<>(this.models.keySet()))
@@ -456,11 +404,6 @@ public class ModelManager implements IWatchDogListener
         }
     }
 
-    /**
-     * Drop every model of a folder, so the next request loads them again. For a source BBS does not
-     * watch — the models a resource pack serves — where a change arrives as one event for all of them
-     * rather than as a file the watchdog saw.
-     */
     public void forgetFolder(String prefix)
     {
         for (String key : new ArrayList<>(this.models.keySet()))
@@ -471,8 +414,6 @@ public class ModelManager implements IWatchDogListener
             }
         }
 
-        /* A model that failed to load is remembered as requested and never retried, so it has to go
-         * too, or a pack that arrives later can never be picked up. */
         for (String key : new ArrayList<>(this.requested))
         {
             if (key.startsWith(prefix))
@@ -482,7 +423,6 @@ public class ModelManager implements IWatchDogListener
         }
     }
 
-    /** Drop a model from the cache so the next request loads it from disk again. */
     private void forget(String key)
     {
         if (key.isEmpty())
@@ -492,8 +432,6 @@ public class ModelManager implements IWatchDogListener
 
         ModelInstance model = this.models.remove(key);
 
-        /* Un-mark it too, or the next getModel would treat the key as already queued and
-         * the edited model would never reload. */
         this.requested.remove(key);
 
         if (model != null)

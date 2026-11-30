@@ -19,7 +19,6 @@ public class FramebufferForm extends Form
     public final ValueInt height = new ValueInt("height", 512);
     public final ValueFloat scale = new ValueFloat("scale", 0.5F);
 
-    /* Autonomous Gaze Tracking & Micro-Saccades */
     public final ValueBoolean glow = new ValueBoolean("glow", false);
     public final ValueFloat inset = new ValueFloat("inset", 0.005F, -0.5F, 0.5F);
     public final ValueInt targetType = new ValueInt("targetType", TARGET_NONE, 0, 2);

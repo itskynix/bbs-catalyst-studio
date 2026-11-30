@@ -17,11 +17,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 
-/**
- * The potion effects clip's picker: every effect of the game (and of the mods) as a cell with its
- * icon on the game's effect frame and its name, under three tabs: the beneficial, the harmful and
- * the ones no potion is for (the bad omen, the hero of the village...).
- */
 public class UIPovEffectPicker extends UIPovGridPicker<Identifier>
 {
     private static final StatusEffectCategory[] CATEGORIES = {StatusEffectCategory.BENEFICIAL, StatusEffectCategory.HARMFUL, StatusEffectCategory.NEUTRAL};

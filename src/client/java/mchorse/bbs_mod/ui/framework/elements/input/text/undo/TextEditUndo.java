@@ -6,21 +6,13 @@ import mchorse.bbs_mod.utils.undo.IUndo;
 
 public class TextEditUndo implements IUndo<UITextarea>
 {
-    /**
-     * Text that was present before undo
-     */
     public String text;
 
-    /* Cursor and selection before a text operation */
     public Cursor cursor = new Cursor(-1, 0);
     public Cursor selection = new Cursor(-1, 0);
 
-    /**
-     * Text that will be added
-     */
     public String postText = "";
 
-    /* Cursor and selection after a text operation */
     public Cursor postCursor = new Cursor(-1, 0);
     public Cursor postSelection = new Cursor(-1, 0);
 
@@ -67,14 +59,11 @@ public class TextEditUndo implements IUndo<UITextarea>
 
             if (this.getType() == text.getType() && text.getType() != UndoType.REPLACE)
             {
-                /* Vertical merging can't be done */
                 if (this.postCursor.line != text.postCursor.line)
                 {
                     return false;
                 }
 
-                /* Verifying insert undo which only makes sense if the the next
-                 * offset is exactly X character(s) away from previous cursor */
                 if (this.getType() == UndoType.INSERT && text.cursor.offset != this.cursor.offset + this.postText.length())
                 {
                     return false;
@@ -84,21 +73,17 @@ public class TextEditUndo implements IUndo<UITextarea>
                 {
                     if (this.isBackspace() && text.isBackspace())
                     {
-                        /* Backspace merging only works when cursor at the same place */
                         if (!this.cursor.isEqualTo(text.cursor))
                         {
                             return false;
                         }
                     }
-                    /* Verifying delete undo which only makes sense if the the next
-                     * offset is exactly X character(s) away from previous cursor */
                     else if (text.cursor.offset != this.cursor.offset - this.text.length())
                     {
                         return false;
                     }
                 }
 
-                /* Undos involving selections can't be merged either */
                 return this.isBackspace() == text.isBackspace() && !(text.wasSelecting() || this.wasSelecting());
             }
         }
@@ -121,9 +106,6 @@ public class TextEditUndo implements IUndo<UITextarea>
         }
     }
 
-    /**
-     * Handle insert merging (simple)
-     */
     private void mergeInsert(TextEditUndo text)
     {
         this.postCursor.copy(text.postCursor);
@@ -131,9 +113,6 @@ public class TextEditUndo implements IUndo<UITextarea>
         this.postText += text.postText;
     }
 
-    /**
-     * Handle delete merging (simple)
-     */
     private void mergeDelete(TextEditUndo text)
     {
         if (this.isBackspace())
@@ -149,10 +128,6 @@ public class TextEditUndo implements IUndo<UITextarea>
             this.text = text.text + this.text;
         }
     }
-
-    /* If being completely honest, I don't understand how these undo
-     * and redo method works... but they works, at least most of the
-     * time... */
 
     @Override
     public void undo(UITextarea element)
@@ -209,7 +184,6 @@ public class TextEditUndo implements IUndo<UITextarea>
             }
             else
             {
-                /* Handle delete key deletion */
                 boolean backspace = this.isBackspace();
 
                 for (int i = 0; i < this.text.length(); i++)

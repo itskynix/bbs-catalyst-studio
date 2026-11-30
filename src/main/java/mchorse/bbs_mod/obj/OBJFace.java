@@ -1,13 +1,7 @@
 package mchorse.bbs_mod.obj;
 
-/**
- * Face that holds indices for loading data
- */
 public class OBJFace
 {
-    /**
-     * List of idxGroup groups for a face triangle (3 vertices per face).
-     */
     public OBJIndexGroup[] idxGroups = new OBJIndexGroup[3];
 
     public OBJFace(String[] lines)
@@ -18,10 +12,6 @@ public class OBJFace
         }
     }
 
-    /**
-     * Parse index group from a string in format of "1/2/3". It can be also 
-     * "1//3" if the model doesn't provides texture coordinates.
-     */
     private OBJIndexGroup parseLine(String line)
     {
         OBJIndexGroup idxGroup = new OBJIndexGroup();
@@ -32,7 +22,6 @@ public class OBJFace
 
         if (length > 1)
         {
-            /* It can be empty if the obj does not define text coords */
             String textCoord = lineTokens[1];
 
             if (!textCoord.isEmpty())

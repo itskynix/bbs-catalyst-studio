@@ -22,19 +22,12 @@ import java.util.zip.DeflaterOutputStream;
 import java.util.zip.Inflater;
 import java.util.zip.InflaterInputStream;
 
-/**
- * What the recorded player had on it and how it was doing, tick by tick.
- *
- * <p>Version 2 deduplicates serialized item NBT payloads through {@link RecapPool} while keeping
- * version 1 files readable.</p>
- */
 public class RecapGear
 {
     private static final int MAGIC = 0x52434731;
     private static final int VERSION = 2;
     private static final int MAX_SAMPLES = 20 * 60 * 60 * 6;
 
-    /** Slots 0 to 8 are the hotbar, 9 the off hand, 10 to 13 the armor from the feet up. */
     public static final int SLOTS = 14;
     public static final int OFF_HAND = 9;
     public static final int ARMOR = 10;
@@ -57,7 +50,6 @@ public class RecapGear
     public record Change(int tick, ItemStack stack)
     {}
 
-    /** One moment of it. */
     public static class Frame
     {
         public int selected;
@@ -125,7 +117,6 @@ public class RecapGear
         return slot == OFF_HAND ? inventory.offHand.get(0) : inventory.armor.get(slot - ARMOR);
     }
 
-    /** Keeps the player as it is this tick; {@code gameMode} is the game mode's id, or -1. */
     public void add(PlayerEntity player, int gameMode)
     {
         PlayerInventory inventory = player.getInventory();
@@ -147,7 +138,6 @@ public class RecapGear
             player.getAir(), player.experienceLevel, player.experienceProgress, player.getArmor(), gameMode);
     }
 
-    /** Seeds a fresh slice with the latest items held at the end of {@code previous}. */
     public void seedFrom(RecapGear previous)
     {
         if (previous == null || previous.isEmpty())
@@ -168,7 +158,6 @@ public class RecapGear
         }
     }
 
-    /** Appends another slice's samples and sparse item changes. */
     public void append(RecapGear other)
     {
         if (other == null || other.isEmpty())
@@ -200,7 +189,6 @@ public class RecapGear
         }
     }
 
-    /** The last tick again, so the frames keep step with the ticks while there is no player. */
     public void repeat()
     {
         if (this.size == 0)
@@ -245,7 +233,6 @@ public class RecapGear
         this.mode[i] = (byte) mode;
     }
 
-    /** It at {@code time}, in ticks: the tick at or before it; false when empty. */
     public boolean sample(float time, Frame out)
     {
         if (this.size == 0)
@@ -299,7 +286,6 @@ public class RecapGear
         return found;
     }
 
-    /** The last {@code count} ticks of another, the items as they were where they start. */
     public static RecapGear tail(RecapGear from, int count)
     {
         RecapGear gear = new RecapGear();
@@ -336,7 +322,6 @@ public class RecapGear
         return gear;
     }
 
-    /** Drops the oldest ticks so no more than about {@code limit} are kept, in chunks. */
     public void trim(int limit)
     {
         if (this.size < limit + Math.max(20, limit / 8))

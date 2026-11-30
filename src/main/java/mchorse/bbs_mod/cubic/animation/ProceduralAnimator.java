@@ -23,11 +23,6 @@ import java.util.List;
 
 public class ProceduralAnimator implements IAnimator
 {
-    /**
-     * {@code BipedEntityModel.setAngles}' riding block, in vanilla's own terms - radians and
-     * vanilla's signs - off the 1.20.4 bytecode, the same way the arm poses were taken. Each
-     * rig converts them into its own units and directions where they're applied.
-     */
     private static final float RIDING_ARM_PITCH = -0.62831855F;
     private static final float RIDING_LEG_PITCH = -1.4137167F;
     private static final float RIDING_LEG_YAW = 0.31415927F;
@@ -53,20 +48,11 @@ public class ProceduralAnimator implements IAnimator
         this.basePost = this.createAction(this.basePost, actions.getConfig("base_post"), true);
     }
 
-    /**
-     * Create an action with default priority
-     */
     public ActionPlayback createAction(ActionPlayback old, ActionConfig config, boolean looping)
     {
         return this.createAction(old, config, looping, 1);
     }
 
-    /**
-     * Create an action playback based on given arguments. This method
-     * is used for creating actions so it was easier to tell which
-     * actions are missing. Besides that, you can pass an old action so
-     * in form merging situation it wouldn't interrupt animation.
-     */
     public ActionPlayback createAction(ActionPlayback old, ActionConfig config, boolean looping, int priority)
     {
         Animations animations = this.model == null ? null : this.model.getAnimations();
@@ -78,13 +64,11 @@ public class ProceduralAnimator implements IAnimator
 
         Animation action = animations.get(config.name);
 
-        /* If given action is missing, then omit creation of ActionPlayback */
         if (action == null)
         {
             return null;
         }
 
-        /* If old is the same, then there is no point creating a new one */
         if (old != null && old.action == action)
         {
             old.config = config;
@@ -99,7 +83,6 @@ public class ProceduralAnimator implements IAnimator
     @Override
     public void update(IEntity entity)
     {
-        /* Update primary actions */
         if (this.basePre != null)
         {
             this.basePre.update();
@@ -139,7 +122,6 @@ public class ProceduralAnimator implements IAnimator
         boolean isRolling = target.getRoll() > 4;
         boolean isInSwimmingPose = target.getEntityPose() == EntityPose.SWIMMING;
 
-        /* Common variables */
         float handSwingProgress = target.getHandSwingProgress(transition);
         float age = target.getAge() + transition;
         float bodyYaw = Lerps.lerp(target.getPrevBodyYaw(), target.getBodyYaw(), transition);
@@ -150,8 +132,6 @@ public class ProceduralAnimator implements IAnimator
         float limbPhase = target.getLimbPos(transition);
         float leaningPitch = target.getLeaningPitch(transition);
 
-        /* Holding something up stops the swimming stroke - vanilla checks isUsingItem, and a
-         * use pose is exactly what that resolves to here. */
         boolean usingItem = ItemUsePose.get(target, true) != null || ItemUsePose.get(target, false) != null;
 
         float coefficient = 1F;
@@ -168,8 +148,6 @@ public class ProceduralAnimator implements IAnimator
         {
             model.applyPose(armature.getSneakingPose());
 
-            /* The code below finalizes bones in euler, and the sneaking pose fully lives in its euler
-             * readback — drop the composed orientation so the euler writes stay authoritative. */
             for (ModelGroup group : model.getAllGroups())
             {
                 group.orient = null;
@@ -181,7 +159,6 @@ public class ProceduralAnimator implements IAnimator
             }
         }
 
-        /* For regular models */
         if (model instanceof Model)
         {
             ModelGroup leftArm = null;
@@ -197,9 +174,6 @@ public class ProceduralAnimator implements IAnimator
                 {
                     if (target.isUsingRiptide())
                     {
-                        /* Riptide spin was rotate.x·rotate2.y (a pitch then a Y spin
-                         * composed after); with rotate2 gone, hold that exact
-                         * composition as a quaternion (degrees for cubic current). */
                         group.current.rotationMode = Transform.RotationMode.QUATERNION;
                         group.current.quat.set(Matrices.toQuaternionZYXDegrees(-90.0F - pitch, 0F, 0F)
                             .mul(Matrices.toQuaternionZYXDegrees(0F, age * -75.0F, 0F)));
@@ -244,7 +218,6 @@ public class ProceduralAnimator implements IAnimator
                 else if (!headBone.isEmpty() && group.id.equals(headBone))
                 {
                     headGroup = group;
-                    /* The look direction must not erase the authored sneaking head offset. */
                     float sneakX = target.isSneaking() ? group.current.rotate.x - group.initial.rotate.x : 0F;
                     float sneakY = target.isSneaking() ? group.current.rotate.y - group.initial.rotate.y : 0F;
                     if (target.isSneaking()) group.current.rotate.x = group.initial.rotate.x;
@@ -299,9 +272,6 @@ public class ProceduralAnimator implements IAnimator
                 }
             }
 
-            /* Vanilla seats a rider right here, after the base angles and before the arms are
-             * posed: hips up, knees apart, arms dropped. Cubic bones are degrees and read
-             * x = -pitch, y = -yaw, z = +roll. */
             if (target.isRiding())
             {
                 if (rightArm != null) rightArm.current.rotate.x += -MathUtils.toDeg(RIDING_ARM_PITCH);
@@ -322,10 +292,6 @@ public class ProceduralAnimator implements IAnimator
                 }
             }
 
-            /* Vanilla poses the arms right here, after the base angles and before
-             * the swing: an item lowers the arm, a drawn bow / raised shield /
-             * charged crossbow take over both. Cubic bones are degrees and read
-             * x = -pitch, y = -yaw (the terms above are written that way). */
             if (leftArm != null && rightArm != null)
             {
                 ModelGroup head = headGroup;
@@ -374,8 +340,6 @@ public class ProceduralAnimator implements IAnimator
                 rightArm.current.rotate.z += MathUtils.toDeg(MathHelper.sin(handSwingProgress * MathUtils.PI) * -0.4F);
             }
 
-            /* Last, the way vanilla does it: the stroke overrides the walk the limbs were given
-             * above, weighted by how flat the body has gone. */
             if (leaningPitch > 0F)
             {
                 VanillaSwimPose.apply(
@@ -384,7 +348,6 @@ public class ProceduralAnimator implements IAnimator
                 );
             }
         }
-        /* For BOBJ models */
         else
         {
             BOBJBone bobjLeftArm = null;
@@ -400,7 +363,6 @@ public class ProceduralAnimator implements IAnimator
                 {
                     if (target.isUsingRiptide())
                     {
-                        /* See the cubic riptide above; BOBJ channels are radians. */
                         bone.transform.rotationMode = Transform.RotationMode.QUATERNION;
                         bone.transform.quat.set(Matrices.toQuaternionZYXRadians(MathUtils.toRad(-90.0F - pitch), 0F, 0F)
                             .mul(Matrices.toQuaternionZYXRadians(0F, MathUtils.toRad(age * -75.0F), 0F)));
@@ -449,7 +411,6 @@ public class ProceduralAnimator implements IAnimator
                 else if (!headBone.isEmpty() && bone.name.equals(headBone))
                 {
                     bobjHead = bone;
-                    /* BOBJ pose offsets are already radians; its reset transform is identity. */
                     float sneakX = target.isSneaking() ? bone.transform.rotate.x : 0F;
                     float sneakY = target.isSneaking() ? bone.transform.rotate.y : 0F;
                     if (target.isSneaking()) bone.transform.rotate.x = 0F;
@@ -500,8 +461,6 @@ public class ProceduralAnimator implements IAnimator
                 }
             }
 
-            /* Same seat for BOBJ rigs: already radians, and their limbs read x = -pitch,
-             * y = +yaw, z = -roll (the arm bob above writes them that way). */
             if (target.isRiding())
             {
                 if (bobjRightArm != null) bobjRightArm.transform.rotate.x += -RIDING_ARM_PITCH;
@@ -522,9 +481,6 @@ public class ProceduralAnimator implements IAnimator
                 }
             }
 
-            /* Same stage for BOBJ rigs: radians, and their arms read x = -pitch,
-             * y = +yaw (the swing block below writes them that way), while their
-             * head reads x = +pitch, y = -yaw. */
             if (bobjLeftArm != null && bobjRightArm != null)
             {
                 BOBJBone head = bobjHead;
@@ -587,10 +543,6 @@ public class ProceduralAnimator implements IAnimator
         }
     }
 
-    /**
-     * A cubic bone spoken in vanilla: degrees flipped into radians, x = -pitch, y = -yaw,
-     * z = +roll (the arm bob above writes the roll that way).
-     */
     private static VanillaBone cubicBone(ModelGroup group)
     {
         if (group == null)
@@ -638,9 +590,6 @@ public class ProceduralAnimator implements IAnimator
         };
     }
 
-    /**
-     * A BOBJ bone spoken in vanilla: already radians, x = -pitch, y = +yaw, z = -roll.
-     */
     private static VanillaBone bobjBone(BOBJBone bone)
     {
         if (bone == null)

@@ -8,14 +8,8 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 
 import java.util.List;
 
-/**
- * How a cube's six sides read in the model editor: the arrow each one is drawn by, and what it is
- * called. The weld rows of the configuration editor and the unwrap rows of the model editor both
- * name sides, and they name them the same way.
- */
 public final class ModelFaces
 {
-    /** The sides in the enum's own order, for a picker to walk. */
     public static final List<CubeFace> ALL = List.of(CubeFace.values());
 
     private static final Icon[] ICONS = {Icons.FORWARD, Icons.BACKWARD, Icons.ARROW_RIGHT, Icons.ARROW_LEFT, Icons.ARROW_UP, Icons.ARROW_DOWN};
@@ -37,7 +31,6 @@ public final class ModelFaces
         return LABELS[face.ordinal()];
     }
 
-    /** The icon a side is shown by, from the name a weld calls it; null when the name names none. */
     public static Icon icon(String face)
     {
         CubeFace value = CubeFace.fromName(face);

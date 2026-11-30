@@ -9,17 +9,6 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import org.joml.Matrix4f;
 import org.joml.Vector2f;
 
-/**
- * Shared rotate-mode gizmo interaction for any {@link GizmoViewport}:
- * gizmo-handle dragging, the screen-projected 3D rotate sphere (hover
- * highlight + trackball), and the deferred bone-vs-sphere pick (a press on
- * a bone inside the sphere disc starts a trackball if dragged, or selects
- * the bone if released without dragging).
- *
- * <p>One instance per viewport. The host forwards {@link #mouseClicked},
- * {@link #mouseReleased} and a per-frame {@link #update} (after the gizmo
- * has rendered), and calls {@link #stop} when the interaction ends.
- */
 public class GizmoInteraction
 {
     private static final int SPHERE_PICK_MIN_RADIUS_PX = 12;
@@ -45,22 +34,11 @@ public class GizmoInteraction
         return this.sphereHovered;
     }
 
-    /**
-     * Both passes in priority order — for hosts that have no click-competing
-     * handler between them. Those that do (actor pick in the film editor,
-     * model-block fill) must instead call {@link #mouseClickedHandle} first,
-     * then their own pick, then {@link #mouseClickedSphere} last.
-     */
     public boolean mouseClicked(UIContext context)
     {
         return this.mouseClickedHandle(context) || this.mouseClickedSphere(context);
     }
 
-    /**
-     * Highest priority: the gizmo's own move/scale/rotate handles (stencil id
-     * in [STENCIL_X, STENCIL_MAX]). They render on top, so they must beat
-     * everything behind them. Call BEFORE the viewport's own picks.
-     */
     public boolean mouseClickedHandle(UIContext context)
     {
         if (context.mouseButton != 0)
@@ -83,14 +61,6 @@ public class GizmoInteraction
         return false;
     }
 
-    /**
-     * Lowest priority: the rotation sphere's screen-space disc — a deferred
-     * bone-vs-sphere pick when a form is under the cursor, or a trackball
-     * start on empty space. The disc is a flat screen circle unrelated to the
-     * stencil ordering, so it otherwise eats any click within its radius.
-     * Call AFTER all of the viewport's clickable things (icons, actor markers,
-     * model blocks) so it only takes what nothing else wanted.
-     */
     public boolean mouseClickedSphere(UIContext context)
     {
         if (context.mouseButton != 0)
@@ -141,12 +111,6 @@ public class GizmoInteraction
         return false;
     }
 
-    /**
-     * Per-frame upkeep: promote a deferred pick to a trackball once the
-     * cursor drags past the threshold, then refresh the sphere hover. Call
-     * after the gizmo has rendered this frame (so its render matrix and
-     * radius are current).
-     */
     public void update(UIContext context)
     {
         this.pumpDrag(context);
@@ -154,13 +118,6 @@ public class GizmoInteraction
         this.updateSphereHover(context);
     }
 
-    /**
-     * Keep a running gesture moving when the editor that owns it is NOT drawn — the film's
-     * replay-root gizmo edits a transform with no visible fields at all, and a bone drag
-     * froze the moment its keyframe panel was closed. The session itself decides whether it
-     * is owed the pump (see {@link TransformGesture#pumpIfHidden}); a drawn editor pumps
-     * from its own render.
-     */
     private void pumpDrag(UIContext context)
     {
         TransformGesture gesture = Gizmo.INSTANCE.getTrackedGesture();
@@ -171,35 +128,16 @@ public class GizmoInteraction
         }
     }
 
-    /**
-     * Draw this viewport's gizmo visual in the UI pass: always-on-top and
-     * through the UI pipeline, so its translucent parts (rotation sphere, sweep
-     * pie, view ring) blend correctly — the world shaders that used to draw it
-     * mangled their transparency. It pairs with the model-view captured in the
-     * viewport's world / 3D pass ({@link Gizmo#captureVisual} or
-     * {@link Gizmo#renderStencil}). Call before {@link #update} so the sphere's
-     * on-screen radius is current for the hover check.
-     */
     public void renderGizmo(UIContext context)
     {
         Gizmo.INSTANCE.renderInterface(context, this.viewport.getGizmoProjection(), this.viewport.getGizmoArea());
     }
 
-    /**
-     * Composite the trackball sphere's hover highlight over this viewport. Call
-     * from the host's GUI overlay pass (after its own stencil hover), so the
-     * sphere reads with the same screen-space highlight as bones and handles.
-     */
     public void renderSphereHighlight(UIContext context)
     {
         Gizmo.INSTANCE.renderSphereHighlight(context, this.viewport.getGizmoProjection(), this.viewport.getGizmoArea());
     }
 
-    /**
-     * Draw the active drag's numeric readout (rotation degrees, move offset or
-     * scale delta) as a small card just above the gizmo's on-screen origin. Call
-     * from the host's GUI overlay pass, alongside {@link #renderSphereHighlight}.
-     */
     public void renderReadout(UIContext context)
     {
         String readout = Gizmo.INSTANCE.getDragReadout();

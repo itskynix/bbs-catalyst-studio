@@ -72,7 +72,6 @@ public abstract class UICRUDOverlayPanel extends UIOverlayPanel
         }
     }
 
-    /** The ⇅ button next to the search bar: the order the documents are listed in. */
     private UIIcon createSortButton()
     {
         UIIcon sort = new UIIcon(Icons.FILTER, (b) -> b.getContext().replaceContextMenu((menu) ->
@@ -98,31 +97,16 @@ public abstract class UICRUDOverlayPanel extends UIOverlayPanel
         return sort;
     }
 
-    /**
-     * Whether duplicate/rename/remove and folders are offered. Asset-backed panels (e.g. the model
-     * editor) turn this off; the buttons still exist as fields, they're just never mounted. Default true.
-     */
     public boolean showActionButtons()
     {
         return true;
     }
 
-    /**
-     * Whether a new document can be made: the add button, and the landing screen's "new" entry.
-     * Apart from {@link #showActionButtons()} because a panel may make new documents of a kind it
-     * can't otherwise manage — the model editor makes models, but doesn't rename or delete them.
-     */
     public boolean canCreate()
     {
         return this.showActionButtons();
     }
 
-    /**
-     * Ask for a name and create a document with it; with Shift held the name is picked automatically.
-     *
-     * <p>The context is passed in rather than taken from this panel: the landing screen asks for a
-     * new document while the data manager itself is not on screen, and an unmounted panel has none.</p>
-     */
     public void addNewData(UIContext context)
     {
         if (Window.isShiftPressed())
@@ -163,13 +147,10 @@ public abstract class UICRUDOverlayPanel extends UIOverlayPanel
         }
     }
 
-    /* CRUD */
-
     protected void addNewData(UIContext context, MapType data)
     {
         IKey title = this.getNewDataTitle();
 
-        /* A panel that names what it creates gets the modern text input window */
         if (title != null)
         {
             UINameInputOverlayPanel input = new UINameInputOverlayPanel(
@@ -196,7 +177,6 @@ public abstract class UICRUDOverlayPanel extends UIOverlayPanel
         UIOverlay.addOverlay(context, panel);
     }
 
-    /** The title of the window that asks for a new document's name; null keeps the plain prompt. */
     protected IKey getNewDataTitle()
     {
         return null;

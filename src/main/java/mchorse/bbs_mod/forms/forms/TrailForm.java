@@ -9,7 +9,6 @@ import mchorse.bbs_mod.settings.values.core.ValueLink;
 
 public class TrailForm extends Form
 {
-    /** Also what its main tab in the form editor wears — see {@link Form#getIcon()}. */
     public static final Icon ICON = Icons.PLAY;
 
     public final ValueLink texture = new ValueLink("texture", Link.assets("textures/default_trail.png"));

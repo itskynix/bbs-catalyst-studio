@@ -9,7 +9,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** The same as {@code ThirdPersonFadeMixin}, for Sodium's own block renderer. Only applied while Sodium is loaded. */
 @Mixin(value = BlockRenderer.class, remap = false)
 public class ThirdPersonFadeSodiumMixin
 {

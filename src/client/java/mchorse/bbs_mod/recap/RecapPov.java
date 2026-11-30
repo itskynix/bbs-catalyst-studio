@@ -22,20 +22,6 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * The recorded point of view: what the player's own interface showed, kept by the film studio's own
- * point of view recorder ({@link PovRecorder}: the screens opened, the cursor, the status effects,
- * the toasts, the totem, the hands' swing and dip, the walking bob), so Recap Studio plays it back
- * through the same point of view as a film.
- *
- * <p><b>Segments.</b> The recorder keys into keyframe channels, which grow slower to insert into the
- * longer they get, so a recording is cut into segments of a minute, each with a recorder of its own
- * and times of its own. A playback reads the one segment the moment is in.</p>
- *
- * <p><b>Playing.</b> {@link #replay} makes, for the segment of a moment, a replay no film holds: its
- * point of view the recorded one, its hotbar, selected slot, off hand and armour from
- * {@link RecapGear}, which a film's replay keeps in its own channels.</p>
- */
 public class RecapPov
 {
     private static final int SEGMENT_TICKS = 1200;
@@ -43,7 +29,6 @@ public class RecapPov
     private static final class Segment
     {
         private int start;
-        /* One of the two: still recording, or sealed */
         private PovRecorder recorder;
         private MapType data;
         private Replay replay;
@@ -66,8 +51,6 @@ public class RecapPov
         this.segments.clear();
     }
 
-    /* Recording */
-
     private Segment recording()
     {
         Segment last = this.segments.isEmpty() ? null : this.segments.get(this.segments.size() - 1);
@@ -75,7 +58,6 @@ public class RecapPov
         return last == null || last.recorder == null ? null : last;
     }
 
-    /** Keeps the interface as it is at {@code tick} of the recording. */
     public void record(int tick, ClientPlayerEntity player)
     {
         Segment current = this.recording();
@@ -99,7 +81,6 @@ public class RecapPov
         }
         catch (Exception e)
         {
-            /* An interface that cannot be read is missing from the point of view, nothing else stops */
             BBSMod.LOGGER.warn("Recap could not keep the point of view of a tick", e);
         }
     }
@@ -124,7 +105,6 @@ public class RecapPov
         }
     }
 
-    /** Ends a segment's recording: what is open closes, its clips go onto its own timeline. */
     private static void seal(Segment segment, int length)
     {
         PovRecorder recorder = segment.recorder;
@@ -155,7 +135,6 @@ public class RecapPov
         }
     }
 
-    /** Lets go of the segments that ended before {@code tick}, for the instant buffer. */
     public void dropBefore(int tick)
     {
         while (this.segments.size() > 1 && this.segments.get(1).start <= tick)
@@ -164,10 +143,6 @@ public class RecapPov
         }
     }
 
-    /**
-     * A copy of what lies between {@code from} and {@code to} with {@code from} as its start; the
-     * segment being recorded is ended first, and the next tick begins another.
-     */
     public RecapPov extract(int from, int to)
     {
         Segment current = this.recording();
@@ -195,8 +170,6 @@ public class RecapPov
 
         return copy;
     }
-
-    /* Files */
 
     public boolean write(File file)
     {
@@ -273,15 +246,11 @@ public class RecapPov
         }
     }
 
-    /* Playing */
-
-    /** The playback of one recap's point of view: the replays made of its segments, once each. */
     public static final class Playback
     {
         private final RecapPov recorded;
         private final RecapGear gear;
         private final RecapMotion motion;
-        /* For a recap kept before the point of view was: segments made from what it did keep */
         private final List<Segment> made = new ArrayList<>();
 
         private Replay replay;
@@ -294,7 +263,6 @@ public class RecapPov
             this.motion = motion;
         }
 
-        /** The replay of the moment {@code source} of the recording, whose ticks count from {@link #start}. */
         public Replay replay(float source)
         {
             int tick = Math.max(0, (int) Math.floor(source));
@@ -311,7 +279,6 @@ public class RecapPov
             return this.replay;
         }
 
-        /** Where in the recording the last replay given starts. */
         public int start()
         {
             return this.start;
@@ -381,7 +348,6 @@ public class RecapPov
             return replay;
         }
 
-        /** The items in the replay's own channels, and the bars where the point of view did not keep them. */
         private void fillGear(Replay replay, int start, int from, int to)
         {
             if (this.gear == null || this.gear.isEmpty())
@@ -447,7 +413,6 @@ public class RecapPov
             }
         }
 
-        /** The walking bob from the recorded stride, for a recap whose point of view did not keep it. */
         private void fillBob(ReplayPov pov, int start, int from, int to)
         {
             if (this.motion == null || this.motion.isEmpty() || !pov.bobPhase.isEmpty())
@@ -481,7 +446,6 @@ public class RecapPov
             }
         }
 
-        /** A value held until the next change, as the game shows it. */
         private static <T> void hold(KeyframeChannel<T> channel, int at, T value)
         {
             Keyframe<T> key = channel.get(channel.insert(at, value));

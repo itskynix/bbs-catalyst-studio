@@ -43,18 +43,10 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * Modern Morphing Studio & Live 3D Podium Screen.
- * Features a split 2-pane studio layout:
- * - Left Pane (38%): Illuminated 3D Podium scene with turntable idle rotation, scale pop, metadata & Morph action.
- * - Right Pane (62%): Search bar, category filter pills, symmetric card grid with smooth hover lift and instant morphing.
- */
 public class UIMorphStudioScreen extends UIElement
 {
-    /** What the studio asks of whoever hosts it: the morphing panel, or a form picker. */
     public interface Host
     {
-        /** The form was chosen: morph into it, or hand it to whatever asked for a form. */
         void confirmForm(Form form);
 
         void editForm(Form form);
@@ -76,7 +68,6 @@ public class UIMorphStudioScreen extends UIElement
     private IKey title;
     private final LandingBackdrop backdrop = new LandingBackdrop();
 
-    /* Sol Panel (38% - Canlı Podyum) */
     private final UIElement leftPanel;
     public final UIMorphPodiumRenderer podium;
     private final UILabel formNameLabel;
@@ -87,7 +78,6 @@ public class UIMorphStudioScreen extends UIElement
     private final UIIcon resetBtn;
     private final UIButton morphBtn;
 
-    /* Sağ Panel (62% - Form Kataloğu) */
     private final UIElement rightPanel;
     private final UITextbox searchBox;
     private final UIElement pillsRow;
@@ -95,10 +85,8 @@ public class UIMorphStudioScreen extends UIElement
     private final UILabel sectionTitle;
     private final UIScrollView cardsScroll;
 
-    /** The folders of models that are folded shut, by folder path ('' for the models in none); kept for the whole session */
     private static final Set<String> FOLDED = new HashSet<>();
 
-    /** How large the cards are, in pixels; Ctrl and the wheel change it, and it is kept for the whole session */
     private static int cardSize = 104;
     private static final int CARD_MIN = 56;
     private static final int CARD_MAX = 160;
@@ -106,7 +94,6 @@ public class UIMorphStudioScreen extends UIElement
     private static final int CARD_GAP = 6;
     private static final int HEADER_HEIGHT = 22;
 
-    /* Veri ve Durum */
     private final Set<String> favorites = new HashSet<>();
     private final List<Form> allForms = new ArrayList<>();
     private final List<Form> recentForms = new ArrayList<>();
@@ -125,10 +112,8 @@ public class UIMorphStudioScreen extends UIElement
 
         this.loadFavorites();
 
-        /* 1. Arka plan atmosferik tuval */
         this.add(new UIRenderable((context) -> this.backdrop.render(context, this.area)));
 
-        /* 2. Üst Araç ve Başlık Çubuğu */
         UIElement topBar = new UIElement();
         topBar.relative(this).x(10).y(6).w(1F, -20).h(20);
 
@@ -160,7 +145,6 @@ public class UIMorphStudioScreen extends UIElement
         }
         this.add(topBar);
 
-        /* 3. Sol Panel (%38 - Canlı Podyum) */
         this.leftPanel = new UIElement();
         this.leftPanel.relative(this).x(0).y(28).w(0.38F).h(1F, -28);
 
@@ -172,7 +156,6 @@ public class UIMorphStudioScreen extends UIElement
         this.podium = new UIMorphPodiumRenderer();
         this.podium.relative(this.leftPanel).x(6).y(6).w(1F, -12).hTo(this.leftPanel.getFlex(), 1F, -114);
 
-        /* Podyum altı metadata kartı ve aksiyon butonları */
         UIElement metaPanel = new UIElement();
         metaPanel.relative(this.leftPanel).x(8).y(1F, -110).w(1F, -16).h(104);
 
@@ -225,7 +208,6 @@ public class UIMorphStudioScreen extends UIElement
         this.leftPanel.add(this.podium, metaPanel);
         this.add(this.leftPanel);
 
-        /* 4. Sağ Panel (%62 - Form Kataloğu) */
         this.rightPanel = new UIElement()
         {
             @Override
@@ -262,7 +244,6 @@ public class UIMorphStudioScreen extends UIElement
             this.renderPanel(context, this.rightPanel.area, 0xf00c1017);
         }));
 
-        /* Arama kutusu */
         UIElement searchContainer = new UIElement();
         searchContainer.relative(this.rightPanel).x(8).y(8).w(1F, -16).h(22);
 
@@ -282,7 +263,6 @@ public class UIMorphStudioScreen extends UIElement
         }));
         searchContainer.add(this.searchBox);
 
-        /* Kategori Filtre Butonları (Pills) */
         this.pillsRow = new UIElement();
         this.pillsRow.relative(this.rightPanel).x(8).y(34).w(1F, -16).h(20);
 
@@ -294,12 +274,10 @@ public class UIMorphStudioScreen extends UIElement
             this.pillsRow.add(pill);
         }
 
-        /* Dinamik Bölüm Başlığı */
         this.sectionTitle = UI.label(UIKeys.MORPH_STUDIO_RECENT_TITLE).color(Colors.setA(Colors.WHITE, 0.65F));
         this.sectionTitle.labelAnchor(0, 0.5F);
         this.sectionTitle.relative(this.rightPanel).xy(10, 58).w(1F, -20).h(16);
 
-        /* Kaydırılabilir Simetrik Kart Izgarası */
         this.cardsScroll = new UIScrollView();
         this.cardsScroll.relative(this.rightPanel).x(6).y(76).w(1F, -12).h(1F, -82);
         this.cardsScroll.scroll.scrollSpeed = 24;
@@ -460,7 +438,6 @@ public class UIMorphStudioScreen extends UIElement
             return;
         }
 
-        /* Recent forms */
         for (FormCategory category : formCategories.getRecentForms().getCategories())
         {
             for (Form f : category.getForms())
@@ -472,7 +449,6 @@ public class UIMorphStudioScreen extends UIElement
             }
         }
 
-        /* Full catalog */
         for (FormCategory category : formCategories.getAllCategories())
         {
             if (category instanceof RecentFormCategory)
@@ -499,7 +475,6 @@ public class UIMorphStudioScreen extends UIElement
 
         String query = this.searchQuery.toLowerCase();
 
-        /* Arama ve kategori filtreleme */
         for (Form form : this.allForms)
         {
             if (!this.currentCategory.matches(form, this.favorites, this.recentForms))
@@ -522,7 +497,6 @@ public class UIMorphStudioScreen extends UIElement
             this.displayedForms.add(form);
         }
 
-        /* Son Kullanılanlar sekmesi: en son kullanılanlar önce, sonra favoriler */
         if (this.currentCategory == UIMorphCategory.RECENT)
         {
             this.displayedForms.sort((a, b) ->
@@ -548,7 +522,6 @@ public class UIMorphStudioScreen extends UIElement
             this.displayedForms.sort((a, b) -> UIMorphNaming.title(a).compareToIgnoreCase(UIMorphNaming.title(b)));
         }
 
-        /* Başlık güncelleme */
         if (!query.isEmpty())
         {
             this.sectionTitle.label = UIKeys.MORPH_STUDIO_SEARCH_TITLE.format(this.searchQuery);
@@ -558,7 +531,6 @@ public class UIMorphStudioScreen extends UIElement
             this.sectionTitle.label = this.currentCategory.title;
         }
 
-        /* Modeller klasörlerine göre gruplanır: Modeller sekmesinde hepsi, Tümü sekmesinde modeller */
         if (this.currentCategory == UIMorphCategory.MODELS || this.currentCategory == UIMorphCategory.ALL)
         {
             this.addGrouped(!query.isEmpty());
@@ -581,12 +553,6 @@ public class UIMorphStudioScreen extends UIElement
         this.cardsScroll.add(new UIMorphFormCard(this, form).relative(this.cardsScroll));
     }
 
-    /**
-     * The forms in the order they are shown, the models under a heading for each folder they sit in:
-     * the forms that are not models first, then the folders in alphabetical order and last the
-     * models in none. A folded folder shows its heading only, unless a search is on: then every
-     * folder with a match is open, and a folder with none is not there at all.
-     */
     private void addGrouped(boolean searching)
     {
         java.util.TreeMap<String, List<Form>> groups = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
@@ -613,7 +579,6 @@ public class UIMorphStudioScreen extends UIElement
 
         List<String> order = new ArrayList<>(groups.keySet());
 
-        /* The models in no folder come last, whatever the alphabet says */
         if (order.remove(""))
         {
             order.add("");
@@ -646,7 +611,6 @@ public class UIMorphStudioScreen extends UIElement
         this.refresh();
     }
 
-    /** Grows or shrinks the cards, keeping the list at about the same place in itself */
     private void zoomCards(int delta)
     {
         int size = Math.max(CARD_MIN, Math.min(CARD_MAX, cardSize + delta));
@@ -665,7 +629,6 @@ public class UIMorphStudioScreen extends UIElement
         this.cardsScroll.scroll.clamp();
     }
 
-    /** Pills are as wide as their words; when the row is too narrow they all shrink alike. */
     private void layoutPills()
     {
         int gap = 4;
@@ -698,10 +661,6 @@ public class UIMorphStudioScreen extends UIElement
         this.cardsScroll.resize();
     }
 
-    /**
-     * Puts the cards in a grid of the chosen size, centred, and every folder heading on a row of its
-     * own across the whole width; the grid starts again under each heading.
-     */
     private void layoutCards()
     {
         int size = cardSize;
@@ -783,9 +742,6 @@ public class UIMorphStudioScreen extends UIElement
         return super.subKeyPressed(context);
     }
 
-    /* Rendering */
-
-    /** A panel's ground and its outer edges; the edge the panels share is the divider's. */
     private void renderPanel(UIContext context, Area a, int bg)
     {
         int border = BBSSettings.color(BBSSettings.dividerColor(), Colors.A12);
@@ -804,7 +760,6 @@ public class UIMorphStudioScreen extends UIElement
         }
     }
 
-    /** The one line between the panels, with one soft shadow on the catalogue's side instead of two stacked ones. */
     private void renderDivider(UIContext context)
     {
         Area a = this.rightPanel.area;
@@ -836,8 +791,6 @@ public class UIMorphStudioScreen extends UIElement
         }
     }
 
-    /* Favoriler Kalıcılığı */
-
     private void loadFavorites()
     {
         try
@@ -861,7 +814,6 @@ public class UIMorphStudioScreen extends UIElement
         }
         catch (Exception e)
         {
-            /* Göz ardı et */
         }
     }
 
@@ -883,11 +835,8 @@ public class UIMorphStudioScreen extends UIElement
         }
         catch (Exception e)
         {
-            /* Göz ardı et */
         }
     }
-
-    /* Kategori Hapı (Pill) Bileşeni */
 
     public static class UICategoryPill extends UIClickable<UICategoryPill>
     {
@@ -947,13 +896,6 @@ public class UIMorphStudioScreen extends UIElement
         }
     }
 
-    /* Klasör Başlığı Bileşeni */
-
-    /**
-     * The heading of a folder of models, across the whole width: an arrow that points down while the
-     * folder is open and right while it is folded, the folder's name and, at the right end, how many
-     * models there are in it. A click folds or unfolds it.
-     */
     public static class UIFolderHeader extends UIClickable<UIFolderHeader>
     {
         private final String text;

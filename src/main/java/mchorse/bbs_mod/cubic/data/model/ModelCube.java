@@ -23,22 +23,10 @@ public class ModelCube implements IMapSerializable
     public Vector3f rotate = new Vector3f();
     public float inflate;
 
-    /**
-     * What the cube is called in the model editor's tree; empty for most cubes, which are named
-     * by their place in their group there. Nothing in the model refers to a cube by name, so
-     * names may repeat. Written to the file only when given.
-     */
     public String name = "";
 
-    /**
-     * The material this cube is drawn with, the same way {@link ModelMesh#material} names a mesh's:
-     * empty for the model's default texture, a name for a texture of its own — a layer over the
-     * entity, the wool over a sheep, drawn from the same bones as the body. Drives the per-material
-     * texture selection at render time.
-     */
     public String material = "";
 
-    /* Texture mapping */
     public ModelUV front;
     public ModelUV right;
     public ModelUV back;
@@ -46,14 +34,8 @@ public class ModelCube implements IMapSerializable
     public ModelUV top;
     public ModelUV bottom;
 
-    /**
-     * Where the sides that aren't drawn used to be on the sheet: a side taken away keeps its unwrap
-     * here, so giving it back puts it where it was. Written apart from {@code uvs}, so whatever reads
-     * only those still draws nothing on that side.
-     */
     private final Map<CubeFace, ModelUV> hiddenUVs = new EnumMap<>(CubeFace.class);
 
-    /** The unwrap of one of the cube's six sides, or null when that side isn't drawn at all. */
     public ModelUV getUV(CubeFace face)
     {
         return switch (face)
@@ -67,13 +49,11 @@ public class ModelCube implements IMapSerializable
         };
     }
 
-    /** The unwrap a side that isn't drawn will come back with; null for a drawn side, or one never drawn. */
     public ModelUV getHiddenUV(CubeFace face)
     {
         return this.hiddenUVs.get(face);
     }
 
-    /** Stop drawing a side, keeping its unwrap for when it's drawn again. */
     public void hideUV(CubeFace face)
     {
         ModelUV uv = this.getUV(face);
@@ -85,10 +65,6 @@ public class ModelCube implements IMapSerializable
         }
     }
 
-    /**
-     * Draw a side again with the unwrap it had — or, for a side that was never drawn, over the
-     * sheet's corner at the side's own size.
-     */
     public void showUV(CubeFace face)
     {
         if (this.getUV(face) != null)
@@ -108,7 +84,6 @@ public class ModelCube implements IMapSerializable
         this.setUV(face, uv);
     }
 
-    /** How big a side is on the sheet at a pixel of it per pixel of the model: across, then down, as it faces out. */
     public Vector2f faceSize(CubeFace face)
     {
         return switch (face)
@@ -119,7 +94,6 @@ public class ModelCube implements IMapSerializable
         };
     }
 
-    /** Give a side its unwrap, or null to stop drawing it — either way, what it was hidden with is forgotten. */
     public void setUV(CubeFace face, ModelUV uv)
     {
         this.hiddenUVs.remove(face);
@@ -137,10 +111,8 @@ public class ModelCube implements IMapSerializable
 
     public void setupBoxUV(Vector2f boxUV, boolean mirror)
     {
-        /* All six are laid out anew and drawn, so none has a place of its own left to come back to */
         this.hiddenUVs.clear();
 
-        /* North */
         float w = (float) Math.floor(this.size.x);
         float h = (float) Math.floor(this.size.y);
         float d = (float) Math.floor(this.size.z);
@@ -159,7 +131,6 @@ public class ModelCube implements IMapSerializable
 
         this.front = ModelUV.fromXY(tMinX, tMinY, tMaxX, tMaxY);
 
-        /* East */
         tMinX = boxUV.x;
         tMinY = boxUV.y + d;
         tMaxX = tMinX + d;
@@ -180,7 +151,6 @@ public class ModelCube implements IMapSerializable
 
         this.right = ModelUV.fromXY(tMinX, tMinY, tMaxX, tMaxY);
 
-        /* South */
         tMinX = boxUV.x + d * 2 + w;
         tMinY = boxUV.y + d;
         tMaxX = tMinX + w;
@@ -196,7 +166,6 @@ public class ModelCube implements IMapSerializable
 
         this.back = ModelUV.fromXY(tMinX, tMinY, tMaxX, tMaxY);
 
-        /* West */
         tMinX = boxUV.x + d + w;
         tMinY = boxUV.y + d;
         tMaxX = tMinX + d;
@@ -217,7 +186,6 @@ public class ModelCube implements IMapSerializable
 
         this.left = ModelUV.fromXY(tMinX, tMinY, tMaxX, tMaxY);
 
-        /* Up */
         tMinX = boxUV.x + d;
         tMinY = boxUV.y;
         tMaxX = tMinX + w;
@@ -233,7 +201,6 @@ public class ModelCube implements IMapSerializable
 
         this.top = ModelUV.fromXY(tMaxX, tMaxY, tMinX, tMinY);
 
-        /* Down */
         tMinX = boxUV.x + d + w;
         tMinY = boxUV.y + d;
         tMaxX = tMinX + w;
@@ -338,7 +305,6 @@ public class ModelCube implements IMapSerializable
         }
     }
 
-    /** Move the cube as a whole: its corner and the pivot it turns about go by the same step. */
     public void shift(Vector3f delta)
     {
         this.origin.add(delta);
@@ -372,7 +338,6 @@ public class ModelCube implements IMapSerializable
             data.putString("material", this.material);
         }
 
-        /* Ordered, as the cube's own keys are: a hash map would shuffle the faces on every save. */
         MapType uvs = new MapType(false);
 
         this.saveUVSide(uvs, "front", this.front);
@@ -403,7 +368,6 @@ public class ModelCube implements IMapSerializable
         }
     }
 
-    /** A side's key in the file, where {@code uvs} and {@code hidden_uvs} name it the same way. */
     private static String faceKey(CubeFace face)
     {
         return face.name().toLowerCase(Locale.ROOT);
@@ -417,11 +381,6 @@ public class ModelCube implements IMapSerializable
         }
     }
 
-    /**
-     * The whole cube from its data: what the data leaves out takes its default, so a cube read
-     * twice (the model editor's copies and undo snapshots) never keeps a rotation, an inflate or
-     * a face the data no longer has.
-     */
     @Override
     public void fromData(MapType data)
     {

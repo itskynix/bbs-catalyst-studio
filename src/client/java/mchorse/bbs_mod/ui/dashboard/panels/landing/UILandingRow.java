@@ -12,10 +12,6 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.function.Consumer;
 
-/**
- * One line of the landing screen's menu: an icon and a label, answering to the cursor the way
- * every row in the mod does — see {@link RowStyle}.
- */
 public class UILandingRow extends UIClickable<UILandingRow>
 {
     public static final int HEIGHT = 20;
@@ -26,7 +22,6 @@ public class UILandingRow extends UIClickable<UILandingRow>
     private final Icon icon;
     private final IKey label;
 
-    /** Wears the bar a colored context action wears — for the one entry that makes something new. */
     private boolean accent;
 
     public UILandingRow(Icon icon, IKey label, Consumer<UILandingRow> callback)
@@ -64,8 +59,6 @@ public class UILandingRow extends UIClickable<UILandingRow>
             RowStyle.hover(context.batcher, area.x, area.y, area.w, area.h, 0);
         }
 
-        /* Over the hover, not under it: the tag is short and bright, and it says what this entry
-         * is — which outranks the cursor merely being on it. */
         if (this.accent)
         {
             RowStyle.swatch(context.batcher, area.x, area.y, area.h, BBSSettings.primaryColor.get() & Colors.RGB);

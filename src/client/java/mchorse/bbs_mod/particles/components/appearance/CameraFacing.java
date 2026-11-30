@@ -1,8 +1,5 @@
 package mchorse.bbs_mod.particles.components.appearance;
 
-/**
- * Camera facing mode
- */
 public enum CameraFacing
 {
     ROTATE_XYZ("rotate_xyz"), ROTATE_Y("rotate_y"),

@@ -8,12 +8,6 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 import java.util.List;
 import java.util.Set;
 
-/**
- * Keeps the integrated physics engine's mixins out of the way when the standalone physics addon
- * is installed next to BBS CS. Both copies would hook the same methods and register the same
- * values on every form, and the second registration fails the whole game at start-up. With the
- * standalone one present, the integrated engine steps aside entirely (see {@link BBSPhysics#integrated()}).
- */
 public class PhysicsMixinPlugin implements IMixinConfigPlugin
 {
     @Override

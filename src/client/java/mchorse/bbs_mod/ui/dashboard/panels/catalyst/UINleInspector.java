@@ -36,15 +36,6 @@ import java.util.function.Consumer;
 import java.util.function.DoubleConsumer;
 import java.util.function.Function;
 
-/**
- * The inspector, the full height of the page on the right: the picked clip's name, and under the
- * Video, Audio, Effects and Transition tabs its settings in folding sections - transform (zoom with
- * a lock for both axes, position, rotation, anchor, flips), crop, composite (opacity, blend mode),
- * the clip's post-process effect stack, and how it comes in.
- *
- * <p>Transform and opacity go through the panel's keyframe-aware setter: a property with keyframes
- * gets one at the playhead, one without simply takes the value.</p>
- */
 public class UINleInspector extends UIElement
 {
     private static final int TABS_H = 20;
@@ -64,7 +55,6 @@ public class UINleInspector extends UIElement
     private final UILabel empty;
     private final UITextbox name;
 
-    /* Video */
     private final UISection textSection;
     private final UITextarea text;
     private final UISection sourceSection;
@@ -75,7 +65,6 @@ public class UINleInspector extends UIElement
     private final UISection transformSection;
     private final UISection cropSection;
 
-    /* Effects */
     private final UIPovEntryList<PostEffectStack.Layer> effects;
     private final UIElement effectFields;
     private final UILabel[] paramLabels = new UILabel[PostEffectStack.PARAMS];
@@ -106,7 +95,6 @@ public class UINleInspector extends UIElement
 
         this.add(this.name, this.empty);
 
-        /* ── Video ── */
         this.text = new UITextarea((Consumer<String>) (t) -> this.edit("text", (layer) -> layer.resourcePath = t));
         this.text.background().wrap(true).h(64);
 
@@ -143,7 +131,6 @@ public class UINleInspector extends UIElement
         UIToggle flipH = this.toggle(UIKeys.CATALYST_NLE_FLIP_H, (layer) -> layer.flipH, (layer, v) -> layer.flipH = v);
         UIToggle flipV = this.toggle(UIKeys.CATALYST_NLE_FLIP_V, (layer) -> layer.flipV, (layer, v) -> layer.flipV = v);
 
-        /* Both axes get the same room; the lock sits at the right end of the group's title */
         UIElement zoomXRow = UI.labelRow(IKey.raw("X"), this.layerKeyed(zoomX, CatalystLayer.SUB_PROP_SCALE_X));
         UIElement zoomYRow = UI.labelRow(IKey.raw("Y"), this.layerKeyed(zoomY, CatalystLayer.SUB_PROP_SCALE_Y));
         UILabel zoomTitle = UI.label(UIKeys.CATALYST_NLE_ZOOM_XY);
@@ -153,7 +140,6 @@ public class UINleInspector extends UIElement
 
         UIElement zoomHeader = UI.row(4, 0, 18, zoomTitle, lock);
 
-        /* The nine anchors: the clip's own corner, edge or centre onto the same one of the frame */
         mchorse.bbs_mod.ui.film.clips.widgets.UIAnchorGrid placement = new mchorse.bbs_mod.ui.film.clips.widgets.UIAnchorGrid((x, y) -> this.edit("placement", (layer) ->
         {
             mchorse.bbs_mod.catalyst.CatalystComposition comp = this.panel.getActiveComposition();
@@ -173,7 +159,6 @@ public class UINleInspector extends UIElement
             int h = comp != null && comp.height > 0 ? comp.height : 1080;
             float[] eff = layer.computeEffective(this.panel.getCurrentFrame());
 
-            /* Lit only while the clip really sits on one of the nine */
             boolean placed = Math.abs(eff[0] - (eff[6] - 0.5F) * w) < 0.5F && Math.abs(eff[1] - (eff[7] - 0.5F) * h) < 0.5F;
 
             placement.setValue(placed ? eff[6] : -1F, placed ? eff[7] : -1F);
@@ -222,7 +207,6 @@ public class UINleInspector extends UIElement
 
         this.pages[0].add(this.textSection, this.sourceSection, this.transformSection, this.cropSection, composite);
 
-        /* ── Audio ── */
         UITrackpad volume = this.effective(UICatalystTimeline.PROP_VOLUME, 0, -1);
         volume.limit(0, 2);
         UITrackpad pan = this.effective(UICatalystTimeline.PROP_PAN, 0, -2);
@@ -233,7 +217,6 @@ public class UINleInspector extends UIElement
         this.pages[1].add(this.section(UIKeys.CATALYST_NLE_SECTION_AUDIO,
             UI.labelRow(UIKeys.CATALYST_NLE_VOLUME, this.layerKeyed(volume, CatalystLayer.SUB_PROP_VOLUME)), UI.labelRow(UIKeys.CATALYST_NLE_PAN, this.layerKeyed(pan, CatalystLayer.SUB_PROP_PAN)), UI.labelRow(UIKeys.CATALYST_NLE_AUDIO_OFFSET, offset)));
 
-        /* ── Effects ── */
         this.effects = new UIPovEntryList<>(UINleInspector::effectLabel, (l) -> this.pickEffect(l.isEmpty() ? null : l.get(0)));
         this.effects.background();
         this.effects.h(16 * 5);
@@ -274,7 +257,6 @@ public class UINleInspector extends UIElement
 
         this.pages[2].add(this.section(UIKeys.POST_FX_STACK, UI.row(add, remove, up, down), this.effects, this.effectFields));
 
-        /* ── Transition ── */
         UICirculate transition = new UICirculate((b) -> this.edit("transition", (layer) -> layer.transitionIn = TRANSITIONS[b.getValue()]));
 
         transition.addLabel(UIKeys.CATALYST_NLE_TRANSITION_NONE);
@@ -291,8 +273,6 @@ public class UINleInspector extends UIElement
 
         this.refresh();
     }
-
-    /* ── Helpers ── */
 
     private static float crop(double percent)
     {
@@ -337,7 +317,6 @@ public class UINleInspector extends UIElement
         }
     }
 
-    /** An edit of the shown clip: one undo step per run of edits to the same thing, and a save soon after */
     private void edit(String what, Consumer<CatalystLayer> change)
     {
         CatalystLayer layer = this.shown;
@@ -370,10 +349,6 @@ public class UINleInspector extends UIElement
         return toggle;
     }
 
-    /**
-     * A keyframe-aware field: shows the value at the playhead ({@code effective} indexes the clip's
-     * computed transform; -1 is the volume, -2 the pan) and writes through the panel's setter.
-     */
     private UITrackpad effective(int prop, int component, int effective)
     {
         UITrackpad trackpad = new UITrackpad(null);
@@ -382,7 +357,6 @@ public class UINleInspector extends UIElement
         {
             float value = v.floatValue();
 
-            /* Locked zoom: both axes take the change of the one edited */
             if (prop == UICatalystTimeline.PROP_SCALE && layer.scaleLocked)
             {
                 float[] eff = layer.computeEffective(this.panel.getCurrentFrame());
@@ -409,7 +383,6 @@ public class UINleInspector extends UIElement
         return trackpad;
     }
 
-    /** An effect's intensity (-1) or parameter: it shows the value at the playhead and edits the key there once it has keys */
     private UITrackpad effectValue(java.util.function.Supplier<ValueFloat> value, int index)
     {
         UITrackpad trackpad = new UITrackpad((v) ->
@@ -443,13 +416,6 @@ public class UINleInspector extends UIElement
         return trackpad;
     }
 
-    /* ── Keyframes ── */
-
-    /**
-     * A field with its keyframe controls on the right: an arrow to the key before the playhead, the
-     * diamond that puts a key down at the playhead or takes the one there away (filled when there is
-     * one, amber when the field is animated at all), and an arrow to the key after it.
-     */
     private UIElement keyedRow(UITrackpad pad, java.util.function.BooleanSupplier has, java.util.function.BooleanSupplier animated, Runnable toggle, java.util.function.IntUnaryOperator neighbour)
     {
         UIIcon prev = this.keyArrow(true, () -> this.jump(neighbour.applyAsInt(-1)));
@@ -488,7 +454,6 @@ public class UINleInspector extends UIElement
         next.tooltip(UIKeys.CATALYST_NLE_KEY_NEXT);
         diamond.tooltip(UIKeys.CATALYST_NLE_KEY_TOGGLE);
 
-        /* One small capsule: three 12 by 16 buttons a pixel apart */
         UIElement keys = UI.row(1, 0, 16, prev, diamond, next);
 
         keys.w(38);
@@ -498,7 +463,6 @@ public class UINleInspector extends UIElement
         return UI.row(4, 0, 20, pad, keys);
     }
 
-    /** A small triangle button, pointing left for the key before the playhead and right for the one after it */
     private UIIcon keyArrow(boolean left, Runnable action)
     {
         UIIcon arrow = new UIIcon(Icons.ADD, (b) -> action.run())
@@ -534,7 +498,6 @@ public class UINleInspector extends UIElement
         }
     }
 
-    /** A field of the clip's own transform, keyed on one of its axes ({@code prop} is a SUB_PROP_ constant) */
     private UIElement layerKeyed(UITrackpad pad, int prop)
     {
         return this.keyedRow(pad,
@@ -544,7 +507,6 @@ public class UINleInspector extends UIElement
             (dir) -> this.shown == null ? -1 : CatalystLayer.neighbourKey(this.shown.channelFor(prop), this.panel.getCurrentFrame(), dir));
     }
 
-    /** An effect's intensity (-1) or parameter, keyed in the frames of the timeline like everything else on the clip */
     private UIElement effectKeyed(UITrackpad pad, int index)
     {
         return this.keyedRow(pad,
@@ -611,8 +573,6 @@ public class UINleInspector extends UIElement
         this.panel.markDirty();
     }
 
-    /* ── Effects ── */
-
     private PostEffectStack.Layer pickedEffect()
     {
         return this.effects.getCurrentFirst();
@@ -663,7 +623,6 @@ public class UINleInspector extends UIElement
         UIOverlay.addOverlay(this.getContext(), new UIPostEffectPicker(this::addEffect), 560, 380);
     }
 
-    /** Adds an effect to the shown clip's stack, from the picker or from the library tab */
     public void addEffect(PostEffect effect)
     {
         if (this.shown == null || effect == null)
@@ -716,9 +675,6 @@ public class UINleInspector extends UIElement
         }
     }
 
-    /* ── State ── */
-
-    /** Shows the panel's picked clip; called whenever the selection or the clip changes */
     public void refresh()
     {
         CatalystLayer layer = this.panel.getSelectedLayer();
@@ -777,7 +733,6 @@ public class UINleInspector extends UIElement
             this.effects.setIndex(-1);
             this.pickEffect(null);
 
-            /* An audio clip opens on its audio, everything else on its picture */
             if (this.tab == 0 && !visual)
             {
                 this.tab = 1;
@@ -791,7 +746,6 @@ public class UINleInspector extends UIElement
         this.updateTabs();
     }
 
-    /** Opens a tab: 0 video, 1 audio, 2 effects, 3 transition */
     public void setTab(int tab)
     {
         this.tab = Math.max(0, Math.min(this.pages.length - 1, tab));
@@ -839,7 +793,6 @@ public class UINleInspector extends UIElement
         context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), 0xff151a23);
         context.batcher.box(this.area.x, this.area.y, this.area.x + 1, this.area.ey(), 0xff262d3a);
 
-        /* The tabs: rounded pills, the open one lit */
         FontRenderer font = context.batcher.getFont();
         int width = this.area.w / this.tabTitles.length;
         int accent = BBSSettings.primaryColor.get();

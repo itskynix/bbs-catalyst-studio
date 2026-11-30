@@ -81,9 +81,6 @@ public class TextureProcessor
         return output;
     }
 
-    /**
-     * Apply erasing
-     */
     private static void processErase(Pixels image, Pixels pixels, FilteredLink filter, int iw, int ih)
     {
         Pixels mask = Pixels.fromSize(image.width, image.height);
@@ -105,9 +102,6 @@ public class TextureProcessor
         mask.delete();
     }
 
-    /**
-     * Apply filters
-     */
     private static void processImage(Pixels pixels, FilteredLink link)
     {
         Color filter = new Color().set(link.color);

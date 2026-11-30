@@ -13,11 +13,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * OBJ file parser and loader
- *
- * Turns given
- */
 public class BOBJLoader
 {
     public static void merge(BOBJData to, BOBJData from)
@@ -40,9 +35,6 @@ public class BOBJLoader
         }
     }
 
-    /**
-     * Read the data from OBJ file input stream
-     */
     public static BOBJLoader.BOBJData readData(InputStream stream) throws Exception
     {
         List<String> lines = IOUtils.readLines(stream);
@@ -72,7 +64,6 @@ public class BOBJLoader
 
             if (first.equals("o"))
             {
-                /* Object */
                 objects.add(mesh = new BOBJMesh(tokens[1]));
                 armature = null;
                 vertex = null;
@@ -83,18 +74,15 @@ public class BOBJLoader
             }
             else if (first.equals("v"))
             {
-                /* Tiny weights are completely useless */
                 if (vertex != null)
                 {
                     vertex.eliminateTinyWeights();
                 }
 
-                /* Vertices */
                 vertices.add(vertex = new Vertex(Float.parseFloat(tokens[1]), Float.parseFloat(tokens[2]), Float.parseFloat(tokens[3])));
             }
             else if (first.equals("vw"))
             {
-                /* Vertex weight */
                 float weight = Float.parseFloat(tokens[2]);
 
                 if (weight != 0)
@@ -104,22 +92,18 @@ public class BOBJLoader
             }
             else if (first.equals("vt"))
             {
-                /* Texture coordinates (UV) */
                 textures.add(new Vector2d(Double.parseDouble(tokens[1]), Double.parseDouble(tokens[2])));
             }
             else if (first.equals("vn"))
             {
-                /* Normals */
                 normals.add(new Vector3f(Float.parseFloat(tokens[1]), Float.parseFloat(tokens[2]), Float.parseFloat(tokens[3])));
             }
             else if (first.equals("f"))
             {
-                /* Collect faces */
                 mesh.faces.add(new Face(tokens[1], tokens[2], tokens[3]));
             }
             else if (first.equals("arm_name"))
             {
-                /* Armature stuff */
                 i = 0;
                 bone = null;
                 armature = new BOBJArmature(tokens[1]);
@@ -143,7 +127,6 @@ public class BOBJLoader
             }
             else if (first.equals("an"))
             {
-                /* Animation stuff */
                 actions.put(tokens[1], action = new BOBJAction(tokens[1]));
             }
             else if (first.equals("ao"))
@@ -160,7 +143,6 @@ public class BOBJLoader
             }
         }
 
-        /* Last ones need this too */
         if (vertex != null)
         {
             vertex.eliminateTinyWeights();
@@ -169,9 +151,6 @@ public class BOBJLoader
         return new BOBJData(vertices, textures, normals, objects, actions, armatures);
     }
 
-    /**
-     * Load separate meshes from OBJ file
-     */
     public static Map<String, CompiledData> loadMeshes(BOBJData data)
     {
         Map<String, CompiledData> meshes = new HashMap<String, CompiledData>();
@@ -189,7 +168,6 @@ public class BOBJLoader
         List<Integer> indices = new ArrayList<Integer>();
         List<Face> facesList = mesh.faces;
 
-        /* Initiate arrays for mesh data */
         int[] boneIndicesArr = new int[facesList.size() * 3 * 4];
         float[] weightsArr = new float[facesList.size() * 3 * 4];
         float[] posArr = new float[facesList.size() * 3 * 3];
@@ -217,9 +195,6 @@ public class BOBJLoader
         return new CompiledData(posArr, textCoordArr, normArr, weightsArr, boneIndicesArr, indicesArr, mesh);
     }
 
-    /**
-     * Load all meshes as one
-     */
     public static CompiledData loadMesh(BOBJData data)
     {
         List<Integer> indices = new ArrayList<Integer>();
@@ -230,7 +205,6 @@ public class BOBJLoader
             facesList.addAll(mesh.faces);
         }
 
-        /* Initiate arrays for mesh data */
         float[] posArr = new float[facesList.size() * 3 * 3];
         float[] textCoordArr = new float[facesList.size() * 3 * 2];
         float[] normArr = new float[facesList.size() * 3 * 3];
@@ -326,9 +300,6 @@ public class BOBJLoader
 
     public static class Face
     {
-        /**
-         * List of idxGroup groups for a face triangle (3 vertices per face).
-         */
         public IndexGroup[] idxGroups = new IndexGroup[3];
 
         public Face(String v1, String v2, String v3)
@@ -341,10 +312,6 @@ public class BOBJLoader
         public Face()
         {}
 
-        /**
-         * Parse index group from a string in format of "1/2/3". It can be also
-         * "1//3" if the model doesn't provides texture coordinates.
-         */
         private IndexGroup parseLine(String line)
         {
             IndexGroup idxGroup = new IndexGroup();
@@ -355,7 +322,6 @@ public class BOBJLoader
 
             if (length > 1)
             {
-                /* It can be empty if the obj does not define text coords */
                 String textCoord = lineTokens[1];
 
                 if (!textCoord.isEmpty())
@@ -387,13 +353,6 @@ public class BOBJLoader
         }
     }
 
-    /**
-     * Index group class
-     *
-     * This class represents an index group. Used in {@link Face} class to
-     * represent an index group for looking up vertices from the collected
-     * arrays.
-     */
     public static class IndexGroup
     {
         public static final int NO_VALUE = -1;
@@ -495,9 +454,6 @@ public class BOBJLoader
             return !this.meshes.isEmpty();
         }
 
-        /**
-         * Should clean up all the geometry data used for constructing VBOs
-         */
         public void dispose()
         {
             this.vertices.clear();
@@ -515,9 +471,6 @@ public class BOBJLoader
         }
     }
 
-    /**
-     * Holds the mesh data 
-     */
     public static class CompiledData
     {
         public float[] posData;

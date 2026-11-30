@@ -7,7 +7,6 @@ import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 
-/** The panel of the FOV punch: how hard, how long, and how it settles. */
 public class UIFovPunchClip extends UIClip<FovPunchClip>
 {
     public UITrackpad intensity;

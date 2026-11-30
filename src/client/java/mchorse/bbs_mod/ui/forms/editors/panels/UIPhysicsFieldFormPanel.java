@@ -15,11 +15,6 @@ import mchorse.bbs_mod.ui.utils.values.UIValues;
 
 import java.util.function.Supplier;
 
-/**
- * The physics field's panel: which kind of field it is and where it reaches, then the gravity, the
- * drag and, for the Big Rip, the pull. The values that can change during a shot are tracks of the
- * form, so the dope sheet keys them: the gravity scale and the pull strength above all.
- */
 public class UIPhysicsFieldFormPanel extends UIFormPanel<PhysicsFieldForm>
 {
     private final UICirculate mode;

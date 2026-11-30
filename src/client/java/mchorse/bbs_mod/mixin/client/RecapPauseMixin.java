@@ -7,10 +7,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
-/**
- * While a recap is being recorded and the setting asks for it, the single player world goes on
- * under a pausing screen, so the recording's time does too.
- */
 @Mixin(MinecraftClient.class)
 public class RecapPauseMixin
 {

@@ -14,10 +14,6 @@ import mchorse.bbs_mod.ui.utils.UI;
 
 import java.util.function.Consumer;
 
-/**
- * The view settings panel: what of the interface and the scene is shown, and what is overridden,
- * each in its own group that folds. Every change is written into the recap.
- */
 public class UIRecapViewPanel extends UIScrollView
 {
     private final Consumer<RecapOption> onChange;
@@ -52,7 +48,6 @@ public class UIRecapViewPanel extends UIScrollView
         section.fields.column(3).stretch().vertical();
         this.add(section);
 
-        /* The viewport draws the scene; the interface pieces are kept for when a recap is exported */
         if (group == RecapOption.Group.HUD)
         {
             section.fields.add(UI.label(UIRecapKeys.key("view.hud_note")).color(RecapStyle.dim()));

@@ -157,7 +157,6 @@ public class UIAudioFormPanel extends UIFormPanel<AudioForm>
             .values(0.1D, 0.01D, 0.5D);
         this.waveDistortion.tooltip(UIKeys.FORMS_AUDIO_WAVE_DISTORTION_TOOLTIP);
 
-        /* Not a property of the form: a switch for the session, so it is never saved or keyed */
         this.diagnostics = new UIToggle(UIKeys.FORMS_AUDIO_DIAGNOSTICS, (b) -> mchorse.bbs_mod.forms.renderers.AudioFormRenderer.Diagnostics.enabled = b.getValue());
         this.diagnostics.setValue(mchorse.bbs_mod.forms.renderers.AudioFormRenderer.Diagnostics.enabled);
         this.diagnostics.tooltip(UIKeys.FORMS_AUDIO_DIAGNOSTICS_TOOLTIP);

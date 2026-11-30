@@ -8,7 +8,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** The rain's splashes and sounds: the weather is played live, not kept by a recap. */
 @Mixin(WorldRenderer.class)
 public class RecapAmbientRainMixin
 {

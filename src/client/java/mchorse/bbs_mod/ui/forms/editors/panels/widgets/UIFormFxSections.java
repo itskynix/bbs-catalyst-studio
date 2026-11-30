@@ -13,16 +13,11 @@ import mchorse.bbs_mod.ui.utils.values.UIValues;
 
 import java.util.function.Supplier;
 
-/**
- * The "Dissolve" and "Shatter" folds that model, block, item, image and extruded form editors
- * share: the same six controls over the same {@link FormFxValues}, wherever the form keeps them.
- */
 public class UIFormFxSections
 {
     public final UISection dissolve;
     public final UISection shatter;
 
-    /** The swatch is a field: leaving the panel has to dismiss a picker left standing. */
     public final UIColor burnColor;
 
     private final UICirculate mode;
@@ -50,7 +45,6 @@ public class UIFormFxSections
         this.mode.addLabel(key("dissolve_mode.luma"));
         this.mode.tooltip(key("dissolve_mode_tooltip"));
         UIValues.resettable(this.mode, () -> fx.get().dissolveMode, () -> this.mode.setValue(fx.get().dissolveMode.get()));
-        /* Shows what the form holds, not its first label (the circulate starts at 0 whatever the form says) */
         this.mode.valueBinding(() ->
         {
             FormFxValues values = fx.get();
@@ -78,7 +72,6 @@ public class UIFormFxSections
         this.shatter.setExpanded(false);
     }
 
-    /** Called from the panel's finishEdit. */
     public void finishEdit()
     {
         this.burnColor.picker.removeFromParent();

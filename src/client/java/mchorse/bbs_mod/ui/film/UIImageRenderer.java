@@ -22,10 +22,6 @@ import java.util.List;
 
 public class UIImageRenderer
 {
-    /**
-     * The virtual frame's width in units: always {@link Placement#HEIGHT} tall,
-     * as wide as the frame's aspect ratio makes it.
-     */
     public static float getUnitWidth()
     {
         net.minecraft.client.gl.Framebuffer fb = MinecraftClient.getInstance().getFramebuffer();
@@ -64,9 +60,6 @@ public class UIImageRenderer
 
             if (image instanceof VideoOverlay video)
             {
-                /* The overlay is the clip's own object, so it IS the decoder's owner:
-                 * two clips playing the same file sit on different timestamps and
-                 * cannot share one. */
                 VideoPlayer player = video.video == null ? null : BBSModClient.getVideos().getPlayer(video, video.video);
 
                 texture = player == null ? null : player.getFrame(video.seconds);

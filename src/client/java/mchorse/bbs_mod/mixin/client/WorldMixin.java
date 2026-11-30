@@ -10,9 +10,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(World.class)
 public class WorldMixin
 {
-    /* A shown recap's weather is only drawn: the client world takes it, never the single player
-     * server's own world, which would take it for real rain */
-
     @Inject(method = "getRainGradient", at = @At("HEAD"), cancellable = true)
     public void onGetRainGradient(CallbackInfoReturnable<Float> info)
     {

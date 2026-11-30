@@ -10,7 +10,6 @@ import mchorse.bbs_mod.utils.pose.Pose;
 
 public class MobForm extends Form implements IPosedForm
 {
-    /** Also what its main tab in the form editor wears — see {@link Form#getIcon()}. */
     public static final Icon ICON = Icons.MORPH;
 
     public final ValueString mobID = new ValueString("mobId", "minecraft:chicken");

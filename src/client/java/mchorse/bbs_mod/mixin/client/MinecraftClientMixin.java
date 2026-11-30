@@ -16,19 +16,12 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/**
- * The structure wand takes the mouse buttons here, before the game decides what a click means:
- * this is the one place a click passes through whether it lands on a block, an entity or the air,
- * and the wand must act the same on all three.
- */
 @Mixin(MinecraftClient.class)
 public class MinecraftClientMixin
 {
     @Shadow
     public Screen currentScreen;
 
-    /* Recap Studio stays on screen through a change of dimension: the game puts up a progress screen
-     * as it takes the new world in and a terrain screen after it, either of which would close it */
     @Inject(method = "setScreen", at = @At("HEAD"), cancellable = true)
     private void bbs$keepRecapOpenOnDimensionChange(Screen screen, CallbackInfo ci)
     {
@@ -50,7 +43,6 @@ public class MinecraftClientMixin
         }
     }
 
-    /* The physics and gravity guns take the clicks before the game breaks, places or hits anything */
     @Inject(method = "doAttack", at = @At("HEAD"), cancellable = true)
     public void physicsToolAttack(CallbackInfoReturnable<Boolean> cir)
     {
@@ -96,7 +88,6 @@ public class MinecraftClientMixin
         }
     }
 
-    /* A vehicle in a film takes the right click on its doors and seats, and every click while seated */
     @Inject(method = "doItemUse", at = @At("HEAD"), cancellable = true)
     public void vehicleUse(CallbackInfo ci)
     {
@@ -106,7 +97,6 @@ public class MinecraftClientMixin
         }
     }
 
-    /* The player stands still while the free camera flies: its clicks do not reach the world */
     @Inject(method = "doAttack", at = @At("HEAD"), cancellable = true)
     public void freeCamAttack(CallbackInfoReturnable<Boolean> cir)
     {

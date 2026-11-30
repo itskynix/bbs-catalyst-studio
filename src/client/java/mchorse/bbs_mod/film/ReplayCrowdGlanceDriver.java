@@ -9,33 +9,14 @@ import mchorse.bbs_mod.forms.forms.Form;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-/**
- * Plays a replay's {@link ReplayCrowdGlance}: the actor turns its head to the target when it comes
- * close, holds the look for a while and turns back to the head the animation gives it. Nothing is
- * written into the keyframes; the glance is laid over the head after the keyframes and the look-at
- * were applied, every tick.
- *
- * <p>The glance is a little state machine stepped one tick at a time: idle, glancing (the weight goes
- * up over the blend ticks, the aim follows the target), returning (the weight goes down, the aim stays
- * where it last was so the head goes back from where it looked). A glance ends when its time is up,
- * when the target leaves the radius or when the head would have to turn past the neck limit; after it
- * the actor rests for the cooldown, or until the target has stepped out of the radius.</p>
- *
- * <p>The state only depends on the film's ticks, never on frames or the clock: playing steps it by one,
- * a jump forward steps it through every tick skipped, and a jump back (scrubbing, rewinding, a looping
- * replay wrapping around) runs it again from the film's start. A paused film asks the same tick again
- * and gets the same head. So the live preview, a scrubbed frame and a video render all agree.</p>
- */
 public class ReplayCrowdGlanceDriver
 {
     private static final int IDLE = 0;
     private static final int GLANCING = 1;
     private static final int RETURNING = 2;
 
-    /** A head turned at most this far up or down to the target */
     private static final double MAX_PITCH = 60D;
 
-    /** How far back a jump runs the state from, at most, so a very long film can't stall a frame */
     private static final int MAX_REPLAY = 24000;
 
     private static final double DEFAULT_EYE = 1.62D;
@@ -56,7 +37,6 @@ public class ReplayCrowdGlanceDriver
         public double aimYaw;
         public double aimPitch;
 
-        /* The weight and aim of the tick before, for the entity's previous head */
         public double prevWeight;
         public double prevAimYaw;
         public double prevAimPitch;
@@ -95,7 +75,6 @@ public class ReplayCrowdGlanceDriver
             return;
         }
 
-        /* A picked target, or with none picked whoever of the film comes nearest: a crowd glances at passers-by */
         Replay target = find(film, glance.target.get());
 
         if (target == replay)
@@ -106,7 +85,6 @@ public class ReplayCrowdGlanceDriver
         State state = STATES.computeIfAbsent(entity, (e) -> new State());
         long settings = settings(glance);
 
-        /* A different replay, target or setting makes the past a different one: run it again */
         if (state.replay != replay || state.target != target || state.settings != settings || ticks < state.tick)
         {
             state.reset(replay, target, settings);
@@ -137,7 +115,6 @@ public class ReplayCrowdGlanceDriver
             return;
         }
 
-        /* Over whatever head the actor has now, keyframed or turned by the look-at */
         double head = entity.getHeadYaw();
         double pitch = entity.getPitch();
         double prevHead = entity.getPrevHeadYaw();
@@ -151,7 +128,6 @@ public class ReplayCrowdGlanceDriver
         entity.setPrevPitch((float) (prevPitch + (state.prevAimPitch - prevPitch) * prevEased));
     }
 
-    /** One tick of the glance, read off the keyframes of both replays at that tick. */
     private static void step(State state, Film film, Places places, Replay replay, Replay target, ReplayCrowdGlance glance, int t)
     {
         double[] self = places.at(replay, t);
@@ -169,10 +145,8 @@ public class ReplayCrowdGlanceDriver
         double flat = Math.sqrt(dx * dx + dz * dz);
         double body = self[3];
 
-        /* Distance is feet to feet, the look is eyes to eyes */
         double dy = target == null ? 0D : feet + eye(target) - eye(replay);
 
-        /* The game's yaw: 0 faces +Z and turns toward -X, the same aim as ReplayLookAt */
         double yaw = flat < 1.0E-4D ? body : Math.toDegrees(Math.atan2(dz, dx)) - 90D;
         boolean inside = Math.sqrt(flat * flat + feet * feet) <= glance.radius.get();
         boolean reachable = Math.abs(wrap(yaw - body)) <= glance.maxNeckAngle.get();
@@ -186,7 +160,6 @@ public class ReplayCrowdGlanceDriver
         {
             if (state.rest > 0)
             {
-                /* The rest ends early once the target has walked away */
                 state.rest = inside ? state.rest - 1 : 0;
             }
 
@@ -212,7 +185,6 @@ public class ReplayCrowdGlanceDriver
             state.aimPitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, -Math.toDegrees(Math.atan2(dy, flat))));
             state.weight = Math.min(1D, state.weight + speed);
 
-            /* The first tick of a glance: the tick before had no aim, it starts from where it is */
             if (state.prevWeight <= 0D)
             {
                 state.prevAimYaw = state.aimYaw;
@@ -231,7 +203,6 @@ public class ReplayCrowdGlanceDriver
         }
     }
 
-    /** The nearest other actor of the film within the radius at a tick, or null */
     private static Replay nearest(Film film, Places places, Replay replay, double[] self, int t, float radius)
     {
         Replay best = null;
@@ -260,10 +231,6 @@ public class ReplayCrowdGlanceDriver
         return best;
     }
 
-    /**
-     * Where an actor is and which way its body faces at a tick: from its walk when it has AI (its
-     * keyframes say nothing then), else from its keyframes. The walks are looked up once per call.
-     */
     private static final class Places
     {
         private final Film film;
@@ -303,7 +270,6 @@ public class ReplayCrowdGlanceDriver
         return form == null ? DEFAULT_EYE : form.hitboxHeight.get() * form.hitboxEyeHeight.get();
     }
 
-    /** Smoothstep: the head starts and stops turning gently */
     private static double ease(double weight)
     {
         return weight * weight * (3D - 2D * weight);

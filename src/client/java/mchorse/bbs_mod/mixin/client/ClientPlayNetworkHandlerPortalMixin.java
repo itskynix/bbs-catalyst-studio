@@ -11,7 +11,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ClientPlayNetworkHandler.class)
 public class ClientPlayNetworkHandlerPortalMixin
 {
-    /* The server confirms a portal jump with a position packet, which can take the player's momentum with it */
     @Inject(method = "onPlayerPositionLook", at = @At("RETURN"))
     public void onPlayerPositionLook(PlayerPositionLookS2CPacket packet, CallbackInfo info)
     {

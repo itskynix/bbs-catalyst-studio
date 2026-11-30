@@ -10,7 +10,6 @@ import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 
 public class VanillaParticleForm extends Form
 {
-    /** Also what its main tab in the form editor wears — see {@link Form#getIcon()}. */
     public static final Icon ICON = Icons.PARTICLE;
 
     public final ValueParticleSettings settings = new ValueParticleSettings("settings", new ParticleSettings());

@@ -14,12 +14,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
-/**
- * The interface clip's panel: the screen, picked from a grid of every screen (GUI Settings), and
- * the dope sheet of what that screen keys (GUI Keyframes): the three rows every screen has, then
- * only the screen's own (a chest its slots, a beacon its powers, the inventory its armor, crafting
- * grid and recipe book), so the timeline holds nothing the screen does not show.
- */
 public class UIPovGuiClip extends UIPovClip<PovGuiClip>
 {
     public UIButton screen;
@@ -45,7 +39,6 @@ public class UIPovGuiClip extends UIPovClip<PovGuiClip>
     {
         this.editor.editMultiple(this.clip.screen, (v) -> v.set(type));
 
-        /* A death screen starts with its buttons greyed out for the game's second */
         if (type.equals("death") && this.clip.buttonsActive.isEmpty())
         {
             BaseValue.edit(this.clip, (clip) -> clip.seedDeathButtons());
@@ -70,7 +63,6 @@ public class UIPovGuiClip extends UIPovClip<PovGuiClip>
         return channels;
     }
 
-    /** A chest's slot group goes by the chest's name for it */
     @Override
     protected IKey getChannelTitle(String id)
     {

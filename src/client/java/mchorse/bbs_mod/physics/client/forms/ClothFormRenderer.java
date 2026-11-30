@@ -5,26 +5,8 @@ import mchorse.bbs_mod.physics.cloth.ClothState;
 import net.minecraft.client.util.math.MatrixStack;
 import org.joml.Vector3f;
 
-/**
- * Draws a sheet of cloth: the simulated grid when a scene has one for this form, the flat rectangle
- * the author placed otherwise — the form editor's preview, and every frame the recording has not
- * reached (Р8.1).
- *
- * <p>The texture, the blending and the translucent-queue deferral are {@link
- * TexturedMeshFormRenderer}'s. What is here is the sheet: a grid of quads, and normals worked out
- * per vertex from the drape, because a bent sheet lit as if it were flat reads as flat.</p>
- */
 public class ClothFormRenderer extends TexturedMeshFormRenderer<ClothForm>
 {
-    /**
-     * Whether this is the palette's little preview rather than the film.
-     *
-     * <p>An unsimulated sheet is drawn flat, which is honest in the world — that is what the frame
-     * really shows until the recording reaches it. In the palette it is useless: a flat rectangle
-     * with a texture on it is a picture form, and the whole point of the entry is to say "this one
-     * is cloth". So the preview is given a canned drape, folds and all, in place of the simulation
-     * it cannot have.</p>
-     */
     private boolean preview;
 
     private float[] normals = new float[0];
@@ -39,8 +21,6 @@ public class ClothFormRenderer extends TexturedMeshFormRenderer<ClothForm>
     {
         stack.scale(1.5F, 1.5F, 1.5F);
 
-        /* The sheet is drawn hanging from its top edge, so the pivot is at the top of it — shift it
-         * up by half its height to sit in the middle of the slot it is previewed in. */
         stack.translate(0F, this.form.height.get() / 2F, 0F);
     }
 
@@ -62,10 +42,6 @@ public class ClothFormRenderer extends TexturedMeshFormRenderer<ClothForm>
         return this.form.getColumns() * this.form.getRows();
     }
 
-    /**
-     * Where every vertex is for this frame, in the form's frame: the simulation's drape when the
-     * scene has one, the author's flat rectangle when it does not.
-     */
     @Override
     protected void fillPositions(float transition)
     {
@@ -109,25 +85,14 @@ public class ClothFormRenderer extends TexturedMeshFormRenderer<ClothForm>
         this.fillNormals(columns, rows);
     }
 
-    /**
-     * The canned drape the palette entry is drawn in: a curtain hanging from its top edge in three
-     * soft folds, gathered a little at the top and swinging free at the bottom.
-     *
-     * <p>Written out rather than simulated because the palette has no world, no tick and no
-     * recording — and because an entry has to look the same every time it is drawn. The shape is a
-     * cosine across the width for the folds, deepening towards the hem where a real sheet is least
-     * constrained, with the width pinched in slightly as the fabric gathers.</p>
-     */
     private void drape(int c, int r, int columns, int rows, int i)
     {
         float u = columns == 1 ? 0F : c / (float) (columns - 1);
         float v = rows == 1 ? 0F : r / (float) (rows - 1);
 
-        /* Folds run down the sheet and open up towards the hem. */
         float depth = this.form.width.get() * 0.14F * v;
         float fold = (float) Math.cos(u * Math.PI * 3F);
 
-        /* The fabric gathers, so the hanging sheet is a touch narrower than it is laid flat. */
         float pinch = 1F - 0.12F * v;
 
         this.positions[i * 3] = this.form.flatX(c) * pinch;
@@ -135,17 +100,6 @@ public class ClothFormRenderer extends TexturedMeshFormRenderer<ClothForm>
         this.positions[i * 3 + 2] = fold * depth;
     }
 
-    /**
-     * A normal per vertex, from the grid's own neighbours: the cross of the run down and the run
-     * across, which handles the edges by using whichever neighbour exists.
-     *
-     * <p><b>Down crossed into across, in that order</b>, because that is the way round that agrees
-     * with how the sheet is wound — and with how BBS lights a picture form, whose front triangles
-     * face +Z and are handed a +Z normal. Across-into-down is the other way round: on a flat sheet
-     * it answers -Z while the front of that same sheet faces +Z, so every fold was lit from behind
-     * and the drape read inside out. The flat fallback below always said +Z, which is what the two
-     * halves of this method disagreed about.</p>
-     */
     private void fillNormals(int columns, int rows)
     {
         for (int r = 0; r < rows; r++)
@@ -199,7 +153,6 @@ public class ClothFormRenderer extends TexturedMeshFormRenderer<ClothForm>
         out.set(this.normals[i * 3] * side, this.normals[i * 3 + 1] * side, this.normals[i * 3 + 2] * side);
     }
 
-    /** Two triangles per cell, then the same two wound the other way so the sheet has a back. */
     @Override
     protected void emit(MeshTarget target)
     {
@@ -215,7 +168,6 @@ public class ClothFormRenderer extends TexturedMeshFormRenderer<ClothForm>
                 int bl = tl + columns;
                 int br = bl + 1;
 
-                /* Front. */
                 this.corner(target, bl, columns, rows, 1F);
                 this.corner(target, br, columns, rows, 1F);
                 this.corner(target, tl, columns, rows, 1F);
@@ -224,7 +176,6 @@ public class ClothFormRenderer extends TexturedMeshFormRenderer<ClothForm>
                 this.corner(target, tr, columns, rows, 1F);
                 this.corner(target, tl, columns, rows, 1F);
 
-                /* Back — the same cell the other way round. */
                 this.corner(target, tl, columns, rows, -1F);
                 this.corner(target, br, columns, rows, -1F);
                 this.corner(target, bl, columns, rows, -1F);
@@ -236,7 +187,6 @@ public class ClothFormRenderer extends TexturedMeshFormRenderer<ClothForm>
         }
     }
 
-    /** The texture is laid per vertex here — a grid has no seam to unwind across. */
     private void corner(MeshTarget target, int i, int columns, int rows, float side)
     {
         this.vertex(target, i, (i % columns) / (float) (columns - 1), (i / columns) / (float) (rows - 1), side);

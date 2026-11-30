@@ -80,13 +80,9 @@ public class ServerNetwork
     public static final Identifier CLIENT_REQUEST_FILM_RESYNC = BBSNetworking.s2c(Ids.of(BBSMod.MOD_ID, "c18"));
     public static final Identifier CLIENT_STRUCTURE_SAVED = BBSNetworking.s2c(Ids.of(BBSMod.MOD_ID, "c19"));
     public static final Identifier CLIENT_STRUCTURE_CUT = BBSNetworking.s2c(Ids.of(BBSMod.MOD_ID, "c20"));
-    /** Every editing hold on the server (films, picked replays, live recordings), mirrored by the clients */
     public static final Identifier CLIENT_STUDIO_LOCKS = BBSNetworking.s2c(Ids.of(BBSMod.MOD_ID, "c21"));
-    /** A live recording the server would not start: someone else has that replay */
     public static final Identifier CLIENT_RECORDING_DENIED = BBSNetworking.s2c(Ids.of(BBSMod.MOD_ID, "c22"));
-    /** A replay (index), or the whole list of replays (-1), of a film changed by another player */
     public static final Identifier CLIENT_REPLAY_SYNC = BBSNetworking.s2c(Ids.of(BBSMod.MOD_ID, "c23"));
-    /** A trigger flow changed the active physics of a film the player is watching. */
     public static final Identifier CLIENT_ACTIVE_PHYSICS = BBSNetworking.s2c(Ids.of(BBSMod.MOD_ID, "c24"));
 
     public static final Identifier SERVER_MODEL_BLOCK_FORM_PACKET = BBSNetworking.c2s(Ids.of(BBSMod.MOD_ID, "s1"));
@@ -105,26 +101,14 @@ public class ServerNetwork
     public static final Identifier SERVER_APPLY_FILM_PLAYER_SETTINGS = BBSNetworking.c2s(Ids.of(BBSMod.MOD_ID, "s14"));
     public static final Identifier SERVER_SAVE_STRUCTURE = BBSNetworking.c2s(Ids.of(BBSMod.MOD_ID, "s15"));
     public static final Identifier SERVER_CUT_STRUCTURE = BBSNetworking.c2s(Ids.of(BBSMod.MOD_ID, "s16"));
-    /** What a player works on in their film editor: film id and replay index (-1 none, empty film: editor closed) */
     public static final Identifier SERVER_REPLAY_EDITING = BBSNetworking.c2s(Ids.of(BBSMod.MOD_ID, "s17"));
-    /** A replay (index) a player changed - a take recorded into it - or the whole list of replays (-1) after one was added, removed or duplicated */
     public static final Identifier SERVER_REPLAY_SYNC = BBSNetworking.c2s(Ids.of(BBSMod.MOD_ID, "s18"));
-    /** The physics and gravity guns in the world: grab, move, let go, freeze, launch */
     public static final Identifier SERVER_PHYSICS_TOOL = BBSNetworking.c2s(Ids.of(BBSMod.MOD_ID, "s19"));
 
-    /** A door, trapdoor, fence gate or chest turned into a film actor: its blocks are taken out of the world */
     public static final Identifier SERVER_OPENABLE_TAKEOVER = BBSNetworking.c2s(Ids.of(BBSMod.MOD_ID, "s20"));
 
-    /* Outgoing (server -> client) chunk numbering only ever needs to be unique per logical
-     * message, never per player, so one shared instance is fine here - the risk this class used
-     * to have was entirely on the RECEIVING side (see below). */
     private static final ServerPacketCrusher outgoingCrusher = new ServerPacketCrusher();
 
-    /* Incoming (client -> server) chunk assembly, one crusher per connected player. Each client
-     * numbers its own outgoing chunk sequences starting from zero, so a single shared crusher here
-     * let two different players' chunk ids collide and corrupt each other's reassembly, and any
-     * transfer abandoned mid-way (disconnect, crash) was never cleared from memory. Keyed by UUID
-     * and cleaned up in forgetPlayer() on disconnect. */
     private static final Map<UUID, ServerPacketCrusher> incomingCrushers = new ConcurrentHashMap<>();
 
     private static ServerPacketCrusher getIncomingCrusher(ServerPlayerEntity player)
@@ -132,7 +116,6 @@ public class ServerNetwork
         return incomingCrushers.computeIfAbsent(player.getUuid(), (uuid) -> new ServerPacketCrusher());
     }
 
-    /** Drops a disconnected player's in-progress chunk assembly state so it cannot leak. */
     public static void forgetPlayer(UUID uuid)
     {
         incomingCrushers.remove(uuid);
@@ -193,13 +176,10 @@ public class ServerNetwork
         BBSNetworking.registerServerReceiver(SERVER_OPENABLE_TAKEOVER, (server, player, buf) -> mchorse.bbs_mod.actions.OpenableTakeover.receive(server, player, buf));
     }
 
-    /* What each player was last told, and when: the same word is not said again within a few
-     * seconds, however many requests it answers (a take retried every tick, autosaves) */
     private static final Map<UUID, String> toldKey = new java.util.HashMap<>();
     private static final Map<UUID, Long> toldTime = new java.util.HashMap<>();
     private static final long TELL_INTERVAL = 4000L;
 
-    /** Tell the player something, unless they were told the very same thing a moment ago. */
     public static void tell(ServerPlayerEntity player, String key, Object... args)
     {
         long now = System.currentTimeMillis();
@@ -215,12 +195,6 @@ public class ServerNetwork
         player.sendMessage(net.minecraft.text.Text.translatable(key, args), false);
     }
 
-    /**
-     * A replay, or the list of replays, changed by a player: written into the film on disk, and
-     * handed to every other player, whose open film takes it in at once. A replay someone else is
-     * recording is not overwritten, and neither is the list while anyone else records in that film
-     * (the indices of the takes would move under them).
-     */
     private static void handleReplaySync(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
     {
         if (!PermissionUtils.arePanelsAllowed(server, player))
@@ -294,9 +268,6 @@ public class ServerNetwork
         });
     }
 
-    /* Multiplayer studio */
-
-    /** Send every player the editing holds as they stand now. Only where more than one player can be. */
     public static void broadcastLocks(MinecraftServer server)
     {
         if (!EditSessions.isShared(server))
@@ -314,7 +285,6 @@ public class ServerNetwork
     {
         PacketByteBuf buf = PacketByteBufs.create();
 
-        /* First, whether this player may write films at all: without it the client is read only */
         buf.writeBoolean(player.getServer() != null && PermissionUtils.arePanelsAllowed(player.getServer(), player));
         EditSessions.write(buf);
         BBSNetworking.send(player, CLIENT_STUDIO_LOCKS, buf);
@@ -337,13 +307,6 @@ public class ServerNetwork
         });
     }
 
-    /* Handlers */
-
-    /**
-     * Save a region and then empty it, for the film cut that turns a build into a form. Saving
-     * first is what makes this survivable: the file is the only way back, so the world is not
-     * touched until it is on disk. A failed save clears nothing.
-     */
     private static void handleCutStructure(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
     {
         String name = buf.readString();
@@ -386,11 +349,6 @@ public class ServerNetwork
         });
     }
 
-    /**
-     * Save a region the structure wand picked. The corners arrive already chosen — the selection
-     * itself never leaves the client — and the reply tells it to drop its structure cache so the
-     * new file is visible to the pickers and to any form already pointing at that name.
-     */
     private static void handleSaveStructure(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
     {
         String name = buf.readString();
@@ -540,27 +498,16 @@ public class ServerNetwork
         });
     }
 
-    /** Tell a player the film they tried to write is another player's to edit right now. */
     private static void tellLocked(ServerPlayerEntity player, EditSessions.Lock held)
     {
         tell(player, "bbs.multiplayer.film_locked", held.playerName);
     }
 
-    /**
-     * Whether the player may look at the films (list, open, backups) without editing them: anyone
-     * allowed to edit, and the guests of a world opened to LAN - the host invited them, and the
-     * films are theirs to watch and study. On a dedicated server it takes the editing permission.
-     */
     private static boolean canReadFilms(MinecraftServer server, ServerPlayerEntity player)
     {
         return PermissionUtils.arePanelsAllowed(server, player) || (!server.isDedicated() && server.isRemote());
     }
 
-    /**
-     * A request the player has no permission for is still answered - with nothing - so the client's
-     * callback runs: unanswered, a film being opened stayed a black panel and the list stayed empty
-     * with no word why. The player is told what is missing.
-     */
     private static void denyManagerData(ServerPlayerEntity player, int callbackId, RepositoryOperation op)
     {
         tell(player, "bbs.multiplayer.no_permission");
@@ -582,7 +529,6 @@ public class ServerNetwork
 
     private static void handleManagerDataPacket(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
     {
-        /* The permission is checked per operation inside: reading and writing are not the same */
         getIncomingCrusher(player).receive(buf, (bytes, packetByteBuf) ->
         {
             BaseType rawData = DataStorageUtils.readFromBytes(bytes);
@@ -617,8 +563,6 @@ public class ServerNetwork
                 String id = data.getString("id");
                 Film film = films.load(id);
 
-                /* Opening a film for editing takes it for this player's session, unless someone
-                 * else already has it: they still get the film, only their writes are refused */
                 EditSessions.Lock held = film == null ? null : EditSessions.acquire(EditSessions.film(id), player);
 
                 if (held != null)
@@ -637,7 +581,6 @@ public class ServerNetwork
                 String id = data.getString("id");
                 EditSessions.Lock held = EditSessions.acquire(EditSessions.film(id), player);
 
-                /* Another player's session has this film open: their work is not overwritten */
                 if (held != null)
                 {
                     tellLocked(player, held);
@@ -722,8 +665,6 @@ public class ServerNetwork
         {
             if (recording)
             {
-                /* Someone else is recording this replay, or working on it: the take is refused
-                 * and the player told who has it; their client drops the take it started */
                 if (EditSessions.isShared(server))
                 {
                     EditSessions.Lock held = EditSessions.startRecording(player, filmId, replayId);
@@ -761,13 +702,10 @@ public class ServerNetwork
 
                 ActionRecorder recorder = BBSMod.getActions().stopRecording(player);
 
-                /* Nothing was being recorded - a stop that arrived twice, or after the player
-                 * was dropped from the take on disconnect. */
                 if (recorder != null)
                 {
                     Clips clips = recorder.composeClips();
 
-                    /* Send recorded clips to the client */
                     sendRecordedActions(player, filmId, replayId, tick, clips);
                 }
             }
@@ -851,10 +789,6 @@ public class ServerNetwork
             {
                 ActionPlayer actionPlayer = actions.getPlayer(filmId);
 
-                /* The same editor asking for the same film from the top only wants it rewound.
-                 * Stopping and starting again discards every actor and spawns a replacement, so
-                 * the whole cast blinked and took new entity ids on each restart - and the editor
-                 * restarts whenever the cursor is dragged. */
                 boolean rewind = actionPlayer != null
                     && actionPlayer.type == PlayerType.FILM_EDITOR
                     && actionPlayer.isPlayedBy(player)
@@ -873,9 +807,6 @@ public class ServerNetwork
                 }
                 else
                 {
-                    /* The rewind path keeps the playback alive, so the world reset the stop/start
-                     * restart got from dying has to be done in place: blocks the film placed go
-                     * away, and the walk below puts back exactly what belongs up to the cursor. */
                     actions.restoreDamage(actionPlayer.getWorld());
                 }
 
@@ -908,7 +839,6 @@ public class ServerNetwork
             String filmId = packetByteBuf.readString();
             EditSessions.Lock held = EditSessions.holder(EditSessions.film(filmId));
 
-            /* Another player has this film open: live edits from here would land on theirs */
             if (held != null && !held.session.equals(EditSessions.session(player)))
             {
                 return;
@@ -957,7 +887,6 @@ public class ServerNetwork
 
         server.execute(() ->
         {
-            /* The angles go first: the position packet sent back carries the ones the player has by then */
             player.setYaw(yaw);
             player.setHeadYaw(yaw);
             player.setBodyYaw(bodyYaw);
@@ -989,7 +918,6 @@ public class ServerNetwork
 
         server.execute(() ->
         {
-            /* TODO: State Triggers */
         });
     }
 
@@ -1112,8 +1040,6 @@ public class ServerNetwork
         });
     }
 
-    /* API */
-
     public static void sendMorph(ServerPlayerEntity player, int playerId, Form form)
     {
         outgoingCrusher.send(player, CLIENT_PLAYER_FORM_PACKET, FormUtils.toData(form), (packetByteBuf) ->
@@ -1189,11 +1115,6 @@ public class ServerNetwork
         }
     }
 
-    /**
-     * Changes the active physics of a film playing for the player, every playing film when
-     * {@code filmId} is empty: {@code strength} from now on (NaN keeps it, below 0 goes back to the
-     * form's own), and a one-off stagger or knockdown.
-     */
     public static void sendActivePhysics(ServerPlayerEntity player, String filmId, float strength, float stagger, boolean knockdown)
     {
         PacketByteBuf buf = PacketByteBufs.create();
@@ -1215,10 +1136,6 @@ public class ServerNetwork
         BBSNetworking.send(player, CLIENT_STOP_FILM_PACKET, buf);
     }
 
-    /**
-     * Ask the editing client to re-send the whole film, used when a per-property
-     * sync targets a path the server doesn't have (client/server desync).
-     */
     public static void requestFilmResync(ServerPlayerEntity player, String filmId)
     {
         PacketByteBuf buf = PacketByteBufs.create();
@@ -1266,7 +1183,6 @@ public class ServerNetwork
         PacketByteBuf buf = PacketByteBufs.create();
         String id = "";
 
-        /* No need to do that in singleplayer */
         if (server.isSingleplayer())
         {
             id = "";
@@ -1317,11 +1233,6 @@ public class ServerNetwork
         BBSNetworking.send(player, CLIENT_ACTORS, buf);
     }
 
-    /**
-     * One pairing, merged into whatever the client already knows. The full map only goes out when
-     * the cast is rebuilt, which is of no use to a player who wasn't there at the time - they meet
-     * the actor later, when they come within tracking range of it.
-     */
     public static void sendActor(ServerPlayerEntity player, String filmId, String replayId, int entityId)
     {
         PacketByteBuf buf = PacketByteBufs.create();

@@ -14,12 +14,6 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * Screen effects of the replay's point of view, a list of them, each keyed on its own: the
- * vignette and the pumpkin's blur (environment and vision), the powder snow freeze and the nausea
- * sway (hazards), the totem of undying springing up (status and pop-ups). Not to be mixed up with
- * the camera's effect clips: these are what the game draws over the player's own view.
- */
 public class PovScreenEffectsClip extends PovClip
 {
     public static final List<String> VISION = Collections.unmodifiableList(Arrays.asList("vignette", "pumpkin"));
@@ -41,7 +35,6 @@ public class PovScreenEffectsClip extends PovClip
         return new PovScreenEffectsClip();
     }
 
-    /** The channels an effect of a type is driven by; the others it has are left alone */
     public static List<String> channelsFor(String type)
     {
         return switch (type)
@@ -83,7 +76,6 @@ public class PovScreenEffectsClip extends PovClip
             this.postNotify(IValueListener.FLAG_UNMERGEABLE);
         }
 
-        /** One place up or down the order the effects are drawn in */
         public void move(Effect entry, int direction)
         {
             int index = this.list.indexOf(entry);
@@ -111,16 +103,13 @@ public class PovScreenEffectsClip extends PovClip
     public static class Effect extends ValueGroup
     {
         public final ValueString type = new ValueString("type", "vignette");
-        /** What springs up for the totem; empty, the totem of undying */
         public final ValueItemStack item = new ValueItemStack("item");
 
         public final KeyframeChannel<Double> opacity = channel(this, "opacity", KeyframeFactories.DOUBLE);
         public final KeyframeChannel<Color> color = channel(this, "color", KeyframeFactories.COLOR);
-        /** The totem's spring, 0 to 1; the freeze's setting in, 0 to 1 */
         public final KeyframeChannel<Double> progress = channel(this, "progress", KeyframeFactories.DOUBLE);
         public final KeyframeChannel<Boolean> leftHand = channel(this, "left_hand", KeyframeFactories.BOOLEAN);
         public final KeyframeChannel<Boolean> particles = channel(this, "particles", KeyframeFactories.BOOLEAN);
-        /** The nausea's sway: how strong, and how fast */
         public final KeyframeChannel<Double> strength = channel(this, "strength", KeyframeFactories.DOUBLE);
         public final KeyframeChannel<Double> speed = channel(this, "speed", KeyframeFactories.DOUBLE);
 

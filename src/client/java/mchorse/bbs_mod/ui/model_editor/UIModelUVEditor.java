@@ -12,28 +12,10 @@ import mchorse.bbs_mod.ui.framework.elements.utils.UICanvasEditor;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-/**
- * The texture with the picked cube's sides drawn on it, the way an outliner's UV view shows them:
- * every side of the cube is a rectangle over the sheet, the one being worked on is lit and carries
- * four corner handles. Clicking a rectangle picks that side, dragging inside it slides the side
- * over the texture, dragging a handle stretches it — all in whole pixels of the sheet. What a click
- * would take lights up under the cursor first.
- *
- * <p>Which side is picked, and what a drag writes, belong to the panel around it
- * ({@link UIModelCubeUV}): this is the picture and the mouse, and every change goes back out
- * through it so it lands in the model's undo like a typed number does.</p>
- *
- * <p>A side is kept as its two CORNERS, not as a box: the format says a mirrored side with the
- * second corner before the first, and a drag must carry that through rather than quietly
- * straightening it. So handle 0 is the corner {@code (x1, y1)} wherever it happens to be on
- * screen, and dragging it always moves those two numbers.</p>
- */
 public class UIModelUVEditor extends UICanvasEditor
 {
-    /** How near a corner the cursor counts as grabbing it — the crop editor's reach. */
     private static final int HANDLE = 5;
 
-    /** Dragging the inside of a side rather than one of its corners. */
     private static final int MOVE = 4;
 
     private final UIModelCubeUV host;
@@ -42,7 +24,6 @@ public class UIModelUVEditor extends UICanvasEditor
     private Model model;
     private ModelCube cube;
 
-    /** The sheet {@link #setSize} was last given, so the view isn't reset under a zoom every frame. */
     private int sheetWidth = -1;
     private int sheetHeight = -1;
 
@@ -56,12 +37,9 @@ public class UIModelUVEditor extends UICanvasEditor
     {
         this.host = host;
 
-        /* The canvas's own column of fields belongs to the crop editor it was written for; here the
-         * rows live under the picture, where there is room for them. */
         this.removeAll();
     }
 
-    /** Bind to what is picked; the view is only reset when the sheet it shows actually changed. */
     public void fill(ModelInstance instance, Model model, ModelCube cube)
     {
         this.instance = instance;
@@ -80,9 +58,6 @@ public class UIModelUVEditor extends UICanvasEditor
         }
     }
 
-    /* Interaction */
-
-    /** The wheel zooms the sheet and stops there; the rows under it must not scroll away with it. */
     @Override
     public boolean subMouseScrolled(UIContext context)
     {
@@ -122,11 +97,6 @@ public class UIModelUVEditor extends UICanvasEditor
         }
     }
 
-    /**
-     * Which corner of the picked side the cursor is on, or -1. The corners come first, before any
-     * side: their handles sit on the rectangle's edge, where the rectangle itself would otherwise
-     * take the click.
-     */
     private int handleAt(ModelUV uv, int mouseX, int mouseY)
     {
         if (uv == null)
@@ -147,7 +117,6 @@ public class UIModelUVEditor extends UICanvasEditor
         return -1;
     }
 
-    /** The drawn side under the cursor, the smallest of them where they overlap; null over none. */
     private CubeFace faceAt(int mouseX, int mouseY)
     {
         CubeFace found = null;
@@ -197,7 +166,6 @@ public class UIModelUVEditor extends UICanvasEditor
         float dx = (context.mouseX - this.lastX) / (float) this.scaleX.getZoom();
         float dy = (context.mouseY - this.lastY) / (float) this.scaleY.getZoom();
 
-        /* Shift keeps the drag on the axis it has gone furthest along, so a side slides straight. */
         if (Window.isShiftPressed())
         {
             if (Math.abs(dx) > Math.abs(dy))
@@ -259,9 +227,6 @@ public class UIModelUVEditor extends UICanvasEditor
         return super.subMouseReleased(context);
     }
 
-    /* Rendering */
-
-    /** Darker than the panel around it, the way every canvas of the editor sits in its page. */
     @Override
     protected void renderBackground(UIContext context)
     {
@@ -293,9 +258,6 @@ public class UIModelUVEditor extends UICanvasEditor
         CubeFace picked = this.host.face();
         ModelUV uv = this.cube.getUV(picked);
 
-        /* What a click would take, lit under the cursor before it's pressed: a corner of the picked
-         * side, else the side itself — worked out the way the click works it out. Nothing is lit
-         * while a drag is on; the dragged side already is. */
         boolean hovering = !this.dragging && this.area.isInside(context);
         int hoveredCorner = hovering ? this.handleAt(uv, context.mouseX, context.mouseY) : -1;
         CubeFace hovered = !hovering ? null : hoveredCorner >= 0 ? picked : this.faceAt(context.mouseX, context.mouseY);
@@ -336,9 +298,6 @@ public class UIModelUVEditor extends UICanvasEditor
         }
     }
 
-    /* Where a side is on screen */
-
-    /** The side's rectangle, straightened out — a mirrored side covers the same pixels either way. */
     private Area box(ModelUV uv)
     {
         return new Area(this.calculate(
@@ -349,7 +308,6 @@ public class UIModelUVEditor extends UICanvasEditor
         ));
     }
 
-    /** One of the side's corners, as the numbers put it: 0 is (x1, y1), then clockwise. */
     private Area corner(ModelUV uv, int index)
     {
         float x = index == 0 || index == 3 ? uv.sx() : uv.ex();

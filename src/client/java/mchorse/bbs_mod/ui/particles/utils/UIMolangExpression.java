@@ -16,26 +16,18 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-/**
- * Clickable field that opens the MoLang editor for a particle expression. Unlike a plain button it
- * surfaces the expression's content directly: an icon, a colored separator bar and a live preview of
- * the stored code, so a section's expressions can be told apart and read at a glance. The property's
- * name lives in the tooltip (this element shows the code, not the label).
- */
 public class UIMolangExpression extends UIClickable<UIMolangExpression>
 {
     private static final int BAR_WIDTH_PX = 1;
     private static final int BAR_INSET_PX = 1;
     private static final int CODE_GAP_PX = 4;
 
-    /** Shared tokenizer; rendering is single-threaded so its parse buffers can't race. */
     private static final MolangSyntaxHighlighter HIGHLIGHTER = new MolangSyntaxHighlighter();
 
     public Icon icon = Icons.CODE;
     public Supplier<MolangExpression> expression;
     public int barColor;
 
-    /* Highlighted preview cache: the tokenizer only re-runs when the code string changes. */
     private String cachedCode;
     private List<TextSegment> cachedSegments;
 
@@ -54,7 +46,6 @@ public class UIMolangExpression extends UIClickable<UIMolangExpression>
         return this;
     }
 
-    /** Override the separator bar color (e.g. per color channel); defaults to the theme's primary. */
     public UIMolangExpression barColor(int color)
     {
         this.barColor = color | Colors.A100;
@@ -77,7 +68,6 @@ public class UIMolangExpression extends UIClickable<UIMolangExpression>
         int barX = this.area.x + gutter + 2;
         int bar = this.barColor == 0 ? BBSSettings.primaryColor(Colors.A100) : this.barColor;
 
-        /* Light icon cell, parted from the code preview by a full-height hairline. */
         context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), Colors.setA(Colors.WHITE, 0.1F));
         context.batcher.box(barX, this.area.y + BAR_INSET_PX, barX + BAR_WIDTH_PX, this.area.ey() - BAR_INSET_PX, bar);
 
@@ -93,7 +83,6 @@ public class UIMolangExpression extends UIClickable<UIMolangExpression>
         this.renderLockedArea(context);
     }
 
-    /** Returns the highlighted segments for the code, re-tokenizing only when it changed. */
     private List<TextSegment> segments(String code, FontRenderer font)
     {
         if (!code.equals(this.cachedCode))
@@ -101,7 +90,6 @@ public class UIMolangExpression extends UIClickable<UIMolangExpression>
             this.cachedCode = code;
             this.cachedSegments = HIGHLIGHTER.parse(font, Collections.emptyList(), code, 0);
 
-            /* parse() leaves a few segments without a width (trailing buffer); fill them in once. */
             for (TextSegment segment : this.cachedSegments)
             {
                 segment.width = font.getWidth(segment.text);

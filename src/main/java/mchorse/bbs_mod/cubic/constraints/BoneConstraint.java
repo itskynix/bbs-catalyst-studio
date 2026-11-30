@@ -5,12 +5,6 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.utils.interps.AutoBezier;
 import mchorse.bbs_mod.utils.interps.IInterp;
 
-/**
- * One bone's rotation limits — the value of the bone's "constraints" property, both as the
- * form's static setting and as a film track's keyframe (one type for both, so no separate
- * animatable mirror is ever needed). The limits interpolate; the switches step. An
- * all-default instance is neutral: the bone clamps nothing, as if the value didn't exist.
- */
 public class BoneConstraint implements IMapSerializable
 {
     public static final float DEFAULT_MIN = -180F;
@@ -18,9 +12,6 @@ public class BoneConstraint implements IMapSerializable
 
     public static final BoneConstraint DEFAULT = new BoneConstraint();
 
-    /* Per-axis switches, like the IK joint's limits, and the only switches there
-     * are: a constraint IS its axes, so there is nothing left for a master toggle
-     * to say that turning all three off does not already say. */
     public boolean limitX;
     public boolean limitY;
     public boolean limitZ;
@@ -31,12 +22,10 @@ public class BoneConstraint implements IMapSerializable
     public float maxY = DEFAULT_MAX;
     public float maxZ = DEFAULT_MAX;
 
-    /* Procedural Jitter / Shaking (tremors, shivering, horror, panic attacks) */
     public boolean jitter;
     public float jitterFrequency = 1.0F;
     public float jitterIntensity = 0.0F;
 
-    /** Whether this constraint clamps anything at all — no axis switched on is nothing to apply. */
     public boolean isActive()
     {
         return this.limitX || this.limitY || this.limitZ || (this.jitter && this.jitterIntensity > 0F);

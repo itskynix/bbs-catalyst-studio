@@ -9,22 +9,10 @@ import org.joml.Matrix3f;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
-/**
- * Screen-space (view-plane) translate: the object moves along the camera's
- * right/up axes in the plane facing the camera, rather than along a gizmo
- * axis. Reuses the translate projection with {@code axis = X},
- * {@code axis2 = Y} addressing those two camera directions; the mouse wheel
- * pushes the object toward or away from the camera.
- */
 public class ScreenTranslateDrag extends TranslateDrag
 {
-    /** Fraction of the camera-to-gizmo distance the object moves in depth per wheel notch
-     *  during a screen-space grab (Alt divides it by 5, Ctrl multiplies it by 5). */
     private static final float DEPTH_WHEEL_FACTOR = 0.05F;
 
-    /** World→translate map (inverse of the translate Jacobian) captured for the active
-     *  grab, so the mouse-wheel depth move can convert a world step into
-     *  {@code transform.translate} units. */
     private final Matrix3f screenInverseJacobian = new Matrix3f();
 
     public ScreenTranslateDrag(DragContext ctx)
@@ -38,8 +26,6 @@ public class ScreenTranslateDrag extends TranslateDrag
         return true;
     }
 
-    /** A single typed scalar is ambiguous across two camera axes; numeric input
-     *  resumes once X/Y/Z constrains the grab to an axis. */
     @Override
     public boolean acceptsNumeric()
     {
@@ -52,14 +38,6 @@ public class ScreenTranslateDrag extends TranslateDrag
         return UIKeys.TRANSFORMS_TARGET_SCREEN.get();
     }
 
-    /**
-     * Anchor the grab. The drag plane is the one facing the camera (normal =
-     * camera forward), and the two move directions are the camera's world
-     * right/up axes recovered from the rotation-only view matrix. Pushed
-     * through the inverse translate Jacobian they map cursor motion in the
-     * view plane straight onto {@code transform.translate}, regardless of the
-     * local/global toggle (screen space is camera-relative by definition).
-     */
     @Override
     public void begin(int mouseX, int mouseY)
     {
@@ -72,9 +50,6 @@ public class ScreenTranslateDrag extends TranslateDrag
             return;
         }
 
-        /* The camera's world right/up/forward from the one shared screen-frame
-         * source (GizmoDrag.cameraBasis); with a degenerate view there is no
-         * screen plane to drag in. */
         Matrix3f cameraBasis = drag.cameraBasis();
 
         if (cameraBasis == null)
@@ -111,18 +86,6 @@ public class ScreenTranslateDrag extends TranslateDrag
         return this.axisDeltaReadout(delta, true);
     }
 
-    /**
-     * Push the object toward or away from the camera with the mouse wheel. One
-     * notch scales its distance from the camera by a fraction (Alt divides the
-     * step by 5 for fine control, Ctrl multiplies it by 5 for coarse).
-     *
-     * <p>The object moves along its own camera-to-object ray, so its on-screen
-     * position is preserved (only the depth/size changes) — moving along the
-     * camera forward axis instead would drift the object across the screen. The
-     * drag plane is slid with the object and re-anchored, so the in-plane drag
-     * keeps tracking the cursor at the new depth without the perspective
-     * mismatch that otherwise makes it overshoot/lag.
-     */
     @Override
     public boolean scroll(UIContext context)
     {
@@ -131,11 +94,6 @@ public class ScreenTranslateDrag extends TranslateDrag
             return false;
         }
 
-        /* Re-acquire the drag from the freshly rendered gizmo (as if the grab were just
-         * triggered): its origin is then the object's authoritative current world
-         * position, instead of a snapshot reconstruction that drifts. Rebuild the
-         * screen-drag basis/anchors on it so the depth ray and the in-plane plane stay
-         * aligned with where the object actually is. */
         GizmoDrag fresh = this.ctx.freshHotkeyDrag();
 
         if (fresh != null)
@@ -166,7 +124,6 @@ public class ScreenTranslateDrag extends TranslateDrag
 
         Vector3f worldStep = new Vector3f((float) (ray.x * step), (float) (ray.y * step), (float) (ray.z * step));
 
-        /* Move along the camera->object ray (preserves screen position), in translate units. */
         Vector3f translateStep = this.screenInverseJacobian.transform(new Vector3f(worldStep));
         Vector3f translate = this.ctx.transform().translate;
 
@@ -176,7 +133,6 @@ public class ScreenTranslateDrag extends TranslateDrag
             translate.z + translateStep.z
         );
 
-        /* Slide the drag plane to the new depth and re-anchor so the in-plane drag continues. */
         drag.gizmoOrigin.add(ray.x * step, ray.y * step, ray.z * step);
         this.startTranslate.set(this.ctx.transform().translate);
         drag.intersectPlane(context.mouseX, context.mouseY, this.planeNormal, this.startHit);

@@ -15,17 +15,14 @@ public class TimelineRulerRenderer
     public static final int TIMELINE_BLOCK_HEIGHT = 21;
     public static final int RULER_BLOCK_HEIGHT = 21;
 
-    /** Ticks per second in BBS, mirrors {@link mchorse.bbs_mod.camera.utils.TimeUtils}. */
     private static final int FPS = 20;
 
-    /** "Nice" 1-2-5 steps in raw ticks, used when the ruler labels ticks. */
     private static final int[] STEPS_TICKS =
     {
         1, 2, 5, 10, 20, 50, 100, 200, 500,
         1000, 2000, 5000, 10000, 20000, 50000, 100000
     };
 
-    /** "Nice" steps that land on round (sub)seconds, used when the ruler labels seconds. */
     private static final int[] STEPS_SECONDS =
     {
         1, 2, 5, 10,
@@ -39,13 +36,9 @@ public class TimelineRulerRenderer
     private static final int MIN_MINOR_GAP = 5;
     private static final int ITERATION_CAP = 4096;
 
-    /* The notches sit on the sunken ruler, the darkest surface there is, so they carry more alpha
-     * than the grid does - a major notch lands about where its own label sits. */
     private static final float MAJOR_ALPHA = 0.70F;
     private static final float MINOR_ALPHA = 0.38F;
     private static final float LABEL_ALPHA = 0.72F;
-    /* The grid lies over the tracks rather than over the ruler, so it keeps its own, quieter pair:
-     * the same alpha reads differently on either, and the grid must not shout over the keyframes. */
     private static final float GRID_MAJOR_ALPHA = 0.55F;
     private static final float GRID_MINOR_ALPHA = 0.28F;
 
@@ -130,8 +123,6 @@ public class TimelineRulerRenderer
 
         long first = Math.max(0, (long) Math.floor(startTick / (double) minor) * minor - step);
 
-        /* One batch for the notches: a label in between flushes what is pending and the batch
-         * picks back up, so ~300 draw calls collapse to one per label gap. */
         context.batcher.beginBatch();
 
         try
@@ -164,11 +155,6 @@ public class TimelineRulerRenderer
         }
     }
 
-    /**
-     * Draw the ruler's vertical lines extended over the whole track area, aligned exactly
-     * with the labeled ticks of {@link #render}. Meant to be called as an overlay after the
-     * tracks are painted.
-     */
     public static void renderGrid(
         UIContext context,
         Area area,
@@ -225,10 +211,6 @@ public class TimelineRulerRenderer
         context.batcher.unclip(context);
     }
 
-    /**
-     * Derive on-screen pixels per tick from the projection by probing a wide span,
-     * so the result is immune to integer rounding at low zoom.
-     */
     private static double pixelsPerTick(IntUnaryOperator toGraphX)
     {
         int probe = 100000;
@@ -267,9 +249,6 @@ public class TimelineRulerRenderer
         return steps[steps.length - 1];
     }
 
-    /**
-     * Pick how many minor ticks divide a major step so that minors land on round values.
-     */
     private static int subdivisions(int step)
     {
         int decade = 1;

@@ -44,28 +44,15 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-/**
- * The vehicle IK tab: switch the simulation on, let it find the body, steering wheel and four wheels
- * by name (or pick each from the model's bones), and tune how the wheels roll, steer and how the
- * body answers braking and corners; then the parts that open, the four seats, the driver's camera
- * and the dashboard. What it drives is in {@code VehicleIkState}, the seats in {@code VehicleSeats}.
- */
 public class UIVehicleIkFormPanel extends UIFormPanel<ModelForm> implements FormEditorTool
 {
-    /** What the gizmo moves: the driver's camera, or one of the four seats (1 to 4) */
     private static final int GIZMO_CAMERA = 0;
 
-    /**
-     * What the gizmo moves while the driver camera is placed by hand: the eye as translation, its
-     * pitch and turn as rotation (radians, the turn negated - see {@code VehicleCameraGuide#rotation}).
-     * Filled from the form, and only what differs from the fill is written back, as the mask does.
-     */
     private final Transform cameraProxy = new Transform();
     private final Vector3f filledTranslate = new Vector3f();
     private final Vector3f filledRotate = new Vector3f();
     public UIPropTransform cameraTransform;
 
-    /** The same for a seat set by hand: its sitting plane's middle, moved only (a seat has no turn of its own) */
     private final Transform seatProxy = new Transform();
     private final Vector3f filledSeat = new Vector3f();
     public UIPropTransform seatTransform;
@@ -133,7 +120,6 @@ public class UIVehicleIkFormPanel extends UIFormPanel<ModelForm> implements Form
         this.ground = UIValues.toggle(key("ground"), () -> this.form.groundSettle);
         this.ground.tooltip(key("ground_tooltip"));
 
-        /* The seats: found from the model, or set by hand one by one */
         this.seatsCustom = UIValues.toggle(key("seats_custom"), () -> this.form.seatsCustom);
         this.seatsCustom.callback = (b) -> this.setSeatsCustom(b.getValue());
         this.seatsCustom.tooltip(key("seats_custom_tooltip"));
@@ -171,7 +157,6 @@ public class UIVehicleIkFormPanel extends UIFormPanel<ModelForm> implements Form
         this.cameraYaw.tooltip(key("camera_yaw"));
         this.cameraPitch.tooltip(key("camera_pitch"));
 
-        /* Which of them the gizmo in the preview moves; a seat found from the model is set by hand once moved */
         this.gizmo = new UICirculate((c) -> this.pickGizmo(c.getValue()));
         this.gizmo.addLabel(key("gizmo_camera"));
 
@@ -184,7 +169,6 @@ public class UIVehicleIkFormPanel extends UIFormPanel<ModelForm> implements Form
 
         this.cameraTransform = new UIPropTransform().callbacks(null, this::readCameraProxy).noScale();
         this.cameraTransform.setTransform(this.cameraProxy);
-        /* Only the gizmo works these two, the pads above show the same; they sit in the tab so a drag has a context */
         this.cameraTransform.setVisible(false);
         this.seatTransform = new UIPropTransform().callbacks(null, this::readSeatProxy).noScale();
         this.seatTransform.setTransform(this.seatProxy);
@@ -196,7 +180,6 @@ public class UIVehicleIkFormPanel extends UIFormPanel<ModelForm> implements Form
         this.passengerHud = UIValues.toggle(key("passenger_hud"), () -> this.form.passengerHud);
         this.passengerHud.tooltip(key("passenger_hud_tooltip"));
 
-        /* A switch for the session, not a property of the form: never saved or keyed */
         this.debug = new UIToggle(key("debug"), (b) -> VehicleIkState.debug = b.getValue());
         this.debug.setValue(VehicleIkState.debug);
         this.debug.tooltip(key("debug_tooltip"));
@@ -254,13 +237,10 @@ public class UIVehicleIkFormPanel extends UIFormPanel<ModelForm> implements Form
         this.updateSeats();
     }
 
-    /** The seat the gizmo is on, for the preview to draw brighter; -1 when it is on the camera */
     public int getGizmoSeat()
     {
         return this.gizmo.getValue() - 1;
     }
-
-    /* The seats */
 
     private void setSeatsCustom(boolean custom)
     {
@@ -269,7 +249,6 @@ public class UIVehicleIkFormPanel extends UIFormPanel<ModelForm> implements Form
             return;
         }
 
-        /* Set by hand for the first time: from where the model has them, not from nowhere */
         if (custom && this.isSeatsUntouched())
         {
             this.writeFoundSeats();
@@ -307,7 +286,6 @@ public class UIVehicleIkFormPanel extends UIFormPanel<ModelForm> implements Form
         UIUtils.playClick();
     }
 
-    /** The seats the model gives, into the ones set by hand: a seat it has none for is switched off */
     private void writeFoundSeats()
     {
         VehicleSeats.Layout found = VehicleSeats.found(this.form);
@@ -330,7 +308,6 @@ public class UIVehicleIkFormPanel extends UIFormPanel<ModelForm> implements Form
         this.seatTransform.refreshFields();
     }
 
-    /** The seat rows only mean something while the seats are set by hand */
     private void updateSeats()
     {
         boolean custom = this.form != null && this.form.seatsCustom.get();
@@ -392,8 +369,6 @@ public class UIVehicleIkFormPanel extends UIFormPanel<ModelForm> implements Form
         this.seatPads[seat][2].setValue(translate.z);
     }
 
-    /* The driver camera through the gizmo */
-
     private Vector3f cameraEye()
     {
         return new Vector3f(this.form.driverCameraX.get(), this.form.driverCameraY.get(), this.form.driverCameraZ.get());
@@ -432,7 +407,6 @@ public class UIVehicleIkFormPanel extends UIFormPanel<ModelForm> implements Form
             || this.cameraAngles().distanceSquared(this.filledRotate) > 1.0E-10F;
     }
 
-    /** The eye as it is; pitch and turn in degrees. A roll has no meaning for the eyes and is dropped. */
     private void readCameraProxy()
     {
         if (this.form == null || !this.isCameraProxyChanged())
@@ -475,7 +449,6 @@ public class UIVehicleIkFormPanel extends UIFormPanel<ModelForm> implements Form
                 return null;
             }
 
-            /* Asked every frame the gizmo is drawn: carry a drag to the form, or the pads to the proxy */
             if (this.seatProxy.translate.distanceSquared(this.filledSeat) > 1.0E-12F)
             {
                 this.readSeatProxy();
@@ -526,7 +499,6 @@ public class UIVehicleIkFormPanel extends UIFormPanel<ModelForm> implements Form
 
         if (seat >= 0)
         {
-            /* On the plane as it is drawn: the seats' common height on top of its own */
             return new Matrix4f(frame).translate(this.seatPoint(seat).add(0F, this.form.seatHeight.get(), 0F));
         }
 
@@ -540,9 +512,6 @@ public class UIVehicleIkFormPanel extends UIFormPanel<ModelForm> implements Form
         return origin;
     }
 
-    /* The parts that open */
-
-    /** One row a part: its bone, the axis it swings about, how far, and a button to drop it */
     private void rebuildParts()
     {
         this.parts.removeAll();
@@ -585,7 +554,6 @@ public class UIVehicleIkFormPanel extends UIFormPanel<ModelForm> implements Form
         this.options.resize();
     }
 
-    /** Lists a part, opening the way it would open on this model; a bone already listed is left as it is */
     private boolean addPart(String bone, int axis)
     {
         if (bone == null || bone.isEmpty() || this.form.vehicleParts.find(bone) != null)
@@ -641,7 +609,6 @@ public class UIVehicleIkFormPanel extends UIFormPanel<ModelForm> implements Form
         return L10n.lang("bbs.ui.forms.editors.vehicle_ik." + id);
     }
 
-    /** A slot: its name, and a button that shows the bone in it and opens the model's bones to pick from */
     private UIButton boneButton(Supplier<ValueString> value)
     {
         UIButton button = new UIButton(IKey.EMPTY, null);
@@ -657,7 +624,6 @@ public class UIVehicleIkFormPanel extends UIFormPanel<ModelForm> implements Form
         return button;
     }
 
-    /** The model's bones, sorted, to pick one from */
     private void pickBone(Consumer<String> callback)
     {
         if (this.form == null)
@@ -677,7 +643,6 @@ public class UIVehicleIkFormPanel extends UIFormPanel<ModelForm> implements Form
         return UI.labelRow(label, this.boneButton(value));
     }
 
-    /** Fill the empty slots from the model's bone names; a slot already set is left as the user set it */
     private void detect()
     {
         if (this.form == null)

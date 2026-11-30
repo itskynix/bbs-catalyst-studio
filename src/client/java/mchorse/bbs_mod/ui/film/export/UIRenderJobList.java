@@ -12,9 +12,6 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import java.util.List;
 import java.util.function.Consumer;
 
-/**
- * UIList rendering the queued export jobs with status, badges, and progress.
- */
 public class UIRenderJobList extends UIList<RenderJob>
 {
     public UIRenderJobList(Consumer<List<RenderJob>> callback)
@@ -50,7 +47,6 @@ public class UIRenderJobList extends UIList<RenderJob>
         FontRenderer font = context.batcher.getFont();
         int h = this.scroll.scrollItemSize;
 
-        // 1. Status Icon
         int iconY = y + (h - 16) / 2;
         RenderJob.Status status = element.getStatus();
 
@@ -75,15 +71,12 @@ public class UIRenderJobList extends UIList<RenderJob>
             context.batcher.icon(Icons.TIME, Colors.GRAY, x + 4, iconY);
         }
 
-        // 2. Job Title
         String title = element.getTitle();
         context.batcher.textShadow(title, x + 24, y + 4, RowStyle.textColor(hover || selected));
 
-        // 3. Subtitle: Profile Name + Resolution
         String sub = element.getProfile().getName() + " • " + element.getProfile().getFormat().name();
         context.batcher.text(sub, x + 24, y + 17, Colors.LIGHTEST_GRAY);
 
-        // 4. Status label or progress on the right side
         String statusText;
         int statusColor;
 
@@ -93,7 +86,6 @@ public class UIRenderJobList extends UIList<RenderJob>
             statusText = pct + "%";
             statusColor = Colors.ACTIVE;
 
-            // Small inline progress bar
             int barW = 50;
             int barH = 4;
             int barX = x + this.area.w - barW - 35;

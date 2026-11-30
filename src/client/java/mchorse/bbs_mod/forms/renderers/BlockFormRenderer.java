@@ -45,18 +45,6 @@ import java.util.function.Function;
 
 public class BlockFormRenderer extends FormRenderer<BlockForm>
 {
-    /**
-     * Stand-in for the translucent layers while a color overlay is on. A block form already draws
-     * through entity layers, whose shader mixes the bound overlay into the fragment — except the
-     * two translucent ones: vanilla's {@code entity_translucent_cull} and
-     * {@code item_entity_translucent_cull} take the UV1 attribute and then never read the overlay
-     * texture at all, so glass, ice and water would be the only blocks the overlay skips.
-     *
-     * <p>{@code entity_translucent} is the same layer with the channel kept — the one difference
-     * left is that it draws back faces, which the renderer's per-layer hook culls back out. The
-     * swap only happens while an overlay is actually set, so a plain block form keeps the exact
-     * layer it always had.</p>
-     */
     public static final RenderLayer OVERLAY_TRANSLUCENT_LAYER = RenderLayer.getEntityTranslucent(SpriteAtlasTexture.BLOCK_ATLAS_TEXTURE, false);
 
     public static final Color color = new Color();
@@ -65,17 +53,11 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
 
     private BlockEntity blockEntity;
 
-    /* The openness shown between ticks: the value of the tick before and this tick's, blended by the frame */
     private float transition;
     private float openPrev;
     private float openNow;
     private long openTick = Long.MIN_VALUE;
 
-    /**
-     * The openness to draw this frame. A film writes the track once a tick, and a hand moving it writes it
-     * many times a tick: either way what is drawn goes in a straight line from the tick before's value to
-     * the newest, so it never steps.
-     */
     private float shownOpenness()
     {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -107,12 +89,6 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
         super(form);
     }
 
-    /**
-     * The provider the block draws through while a color overlay is on: the two translucent
-     * layers that drop the overlay channel are swapped for {@link #OVERLAY_TRANSLUCENT_LAYER},
-     * everything else is left exactly where vanilla put it. Both swapped layers are the block
-     * atlas ones, so the stand-in samples the same texture.
-     */
     private static VertexConsumerProvider overlayProvider(VertexConsumerProvider consumers)
     {
         return (layer) -> consumers.getBuffer(
@@ -122,16 +98,10 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
         );
     }
 
-    /**
-     * Bind the color overlay for the layer that is about to draw. The hook fires right after the
-     * layer applied its own phases, which is where it bound vanilla's hurt-flash texture over
-     * unit 1 — so this has to come after them.
-     */
     private static void setupOverlay(RenderLayer layer, Color overlay)
     {
         if (layer == OVERLAY_TRANSLUCENT_LAYER)
         {
-            /* The stand-in draws back faces where the layer it replaces did not */
             RenderSystem.enableCull();
         }
 
@@ -165,8 +135,6 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
 
         if (overlayActive)
         {
-            /* Bound up front for the id it hands back: the per-layer binding below cannot restore
-             * the unit itself, and not every layer has an overlay phase whose teardown would */
             previousOverlayTexture = FormOverlay.bind(overlay);
 
             CustomVertexConsumerProvider.hijackVertexFormat((layer) -> setupOverlay(layer, overlay));
@@ -197,7 +165,6 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
         int light = context.light;
 
         context.stack.push();
-        /* The form's own frame, before the block is stood on it: what the lattice is laid in */
         Matrix4f frame = new Matrix4f(context.stack.peek().getPositionMatrix());
 
         if (context.world != null)
@@ -212,8 +179,6 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
 
         Color overlay = this.form.overlayColor.get();
         boolean overlayActive = !context.isPicking() && OverlayBlend.isActive(overlay);
-        /* Bound up front for the id it hands back: the per-layer binding below cannot restore the
-         * unit itself, and not every layer has an overlay phase whose teardown would */
         int previousOverlayTexture = overlayActive ? FormOverlay.bind(overlay) : 0;
 
         if (context.isPicking())
@@ -242,8 +207,6 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
         color.set(context.color);
         FormColorBlend.blend(color, this.form.color.get());
 
-        /* Dissolve and shatter, for the visible draw only. A dissolving block draws now, in the
-         * model shader, instead of through the deferred pass that would replay it unburnt. */
         FormFxValues fx = this.form.fx;
         boolean dissolve = !context.isPicking() && fx.isDissolving() && FormFx.supportsDissolve()
             && FormFx.beginDissolve(fx, new Matrix4f(context.stack.peek().getPositionMatrix()).invert(), 0F, 1F);
@@ -259,7 +222,6 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
             substitute = FormFx.shatter(substitute, new ShatterField(fx, context.stack.peek().getPositionMatrix(), ShatterField.CELL, false));
         }
 
-        /* The lattice bends the geometry first, so it is the outermost: shattering and tinting see it bent */
         LatticeDeform bend = context.isPicking() ? null : LatticeDeform.forPlain(this.form);
 
         if (bend != null)
@@ -267,9 +229,6 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
             substitute = FormFx.lattice(substitute, frame, bend);
         }
 
-        /* Publishing the form's camera-space origin opts its translucent layers into the
-         * deferred sorted pass (see CustomVertexConsumerProvider#draw(RenderLayer)); the
-         * picking branch above never publishes, so the stencil keeps every pixel. */
         if (!context.isPicking() && !dissolve)
         {
             Vector3f origin = context.stack.peek().getPositionMatrix().getTranslation(new Vector3f());
@@ -278,8 +237,6 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
         }
 
         consumers.setSubstitute(substitute);
-        /* The block's translucent layer opts into the deferred pass above, and that draw happens
-         * after the per-layer hook is gone — so the overlay travels with the command instead. */
         consumers.setOverlay(overlayActive ? overlay : null);
 
         try
@@ -315,18 +272,6 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
         RenderSystem.enableDepthTest();
     }
 
-    /**
-     * Draw the block state the way the world would draw it.
-     *
-     * <p>Vanilla's renderBlockAsEntity() draws a baked block model and nothing else, so
-     * everything the world puts on top of that model, or instead of it, was silently missing
-     * here: water and lava, whose geometry the fluid renderer generates per chunk section;
-     * signs, banners, skulls and the end portal, which render as
-     * {@link BlockRenderType#INVISIBLE} and are drawn entirely by a block entity renderer;
-     * the bell's body, the campfire's food, the lectern's book, which a block entity renderer
-     * adds on top of the model; and marker blocks like the barrier, which only ever exist as
-     * an item icon. Each of those gets its own path below.</p>
-     */
     private void renderBlock(MatrixStack matrices, VertexConsumerProvider consumers, int light, int overlay, boolean picking)
     {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -334,8 +279,6 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
         BlockRenderType type = state.getRenderType();
         FluidState fluidState = state.getFluidState();
 
-        /* Not only water and lava: this is also where a waterlogged block gets its water,
-         * on top of its own model below. */
         if (!fluidState.isEmpty())
         {
             RenderLayer layer = RenderLayers.getEntityBlockLayer(fluidState.getBlockState(), false);
@@ -344,10 +287,8 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
             mc.getBlockRenderManager().renderFluid(BlockPos.ORIGIN, this.fluidView.set(state, light), consumer, state, fluidState);
         }
 
-        /* A door, trapdoor, gate or chest swung open a share of the way, or drawn with its other half */
         float openness = this.shownOpenness();
 
-        /* Always this way for an openable, shut or open: the vanilla path draws a chest as its item, facing north whatever the block faced */
         if (!picking && mchorse.bbs_mod.film.OpenableModel.kindOf(state) != null
             && mchorse.bbs_mod.film.OpenableModel.render(state, openness, this.form.openAngle.get(), this.form.openablePair.get(), matrices, consumers, light, overlay))
         {
@@ -361,15 +302,9 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
 
         if (picking)
         {
-            /* Picking stays out of the paths below on purpose: they draw through layers of
-             * their own, and a sign's text or an end portal's sides are not even in the
-             * entity vertex format the picking shader is compiled for. Such a form gets
-             * selected from the outliner instead. */
             return;
         }
 
-        /* An animated block entity block (chest, bed, shulker box) already went through the
-         * built-in item renderer above, which runs its block entity renderer itself. */
         if (type != BlockRenderType.ENTITYBLOCK_ANIMATED && this.renderBlockEntity(mc, state, matrices, consumers, light, overlay))
         {
             return;
@@ -377,9 +312,6 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
 
         if (type == BlockRenderType.INVISIBLE && fluidState.isEmpty())
         {
-            /* Barrier, light block, structure void: invisible in the world, but they do have
-             * an icon, and a form of one should show something. The item model is centered on
-             * the origin, while a block model spans 0..1, hence the half block nudge. */
             ItemStack stack = new ItemStack(state.getBlock());
 
             if (!stack.isEmpty())
@@ -392,12 +324,6 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
         }
     }
 
-    /**
-     * Run the block state's block entity renderer, keeping the block entity itself around
-     * between frames: it is an argument the renderer needs, not state of the form.
-     *
-     * @return whether there was a renderer to run
-     */
     private boolean renderBlockEntity(MinecraftClient mc, BlockState state, MatrixStack matrices, VertexConsumerProvider consumers, int light, int overlay)
     {
         if (!(state.getBlock() instanceof BlockEntityProvider provider))
@@ -418,8 +344,6 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
 
         if (this.blockEntity.getWorld() != mc.world)
         {
-            /* Renderers of blocks that tick or move (the bell, the beacon) read the world off
-             * the block entity, and the client's is the only one a form can offer. */
             this.blockEntity.setWorld(mc.world);
         }
 

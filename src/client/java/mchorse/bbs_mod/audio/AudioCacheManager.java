@@ -10,10 +10,6 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * Manages temporary cache files for audio preview.
- * Cache files are stored in config/bbs/settings/audio_cache/ directory.
- */
 public class AudioCacheManager
 {
     private static final Logger LOGGER = LogUtils.getLogger();
@@ -24,13 +20,9 @@ public class AudioCacheManager
     private final File cacheDir;
     private final Map<String, File> cachedFiles;
     
-    /**
-     * Private constructor for singleton pattern
-     */
     private AudioCacheManager()
     {
         this.cacheDir = BBSMod.getAudioCacheFolder();
-        /* Access-ordered: iteration starts at the least recently used entry */
         this.cachedFiles = new LinkedHashMap<>(16, 0.75F, true);
         
         if (!this.cacheDir.exists() && !this.cacheDir.mkdirs())
@@ -39,9 +31,6 @@ public class AudioCacheManager
         }
     }
     
-    /**
-     * Get singleton instance
-     */
     public static AudioCacheManager getInstance()
     {
         if (INSTANCE == null)
@@ -52,10 +41,6 @@ public class AudioCacheManager
         return INSTANCE;
     }
     
-    /**
-     * Create temporary cache file for the specified audio path.
-     * Evicts the least recently used files if the limit is exceeded.
-     */
     public File createTempCacheFile(String soundPath) throws IOException
     {
         if (this.cachedFiles.size() >= MAX_CACHE_FILES)
@@ -83,9 +68,6 @@ public class AudioCacheManager
         return cacheFile;
     }
     
-    /**
-     * Get cached file for the specified audio path.
-     */
     public File getCachedFile(String soundPath)
     {
         File cachedFile = this.cachedFiles.get(soundPath);
@@ -102,10 +84,6 @@ public class AudioCacheManager
         return null;
     }
     
-    /**
-     * Clear all cache files.
-     * Called when overlay panel opens/closes.
-     */
     public void clearAllCache()
     {
         int deletedCount = 0;
@@ -143,11 +121,6 @@ public class AudioCacheManager
         }
     }
     
-    /**
-     * Cleanup excess cache when limit is reached.
-     * Evicts only the least recently used files, down to 3/4 of the limit, so the sounds
-     * still in use stay cached.
-     */
     private void cleanupExcessCache()
     {
         int target = MAX_CACHE_FILES * 3 / 4;
@@ -167,10 +140,6 @@ public class AudioCacheManager
     }
 
     
-    /**
-     * Clean up invalid cache entries.
-     * Used for sanity check on startup.
-     */
     public void cleanupInvalidCache()
     {
         var iterator = this.cachedFiles.entrySet().iterator();

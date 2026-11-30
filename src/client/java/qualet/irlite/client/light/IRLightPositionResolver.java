@@ -7,11 +7,6 @@ import org.joml.Matrix3fc;
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
 
-/**
- * Resolves a form's absolute world position from the render-path matrix stack.
- * inverseViewRot * stack.peek strips the view rotation (incl. BBS camera roll),
- * leaving the world-frame offset from the camera.
- */
 public final class IRLightPositionResolver
 {
     private IRLightPositionResolver()
@@ -22,9 +17,6 @@ public final class IRLightPositionResolver
         return resolve(context, new Matrix4f());
     }
 
-    /** Also fills a caller-owned camera-relative world matrix so a spotlight can
-     *  transform its direction without rebuilding the same product. The matrix
-     *  must not be the context stack's own position matrix. */
     public static Vector3d resolve(FormRenderingContext context, Matrix4f matrix)
     {
         matrix.set((Matrix3fc) RenderSystem.getInverseViewRotationMatrix());

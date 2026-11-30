@@ -11,11 +11,6 @@ import mchorse.bbs_mod.utils.IOUtils;
 
 import java.util.List;
 
-/**
- * The film editor layouts that ship with the mod, for the welcome screen to offer. Each is a
- * preset file exactly as the layout preset menu saves one, kept in the assets rather than in
- * the user's preset folder — the folder is theirs, and a mod update must not write into it.
- */
 public class LayoutPresets
 {
     public static final List<Preset> ALL = List.of(
@@ -25,7 +20,6 @@ public class LayoutPresets
         new Preset("short", UIKeys.ONBOARDING_LAYOUT_SHORT, UIKeys.ONBOARDING_LAYOUT_SHORT_DESCRIPTION)
     );
 
-    /** One shipped layout: read once, on first use, and kept. */
     public static class Preset
     {
         public final String id;
@@ -42,7 +36,6 @@ public class LayoutPresets
             this.description = description;
         }
 
-        /** The preset as the layout menu would paste it, or null when the asset is missing. */
         public MapType getData()
         {
             if (this.data == null)
@@ -62,7 +55,6 @@ public class LayoutPresets
             return this.data;
         }
 
-        /** The layout tree, for drawing the schematic; null when the asset is missing. */
         public EditorLayoutNode getTree()
         {
             if (this.tree == null)

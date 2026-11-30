@@ -15,20 +15,10 @@ public class GridResizer extends AutomaticResizer
     private int y;
     private int h;
 
-    /**
-     * How many elements in a row
-     */
     private int items = 2;
 
-    /**
-     * If above zero, what is the width of every cell should be,
-     * instead of items per row
-     */
     private int width = 0;
 
-    /**
-     * Whether this resizes changes the bounds of the area
-     */
     private boolean resizes = true;
 
     private int paddingX = -1;
@@ -97,11 +87,6 @@ public class GridResizer extends AutomaticResizer
         return this;
     }
 
-    /**
-     * If you use this feature, make sure to resize the elements twice, as
-     * the it needs parent's width, and it's not available on the first
-     * layout resizing pass
-     */
     public GridResizer width(int width)
     {
         this.width = width;
@@ -126,7 +111,6 @@ public class GridResizer extends AutomaticResizer
     @Override
     public void apply(Area area, IResizer resizer, ChildResizer child)
     {
-        /* Same as in the column: a hidden child keeps no cell in the grid */
         if (!child.element.isVisible())
         {
             area.set(this.parent.area.x, this.parent.area.y, 0, 0);

@@ -19,11 +19,6 @@ import org.qualet.irl.light.VlGlobalsBuffer;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * The page of the developer tab: the conflict warning, the live mod stage, the telemetry mode of
- * every metric and a text view of the embedded IRLights state. It is built only when
- * {@link DevAccessGuard#hasAccess()} holds.
- */
 public class UIDevSettingsPage
 {
     private static IKey key(String name)
@@ -98,7 +93,6 @@ public class UIDevSettingsPage
 
                 List<Notification> list = context.notifications.notifications;
 
-                /* Two seconds instead of the usual four */
                 list.get(list.size() - 1).tick = 40;
             }
         });
@@ -130,7 +124,6 @@ public class UIDevSettingsPage
         return elements;
     }
 
-    /** The yellow and red box that says an external IRLights / IRLCore is next to the embedded one. */
     public static class UIConflictWarning extends UIElement
     {
         public UIConflictWarning()
@@ -156,7 +149,6 @@ public class UIDevSettingsPage
         }
     }
 
-    /** Text lines of what the embedded IRLights engine is handing the shader, refreshed every frame. */
     public static class UILiveStatus extends UIElement
     {
         public UILiveStatus()

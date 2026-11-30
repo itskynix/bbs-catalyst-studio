@@ -47,79 +47,42 @@ import net.minecraft.util.math.Vec3i;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * The structure wand: a plain item whose whole behaviour lives here, on the client. Holding it
- * turns the mouse into a region tool, and the vanilla break/place/attack the clicks would have
- * done is swallowed before the game sees them.
- *
- * <p>The left button places corner A, the right one corner B — on the block under the crosshair,
- * or on the block at arm's length when there is none, so a region can start in the air. A corner
- * is re-placed by clicking again, nothing has to be undone first. Once both are down the box can
- * be reshaped without touching them: with the crosshair on one of its faces the wheel pushes that
- * face in and out, and with Alt held it slides the whole box that way instead. Alt + left drops the
- * selection, Alt + right opens the save dialog. Alt is the modifier throughout on purpose: sneak
- * would drop a flying player out of the air and Ctrl would break their sprint, and both happen
- * exactly while lining a region up. The hint above the hotbar always names what the buttons do
- * right now.</p>
- *
- * <p>The save it leads to writes into BBS's {@code structures} assets folder, so a build captured
- * here is a form in every world, not only in this one. Only useful in singleplayer all the same:
- * the region is read by the server, and a dedicated one would write the file onto its own disk,
- * where this client cannot see it.</p>
- */
 public class StructureWand
 {
     public static final int COLOR_A = 0x4fb4ff;
     public static final int COLOR_B = 0xffb04a;
 
-    /** Alpha of the face under the crosshair. The others are left empty so it reads as the one. */
     private static final float FACE_HOVER = 0.28F;
     private static final float CORNER_FILL = 0.3F;
     private static final float GHOST = 0.35F;
 
-    /** Blocks one notch of the wheel is worth. A bigger jump is a click: re-placing a corner. */
     private static final int STEP = 1;
 
     private static final Color COLOR = new Color();
 
-    /** The inventory tooltip, line by line, out of the item's own language file. */
     private static final String[] TOOLTIP = {
         "item.bbs.structure_wand.tooltip.corners",
         "item.bbs.structure_wand.tooltip.faces",
         "item.bbs.structure_wand.tooltip.save"
     };
 
-    /* HUD */
-
     private static final int ROW = 20;
 
-    /** Between the two columns. Wide enough that a row reads as a pair, not as four loose things. */
     private static final int COLUMN_GAP = 18;
 
-    /** Prefilled into the next save dialog, so re-saving the same structure is Alt + right and Enter. */
     private static String lastName = "";
 
-    /** Structure id whose form goes to "Recent" once the server confirms the file is written. */
     private static String pendingRecent;
 
-    /** The face of the box under the crosshair this frame, null when there is none: what the wheel acts on. */
     private static Direction face;
 
-    /** The block the next click lands on, refreshed every frame for the ghost. */
     private static BlockPos pick;
 
     public static void register()
     {
-        /* The clicks themselves are taken at MinecraftClient.doAttack/doItemUse (see
-         * MinecraftClientMixin), before the game decides what a click on a block means. What that
-         * leaves is the attack key HELD on a block: the game keeps trying to break it every tick,
-         * and FAIL here is what stops that without a swing or crack particles. The server side of
-         * the same callbacks is a net under all of it. */
         AttackBlockCallback.EVENT.register((player, world, hand, pos, direction) -> isHolding(player, hand) ? ActionResult.FAIL : ActionResult.PASS);
         UseBlockCallback.EVENT.register((player, world, hand, hitResult) -> isHolding(player, hand) ? ActionResult.FAIL : ActionResult.PASS);
 
-        /* The item stays a plain Item: the tooltip is the one thing it would need a class for, and
-         * it belongs on the client with the rest of the wand anyway */
         //? if >=1.21
         /*ItemTooltipCallback.EVENT.register((stack, context, type, lines) ->*/
         //? if <1.21
@@ -135,9 +98,6 @@ public class StructureWand
         });
     }
 
-    /* Input */
-
-    /** Left button: corner A, or with Alt the whole selection dropped. True when the click was the wand's. */
     public static boolean onAttack()
     {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -161,7 +121,6 @@ public class StructureWand
         return true;
     }
 
-    /** Right button: corner B, or with Alt the finished box off to the save dialog. */
     public static boolean onUse()
     {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -187,10 +146,6 @@ public class StructureWand
         return true;
     }
 
-    /**
-     * The wheel over a face of the box: pushes it, or slides the box with Alt held. True when the
-     * notch was taken, in which case the hotbar must not get it.
-     */
     public static boolean onScroll(double vertical)
     {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -200,8 +155,6 @@ public class StructureWand
             return false;
         }
 
-        /* Wheel away from the user pulls the face towards them: the box follows the hand, not
-         * the normal it happens to be drawn on */
         int amount = vertical > 0 ? -STEP : STEP;
 
         if (Window.isAltPressed())
@@ -216,16 +169,11 @@ public class StructureWand
         return true;
     }
 
-    /** Whether the wand is in the player's hands with the world in front of them, not a screen. */
     private static boolean isActive(MinecraftClient mc)
     {
         return mc.player != null && mc.currentScreen == null && isHolding(mc.player);
     }
 
-    /**
-     * Where a click lands: the block under the crosshair, or the block at arm's length when the
-     * crosshair is on nothing — a region can start in the air, above a build.
-     */
     private static BlockPos pick(MinecraftClient mc)
     {
         HitResult hit = mc.crosshairTarget;
@@ -253,7 +201,6 @@ public class StructureWand
         return isHolding(player, Hand.MAIN_HAND) || isHolding(player, Hand.OFF_HAND);
     }
 
-    /** Whether the local player is holding the wand in either hand. */
     public static boolean isHolding()
     {
         PlayerEntity player = MinecraftClient.getInstance().player;
@@ -266,20 +213,11 @@ public class StructureWand
         return isHolding(player, Hand.MAIN_HAND) ? Hand.MAIN_HAND : Hand.OFF_HAND;
     }
 
-    /* Saving */
-
     private static void openSave()
     {
         UIScreen.open(new UIStructureSaveMenu(lastName, StructureWand::save));
     }
 
-    /**
-     * From the dialog: hand the box to the server, which writes it into BBS's structures folder.
-     * The selection stays — the same structure can be re-saved after a tweak — and the reply ends
-     * the job, see {@link #onSaved}.
-     *
-     * @param name path under the structures folder, without the extension
-     */
     public static void save(String name, boolean toRecent)
     {
         if (name.isEmpty() || !StructureSelection.isReady())
@@ -293,11 +231,6 @@ public class StructureWand
         ClientNetwork.sendSaveStructure(name, StructureSelection.getMin(), StructureSelection.getMax());
     }
 
-    /**
-     * The server's word on the save. The structure cache is dropped either way: a re-saved file
-     * must reach every form already pointing at that name. The form for "Recent" is only made now,
-     * once the file is really there — made earlier it would show the old structure, or nothing.
-     */
     public static void onSaved(boolean ok, String name)
     {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -321,21 +254,11 @@ public class StructureWand
     {
         StructureForm form = new StructureForm();
 
-        /* No name of its own: the form is named after the structure it holds, and a name set here
-         * would stick to it even after the structure was swapped for another. */
         form.structure.set(StructureManager.assetId(path));
 
         BBSModClient.getFormCategories().getRecentForms().getCategories().get(0).addForm(form);
     }
 
-    /* World */
-
-    /**
-     * Draw the box, its two corners and a ghost of the block the next click would take. Depth
-     * testing is off on purpose: a region is picked around a build, so its far edge is behind the
-     * build almost every time. The face under the crosshair is found here too — it is a property
-     * of this frame's view, and the wheel reads it.
-     */
     public static void renderWorld(WorldRenderContext context)
     {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -390,10 +313,6 @@ public class StructureWand
         RenderSystem.disableBlend();
     }
 
-    /**
-     * The face of the box the ray goes through first — or, from inside the box, the one it leaves
-     * through, which is the face the user is looking at either way. Null when the ray misses.
-     */
     private static Direction findFace(Vec3d origin, Vec3d direction, Box box)
     {
         double tNear = Double.NEGATIVE_INFINITY;
@@ -457,8 +376,6 @@ public class StructureWand
         stack.push();
         stack.translate(box.minX - camera.x, box.minY - camera.y, box.minZ - camera.z);
 
-        /* Only the hovered face is filled — an empty box lets the build inside it be seen, and
-         * makes the one filled face unmistakable */
         if (face != null)
         {
             BufferBuilder builder;
@@ -471,7 +388,6 @@ public class StructureWand
 
         Draw.renderBox(stack, 0, 0, 0, w, h, d, COLOR.r, COLOR.g, COLOR.b, 1F);
 
-        /* The face the wheel would push gets a white rim: a flat box, its thickness along the normal zero */
         if (face != null)
         {
             boolean positive = face.getDirection() == Direction.AxisDirection.POSITIVE;
@@ -486,7 +402,6 @@ public class StructureWand
         stack.pop();
     }
 
-    /** One face of a box standing at the origin, as two triangles. */
     private static void fillFace(BufferBuilder builder, MatrixStack stack, Direction side, float w, float h, float d, float r, float g, float b, float a)
     {
         switch (side)
@@ -500,7 +415,6 @@ public class StructureWand
         }
     }
 
-    /** A corner block: filled in its own color, so A and B are told apart at a glance. */
     private static void renderCorner(MatrixStack stack, Vec3d camera, BlockPos pos, int color)
     {
         float r = Colors.getR(color);
@@ -522,7 +436,6 @@ public class StructureWand
         stack.pop();
     }
 
-    /** The block the next click would take, as a faint white frame. */
     private static void renderGhost(MatrixStack stack, Vec3d camera, BlockPos pos)
     {
         stack.push();
@@ -531,15 +444,11 @@ public class StructureWand
         stack.pop();
     }
 
-    /* HUD */
-
-    /** What a hint shows to press: a mouse button, the wheel, or a modifier key cap */
     public enum Glyph
     {
         LMB, RMB, WHEEL, ALT, SHIFT
     }
 
-    /** One entry of the hint row: what to press, and what it does. */
     public record Hint(String label, int color, Glyph... glyphs)
     {
         private static final int JOIN = 9;
@@ -605,15 +514,6 @@ public class StructureWand
         }
     }
 
-    /**
-     * The hint above the hotbar. Two columns: the bare gesture on the left, the same gesture with
-     * Alt on the right, so a row reads across as "this button, and this button with Alt" and the
-     * whole thing is half as wide as one long line. No plate behind it — the shadow on the text
-     * carries it, and a slab of black over the world was worse than what it was protecting.
-     *
-     * <p>Wheel entries appear only while a face is under the crosshair, which is also what tells
-     * the user the wheel is about to reshape the box rather than switch the slot.</p>
-     */
     public static void renderHud(Batcher2D batcher)
     {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -651,7 +551,6 @@ public class StructureWand
         int width = mc.getWindow().getScaledWidth();
         int height = mc.getWindow().getScaledHeight();
 
-        /* Bottom edge clear of the hotbar and the health rows; the block grows upwards */
         int y = height - 54 - rows * ROW;
         int x = (width - total) / 2;
 
@@ -671,17 +570,11 @@ public class StructureWand
         }
     }
 
-    /**
-     * The hint block of a wand above the hotbar: a status line, then two columns of hints, the bare
-     * gestures on the left and the ones with a modifier on the right. For other wands to draw theirs
-     * the same way.
-     */
     public static void renderHints(Batcher2D batcher, List<Hint> plain, List<Hint> modified, String status, int statusColor)
     {
         renderHints(batcher, plain, modified, status, statusColor, null);
     }
 
-    /** The same, with a notice on a line of its own above the status: what just happened, instead of the action bar the hints would cover */
     public static void renderHints(Batcher2D batcher, List<Hint> plain, List<Hint> modified, String status, int statusColor, String notice)
     {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -731,7 +624,6 @@ public class StructureWand
         return width;
     }
 
-    /** The line above the columns: the box's size once there is one, the lone corner before that. */
     private static void renderStatus(Batcher2D batcher, FontRenderer font, boolean ready, int width, int y)
     {
         String status;

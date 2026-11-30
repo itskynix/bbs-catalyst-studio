@@ -7,11 +7,6 @@ import mchorse.bbs_mod.ui.forms.editors.panels.widgets.UIFormFxSections;
 
 import java.util.function.Function;
 
-/**
- * The Effects tab of the forms that burn away and break apart (model, block, item, billboard,
- * video, extruded): the dissolve and the shatter, apart from the form's own options. The text form
- * has its own ({@link UILabelEffectsPanel}), its effects being drawn its own way.
- */
 public class UIFormEffectsPanel <T extends Form> extends UIFormPanel<T>
 {
     public final UIFormFxSections fx;

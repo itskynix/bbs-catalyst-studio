@@ -11,11 +11,6 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * The panels of the edit page's dock and the layouts it ships with. The monitor and the timeline are
- * the core of the page: they stay on screen. The library and the inspector can be moved, closed or
- * shrunk into a drawer at an edge.
- */
 public class CatalystLayouts
 {
     public static final String MEDIA = "cat_media";
@@ -57,7 +52,6 @@ public class CatalystLayouts
         {
             case WIDE:
             {
-                /* The monitor takes the width; the library and the inspector share a tabbed column */
                 List<String> tabs = new ArrayList<>();
 
                 tabs.add(MEDIA);
@@ -70,7 +64,6 @@ public class CatalystLayouts
 
             case COLOR:
             {
-                /* A broad inspector for grading and effects */
                 return new SplitterNode(true, 0.60F,
                     new SplitterNode(false, 0.16F, new PanelNode(MEDIA),
                         new SplitterNode(false, 0.50F, new PanelNode(MONITOR), new PanelNode(INSPECTOR))),
@@ -79,7 +72,6 @@ public class CatalystLayouts
 
             case VERTICAL:
             {
-                /* A tall monitor on the left for vertical video, the rest beside it */
                 return new SplitterNode(false, 0.34F, new PanelNode(MONITOR),
                     new SplitterNode(true, 0.58F,
                         new SplitterNode(false, 0.50F, new PanelNode(MEDIA), new PanelNode(INSPECTOR)),
@@ -88,7 +80,6 @@ public class CatalystLayouts
 
             default:
             {
-                /* Library, monitor and inspector in a row, the timeline under all of them */
                 return new SplitterNode(true, 0.56F,
                     new SplitterNode(false, 0.22F, new PanelNode(MEDIA),
                         new SplitterNode(false, 0.72F, new PanelNode(MONITOR), new PanelNode(INSPECTOR))),
@@ -97,7 +88,6 @@ public class CatalystLayouts
         }
     }
 
-    /** A layout tree drawn small: each panel as what it holds, in a few rectangles */
     public static void schematic(UIContext c, EditorLayoutNode node, int x, int y, int w, int h, int accent)
     {
         if (node == null || w <= 2 || h <= 2)
@@ -129,7 +119,6 @@ public class CatalystLayouts
 
         c.batcher.box(x, y, x + w, y + h, 0xFF26252F);
 
-        /* A stack of panels has its tabs on top */
         if (node instanceof StackNode)
         {
             c.batcher.box(x, y, x + Math.min(w, 22), y + 4, accent);

@@ -21,7 +21,6 @@ public abstract class ActionClip extends Clip
         this.add(this.frequency);
     }
 
-    /** Carries the world coordinates this action keeps along with its replay, when the replay is moved. */
     public void relocate(ActionRelocation relocation)
     {}
 
@@ -84,13 +83,6 @@ public abstract class ActionClip extends Clip
     public void applyAction(LivingEntity actor, SuperFakePlayer player, Film film, Replay replay, int tick)
     {}
 
-    /**
-     * Called for every tick the clip covers, where {@link #applyAction} happens
-     * once at its start (or on its frequency). Actions that occupy their whole
-     * range instead of happening at an instant - a chest held open - keep
-     * saying so here, so the state ends when the clip does however the film
-     * arrived at that tick.
-     */
     public void applyRange(LivingEntity actor, SuperFakePlayer player, Film film, Replay replay, int tick)
     {}
 

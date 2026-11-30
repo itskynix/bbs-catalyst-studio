@@ -41,7 +41,6 @@ public class ImageClip extends CameraClip implements IPlaceableClip
     @Override
     public ValuePlacement getPlacement()
     {
-        /* Nothing to move while it covers the frame. */
         return this.fullscreen.get() ? null : this.placement;
     }
 

@@ -18,21 +18,8 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Editable texture document: the model the texture painter edits and persists.
- *
- * <p>It owns the layer stack (CPU {@link Pixels} plus their GPU {@link mchorse.bbs_mod.graphics.texture.Texture}
- * via {@link TextureLayer}), the active layer index and the canvas size. {@link UITextureEditor}
- * operates on a {@code Document} instead of holding the layers itself.</p>
- *
- * <p>A document is persisted next to its texture as {@code NAME_INCLUDING_EXTENSION.dat} (e.g.
- * {@code skin.png.dat}) through the BBS {@link mchorse.bbs_mod.data data library}: layer pixels are
- * stored as ARGB {@link IntArrayType} arrays, the rest as plain map entries. When a texture is
- * opened and no {@code .dat} exists, a single-layer document is built from the texture's pixels.</p>
- */
 public class Document implements IMapSerializable
 {
-    /** Runtime association with the texture file; not serialized (it is implied by the .dat location). */
     public Link link;
 
     public final List<TextureLayer> layers = new ArrayList<>();
@@ -40,29 +27,19 @@ public class Document implements IMapSerializable
     public int width;
     public int height;
 
-    /**
-     * The animation the game reads from the {@code .mcmeta} sidecar; {@code null} when the texture
-     * isn't animated. Runtime only — it is never written into the {@code .dat} project: the
-     * {@code .mcmeta} is the one place it lives (see {@link TextureAnimation}).
-     */
     public TextureAnimation animation;
 
-    /** The user turned the animation off, so saving removes the {@code .mcmeta} that is on disk. */
     public boolean removeAnimationOnSave;
 
-    /** Grows with every change the canvas reports, so caches (the model preview's frames) know when to rebuild. */
     public int revision;
 
-    /** Extension of the project sidecar, appended to the texture's full name ({@code skin.png} -> {@code skin.png.dat}). */
     public static final String EXTENSION = ".dat";
 
-    /** The {@code .dat} sidecar file for a given texture file (e.g. {@code skin.png} -> {@code skin.png.dat}). */
     public static File datFile(File textureFile)
     {
         return new File(textureFile.getParentFile(), textureFile.getName() + EXTENSION);
     }
 
-    /** Deserialize a document from its {@code .dat} sidecar, or {@code null} when it can't be read. */
     public static Document read(Link link, File file)
     {
         try
@@ -86,7 +63,6 @@ public class Document implements IMapSerializable
         return null;
     }
 
-    /** Build a fresh single-layer document from a texture's pixels (used when no {@code .dat} exists). */
     public static Document fromPixels(Link link, Pixels pixels)
     {
         Document document = new Document(link);
@@ -114,37 +90,21 @@ public class Document implements IMapSerializable
             : null;
     }
 
-    /* The strip: an animated document is a stack of same-sized images the frames point at */
-
-    /** Width of one image — the whole document when it isn't animated. */
     public int frameWidth()
     {
         return this.animation == null ? this.width : this.animation.frameWidth(this.width, this.height);
     }
 
-    /** Height of one image — the whole document when it isn't animated. */
     public int frameHeight()
     {
         return this.animation == null ? this.height : this.animation.frameHeight(this.width, this.height);
     }
 
-    /** How many images the strip holds, top to bottom. */
     public int imageCount()
     {
         return this.animation == null ? 1 : this.animation.imageCount(this.width, this.height);
     }
 
-    /*
-     * The images of the strip: an image is the same band of rows in every layer, so a frame is a
-     * stack of layer slices. Rows are counted in the buffers, which is why the offsets are baked
-     * first (see bakeOffsets).
-     */
-
-    /**
-     * Bake every layer's move offset into its pixels, so the rows of the strip are the rows of the
-     * buffers. Done before any operation on images: a shifted layer would otherwise keep its image
-     * at other rows than the strip's.
-     */
     public void bakeOffsets()
     {
         for (TextureLayer layer : this.layers)
@@ -166,7 +126,6 @@ public class Document implements IMapSerializable
         }
     }
 
-    /** A new blank image at the end of the strip, in every layer; its number. */
     public int appendImage()
     {
         int index = this.imageCount();
@@ -176,7 +135,6 @@ public class Document implements IMapSerializable
         return index;
     }
 
-    /** A copy of an image at the end of the strip, in every layer; the copy's number. */
     public int duplicateImage(int image)
     {
         int h = this.frameHeight();
@@ -191,10 +149,6 @@ public class Document implements IMapSerializable
         return copy;
     }
 
-    /**
-     * Cut an image out of the strip in every layer: the images below move up, and the frames
-     * pointing past it are renumbered. The last image stays, and a number past the strip is ignored.
-     */
     public void removeImage(int image)
     {
         int h = this.frameHeight();
@@ -233,7 +187,6 @@ public class Document implements IMapSerializable
         }
     }
 
-    /** A plain copy of a rectangle of pixels between buffers — no blending — clipped to both. */
     private static void copyRect(Pixels from, int sx, int sy, Pixels to, int dx, int dy, int w, int h)
     {
         for (int x = 0; x < w; x++)
@@ -255,9 +208,6 @@ public class Document implements IMapSerializable
         }
     }
 
-    /* Undo snapshots: the project plus the animation, which the .dat format leaves out on purpose */
-
-    /** Everything an undo step has to bring back — see {@link #restore(MapType)}. */
     public MapType snapshot()
     {
         MapType data = this.toData();
@@ -270,14 +220,12 @@ public class Document implements IMapSerializable
         return data;
     }
 
-    /** Put the document back to a {@link #snapshot()}. */
     public void restore(MapType data)
     {
         this.fromData(data);
 
         if (data.has("animation"))
         {
-            /* Keep the object: it remembers the .mcmeta as it was read, which the snapshot doesn't carry */
             if (this.animation == null)
             {
                 this.animation = new TextureAnimation();
@@ -291,7 +239,6 @@ public class Document implements IMapSerializable
         }
     }
 
-    /** Resize every layer to {@code w}x{@code h}, preserving the existing content in the top-left. */
     public void resize(int w, int h)
     {
         this.width = w;
@@ -311,13 +258,6 @@ public class Document implements IMapSerializable
         }
     }
 
-    /**
-     * Composite the colour at a single document pixel by blending every visible
-     * layer (respecting its offset and opacity), without allocating a whole
-     * flattened canvas. Mirrors {@link Pixels#draw}'s source-over blend, layer by
-     * layer from the bottom (index 0) to the top. Returns {@code null} when there
-     * are no layers; a pixel no layer covers yields transparent black.
-     */
     public Color getColorAt(int x, int y)
     {
         if (this.layers.isEmpty())
@@ -352,8 +292,6 @@ public class Document implements IMapSerializable
                 continue;
             }
 
-            /* This layer draws over what's accumulated below (source-over): the
-             * layer is the foreground, the accumulated colour is the background. */
             float sr = source.r;
             float sg = source.g;
             float sb = source.b;
@@ -374,7 +312,6 @@ public class Document implements IMapSerializable
         return new Color(r, g, b, a);
     }
 
-    /** Flatten the visible layers (respecting opacity) into a freshly allocated {@link Pixels}. */
     public Pixels flatten()
     {
         if (this.layers.isEmpty())
@@ -388,8 +325,6 @@ public class Document implements IMapSerializable
         {
             if (layer.visible && layer.pixels != null && layer.opacity > 0F)
             {
-                /* Draw at the layer's offset; Pixels.draw clips to the output bounds, so any part
-                 * of the layer pushed outside the canvas by the move tool is correctly cropped. */
                 output.draw(layer.pixels, layer.offsetX, layer.offsetY, layer.opacity);
             }
         }
@@ -399,7 +334,6 @@ public class Document implements IMapSerializable
         return output;
     }
 
-    /** Free all GPU/CPU resources held by the layers and reset the stack. */
     public void delete()
     {
         for (TextureLayer layer : this.layers)
@@ -411,7 +345,6 @@ public class Document implements IMapSerializable
         this.activeLayerIndex = -1;
     }
 
-    /** Write this document to its {@code .dat} sidecar through the data library. */
     public void write(File file)
     {
         try

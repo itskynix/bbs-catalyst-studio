@@ -11,15 +11,8 @@ import java.util.Arrays;
 import java.util.Iterator;
 import java.util.List;
 
-/**
- * Animator class
- * 
- * This class is responsible for applying currently running actions onto 
- * form (more specifically onto an armature).
- */
 public class Animator implements IAnimator
 {
-    /* Actions */
     public ActionPlayback idle;
     public ActionPlayback running;
     public ActionPlayback sprinting;
@@ -46,7 +39,6 @@ public class Animator implements IAnimator
     public ActionPlayback basePre;
     public ActionPlayback basePost;
 
-    /* Action pipeline properties */
     public ActionPlayback active;
     public ActionPlayback lastActive;
     public List<ActionPlayback> actions = new ArrayList<>();
@@ -56,7 +48,6 @@ public class Animator implements IAnimator
     public double prevMY;
     public float prevHandSwing;
 
-    /* States */
     public boolean wasOnGround = true;
     public int jumpingCounter;
 
@@ -114,20 +105,11 @@ public class Animator implements IAnimator
         }
     }
 
-    /**
-     * Create an action with default priority
-     */
     public ActionPlayback createAction(ActionPlayback old, ActionConfig config, boolean looping)
     {
         return this.createAction(old, config, looping, 1);
     }
 
-    /**
-     * Create an action playback based on given arguments. This method
-     * is used for creating actions so it was easier to tell which
-     * actions are missing. Beside that, you can pass an old action so
-     * in form merging situation it wouldn't interrupt animation.
-     */
     public ActionPlayback createAction(ActionPlayback old, ActionConfig config, boolean looping, int priority)
     {
         Animations animations = this.model == null ? null : this.model.getAnimations();
@@ -139,13 +121,11 @@ public class Animator implements IAnimator
 
         Animation action = animations.get(config.name);
 
-        /* If given action is missing, then omit creation of ActionPlayback */
         if (action == null)
         {
             return null;
         }
 
-        /* If old is the same, then there is no point creating a new one */
         if (old != null && old.action == action)
         {
             old.config = config;
@@ -157,14 +137,9 @@ public class Animator implements IAnimator
         return new ActionPlayback(action, config, looping, priority);
     }
 
-    /**
-     * Update animator. This method is responsible for updating action 
-     * pipeline and also change current actions based on entity's state.
-     */
     @Override
     public void update(IEntity target)
     {
-        /* Fix issue with forms sudden running action */
         if (this.prevX == Float.MAX_VALUE)
         {
             this.prevX = target.getX();
@@ -173,7 +148,6 @@ public class Animator implements IAnimator
 
         this.controlActions(target);
 
-        /* Update primary actions */
         if (this.basePre != null)
         {
             this.basePre.update();
@@ -194,7 +168,6 @@ public class Animator implements IAnimator
             this.lastActive.update();
         }
 
-        /* Update secondary actions */
         Iterator<ActionPlayback> it = this.actions.iterator();
 
         while (it.hasNext())
@@ -211,20 +184,6 @@ public class Animator implements IAnimator
         }
     }
 
-    /**
-     * The action for a body that is riding, swimming or flying - the states that replace walking
-     * outright rather than colour it - or null when the model has nothing to say about any of
-     * them, in which case the walk chain gets the entity.
-     *
-     * <p>Every branch is conditional on the animation actually existing, so a model authored
-     * before these states were recorded behaves exactly as it did: no animation, no takeover.
-     * A model that defines only one half of a pair uses it for both, since a swimmer holding
-     * still still reads better as a swimmer than as someone standing in water.</p>
-     *
-     * <p>Riding asks the entity's own displacement rather than the vehicle's - a rider is
-     * carried along with what it rides, so its own movement already says whether the thing under
-     * it is going anywhere.</p>
-     */
     protected ActionPlayback pickState(IEntity target, boolean moves)
     {
         if (target.isRiding())
@@ -248,11 +207,6 @@ public class Animator implements IAnimator
         return preferred == null ? fallback : preferred;
     }
 
-    /**
-     * This method is designed specifically to isolate any controlling
-     * code (i.e. the ones that is responsible for switching between
-     * actions).
-     */
     protected void controlActions(IEntity target)
     {
         Vec3d velocity = target.getVelocity();
@@ -287,7 +241,7 @@ public class Animator implements IAnimator
                 this.setActiveAction(!moves ? this.idle : this.running);
             }
 
-            if (target.isOnGround() && !this.wasOnGround && /* !target.isSprinting() && */ this.prevMY < -0.5)
+            if (target.isOnGround() && !this.wasOnGround && this.prevMY < -0.5)
             {
                 this.addAction(this.land);
             }
@@ -328,9 +282,6 @@ public class Animator implements IAnimator
         this.wasOnGround = target.isOnGround();
     }
 
-    /**
-     * Set current active (primary) action 
-     */
     public void setActiveAction(ActionPlayback action)
     {
         if (this.active == action || action == null)
@@ -358,9 +309,6 @@ public class Animator implements IAnimator
         this.addAction(action, true);
     }
 
-    /**
-     * Add an additional secondary action to the playback 
-     */
     public void addAction(ActionPlayback action, boolean rewind)
     {
         if (action == null)
@@ -383,9 +331,6 @@ public class Animator implements IAnimator
         this.actions.add(action);
     }
 
-    /**
-     * Apply currently running action pipeline onto given armature
-     */
     @Override
     public void applyActions(IEntity target, IModelInstance armature, float transition)
     {

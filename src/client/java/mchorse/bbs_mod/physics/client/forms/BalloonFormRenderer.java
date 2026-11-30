@@ -5,19 +5,6 @@ import mchorse.bbs_mod.physics.balloon.BalloonState;
 import net.minecraft.client.util.math.MatrixStack;
 import org.joml.Vector3f;
 
-/**
- * Draws an inflated ball: the simulated mesh when a scene has one for this form, the perfect sphere
- * the author placed otherwise — the form editor's preview, the palette entry, and every frame the
- * recording has not reached (Р8.1). No canned pose here, unlike cloth: a sphere already looks like
- * what the form <em>is</em>.
- *
- * <p>The texture and blending machinery is {@link TexturedMeshFormRenderer}'s. Two things about the
- * mesh differ from cloth's because it is closed. Texture coordinates are laid per <em>face
- * corner</em> rather than per vertex: the seam meridian would otherwise unwind the whole texture
- * backwards across one cell, and the poles have no longitude of their own. And the normals radiate
- * from the centroid — a ball is convex from its middle even while dented, which spares the pole fans
- * any special casing.</p>
- */
 public class BalloonFormRenderer extends TexturedMeshFormRenderer<BalloonForm>
 {
     private final Vector3f centroid = new Vector3f();
@@ -30,7 +17,6 @@ public class BalloonFormRenderer extends TexturedMeshFormRenderer<BalloonForm>
     @Override
     protected void applyPreviewTransform(MatrixStack stack)
     {
-        /* Fill the slot: the ball is centred on its origin, so it only needs scaling up. */
         float scale = 0.9F / Math.max(this.form.radius.get(), 0.1F);
 
         stack.scale(scale, scale, scale);
@@ -42,11 +28,6 @@ public class BalloonFormRenderer extends TexturedMeshFormRenderer<BalloonForm>
         return this.form.getVertexCount();
     }
 
-    /**
-     * Where every vertex is for this frame, in the form's frame — the simulation's ball when the
-     * scene has one, the author's sphere when it does not — and the centroid the normals radiate
-     * from.
-     */
     @Override
     protected void fillPositions(float transition)
     {
@@ -83,10 +64,6 @@ public class BalloonFormRenderer extends TexturedMeshFormRenderer<BalloonForm>
         this.centroid.div(count);
     }
 
-    /**
-     * Radiating from the centroid: a ball is convex from its middle even while dented, and the poles
-     * need no longitude of their own this way.
-     */
     @Override
     protected void normalAt(int i, float side, Vector3f out)
     {
@@ -107,11 +84,6 @@ public class BalloonFormRenderer extends TexturedMeshFormRenderer<BalloonForm>
         out.mul(side);
     }
 
-    /**
-     * The same fans and belts the rig builds, with texture coordinates laid per corner: u runs along
-     * a ring without wrapping (the seam cell spans u1..1, not u1..0), v runs pole to pole, and a
-     * pole takes the middle of its triangle's u span.
-     */
     @Override
     protected void emit(MeshTarget target)
     {
@@ -125,10 +97,6 @@ public class BalloonFormRenderer extends TexturedMeshFormRenderer<BalloonForm>
     {
         int segments = this.form.segments.get();
 
-        /* The built ring count, not the authored one: a lopsided mesh is widened before it is
-         * simulated (see BalloonForm.minimumRings), and a renderer drawing the authored one would
-         * disagree with the simulation about how many vertices there are — which reads as the ball
-         * never being simulated at all. */
         int rings = this.form.getRings();
         int south = this.form.getSouthPole();
 
@@ -169,7 +137,6 @@ public class BalloonFormRenderer extends TexturedMeshFormRenderer<BalloonForm>
         }
     }
 
-    /** Where ring {@code r} sits on the texture, pole to pole. */
     private static float ringV(int r, int rings)
     {
         return (r + 1) / (float) (rings + 1);
@@ -186,7 +153,6 @@ public class BalloonFormRenderer extends TexturedMeshFormRenderer<BalloonForm>
         }
         else
         {
-            /* The same cells the other way round, so a translucent ball has an inside. */
             this.vertex(target, i2, u2, v2, side);
             this.vertex(target, i1, u1, v1, side);
             this.vertex(target, i0, u0, v0, side);

@@ -11,11 +11,6 @@ import mchorse.bbs_mod.utils.Direction;
 
 import java.util.function.Consumer;
 
-/**
- * The shared editor of an overlay clip's {@link Placement}: a 3x3 preset grid
- * (sets the window point and the anchor together) plus fine tuning trackpads.
- * Every change hands a copy of the edited placement to the callback.
- */
 public class UIPlacement
 {
     public UIAnchorGrid grid;
@@ -114,11 +109,6 @@ public class UIPlacement
         this.grid.context((menu) -> menu.action(Icons.REFRESH, UIKeys.GENERAL_RESET, this::reset));
     }
 
-    /**
-     * Both scale axes move together, unless shift is held — the modifier
-     * every scale editor shares: these trackpads AND the preview gizmo's
-     * handles. Read live, so shift can be pressed and released mid-drag.
-     */
     public static boolean isChained()
     {
         return !Window.isShiftPressed();
@@ -131,9 +121,6 @@ public class UIPlacement
         this.emit();
     }
 
-    /**
-     * The fields a clip panel's placement section is made of.
-     */
     public UIElement[] fields()
     {
         return new UIElement[] {
@@ -164,10 +151,6 @@ public class UIPlacement
         this.updateGrid();
     }
 
-    /**
-     * The grid highlights a preset only while the window and the anchor sit
-     * exactly on the same 3x3 point.
-     */
     private void updateGrid()
     {
         Placement p = this.placement;

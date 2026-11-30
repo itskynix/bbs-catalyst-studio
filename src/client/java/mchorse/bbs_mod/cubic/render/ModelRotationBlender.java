@@ -11,12 +11,6 @@ import org.joml.Vector3f;
 import java.util.Map;
 import java.util.List;
 
-/**
- * Directs solver output (physics, short IK chains) onto bones as evaluated orientations: each
- * bone's local rotation is rebuilt from its solved segment, blended against the evaluated FK base
- * by the stage weight, and written to {@code orient} — the channels stay read-only FK truth (the
- * constraint-stack contract; see {@link mchorse.bbs_mod.cubic.data.model.ModelGroup#orient}).
- */
 public final class ModelRotationBlender
 {
     private static final float EPS = 1.0e-6f;
@@ -46,13 +40,6 @@ public final class ModelRotationBlender
         }
     }
 
-    /**
-     * The BOBJ analogue of {@link CubicRenderer#applyRotations}: rebuilds each bone's local
-     * rotation from its solved segment (keeping the FK twist about the limb axis), blends it
-     * against the evaluated FK base by {@code factor}, and writes the result to
-     * {@link BOBJBone#orient}. The parent frame advances by the applied (blended) rotation, the
-     * same frame the armature establishes for children.
-     */
     private static void applyRotationsBobj(BOBJModel model, Quaternionf rootParentRotation, List<String> ids, Vector3f[] positions, float factor)
     {
         if (model == null || rootParentRotation == null || ids == null || positions == null || ids.isEmpty() || positions.length < 2)

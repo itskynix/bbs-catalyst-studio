@@ -29,25 +29,10 @@ import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
 
-/**
- * The "Material" tab: the form's appearance — tint, color overlay, glow, render layer — plus,
- * for models with a real material set, the same properties per material and the PBR sliders.
- *
- * <p>The list at the top picks the level: "Whole form" edits the form's own properties
- * (which every renderer applies), a material edits its {@link FormMaterial} (layered on top by
- * the model renderer per draw). Bones are NOT here by design — the pose editor owns them, with
- * their selection, gizmo and pose-track channels.</p>
- */
 public class UIMaterialFormPanel extends UIFormPanel
 {
-    /** How many level rows are shown before the list starts scrolling. */
     private static final int MAX_VISIBLE_LEVELS = 8;
 
-    /**
-     * The row standing for the whole-form level. A null row would do, but the selection drops
-     * nulls (a picked null is "nothing picked"), so the level gets a row object of its own —
-     * an instance nothing else can be, since rows are told apart by identity.
-     */
     private static final String WHOLE_FORM = new String("whole_form");
 
     public UILevelList materialList;
@@ -81,7 +66,6 @@ public class UIMaterialFormPanel extends UIFormPanel
     private UIElement layerRow;
     private UIElement cullingRow;
 
-    /** Selected material name; null = the whole-form level. */
     private String material;
 
     public UIMaterialFormPanel(UIForm editor)
@@ -158,8 +142,6 @@ public class UIMaterialFormPanel extends UIFormPanel
         return slider;
     }
 
-    /* Level plumbing */
-
     private ModelForm modelForm()
     {
         return this.form instanceof ModelForm modelForm ? modelForm : null;
@@ -173,17 +155,11 @@ public class UIMaterialFormPanel extends UIFormPanel
         return model == null ? Collections.emptyList() : model.materials;
     }
 
-    /** Whether the form has a real material set (2+ materials) worth its own level. */
     private boolean hasMaterials()
     {
         return this.materials().size() > 1;
     }
 
-    /**
-     * The edit target of the material level: the selected material's settings, or — the PBR
-     * sliders at the whole-form level of a model — the default material's (empty key, the same
-     * "no material" convention the texture resolver uses). Created on first edit.
-     */
     private FormMaterial materialValue()
     {
         ModelForm modelForm = this.modelForm();
@@ -237,10 +213,6 @@ public class UIMaterialFormPanel extends UIFormPanel
         }
     }
 
-    /**
-     * Refill the level list from the model: "Whole form" first, then the materials in the
-     * model's own order, and keep the current level picked.
-     */
     private void fillLevels()
     {
         List<String> levels = new ArrayList<>();
@@ -266,10 +238,6 @@ public class UIMaterialFormPanel extends UIFormPanel
         this.fill();
     }
 
-    /**
-     * Same picker flow the model panel's texture button had for materials: opens at the texture
-     * currently in effect for the material, writes the pick into the form's per-material map.
-     */
     private void openTexturePicker()
     {
         if (this.material == null)
@@ -297,11 +265,6 @@ public class UIMaterialFormPanel extends UIFormPanel
         }
     }
 
-    /**
-     * Refresh every widget from the selected level's values and rebuild what the level shows.
-     * The column layout does NOT skip invisible children (hiding in place leaves gaps), so the
-     * options tree is reassembled from scratch — same pattern as the model panel's shape keys.
-     */
     private void fill()
     {
         boolean materialLevel = this.material != null;
@@ -329,7 +292,6 @@ public class UIMaterialFormPanel extends UIFormPanel
             this.layer.setValue(this.form.renderLayer.get());
         }
 
-        /* PBR edits go to the selected material, or the model's default material at form level. */
         FormMaterial pbr = modelForm == null ? null : modelForm.materials.getMaterial(materialLevel ? this.material : "");
 
         this.smoothness.setValue(pbr == null ? 0F : pbr.smoothness.get());
@@ -338,7 +300,6 @@ public class UIMaterialFormPanel extends UIFormPanel
         this.pixelEmission.setValue(pbr == null ? 0F : pbr.pixelEmission.get());
         this.relief.setValue(pbr == null ? 0F : pbr.relief.get());
 
-        /* Reassemble the tree for the level */
         this.materialList.removeFromParent();
         this.materialVisible.removeFromParent();
         this.colorSection.removeFromParent();
@@ -406,10 +367,6 @@ public class UIMaterialFormPanel extends UIFormPanel
         this.fill();
     }
 
-    /**
-     * The level list: {@link #WHOLE_FORM} on top, then the model's materials in the model's own
-     * order (rows are kept as they come, so the list reads like the model does).
-     */
     public static class UILevelList extends UIList<String>
     {
         public UILevelList(Consumer<List<String>> callback)

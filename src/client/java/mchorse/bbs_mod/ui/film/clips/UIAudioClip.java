@@ -74,7 +74,6 @@ public class UIAudioClip <T extends AudioClip> extends UIClip<T>
         this.volume.limit(this.clip.volume).values(0.05F, 0.01F, 0.2F).increment(0.1F).tooltip(UIKeys.CAMERA_PANELS_AUDIO_VOLUME);
     }
 
-    /** Stretch the clip to the end of its media, counted from the offset it starts playing at. */
     private void extendToMediaDuration()
     {
         Link link = this.clip.audio.get();
@@ -87,7 +86,6 @@ public class UIAudioClip <T extends AudioClip> extends UIClip<T>
         }
     }
 
-    /** How long the picked media runs, in seconds — zero when it isn't there or isn't loaded yet. */
     protected double getMediaDuration(Link link)
     {
         SoundBuffer buffer = BBSModClient.getSounds().get(link, true);

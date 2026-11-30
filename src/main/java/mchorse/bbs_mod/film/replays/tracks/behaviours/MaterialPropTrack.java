@@ -16,13 +16,6 @@ import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * One appearance property of one material — colour, colour overlay, glow, culling, or a PBR slider.
- *
- * <p>Each writes into the model form's transient override map for that property, which the renderer
- * layers over the material's static value. Blending starts from that static value, so a partially
- * applied state eases out of what the material actually shows.</p>
- */
 public class MaterialPropTrack implements TrackBehaviour
 {
     @Override
@@ -130,7 +123,6 @@ public class MaterialPropTrack implements TrackBehaviour
             }
             default ->
             {
-                /* The PBR sliders (smoothness/metallic/sss/pixel_emission/relief), all floats. */
                 if (segment != null)
                 {
                     Float current = staticMaterial == null ? 0F : pbrSlider(staticMaterial, property);
@@ -145,12 +137,6 @@ public class MaterialPropTrack implements TrackBehaviour
             }
         }
     }
-
-    /*
-     * No reset, for the same reason as the texture track: the override maps are shared, and a state
-     * releases after every render of the form. Off the end of its own keyframes the track already
-     * removes what it put there.
-     */
 
     private static void removePbr(ModelForm modelForm, String material, String property)
     {

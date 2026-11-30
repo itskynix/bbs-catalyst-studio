@@ -15,11 +15,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Whether a piece of media is offline: its file is not where the project says it is. Asked for every
- * clip and pool entry on every frame, so the answer for a path is kept for a couple of seconds
- * instead of going to the disk each time.
- */
 public class CatalystMedia
 {
     private static final long KEEP_MS = 2000L;
@@ -50,26 +45,16 @@ public class CatalystMedia
         return CatalystProject.usesFile(layer) && isOffline(layer.resourcePath);
     }
 
-    /** Forgets what is known, after a relink: the next question goes to the disk */
     public static void refresh()
     {
         CACHE.clear();
         WAVEFORMS.clear();
     }
 
-    /* ── Waveforms, one per file ── */
-
-    /** What a file that could not be read leaves in the cache, so it is not read again every frame */
     private static final Object UNREADABLE = new Object();
     private static final Map<String, Object> WAVEFORMS = new ConcurrentHashMap<>();
     private static final Set<String> WAVEFORMS_LOADING = ConcurrentHashMap.newKeySet();
 
-    /**
-     * The waveform of the file at this path, shared by every clip cut from it: a cut makes a new
-     * clip, and the new clip draws its own slice of what is already here instead of reading the
-     * file again. Null while it is being made in the background (this starts that) or when the
-     * file has none.
-     */
     public static Waveform waveform(String path)
     {
         if (path == null || path.trim().isEmpty())
@@ -96,7 +81,6 @@ public class CatalystMedia
         return null;
     }
 
-    /** Whether the waveform of this path is still being made */
     public static boolean isWaveformLoading(String path)
     {
         return path != null && WAVEFORMS_LOADING.contains(path.trim());
@@ -126,7 +110,6 @@ public class CatalystMedia
         }
         catch (Throwable ignored)
         {
-            /* A file with no readable sound: it simply has no waveform */
         }
         finally
         {

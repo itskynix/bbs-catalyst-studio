@@ -10,7 +10,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import mchorse.bbs_mod.physics.engine.FilmPhysics;
 import mchorse.bbs_mod.physics.engine.PhysicsFilm;
 
-/** Gives every film its physics knobs, saved, loaded and undone with the rest of the film. */
 @Mixin(Film.class)
 public class FilmMixin implements PhysicsFilm
 {

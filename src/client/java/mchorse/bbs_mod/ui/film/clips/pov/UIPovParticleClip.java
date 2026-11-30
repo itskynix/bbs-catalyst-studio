@@ -18,11 +18,6 @@ import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 
-/**
- * The particle clip's panel: the particle, picked from a grid of the game's particles (the ones
- * that need no settings of their own), how many in a puff and how often, where in front of the eyes, how far
- * they scatter and how fast they fly off.
- */
 public class UIPovParticleClip extends UIPovClip<PovParticleClip>
 {
     public UIButton particle;
@@ -39,7 +34,6 @@ public class UIPovParticleClip extends UIPovClip<PovParticleClip>
         super(clip, editor);
     }
 
-    /** The particles a puff can be made of: the ones without settings of their own */
     public static List<String> particles()
     {
         List<String> ids = new ArrayList<>();

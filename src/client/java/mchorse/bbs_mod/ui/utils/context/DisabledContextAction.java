@@ -6,7 +6,6 @@ import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-/** A row that is there to be seen and cannot be taken: grey, with no pill under the mouse and nothing to run */
 public class DisabledContextAction extends ContextAction
 {
     public DisabledContextAction(Icon icon, IKey label)

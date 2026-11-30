@@ -8,15 +8,8 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 
-/**
- * How one recorded entity is dressed in the studio, over what the recording kept of it: its shown
- * name, an outline colour, whether a video leaves it out, a player's skin and cape, and which worn
- * or held items and which parts of its model are not drawn. The same over the whole recap, so a
- * scrub, a playback and a video show it alike.
- */
 public class RecapLook
 {
-    /** The bits of {@link #hiddenGear}, in the order the studio lists them. */
     public static final int MAIN_HAND = 0;
     public static final int OFF_HAND = 1;
     public static final int FEET = 2;
@@ -26,24 +19,16 @@ public class RecapLook
 
     public String name = "";
     public boolean nameShown;
-    /** The outline's colour, or -1 for none. */
     public int outline = -1;
-    /** Taken out of the stage: not drawn at all, in the viewport or a video. */
     public boolean hidden;
     public boolean hiddenInVideo;
     public boolean noCape;
-    /** The account whose skin and cape a player is drawn with, or empty for its own. */
     public String skinOwner = "";
-    /** A skin picture of the user's own, kept beside the recaps, or empty. */
     public String skinFile = "";
-    /** A cape picture of the user's own, kept the same way, or empty. */
     public String capeFile = "";
-    /** The arms: 0 as the picture is drawn, 1 wide, 2 slim. */
     public int skinModel;
     public int hiddenGear;
-    /** The skin's layers left off, by the bits the game keeps them in. */
     public int hiddenLayers;
-    /** The main hand drawn with: 0 as recorded, 1 left, 2 right. */
     public int mainArm;
     public final Set<String> hiddenParts = new TreeSet<>();
 

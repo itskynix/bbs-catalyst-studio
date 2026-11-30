@@ -24,13 +24,8 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Consumer;
 
-/**
- * The trigger box: a block nobody walks into or sees, only a creative player can aim at, and whose
- * block entity holds the volume and the flow. Right click opens its editor on the client.
- */
 public class TriggerBoxBlock extends Block implements BlockEntityProvider
 {
-    /** Set by the client: opens the editor of the box at the position. */
     public static Consumer<BlockPos> openEditor = (pos) -> {};
 
     public TriggerBoxBlock(Settings settings)

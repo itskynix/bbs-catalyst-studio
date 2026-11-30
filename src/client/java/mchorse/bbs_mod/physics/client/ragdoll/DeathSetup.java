@@ -23,7 +23,6 @@ import mchorse.bbs_mod.physics.ragdoll.*;
 
 import java.util.function.Supplier;
 
-/** One-click preparation on the actor's own form; authored collision and joints survive. */
 public final class DeathSetup
 {
     private static final java.util.Map<UIFilmPanel, java.util.Map<String, Boolean>> FOLDS = new java.util.WeakHashMap<>();
@@ -77,7 +76,6 @@ public final class DeathSetup
             }
             else if (panel.getData() != null)
             {
-                // One parent notification captures every selected replay in the same undo edit.
                 BaseValue.edit(panel.getData().replays, replays ->
                 {
                     for (Replay replay : targets)
@@ -111,7 +109,6 @@ public final class DeathSetup
         FormCollision collision = FormCollisions.get(model);
         if (collision.isEmpty())
         {
-            // Known player models get the same geometry-based markup as the collision editor.
             if (!model.model.get().startsWith("player/")) return false;
             var chains = ChainBones.of(model, cubic);
             for (String bone : cubic.getAllGroupKeys())

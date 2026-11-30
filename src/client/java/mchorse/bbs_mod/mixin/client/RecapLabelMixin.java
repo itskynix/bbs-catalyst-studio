@@ -11,7 +11,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** No name tag of the game's over a recorded entity whose name Recap Studio draws itself. */
 @Mixin(EntityRenderer.class)
 public class RecapLabelMixin
 {

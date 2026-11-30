@@ -14,10 +14,6 @@ import mchorse.bbs_mod.utils.MathUtils;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Gradient color, instead of using formulas, you can just specify a couple of colors
- * and an expression at which color it would stop
- */
 public class Gradient extends Tint
 {
     public List<ColorStop> stops;

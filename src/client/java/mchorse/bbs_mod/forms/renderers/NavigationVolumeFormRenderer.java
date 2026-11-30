@@ -23,14 +23,8 @@ import org.joml.Vector3f;
 import org.qualet.irl.light.shadow.ShadowBakeState;
 import qualet.irlite.client.light.IRLightPositionResolver;
 
-/**
- * The navigation volume draws its box as a guide and, while the P key has the meshes shown, the mesh
- * itself: the floors an agent can stand on as a green translucent cover, the edges and obstacles as
- * a red one. In the editor preview there is no world to scan, so only the box is drawn.
- */
 public class NavigationVolumeFormRenderer extends FormRenderer<NavigationVolumeForm>
 {
-    /** The most floors drawn at once, so a huge volume does not cost a frame */
     private static final int MAX_DRAWN = 30000;
 
     public NavigationVolumeFormRenderer(NavigationVolumeForm form)
@@ -139,7 +133,6 @@ public class NavigationVolumeFormRenderer extends FormRenderer<NavigationVolumeF
         }
     }
 
-    /** The floors, relative to the form: the form's world place is taken off, which is all it is to a mesh scanned in world blocks */
     private void mesh(BufferBuilder builder, FormRenderingContext context)
     {
         Matrix4f world;

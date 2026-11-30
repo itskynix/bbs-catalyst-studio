@@ -43,9 +43,6 @@ public class Framebuffer
         return this.textures.get(0);
     }
 
-    /**
-     * Attach a texture as one of the attachment buffers
-     */
     public Framebuffer attach(Texture texture, int attachment)
     {
         this.textures.add(texture);
@@ -58,9 +55,6 @@ public class Framebuffer
         return this;
     }
 
-    /**
-     * Attach a renderbuffer as one of the attachment buffers
-     */
     public void attach(Renderbuffer renderbuffer)
     {
         this.renderbuffers.add(renderbuffer);

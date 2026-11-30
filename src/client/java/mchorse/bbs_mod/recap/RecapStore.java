@@ -15,18 +15,6 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
 
-/**
- * The recaps on this computer, a folder each, named after the recap: {@code recap.json} with the
- * camera, movement, blocks and sky in files next to it.
- *
- * <p><b>Where.</b> A single player recap lives in its world, {@code saves/<world>/recaps/<name>/};
- * a server's, or one whose world is not here, in {@code <game>/bbs_cs/recaps/<name>/}. Recaps kept
- * before folders, loose files named by their id in the latter, are read and kept where they are.</p>
- *
- * <p><b>Saving</b> takes a copy of what is saved on the game thread and leaves the writing to
- * {@link RecapWriter}, in the background and whole or not at all; reading a file waits for its
- * write first, so a recap opened right after it was saved reads back as saved.</p>
- */
 public final class RecapStore
 {
     private static final String EXTENSION = ".json";
@@ -36,7 +24,6 @@ public final class RecapStore
     private RecapStore()
     {}
 
-    /** The folder of the game's own recaps; the running recordings wait inside it too. */
     public static File folder()
     {
         File folder = new File(MinecraftClient.getInstance().runDirectory, "bbs_cs/recaps");
@@ -51,7 +38,6 @@ public final class RecapStore
         return MinecraftClient.getInstance().getLevelStorage().getSavesDirectory().toFile();
     }
 
-    /** Every folder recaps are kept in: the game's own and the one of each world that has any. */
     static List<File> homes()
     {
         List<File> homes = new ArrayList<>();
@@ -75,7 +61,6 @@ public final class RecapStore
         return homes;
     }
 
-    /** Where a recap of this world goes: into the world when it is one of this computer's. */
     private static File home(boolean singleplayer, String target)
     {
         if (singleplayer && !target.isEmpty() && !target.equals(".") && !target.equals("..") && target.indexOf('/') < 0 && target.indexOf('\\') < 0)
@@ -91,13 +76,11 @@ public final class RecapStore
         return folder();
     }
 
-    /** The name, numbered when a recap of that world already goes by it. */
     public static String freeName(boolean singleplayer, String target, String name)
     {
         return RecapFiles.freeName(home(singleplayer, target), name);
     }
 
-    /** The folder to show for a recap, or for the current world when none is picked. */
     public static File folderOf(RecapRecord record)
     {
         if (record != null && record.folder != null && record.folder.isDirectory())
@@ -113,7 +96,6 @@ public final class RecapStore
         return home;
     }
 
-    /** Every recap that can be read, the newest first. */
     public static List<RecapRecord> list()
     {
         RecapWriter.awaitAll((file) -> file.getName().endsWith(EXTENSION));
@@ -137,7 +119,6 @@ public final class RecapStore
 
                 if (child.isDirectory())
                 {
-                    /* Hidden ones are the running recordings */
                     if (!name.startsWith(".") && (new File(child, STEM + EXTENSION).isFile() || new File(child, STEM + EXTENSION + ".bak").isFile()))
                     {
                         record = load(child, STEM);
@@ -178,7 +159,6 @@ public final class RecapStore
         return null;
     }
 
-    /** The recap read again from where it is, or found by its id when it has moved. */
     public static RecapRecord reload(RecapRecord record)
     {
         if (record.folder == null)
@@ -215,7 +195,6 @@ public final class RecapStore
             record.folder = folder;
             record.stem = stem;
 
-            /* Inside a world, the recap is that world's, whatever the world's folder is called now */
             File home = own ? folder.getParentFile() : null;
             File world = home == null ? null : home.getParentFile();
 
@@ -235,7 +214,6 @@ public final class RecapStore
         return null;
     }
 
-    /** Gives a recap not yet on disk its id and its folder; false when none can be made. */
     private static boolean place(RecapRecord record)
     {
         if (record.id.isEmpty())
@@ -245,7 +223,6 @@ public final class RecapStore
 
         if (record.folder != null && record.stem.equals(STEM) && !record.folder.isDirectory())
         {
-            /* Renamed since this copy was read */
             RecapRecord moved = get(record.id);
 
             record.folder = moved == null ? null : moved.folder;
@@ -261,7 +238,6 @@ public final class RecapStore
 
         if (!made.mkdirs())
         {
-            /* A world that cannot be written into still leaves the recap somewhere */
             made = RecapFiles.freeFolder(folder(), record.name, null);
 
             if (!made.mkdirs())
@@ -278,10 +254,6 @@ public final class RecapStore
         return true;
     }
 
-    /**
-     * Renames the recap's folder after the recap. Left for a later save while its large files are
-     * still being written, or when the system holds the folder: the recap works under either name.
-     */
     private static void follow(RecapRecord record)
     {
         if (!record.stem.equals(STEM))
@@ -317,13 +289,11 @@ public final class RecapStore
         }
     }
 
-    /** Saves the recap's own file in the background; false only when no folder can be made for it. */
     public static boolean save(RecapRecord record)
     {
         return save(record, null);
     }
 
-    /** As {@link #save(RecapRecord)}, {@code done} hearing on the game thread whether it was written. */
     public static boolean save(RecapRecord record, Consumer<Boolean> done)
     {
         if (!place(record))
@@ -361,7 +331,6 @@ public final class RecapStore
 
         File absolute = record.folder.getAbsoluteFile();
 
-        /* A write still on its way would bring a deleted file back */
         RecapWriter.awaitAll((file) -> absolute.equals(file.getParentFile()));
 
         for (String extension : SIDES)
@@ -375,7 +344,6 @@ public final class RecapStore
 
         boolean deleted = file(record).delete();
 
-        /* Only when empty: whatever else was put in the folder stays */
         if (record.stem.equals(STEM))
         {
             record.folder.delete();
@@ -384,7 +352,6 @@ public final class RecapStore
         return deleted;
     }
 
-    /** Writes the camera of a saved recap next to its file, from a copy taken now. */
     public static boolean saveTrack(RecapRecord record, RecapTrack track)
     {
         if (record.folder == null || track == null)
@@ -399,13 +366,11 @@ public final class RecapStore
         return true;
     }
 
-    /** The camera of a recap, or null when it has none: a recap made before the camera was kept. */
     public static RecapTrack loadTrack(RecapRecord record)
     {
         return record == null || record.folder == null ? null : RecapTrack.read(waited(side(record, ".track")));
     }
 
-    /** Writes how the recorded player moved, next to the recap, from a copy taken now. */
     public static boolean saveMotion(RecapRecord record, RecapMotion motion)
     {
         if (record.folder == null || motion == null)
@@ -425,7 +390,6 @@ public final class RecapStore
         return record == null || record.folder == null ? null : RecapMotion.read(waited(side(record, ".motion")));
     }
 
-    /** Writes what happened to the world's blocks during the recap, next to it, from a copy taken now. */
     public static boolean saveEvents(RecapRecord record, RecapEvents events)
     {
         if (record.folder == null || events == null)
@@ -445,7 +409,6 @@ public final class RecapStore
         return record == null || record.folder == null ? null : RecapEvents.read(waited(side(record, ".world")));
     }
 
-    /** Writes the time of day and the weather of every tick, next to the recap, from a copy taken now. */
     public static boolean saveEnvironment(RecapRecord record, RecapEnvironment environment)
     {
         if (record.folder == null || environment == null)
@@ -465,7 +428,6 @@ public final class RecapStore
         return record == null || record.folder == null ? null : RecapEnvironment.read(waited(side(record, ".env")));
     }
 
-    /** What the player had on it and its interface's numbers, from a copy taken now. */
     public static boolean saveGear(RecapRecord record, RecapGear gear)
     {
         if (record.folder == null || gear == null)
@@ -485,7 +447,6 @@ public final class RecapStore
         return record == null || record.folder == null ? null : RecapGear.read(waited(side(record, ".gear")));
     }
 
-    /** The other entities around, from a copy taken now. */
     public static boolean saveEntities(RecapRecord record, RecapEntities entities)
     {
         if (record.folder == null || entities == null)
@@ -505,7 +466,6 @@ public final class RecapStore
         return record == null || record.folder == null ? null : RecapEntities.read(waited(side(record, ".mobs")));
     }
 
-    /** The world's sounds, from a copy taken now. */
     public static boolean saveSounds(RecapRecord record, RecapSounds sounds)
     {
         if (record.folder == null || sounds == null)
@@ -525,7 +485,6 @@ public final class RecapStore
         return record == null || record.folder == null ? null : RecapSounds.read(waited(side(record, ".sounds")));
     }
 
-    /** The world's particles, from a copy taken now. */
     public static boolean saveParticles(RecapRecord record, RecapParticles particles)
     {
         if (record.folder == null || particles == null)
@@ -545,7 +504,6 @@ public final class RecapStore
         return record == null || record.folder == null ? null : RecapParticles.read(waited(side(record, ".particles")));
     }
 
-    /** Recorded first-person HUD stream, from a copy taken now. */
     public static boolean saveHud(RecapRecord record, RecapHudStream hud)
     {
         if (record.folder == null || hud == null || hud.isEmpty())
@@ -565,7 +523,6 @@ public final class RecapStore
         return record == null || record.folder == null ? null : RecapHudStream.read(waited(side(record, ".hud")));
     }
 
-    /** Writes the recorded point of view, beside the other files. */
     public static void savePov(RecapRecord record, RecapPov pov)
     {
         if (record != null && record.folder != null && pov != null && !pov.isEmpty())
@@ -579,7 +536,6 @@ public final class RecapStore
         return record == null || record.folder == null ? null : RecapPov.read(waited(side(record, ".pov")));
     }
 
-    /** Recorded local section baseline for cross-dimension stages. */
     public static boolean saveBaseline(RecapRecord record, RecapBaseline baseline)
     {
         if (record.folder == null || baseline == null || baseline.isEmpty())
@@ -600,10 +556,6 @@ public final class RecapStore
         return record == null || record.folder == null ? null : RecapBaseline.read(waited(side(record, ".base")));
     }
 
-    /**
-     * Writes an already-isolated {@link RecapData} instance directly on {@link RecapWriter} without
-     * cloning its arrays on the game thread. Ownership of {@code data} transfers to the writer.
-     */
     public static void writeAllDirect(RecapRecord record, RecapData data, Runnable afterDataWritten)
     {
         if (record == null || record.folder == null || data == null)
@@ -677,10 +629,6 @@ public final class RecapStore
         consolidateSessionSyncOrAsync(record, sessionDir, sliceCount, true);
     }
 
-    /**
-     * Streams {@code slice_0000.dat .. slice_(N-1).dat} from {@code sessionDir} on the background
-     * data thread, merges them into final sidecar files, and removes {@code sessionDir} once safe.
-     */
     public static void consolidateSessionSyncOrAsync(RecapRecord record, File sessionDir, int sliceCount, boolean async)
     {
         if (record == null || record.folder == null || sessionDir == null || sliceCount <= 0)

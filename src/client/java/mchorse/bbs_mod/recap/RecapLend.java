@@ -4,12 +4,6 @@ import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.item.ItemStack;
 
-/**
- * The recorded player's things lent to the live player for one draw, and given back right after:
- * the hotbar and the picked slot, the off hand and the armor, and, for the interface, the hearts,
- * absorption, food, air and experience. Only the client's own copy is touched, between two of its
- * ticks, so neither the server nor the game's logic ever sees it.
- */
 public final class RecapLend
 {
     private final int selected;
@@ -56,7 +50,6 @@ public final class RecapLend
         }
     }
 
-    /** Lends the recorded things; {@code vitals} also lends the numbers the interface shows. */
     public static RecapLend lend(ClientPlayerEntity player, RecapGear.Frame frame, boolean vitals)
     {
         RecapLend lent = new RecapLend(player, vitals);
@@ -89,7 +82,6 @@ public final class RecapLend
         return lent;
     }
 
-    /** Gives everything lent back, as it was. */
     public void giveBack(ClientPlayerEntity player)
     {
         PlayerInventory inventory = player.getInventory();

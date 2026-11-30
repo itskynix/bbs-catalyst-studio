@@ -10,18 +10,8 @@ import mchorse.bbs_mod.physics.cloth.ClothEdge;
 import mchorse.bbs_mod.physics.cloth.ClothForm;
 import mchorse.bbs_mod.physics.forms.PhysicsForms;
 
-/**
- * The cloth form's own tab: what the sheet looks like, what it is, and what its fabric is like —
- * in that order, the quick pick first (§7.2).
- *
- * <p>Everything physical about the sheet lives here rather than in the shared Physics tab,
- * because a cloth form <em>is</em> its physics — there is no modifier to add or remove, and the
- * only thing the shared tab could offer is knobs that do not apply. The one shared thing, the
- * animation handle (§4), appears here under the same name it has everywhere.</p>
- */
 public class UIClothFormPanel extends UIFormPanel<ClothForm>
 {
-    /** What the skin looks like — the picture form's own six controls, shared (§ PhysicsFields). */
     public final PhysicsFields.Texture skin = new PhysicsFields.Texture(() -> this.form, this::getContext);
 
     public UITrackpad width;

@@ -16,16 +16,6 @@ import net.minecraft.client.gl.Framebuffer;
 
 import java.util.List;
 
-/**
- * The viewport panel's content: the stage, a sixteen by nine frame as large as fits, and right under
- * it the transport, as wide as the frame: the cursor's time on its left, previous marker, play and
- * next marker in the middle, adding and removing a marker after them, flight last, the length on
- * its right.
- *
- * <p>The stage is the world itself, drawn at the frame's size through the recap's camera at the
- * cursor with the recap's view settings over it ({@link mchorse.bbs_mod.recap.RecapScene}); the
- * blocks and the entities are the world as it is now, the camera is the recorded one.</p>
- */
 public class UIRecapViewport extends UIElement
 {
     private static final int ROW = 24;
@@ -40,7 +30,6 @@ public class UIRecapViewport extends UIElement
     private final UIRecapButton remove;
     private final UIRecapButton flight;
 
-    /* Where the frame was put, for the row under it */
     private int frameX;
     private int frameY;
     private int frameW;
@@ -56,13 +45,11 @@ public class UIRecapViewport extends UIElement
         this.add = new UIRecapButton(() -> Icons.BOOKMARK, UIRecapKeys.key("editor.add_marker"), editor::addMarker);
         this.remove = new UIRecapButton(() -> Icons.TRASH, UIRecapKeys.key("editor.remove_marker"), editor::removeMarker);
 
-        /* The film studio's flight, F: the camera flown by hand and keyed into the picked clip */
         this.flight = new UIRecapButton(() -> Icons.PLANE, UIKeys.CAMERA_EDITOR_KEYS_MODES_FLIGHT, editor::toggleFlight).primary(editor::isFlying);
 
         this.add(this.previous, this.play, this.next, this.add, this.remove, this.flight);
     }
 
-    /** Placed from this pass's own area, before the buttons lay themselves out from it. */
     @Override
     protected void afterResizeApplied()
     {
@@ -74,7 +61,6 @@ public class UIRecapViewport extends UIElement
         this.frameX = this.area.x + (this.area.w - this.frameW) / 2;
         this.frameY = this.area.y + 8 + (height - this.frameH) / 2;
 
-        /* The buttons in the middle of the frame's width, on the row right under it */
         int row = this.frameY + this.frameH + (ROW - BUTTON + 4) / 2;
         int group = BUTTON * 6 + GAP * 5 + 16;
         int x = this.frameX + (this.frameW - group) / 2;
@@ -86,7 +72,6 @@ public class UIRecapViewport extends UIElement
         this.place(this.remove, x += BUTTON + GAP, row);
         this.place(this.flight, x + BUTTON + GAP + 8, row);
 
-        /* The world is drawn at the frame's size in real pixels, so the picture is sharp and not stretched */
         double scale = MinecraftClient.getInstance().getWindow().getScaleFactor();
 
         this.editor.setSceneSize((int) Math.round(this.frameW * scale), (int) Math.round(this.frameH * scale));
@@ -97,7 +82,6 @@ public class UIRecapViewport extends UIElement
         element.relative(this).x(x - this.area.x).y(y - this.area.y).w(BUTTON).h(BUTTON - 4);
     }
 
-    /** The entity under the pointer in the picture, outlined while the pointer stays on it. */
     private void hover(UIContext context)
     {
         String over = null;
@@ -115,7 +99,6 @@ public class UIRecapViewport extends UIElement
         mchorse.bbs_mod.recap.RecapDress.setHovered(over);
     }
 
-    /** The right button on a recorded entity in the picture opens its card. */
     @Override
     public boolean subMouseClicked(UIContext context)
     {
@@ -147,7 +130,6 @@ public class UIRecapViewport extends UIElement
         super.render(context);
     }
 
-    /** The world as drawn this frame at the frame's size; false when there is none to show. */
     private boolean renderWorld(UIContext context, int x, int y, int w, int h)
     {
         if (!this.editor.isSceneShown() || MinecraftClient.getInstance().world == null || !BBSRendering.isCustomSize())
@@ -155,7 +137,6 @@ public class UIRecapViewport extends UIElement
             return false;
         }
 
-        /* The same picture the film studio shows: the frame buffer, or the texture it is copied to */
         Framebuffer fb = BBSRendering.getFramebuffer();
         mchorse.bbs_mod.graphics.texture.Texture texture = BBSRendering.getTexture();
         int id;
@@ -196,7 +177,6 @@ public class UIRecapViewport extends UIElement
         }
     }
 
-    /** A short note in the frame's corner on what the picture is made of. */
     private void renderChip(UIContext context, FontRenderer font, String text, int x, int y, int w)
     {
         String limited = font.limitToWidth(text, Math.max(30, w - 16));
@@ -226,8 +206,6 @@ public class UIRecapViewport extends UIElement
         {
             this.renderMessage(context, font, UIRecapKeys.text("editor.no_world"), x, y, w, h);
         }
-        /* The game's interface, while it looks out of the eye, is drawn into the frame itself
-         * (RecapHud), so it is in the picture here and in a video alike */
 
         if (record.isOn(RecapOption.THIRDS_GUIDE))
         {
@@ -245,7 +223,6 @@ public class UIRecapViewport extends UIElement
             this.renderChip(context, font, UIRecapKeys.text(watched == null ? "entity.peeking" : "entity.following"), x, y, w);
         }
 
-        /* The time on the row under the frame: the cursor at its left, the length at its right */
         int rowY = y + h + (ROW - 8) / 2 + 2;
         String cursor = RecapTime.formatWithTicks(this.editor.getCursor());
         String length = RecapTime.formatWithTicks(this.editor.getLength());

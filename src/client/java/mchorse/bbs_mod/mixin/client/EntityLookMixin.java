@@ -8,10 +8,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * While the physics gun turns what it holds, the mouse turns that instead of the view: taken here, on every frame
- * the mouse moves, so the turn is as smooth as the mouse itself.
- */
 @Mixin(Entity.class)
 public class EntityLookMixin
 {

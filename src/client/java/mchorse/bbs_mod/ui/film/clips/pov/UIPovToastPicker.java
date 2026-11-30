@@ -18,17 +18,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 
-/**
- * The toast clip's advancement picker: the game's advancements (the story, the adventure, the
- * nether, the end, husbandry...) as cells of the grid, each with its icon, its title in the colour of
- * its kind (a challenge purple, the rest yellow), its description and its tab. In a world of one's
- * own every advancement is there; on a server, the ones the server has told this player of.
- */
 public class UIPovToastPicker extends UIPovGridPicker<UIPovToastPicker.Entry>
 {
     private final Consumer<Entry> callback;
 
-    /** An advancement's id, its display, and the tab it is in (its id's first part) */
     public record Entry(String id, AdvancementDisplay display, String tab)
     {}
 
@@ -119,13 +112,11 @@ public class UIPovToastPicker extends UIPovGridPicker<UIPovToastPicker.Entry>
         FormUtilsClient.getProvider().setUI(false);
 
         context.batcher.textShadow(font.limitToWidth(display.getTitle().getString(), w - 30), x + 25, y + 6, color);
-        /* The tab by its name, a mod's tab (which has none here) by its id */
         String key = "bbs.ui.film.pov_clips.toast.tabs." + entry.tab();
         String tab = L10n.lang(key).get();
 
         context.batcher.textShadow(font.limitToWidth(tab.equals(key) ? entry.tab() : tab, w - 30), x + 25, y + 16, Colors.A100 | 0x888888);
 
-        /* The description, as many lines as fit */
         String description = display.getDescription().getString();
         int lineY = y + 28;
 

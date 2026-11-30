@@ -22,13 +22,6 @@ import java.util.Date;
 import java.util.List;
 import java.util.function.Supplier;
 
-/**
- * Base JSON manager which loads and saves different data
- * structures based upon Data API
- *
- * <p>This is the boundary where a document becomes a file, so it is also where the
- * {@link SaveVersion} is stamped on the way out and the migration ladder is walked on the way in.
- */
 public abstract class BaseManager <T extends ValueGroup> extends FolderManager<T>
 {
     private static final Logger LOGGER = LogUtils.getLogger();
@@ -53,10 +46,6 @@ public abstract class BaseManager <T extends ValueGroup> extends FolderManager<T
 
     protected abstract T createData(String id, MapType mapType);
 
-    /**
-     * The migration ladder for this kind of document, in ascending order (it gets sorted anyway).
-     * Empty means the format of this kind has never changed.
-     */
     protected List<IDataMigration> getMigrations()
     {
         return Collections.emptyList();
@@ -95,16 +84,6 @@ public abstract class BaseManager <T extends ValueGroup> extends FolderManager<T
         return null;
     }
 
-    /**
-     * Walk a just-read document up to {@link SaveVersion#CURRENT}, in place.
-     *
-     * <p>A document from a <em>newer</em> build is refused rather than read: this build has no idea
-     * what its unknown keys mean, and {@code fromData} would quietly drop every one of them — so
-     * opening it and saving it back would silently strip the file down to what this build happens
-     * to understand. Refusing keeps the file on disk intact.
-     *
-     * @return whether the document may be read at all
-     */
     private boolean upgrade(String id, MapType data)
     {
         int version = SaveVersion.read(data);
@@ -138,7 +117,6 @@ public abstract class BaseManager <T extends ValueGroup> extends FolderManager<T
         return true;
     }
 
-    /** Saved versions stay hidden from the ordinary film list. */
     public List<String> getBackupKeys(String id)
     {
         if (!this.backUps)

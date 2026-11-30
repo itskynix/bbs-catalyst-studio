@@ -25,23 +25,10 @@ import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
-/**
- * The film's orbit: what it turns around is the selected replay, and — while attached — the
- * orbit hangs off that replay's own frame, so the camera rides along as the actor moves and
- * turns. Everything about flying the viewport itself lives in {@link OrbitViewportController}.
- */
 public class OrbitFilmCameraController extends OrbitViewportController
 {
     private final UIFilmController controller;
 
-    /*
-     * When attached, pivot and rotation are stored relative to the selected
-     * replay's anchor (where the replay is and which way it faces, its own
-     * transform included), and world values are composed on the fly. Detached,
-     * the anchor is identity, so the same math passes world values through
-     * untouched. Rebasing between anchors preserves the world state, so
-     * attaching, detaching and switching replays never moves the camera.
-     */
     private boolean attached = true;
     private Replay anchorReplay;
 
@@ -51,8 +38,6 @@ public class OrbitFilmCameraController extends OrbitViewportController
 
         this.controller = controller;
     }
-
-    /* What the viewport is */
 
     @Override
     protected UIContext getContext()
@@ -78,32 +63,23 @@ public class OrbitFilmCameraController extends OrbitViewportController
         return this.controller.panel.dashboard.orbit.getSpeed();
     }
 
-    /**
-     * Flight moves the camera itself, so WASD walks the pivot only when it is off - and by
-     * default not even then: walking the viewport is what flight is for, and the setting keeps
-     * WASD out of the orbit until it is asked for.
-     */
     @Override
     protected boolean canMove()
     {
         return !this.controller.panel.isFlying() && !BBSSettings.editorOrbitMovementRequiresFlight.get();
     }
 
-    /** While flying, the wheel is the flight camera's speed dial, not the orbit's zoom. */
     @Override
     protected boolean canZoom()
     {
         return !this.controller.panel.isFlying();
     }
 
-    /** While flying, every button belongs to the flight camera: free look, roll and FOV. */
     @Override
     protected boolean canStart(UIContext context)
     {
         return !this.controller.panel.isFlying() && super.canStart(context);
     }
-
-    /* The replay it turns around */
 
     @Override
     protected Vector3f getSubjectPivot(float transition)
@@ -119,13 +95,10 @@ public class OrbitFilmCameraController extends OrbitViewportController
         return this.controller.panel.getData() != null && !this.controller.panel.getData().replays.getList().isEmpty();
     }
 
-    /** Kept for the call sites that speak of replays; the orbit itself only knows subjects. */
     public void teleportPivotToReplay()
     {
         this.teleportPivotToSubject();
     }
-
-    /* The replay it hangs off */
 
     public boolean isAttached()
     {
@@ -190,16 +163,6 @@ public class OrbitFilmCameraController extends OrbitViewportController
         });
     }
 
-    /**
-     * The frame the camera hangs off: where the replay stands and which way it faces, its own
-     * transform folded in - so a form moved or turned by its transform (keyframed or not)
-     * carries the camera along instead of sliding out from under it.
-     *
-     * <p>Only the turn about the vertical is taken. The pivot and the rotation are stored in
-     * this frame and the camera has no roll of its own, so a form tipped on its side would tip
-     * the horizon with it; following the yaw is what "the camera stays with the actor" means,
-     * and the horizon staying level is what every other frame of this editor promises.</p>
-     */
     private void writeAnchor(IEntity entity, float transition)
     {
         Matrix4f matrix = FilmMatrices.getMatrixForRenderWithRotation(entity, 0D, 0D, 0D, transition);
@@ -230,17 +193,6 @@ public class OrbitFilmCameraController extends OrbitViewportController
         this.anchorReplay = null;
     }
 
-    /**
-     * Where the replay's model actually is: the middle of the pose it is standing in, carried
-     * into the world by the replay's own frame (so a form hung off another replay is found
-     * where it is drawn).
-     *
-     * <p>The middle is read from the frames themselves and from nothing else - not from the
-     * picking hitbox, which is a separate number the author sets by hand and which says nothing
-     * about a form that never declared one, and not from the anchor bone, whose pivot sits
-     * wherever the model editor left it (for a rig anchored at the waist, already half way up).
-     * The pose is the one thing that always describes the form as it is right now.</p>
-     */
     private Vector3d getOrbitTarget(float transition)
     {
         IEntity entity = this.controller.getCurrentEntity();
@@ -257,8 +209,6 @@ public class OrbitFilmCameraController extends OrbitViewportController
 
         if (form != null)
         {
-            /* Shared with the anchor resolution below (nothing between them touches the pose): a form
-             * anchored within its own tree would otherwise evaluate the same pose twice. */
             FormFrameCache frame = new FormFrameCache();
             MatrixCache map = FormFrameCache.collect(frame, form, entity, transition);
             Vector3f center = this.getPoseCenter(map);

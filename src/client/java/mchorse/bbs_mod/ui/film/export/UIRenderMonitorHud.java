@@ -13,11 +13,6 @@ import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-/**
- * DaVinci Resolve "Deliver" style Live Render Monitor HUD.
- * Renders at the bottom of the screen during export, showing real-time progress,
- * SMPTE timecode, rendering speed (FPS), ETA, and active hardware encoder badge.
- */
 public class UIRenderMonitorHud extends UIElement
 {
     private String movieName = "Video";
@@ -108,31 +103,24 @@ public class UIRenderMonitorHud extends UIElement
             }
         }
 
-        // HUD dimensions (bottom bar)
         int barH = 50;
         int barY = screenH - barH;
         this.barArea.set(0, barY, screenW, barH);
 
-        // Position the abort button inside the bottom bar on the far right
         int abortW = 90;
         this.abortButton.w(abortW).xy(screenW - abortW - 12, barY + (barH - 22) / 2);
 
-        // 1. Frosted dark bar background
         context.batcher.box(0, barY, screenW, screenH, Colors.A90 | 0x111317);
 
-        // 2. Top hairline divider
         int primary = BBSSettings.primaryColor.get();
         context.batcher.box(0, barY, screenW, barY + 1, Colors.A50 | primary);
 
-        // 3. Progress calculation
         float progress = Math.min(1F, (float) this.currentFrame / (float) this.totalFrames);
         int progressW = (int) (screenW * progress);
 
-        // 4. Progress bar fill
         context.batcher.box(0, barY + 1, progressW, barY + 4, Colors.A100 | primary);
         context.batcher.box(progressW, barY + 1, screenW, barY + 4, Colors.A25 | 0x22252A);
 
-        // 5. Left Section: Icon, Job Name, Hardware Badge
         int leftX = 14;
         int contentY = barY + 12;
 
@@ -143,7 +131,6 @@ public class UIRenderMonitorHud extends UIElement
         context.batcher.textShadow(title, leftX, contentY + 5, Colors.WHITE);
         leftX += font.getWidth(title) + 10;
 
-        // Hardware Encoder badge
         String hwName;
         if (this.profile != null)
         {
@@ -163,7 +150,6 @@ public class UIRenderMonitorHud extends UIElement
         context.batcher.outline(leftX, badgeY, leftX + badgeW, badgeY + badgeH, Colors.A75 | 0x3882B5);
         context.batcher.text(hwName, leftX + 5, badgeY + 3, Colors.WHITE);
 
-        // 6. Middle Section: Percentage, Frame/Tick Counter, SMPTE Timecode
         int midX = screenW / 2 - 120;
 
         String pctText = String.format("%.1f%%", progress * 100F);
@@ -177,7 +163,6 @@ public class UIRenderMonitorHud extends UIElement
         );
         context.batcher.text(counters, midX, contentY + 16, Colors.LIGHTEST_GRAY);
 
-        // 7. Right Stats Section: Render Speed & ETA
         long elapsedSec = (System.currentTimeMillis() - this.startTimeMs) / 1000;
         long remainingFrames = Math.max(0, this.totalFrames - this.currentFrame);
         long etaSec = this.renderFps > 0 ? (long) (remainingFrames / this.renderFps) : 0;
@@ -198,9 +183,6 @@ public class UIRenderMonitorHud extends UIElement
         super.render(context);
     }
 
-    /**
-     * Calculates SMPTE standard timecode format (HH:MM:SS:FF) from frame count and framerate.
-     */
     private String calculateSMPTE(int frame, double fps)
     {
         double safeFps = fps > 0 ? fps : 60;

@@ -2,15 +2,6 @@ package mchorse.bbs_mod.cubic.model;
 
 import java.util.concurrent.LinkedBlockingDeque;
 
-/**
- * The background side of model loading: one permanent daemon worker over a thread-safe deque.
- *
- * <p>Keys are taken newest first — a model is queued the frame its cell first renders, so the
- * last key queued is what is on screen right now, and it loads before whatever was scrolled
- * past. The old loader was a plain {@code LinkedList} shared between threads with a
- * stop-and-restart worker: a key enqueued in the wrong moment was lost, and since the manager
- * marks a key as requested exactly once, its cell stayed empty until a full reload.</p>
- */
 public class ModelLoader
 {
     private final ModelManager manager;

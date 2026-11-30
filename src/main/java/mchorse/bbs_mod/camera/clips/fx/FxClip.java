@@ -10,19 +10,10 @@ import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * A clip that does nothing to the camera and instead asks for full-screen passes over the finished
- * frame, the way {@code ImageClip} asks for images. The clip fills in {@link FxOverlay}s; the client
- * draws them, so nothing here knows about OpenGL.
- *
- * <p>Its animated parameters are keyframe channels. A channel with no keyframes reads as its
- * fallback, so a clip that was never keyframed still has a sensible look.</p>
- */
 public abstract class FxClip extends CameraClip
 {
     public static final String KEY = "fx";
 
-    /** A keyframe channel together with what it reads as while it has no keyframes. */
     public static class Channel
     {
         public final String id;
@@ -42,7 +33,6 @@ public abstract class FxClip extends CameraClip
         }
     }
 
-    /** The channels in the order the keyframe editor lists them. */
     public final List<Channel> fxChannels = new ArrayList<>();
 
     public static List<FxOverlay> getOverlays(ClipContext context)
@@ -60,7 +50,6 @@ public abstract class FxClip extends CameraClip
         return channel;
     }
 
-    /** Add the passes this clip wants at {@code tick} (clip-relative) to {@code out}, all scaled by {@code factor}. */
     protected abstract void collect(float tick, float factor, List<FxOverlay> out);
 
     @Override

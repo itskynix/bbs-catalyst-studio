@@ -15,30 +15,11 @@ import net.minecraft.item.ItemStack;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Reading films written before the hotbar became nine channels.
- *
- * Those films stored the player's inventory once for the whole film, plus a single "item in
- * the main hand" channel per replay. Playback laid the inventory out at the start and then,
- * every tick, wrote the hand into whichever slot was selected at that moment - which is why
- * a hand item could end up smeared across cells it was never meant to touch.
- *
- * Rather than guess how those two sources meant to combine, this walks the old logic tick by
- * tick and writes down what it saw. The result plays back exactly like the old film did,
- * including the cases where the old rules were surprising - a hand key placed at tick 50, for
- * instance, was visible from the very first frame, since a channel outside its own range
- * answers with the nearest key.
- */
 public class FilmLegacy
 {
     public static final String LEGACY_MAIN_HAND = "item_main_hand";
     public static final String LEGACY_INVENTORY = "inventory";
 
-    /**
-     * @param film loaded film
-     * @param data the data it was loaded from, which still holds the legacy fields - the film
-     *             itself has no place to put them anymore
-     */
     public static void migrateHotbar(Film film, BaseType data)
     {
         if (!data.isMap())
@@ -61,8 +42,6 @@ public class FilmLegacy
             }
 
             KeyframeChannel<ItemStack> hand = readLegacyHand(replaysData.get(i));
-            /* The film's inventory was only ever handed to the first person player; actors
-             * were given their main hand and nothing else. */
             List<ItemStack> start = replay.fp.get() ? inventory : null;
 
             if ((hand == null || hand.isEmpty()) && (start == null || start.isEmpty()))
@@ -91,9 +70,6 @@ public class FilmLegacy
             }
         }
 
-        /* A replay with no hand channel of its own was never dressed by one - it only ever
-         * showed the inventory. Walking the old logic here would write the empty hand into the
-         * selected slot on every tick, which is the very emptying this change is undoing. */
         if (hand == null || hand.isEmpty())
         {
             return;
@@ -115,12 +91,6 @@ public class FilmLegacy
         }
     }
 
-    /**
-     * The old film inventory covered the whole of the player's, so armour and the off hand
-     * came out of it too - and a replay assembled by hand could have them there and nowhere
-     * else. Where the replay's own channel has nothing to say, the inventory's is taken as its
-     * starting key.
-     */
     private static void migrateWorn(ReplayKeyframes keyframes, List<ItemStack> inventory)
     {
         if (inventory == null)
@@ -160,10 +130,6 @@ public class FilmLegacy
         return false;
     }
 
-    /**
-     * Past the last key of both channels nothing changes anymore - a channel outside its range
-     * keeps answering with its nearest key - so the walk can stop there.
-     */
     private static int lastTick(KeyframeChannel<ItemStack> hand, KeyframeChannel<Integer> selectedSlot)
     {
         int last = 0;

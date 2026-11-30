@@ -8,11 +8,6 @@ import mchorse.bbs_mod.film.world.WorldTimeline;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Client-side MTR event observer and state delta tracker for BBS replay recording.
- * Automatically captures vehicle door open/close deltas, dispatch/station arrival motion deltas,
- * and horn/announcement triggers into the active film's {@link WorldTimeline}.
- */
 public class MtrEventTracker
 {
     public static final String EVENT_DOOR_OPEN = MtrDispatchTrack.EVENT_DOOR_OPEN;
@@ -45,11 +40,6 @@ public class MtrEventTracker
         return this.activeBlock;
     }
 
-    /**
-     * Called when recording begins at {@code startTick}.
-     * If the player is riding an MTR vehicle or a nearby/dispatched vehicle is present,
-     * automatically opens a new {@link WorldEventBlock} on the film's {@link WorldTimeline}.
-     */
     public void startRecording(Film film, int startTick)
     {
         this.resetState();
@@ -68,11 +58,6 @@ public class MtrEventTracker
         }
     }
 
-    /**
-     * Called every tick during {@code Recorder.update()}.
-     * Detects door state deltas, motion deltas (dispatch/arrive), and horn/announcement triggers,
-     * injecting relative keyframes into the active block's {@code SubDopeSheet}.
-     */
     public void update(Film film, int recordTick)
     {
         this.lastRecordedTick = recordTick;
@@ -89,7 +74,6 @@ public class MtrEventTracker
             return;
         }
 
-        /* Automatically open a block if the player boards or activates a vehicle during the take */
         if (this.activeBlock == null)
         {
             if (!MtrGovernor.isGoverned(state.vehicleId) && (state.playerRiding || MtrCompatHelper.isPlayerInVehicle() || state.speed > SPEED_THRESHOLD || state.doorValue > DOOR_OPEN_THRESHOLD))
@@ -101,7 +85,6 @@ public class MtrEventTracker
             return;
         }
 
-        /* If the player switched to a different vehicle mid-take, finalize the previous block and start a new one */
         if (state.playerRiding && this.trackedVehicleId != 0L && state.vehicleId != this.trackedVehicleId)
         {
             this.lockActiveBlockDuration(recordTick);
@@ -121,7 +104,6 @@ public class MtrEventTracker
         int relativeTick = Math.max(0, recordTick - this.activeBlock.startTick);
         MtrDispatchTrack track = this.activeBlock.subDopeSheet.getPrimaryTrack();
 
-        /* The vehicle's own trace: one sample per tick, whether or not anybody is riding */
         if (state.vehicleId == this.trackedVehicleId)
         {
             track.vehicle.record(relativeTick, state.railProgress, state.speed, state.doorValue, state.doorMultiplier, state.reversed);
@@ -135,7 +117,6 @@ public class MtrEventTracker
         boolean currDoorsOpen = state.doorValue > DOOR_OPEN_THRESHOLD || state.doorMultiplier > 0;
         boolean currMoving = Math.abs(state.speed) > SPEED_THRESHOLD;
 
-        /* 1. Door State Delta */
         if (!this.prevDoorsOpen && currDoorsOpen)
         {
             if (Double.isNaN(track.stationStopRailProgress))
@@ -150,7 +131,6 @@ public class MtrEventTracker
             track.recordAutoEvent(EVENT_DOOR_CLOSE, relativeTick);
         }
 
-        /* 2. Motion Delta (Dispatch / Station Arrival) */
         if (!this.prevMoving && currMoving)
         {
             track.recordAutoEvent(EVENT_DISPATCH_DEPART, relativeTick);
@@ -161,7 +141,6 @@ public class MtrEventTracker
             track.recordAutoEvent(EVENT_STATION_ARRIVE, relativeTick);
         }
 
-        /* 3. Horn / Announcement Trigger */
         if (state.nextAnnouncementRailProgress > 0D
             && this.prevRailProgress < state.nextAnnouncementRailProgress
             && state.railProgress >= state.nextAnnouncementRailProgress)
@@ -177,10 +156,6 @@ public class MtrEventTracker
         this.activeBlock.duration = Math.max(20, relativeTick + 1);
     }
 
-    /**
-     * Called when recording stops ({@code Recorder.stopRecording}) to lock the active block's duration
-     * to the total elapsed ticks and commit it to the film's {@link WorldTimeline}.
-     */
     public void stopRecording(Film film, int endTick)
     {
         int finalTick = Math.max(this.lastRecordedTick, endTick);

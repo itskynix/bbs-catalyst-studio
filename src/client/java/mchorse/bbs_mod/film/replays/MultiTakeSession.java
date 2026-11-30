@@ -13,15 +13,6 @@ import net.minecraft.client.gui.screen.Screen;
 
 import java.util.List;
 
-/**
- * Multi-take hot-swap: one key press finishes the take that is running, moves to the next (or
- * previous) actor of the scene, rewinds the timeline to the start and begins that actor's take
- * from the top. Everything already recorded plays back as the film does for any take, so each take
- * is shot against the previous ones. Without a take running, the key only moves the selection.
- *
- * <p>The live multi-track session ({@link MultiTrackReplaySession}) keeps its own behaviour; this
- * handles the plain, single-actor takes.</p>
- */
 public final class MultiTakeSession
 {
     private static final long MESSAGE_MILLIS = 3000L;
@@ -33,10 +24,6 @@ public final class MultiTakeSession
     {
     }
 
-    /**
-     * @param direction +1 for the next actor, -1 for the previous
-     * @return whether the key was handled
-     */
     public static boolean step(int direction)
     {
         UIDashboard dashboard = BBSModClient.getDashboardIfCreated();
@@ -82,12 +69,6 @@ public final class MultiTakeSession
         return recorder != null ? recorder.exception : film.replays.getList().indexOf(panel.replayEditor.getReplay());
     }
 
-    /**
-     * Hands the take over to {@code target}: the running take is saved and stopped, the actor is
-     * selected, and the next take starts. Punch-in by default — the timeline stays where it is and
-     * the new take carries on from the same tick; {@code rewind} sends it back to the start instead.
-     * Without a running take only the selection changes.
-     */
     public static boolean switchTo(int target, boolean rewind)
     {
         UIDashboard dashboard = BBSModClient.getDashboardIfCreated();
@@ -104,7 +85,6 @@ public final class MultiTakeSession
         Recorder recorder = films.getRecorder();
         int tick = 0;
 
-        /* 1. Finish the running take: save it and stop for good. */
         if (recorder != null)
         {
             tick = recorder.hasNotStarted() ? recorder.initialTick : recorder.getTick();
@@ -120,7 +100,6 @@ public final class MultiTakeSession
             }
         }
 
-        /* 2. The next actor. */
         panel.replayEditor.setReplay(replays.get(target));
 
         if (recorder == null)
@@ -130,8 +109,6 @@ public final class MultiTakeSession
             return true;
         }
 
-        /* 3. Rewind (from the beginning) or keep the tick (punch-in), and 4. begin the take there
-         * (on the actor's mark, if allowed). */
         int start = rewind ? 0 : tick;
 
         panel.setCursor(start);

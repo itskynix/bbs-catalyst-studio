@@ -1,14 +1,5 @@
 package mchorse.bbs_mod.ui.utils;
 
-/**
- * Where the cells of a grid sit: an optional band across the top, then rows of equal cells
- * below it. Every coordinate is relative to the grid's top-left corner.
- *
- * <p>This is the one place that knows the arithmetic. Painting, hit-testing a click, placing a
- * drop caret and scrolling to a cell all ask it instead of each keeping their own copy of the
- * row/column math. Hosts fix the spacing and the cell proportions once, in the constructor,
- * and feed the width, the cell size and the count as those change.</p>
- */
 public class GridLayout
 {
     protected final int header;
@@ -23,17 +14,8 @@ public class GridLayout
     private int perRow = 1;
     private int count;
 
-    /** One row however many cells: the grid runs sideways and its length is its width. */
     private boolean strip;
 
-    /**
-     * @param header     height of the band above the rows (0 for none)
-     * @param margin     space between the rows and the left/right edges
-     * @param gap        space between neighbouring cells
-     * @param gridTop    space between the band and the first row
-     * @param gridBottom space below the last row
-     * @param aspect     cell height as a multiple of its width
-     */
     public GridLayout(int header, int margin, int gap, int gridTop, int gridBottom, float aspect)
     {
         this.header = header;
@@ -49,7 +31,6 @@ public class GridLayout
         return Math.round(cellWidth * this.aspect);
     }
 
-    /** Lay every cell in one row, so the grid runs sideways; the width given to {@link #set} is then ignored. */
     public GridLayout strip()
     {
         this.strip = true;
@@ -119,7 +100,6 @@ public class GridLayout
         return this.header + this.gridTop + rows * this.cellHeight + (rows - 1) * this.gap + this.gridBottom;
     }
 
-    /** How wide a {@link #strip() strip} is: its one row of cells and the margins. */
     public int getContentWidth()
     {
         if (this.count == 0)
@@ -150,7 +130,6 @@ public class GridLayout
         return y >= 0 && y < this.header;
     }
 
-    /** The row under a content Y, clamped to the rows there are; -1 above the first row. */
     public int getRowAt(int y)
     {
         y -= this.header + this.gridTop;
@@ -163,10 +142,6 @@ public class GridLayout
         return Math.min(this.getRows() - 1, y / (this.cellHeight + this.gap));
     }
 
-    /**
-     * Index of the cell under a point, or -1 when the point is on the band, in a gap or
-     * past the last cell.
-     */
     public int getIndex(int x, int y)
     {
         int column = this.getColumn(x);
@@ -190,11 +165,6 @@ public class GridLayout
         return index < this.count ? index : -1;
     }
 
-    /**
-     * The slot a dragged cell would land in if dropped at a point: 0 puts it first,
-     * {@link #getCount()} puts it last. Reads like a text caret — the nearest boundary
-     * between cells of the row under the cursor.
-     */
     public int getInsertion(int x, int y)
     {
         if (this.count == 0 || (!this.strip && y < this.header + this.gridTop))
@@ -202,7 +172,6 @@ public class GridLayout
             return 0;
         }
 
-        /* A strip has one row: only X says where between the cells the drop goes */
         int row = this.strip ? 0 : Math.max(0, this.getRowAt(y));
         int pitch = this.cell + this.gap;
         int column = Math.round((x - this.margin) / (float) pitch);
@@ -212,7 +181,6 @@ public class GridLayout
         return Math.min(this.count, column + row * this.perRow);
     }
 
-    /** Indices of the cells whose rectangles overlap an area given in the grid's own coordinates. */
     public java.util.List<Integer> getIndicesIn(Area area)
     {
         java.util.List<Integer> hit = new java.util.ArrayList<>();

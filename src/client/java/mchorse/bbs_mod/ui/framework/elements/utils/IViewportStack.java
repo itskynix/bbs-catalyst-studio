@@ -2,9 +2,6 @@ package mchorse.bbs_mod.ui.framework.elements.utils;
 
 import mchorse.bbs_mod.ui.utils.Area;
 
-/**
- * General interface for viewport stack
- */
 public interface IViewportStack
 {
     public void reset();
@@ -19,24 +16,12 @@ public interface IViewportStack
 
     public int getShiftY();
 
-    /**
-     * Get global X (relative to root element/screen)
-     */
     public int globalX(int x);
 
-    /**
-     * Get global Y (relative to root element/screen)
-     */
     public int globalY(int y);
 
-    /**
-     * Get current local X (relative to current viewport)
-     */
     public int localX(int x);
 
-    /**
-     * Get current local Y (relative to current viewport)
-     */
     public int localY(int y);
 
     public void shiftX(int x);

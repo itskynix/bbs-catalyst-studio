@@ -4,10 +4,6 @@ import mchorse.bbs_mod.utils.clips.Clip;
 
 import java.util.List;
 
-/**
- * Lens distortion: the frame bulges outward (barrel, positive) or pinches inward (pincushion,
- * negative), with an optional colour split that grows toward the edges.
- */
 public class LensDistortionClip extends FxClip
 {
     public final Channel distortion = this.channel("distortion", 0.3D);

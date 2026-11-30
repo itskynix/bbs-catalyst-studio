@@ -39,21 +39,6 @@ public class PlayerUtils
         }
     }
 
-    /**
-     * Put the player exactly where a replay stands at the given tick &mdash; position,
-     * yaw, head and body yaw, pitch. This is what the film editor's teleport key does,
-     * and what recording in the world does on its own when
-     * {@link mchorse.bbs_mod.BBSSettings#recordingTeleport} is on, so the two can never
-     * drift apart.
-     *
-     * <p>A replay that has no transform keyframes at all is left alone: its channels
-     * read {@code 0} everywhere, and teleporting would drop the player at the world
-     * origin instead of doing nothing.</p>
-     *
-     * @return the spot the player was sent to, or {@code null} if nothing was done.
-     *         The teleport itself is a round trip through the server, so the player
-     *         is <em>not</em> there yet when this returns
-     */
     public static Vector3d teleportToReplay(Replay replay, int tick)
     {
         ClientPlayerEntity player = MinecraftClient.getInstance().player;
@@ -64,8 +49,6 @@ public class PlayerUtils
             return null;
         }
 
-        /* Through the replay's own clock, so a looping replay hands over the
-         * spot that's actually on screen at that tick */
         int replayTick = replay.getTick(tick);
         double x = keyframes.x.interpolate(replayTick);
         double y = keyframes.y.interpolate(replayTick);

@@ -40,12 +40,6 @@ public class GameRendererLightMixin
         }
     }
 
-    /**
-     * Deferred SSBO upload, injected just AFTER this frame's Camera.update (offset ~180
-     * in renderWorld, still well before WorldRenderer.render / Iris activation at ~562):
-     * the origin the light SSBO is made relative to must be the post-update, current-frame
-     * eye that the shaderpack reconstructs fragments against, not the stale HEAD camera.
-     */
     @Inject(method = "renderWorld",
             at = @At(value = "INVOKE",
                      target = "Lnet/minecraft/client/render/Camera;update(Lnet/minecraft/world/BlockView;Lnet/minecraft/entity/Entity;ZZF)V",
@@ -59,7 +53,6 @@ public class GameRendererLightMixin
         VlProfiler.cpuSample("upload", System.nanoTime() - uploadT0);
     }
 
-    /** Iris has finished world compositing; BBS has not captured the film preview yet. */
     @Inject(method = "render", at = @At(value = "INVOKE",
         target = "Lnet/minecraft/client/render/GameRenderer;renderWorld(FJLnet/minecraft/client/util/math/MatrixStack;)V",
         shift = At.Shift.AFTER), require = 1)

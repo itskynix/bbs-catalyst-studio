@@ -13,28 +13,10 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.world.World;
 
-/**
- * Raises and lowers a container's lid for a film (LUCKYWAY).
- *
- * <p>An actor can't open a real container: {@link SuperFakePlayer} turns every
- * screen down, because the film draws its own. Vanilla's lid, though, hangs off
- * the viewer count behind that screen, so turning the screen down also cost the
- * chest its animation and its sound.</p>
- *
- * <p>So the lid is driven straight instead: this sends the very block event
- * vanilla's viewer count would have sent (ChestBlockEntity#onViewerCountUpdate),
- * which is what every client turns into a moving lid. The container's real
- * viewer count is left alone, and that's the point - opening it for real also
- * schedules a recount five ticks later that counts the players standing within
- * five blocks of the chest, finds no actor there (an actor is never in the
- * world's entity list) and slams the lid shut mid-swing.</p>
- */
 public class ContainerLid
 {
-    /** Vanilla's block event type for "this many players are looking inside". */
     private static final int VIEWER_COUNT = 1;
 
-    /** Whether the block at this position has a lid worth animating at all. */
     public static boolean isLidded(World world, BlockPos pos)
     {
         BlockEntity entity = world.getBlockEntity(pos);
@@ -52,8 +34,6 @@ public class ContainerLid
 
             setChestHalfOpen(world, pos, state, open);
 
-            /* Both halves of a double chest keep their own lid, and vanilla
-             * moves both of them - a half open chest reads as a broken one */
             if (chestType(state) != ChestType.SINGLE)
             {
                 BlockPos other = pos.offset(ChestBlock.getFacing(state));
@@ -81,10 +61,6 @@ public class ContainerLid
         playChestSound(world, pos, state, open ? SoundEvents.BLOCK_CHEST_OPEN : SoundEvents.BLOCK_CHEST_CLOSE);
     }
 
-    /**
-     * ChestBlockEntity#playSound, which isn't ours to call: the left half stays
-     * quiet so a double chest is heard once, from the middle of the two.
-     */
     private static void playChestSound(World world, BlockPos pos, BlockState state, SoundEvent sound)
     {
         ChestType type = chestType(state);
@@ -114,7 +90,6 @@ public class ContainerLid
         world.playSound(null, x, y, z, sound, SoundCategory.BLOCKS, 0.5F, world.getRandom().nextFloat() * 0.1F + 0.9F);
     }
 
-    /** A chest block entity doesn't have to sit in a vanilla chest block. */
     private static ChestType chestType(BlockState state)
     {
         return state.contains(ChestBlock.CHEST_TYPE) ? state.get(ChestBlock.CHEST_TYPE) : ChestType.SINGLE;

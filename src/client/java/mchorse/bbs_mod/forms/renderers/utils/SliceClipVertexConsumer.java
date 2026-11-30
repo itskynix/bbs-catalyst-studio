@@ -3,23 +3,8 @@ package mchorse.bbs_mod.forms.renderers.utils;
 import net.minecraft.client.render.VertexConsumer;
 import org.joml.Vector4f;
 
-/**
- * Cuts what is drawn through it by a plane, on the CPU: for the forms whose programs don't know the
- * 3D slice's plane (it lives in the BBS model shader), text above all - the glyphs go through vanilla's
- * text programs and the solid body and its effects through the flat colour one.
- *
- * <p>It gathers a primitive (a quad of the text layers, or a triangle of a triangle buffer), keeps it
- * whole when it lies on the kept side, drops it when it lies on the other, and otherwise clips it
- * against the plane (every value of a vertex - colour, texture, light, normal - goes along the cut)
- * and hands the polygon that is left on in the primitive the buffer takes: a fan of triangles, or of
- * quads with the last corner doubled.</p>
- *
- * <p>The plane is in the space the vertices arrive in (after the matrix a writer passes along); a
- * point is kept where {@code dot(plane.xyz, p) + plane.w >= 0}.</p>
- */
 public class SliceClipVertexConsumer implements VertexConsumer
 {
-    /* Numbers per vertex: position 3, colour 4, texture 2, overlay 2, light 2, normal 3 */
     private static final int STRIDE = 16;
     private static final int MAX_POINTS = 8;
 
@@ -33,9 +18,6 @@ public class SliceClipVertexConsumer implements VertexConsumer
     private final float[] clipped = new float[MAX_POINTS * STRIDE];
     private int count;
 
-    /**
-     * @param corners 4 for a buffer of quads, 3 for one of triangles
-     */
     public SliceClipVertexConsumer(VertexConsumer target, Vector4f plane, int corners)
     {
         this.target = target;
@@ -195,7 +177,6 @@ public class SliceClipVertexConsumer implements VertexConsumer
             return;
         }
 
-        /* Sutherland-Hodgman against the one plane */
         int out = 0;
 
         for (int i = 0; i < n; i++)

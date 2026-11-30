@@ -20,11 +20,6 @@ public class ValueKeyCombo extends BaseValueBasic<KeyCombo>
         this.postNotify(flag);
     }
 
-    /**
-     * The combo is edited in place — {@link #set} writes through to the live
-     * object the keybind widget holds — so the default has to be a combo of its
-     * own or it would follow every rebind.
-     */
     @Override
     protected KeyCombo copyValue(KeyCombo value)
     {

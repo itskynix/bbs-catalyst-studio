@@ -42,20 +42,10 @@ import org.joml.Matrix4f;
 
 import java.util.Map;
 
-/**
- * The first-person hands of a replay, as its point of view animates them: the POV channels (which
- * hand shows, its swing, its equip dip, the walking bob, the lag behind a turning view), the items
- * of its hotbar slot and off hand, the rig that places each arm, item, armor sleeve and arm tip, and
- * the POV body parts hung on the rig. Drawn in view space (the eye at the origin, looking down -Z)
- * by the game's hand pass and by the POV model editor alike, so the editor shows what the film shows.
- *
- * <p>Without a replay it is the plain first person: the entity's own items and swing.
- */
 public final class PovHands
 {
     private static final float PI = (float) Math.PI;
 
-    /* Where the game holds an item and an empty hand, before the swing */
     private static final float ITEM_X = 0.56F;
     private static final float ITEM_Y = -0.52F;
     private static final float ARM_X = 0.64F;
@@ -65,7 +55,6 @@ public final class PovHands
     private PovHands()
     {}
 
-    /** The replay of a film on screen, by its id: the film being edited first, then the ones playing. */
     public static Replay findReplay(String id)
     {
         if (id == null || id.isEmpty())
@@ -73,7 +62,6 @@ public final class PovHands
             return null;
         }
 
-        /* In Recap Studio the recorded player's point of view is the only one */
         if (mchorse.bbs_mod.recap.RecapScene.isActive())
         {
             return mchorse.bbs_mod.recap.RecapClips.PLAYER.equals(id) ? mchorse.bbs_mod.recap.RecapScene.povReplay() : null;
@@ -119,7 +107,6 @@ public final class PovHands
         return null;
     }
 
-    /** The form whose arms are shown: the POV's own hand model, else the replay's form. */
     public static Form handForm(Replay replay, IEntity entity)
     {
         Form hand = replay == null ? null : replay.pov.handForm.get();
@@ -127,10 +114,6 @@ public final class PovHands
         return hand != null ? hand : entity.getForm();
     }
 
-    /**
-     * @param tick the replay's tick, with the partial tick in it
-     * @param frames when not null, gets where each rig bone ended up (for the editor's axes)
-     */
     public static void render(MatrixStack matrices, VertexConsumerProvider.Immediate consumers, int light, Replay replay, IEntity entity, float tick, float transition, Map<String, Matrix4f> frames)
     {
         Form form = handForm(replay, entity);
@@ -156,7 +139,6 @@ public final class PovHands
                 applyBob(matrices, bob[0], bob[1]);
             }
 
-            /* The lag of the hands behind a turning view */
             matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees((float) value(pov.renderPitch, tick, 0D)));
             matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees((float) value(pov.renderYaw, tick, 0D)));
         }
@@ -174,7 +156,6 @@ public final class PovHands
         consumers.draw();
     }
 
-    /** One hand's state at a tick: whether it is the main hand, what it holds, shown or not, and how far into its swing and its equip dip. */
     private record Side(boolean right, boolean mainHand, ItemStack stack, boolean visible, float swing, float equip)
     {}
 
@@ -182,8 +163,6 @@ public final class PovHands
     {
         ItemStack stack = heldItem(replay, entity, mainHand, tick);
         boolean holding = stack != null && !stack.isEmpty();
-        /* Main hand is always visible by default; off-hand is hidden when empty and visible when holding an item,
-         * unless explicitly overridden by a keyframe on right_hand_visible / left_hand_visible in the Dope Sheet */
         boolean defaultVisible = mainHand || holding;
         KeyframeChannel<Boolean> visibility = pov == null ? null : (right ? pov.rightHandVisible : pov.leftHandVisible);
         boolean visible = flag(visibility, tick, defaultVisible);
@@ -210,12 +189,6 @@ public final class PovHands
         return entity == null || entity.isRightHanded();
     }
 
-    /**
-     * A swing channel between its keyframes. A swing climbs from 0 to 1 and starts over, so where
-     * a keyframe is lower than the one before it the swing went on through 1 (it ended, or a new one
-     * began, as when digging) and the hand keeps going forward, as the game's own swing does,
-     * instead of sweeping back through the whole swing in a fraction of a tick.
-     */
     private static float swingAt(KeyframeChannel<Double> channel, float tick, float fallback)
     {
         if (channel.isEmpty())
@@ -255,7 +228,6 @@ public final class PovHands
         String armId = side.right ? PovRig.RIGHT_ARM : PovRig.LEFT_ARM;
         PovRig.Bone arm = rig == null ? null : rig.getBone(armId);
 
-        /* A hand switched off, by its channel or by its rig bone, is not drawn at all */
         if (!side.visible || (arm != null && !arm.visible.get()))
         {
             return;
@@ -270,7 +242,6 @@ public final class PovHands
 
         matrices.push();
 
-        /* The arm's own place, turned about the hand rather than the eye */
         matrices.translate(hx, hy, HAND_Z);
         bone(matrices, arm, armId, frames);
         matrices.translate(-hx, -hy, -HAND_Z);
@@ -282,13 +253,11 @@ public final class PovHands
 
             if (use != null && use.action() != UseAction.NONE)
             {
-                /* Eating, drinking, drawing a bow, raising a shield...: the game's pose for it */
                 applyUse(matrices, use, f, side.equip);
                 renderEnd(matrices, light, replay, entity, rig, side.right, transition, frames);
             }
             else
             {
-                /* The game's held item: pushed out through the swing, at its place, then swung */
                 float root = (float) Math.sqrt(side.swing);
 
                 matrices.translate(f * -0.4F * Math.sin(root * PI), 0.2F * Math.sin(root * PI * 2F), -0.2F * Math.sin(side.swing * PI));
@@ -306,8 +275,6 @@ public final class PovHands
             if (item == null || item.visible.get())
             {
                 MinecraftClient mc = MinecraftClient.getInstance();
-                /* The film's use state answers the item's model predicates through the donor, so a
-                 * drawn bow shows its pulling stages and a loading crossbow its own, as in the game */
                 LivingEntity holder = use != null && use.action() != UseAction.NONE ? ItemPredicateDonor.get(stack, use) : null;
 
                 mc.getItemRenderer().renderItem(holder, stack, side.right ? ModelTransformationMode.FIRST_PERSON_RIGHT_HAND : ModelTransformationMode.FIRST_PERSON_LEFT_HAND,
@@ -319,8 +286,6 @@ public final class PovHands
         }
         else if (model != null)
         {
-            /* The game's empty hand: the swing's push and the equip dip in its place, then turned
-             * about the hand by the swing, then the arm's own frame */
             float root = (float) Math.sqrt(side.swing);
             float push = -0.3F * (float) Math.sin(root * PI);
             float lift = 0.4F * (float) Math.sin(root * PI * 2F);
@@ -361,13 +326,11 @@ public final class PovHands
         matrices.pop();
     }
 
-    /** The game's place of a held item, dipped by the equip */
     private static void applyEquipOffset(MatrixStack matrices, float f, float equip)
     {
         matrices.translate(f * ITEM_X, ITEM_Y - equip * 0.6F, HAND_Z);
     }
 
-    /** The game's swing of a held item: a turn out, a tip down and a turn back */
     private static void applySwingOffset(MatrixStack matrices, float f, float swing)
     {
         float turn = (float) Math.sin(swing * swing * PI);
@@ -379,11 +342,6 @@ public final class PovHands
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(f * -45F));
     }
 
-    /**
-     * The game's first-person poses of an item in use, by how long the use has gone on: food and
-     * drink brought up to the mouth and bobbing, a bow and a crossbow drawn and trembling, a
-     * trident raised, a shield (and anything else) just held where it is.
-     */
     private static void applyUse(MatrixStack matrices, ItemUsePose.Use use, float f, float equip)
     {
         float elapsed = Math.max(0F, use.elapsed());
@@ -416,7 +374,6 @@ public final class PovHands
         }
     }
 
-    /** A drawn weapon: held across the view, pulled back as it charges, trembling once charged enough */
     private static void drawn(MatrixStack matrices, float f, float equip, float elapsed, float full, float x, float y, float z, float pitch, float yaw, float pull)
     {
         applyEquipOffset(matrices, f, equip);
@@ -429,7 +386,6 @@ public final class PovHands
 
         if (full == 20F)
         {
-            /* The bow's own curve */
             charge = (charge * charge + charge * 2F) / 3F;
         }
 
@@ -447,7 +403,6 @@ public final class PovHands
         matrices.multiply(RotationAxis.NEGATIVE_Y.rotationDegrees(f * 45F));
     }
 
-    /** The arm's tip, where the hand is: what the POV body parts on it hang from. */
     private static void renderEnd(MatrixStack matrices, int light, Replay replay, IEntity entity, PovRig rig, boolean right, float transition, Map<String, Matrix4f> frames)
     {
         String endId = PovRig.endOf(right);
@@ -458,7 +413,6 @@ public final class PovHands
         matrices.pop();
     }
 
-    /** The key of a bone's frame before its own transform: where the editor's gizmo moves it from */
     public static String parentFrame(String id)
     {
         return id + "#parent";
@@ -505,10 +459,6 @@ public final class PovHands
         }
     }
 
-    /**
-     * What a hand holds: the off hand's channel, or the hotbar slot the selected slot points at,
-     * when the replay keys them; what the entity holds otherwise.
-     */
     private static ItemStack heldItem(Replay replay, IEntity entity, boolean mainHand, float tick)
     {
         if (replay != null)
@@ -534,11 +484,6 @@ public final class PovHands
         return entity.getEquipmentStack(mainHand ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND);
     }
 
-    /**
-     * The walking bob's phase (how far along the step cycle, in {@code horizontalSpeed} units) and
-     * strength (the stride, {@code 0..0.1}): from the POV's own channels when keyed, else from the
-     * replay's step path or the actor's limbs.
-     */
     public static float[] bob(Replay replay, IEntity entity, float tick, float transition)
     {
         ReplayPov pov = replay == null ? null : replay.pov;
@@ -635,7 +580,6 @@ public final class PovHands
         return new float[] {0F, 0F};
     }
 
-    /** The walking bob of the hands: a step's sway to the side and dip, a little roll and tilt. */
     private static void applyBob(MatrixStack matrices, double phase, double strength)
     {
         if (strength == 0D)

@@ -16,25 +16,11 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 
-/**
- * Entry point of the refreshed shader-curve editor. Decides whether the "add curve" action opens the
- * BBS-styled {@link UIShaderOptionPicker} (a mirror of the Iris shader-options menu) or falls back to
- * BBS's stock flat list.
- *
- * <p><b>Iris isolation:</b> this class references no {@code net.irisshaders.*} type directly; it only
- * reaches Iris through {@link IrisShaderMenu} <i>after</i> the {@code isModLoaded("iris")} gate. That
- * keeps {@link IrisShaderMenu} (and Iris itself) unloaded when Iris is absent, so the picker falls back
- * to the stock list instead of crashing.</p>
- */
 public final class ShaderCurvePicker
 {
     private ShaderCurvePicker()
     {}
 
-    /**
-     * @return {@code true} if the refreshed picker was shown (caller should not also open the flat list);
-     *         {@code false} to let BBS's stock {@code offerCurveKeys} flat list run.
-     */
     public static boolean open(UIContext context, List<String> existing, Consumer<String> callback)
     {
         if (!FabricLoader.getInstance().isModLoaded("iris"))
@@ -58,7 +44,6 @@ public final class ShaderCurvePicker
         }
         catch (LinkageError e)
         {
-            /* Iris build whose option-menu API differs from the one we compiled against: stock list. */
             return false;
         }
 
@@ -82,10 +67,6 @@ public final class ShaderCurvePicker
         return true;
     }
 
-    /**
-     * Bare option ids (prefix stripped) of the curve channels already present, so the picker can mark
-     * those cells as animated (a highlighted outline).
-     */
     private static Set<String> collectAddedOptionIds(List<String> existing)
     {
         Set<String> added = new HashSet<>();

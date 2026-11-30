@@ -16,9 +16,6 @@ import java.util.ArrayList;
 
 public class UIUtils
 {
-    /**
-     * Open web link (in default web browser)
-     */
     public static boolean openWebLink(String address)
     {
         if (OS.CURRENT == OS.WINDOWS)
@@ -35,9 +32,6 @@ public class UIUtils
             || runSysCommand("xdg-open", address);
     }
 
-    /**
-     * Open a folder (in default file browser)
-     */
     public static boolean openFolder(File folder)
     {
         try
@@ -93,15 +87,6 @@ public class UIUtils
         }
     }
 
-    /**
-     * Map a GUI area to a framebuffer-pixel viewport and apply it. GUI units map
-     * to pixels by the window's scale factor, which since ui_scale became a float
-     * can be fractional — so no rounding of the scale itself, only of the final
-     * pixel edges. The window getters are the overridden ones during video
-     * export, so the same mapping holds there.
-     *
-     * @return {x, y, w, h} of the applied viewport, for building a matching projection
-     */
     public static int[] viewportArea(Area area)
     {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -117,7 +102,6 @@ public class UIUtils
         return new int[] {vx, vy, vw, vh};
     }
 
-    /** Enable or disable every control in a container — the container stands, only its fields go quiet. */
     public static void setEnabledDeep(UIElement container, boolean enabled)
     {
         for (UIElement element : container.getChildren(UIElement.class, new ArrayList<>(), false))
@@ -134,12 +118,6 @@ public class UIUtils
     private static final mchorse.bbs_mod.resources.Link CRITICAL_ERROR = mchorse.bbs_mod.resources.Link.assets("sounds/critical_error.ogg");
     private static long lastCritical;
 
-    /**
-     * The sound of something that went wrong - a modal window answering a click beside it, a render
-     * that failed. Played the way the render-complete sound is, through BBS's own sound manager, so it
-     * keeps its volume; a short cooldown keeps a run of clicks or errors from piling it up. When the
-     * file cannot be played the plain click answers instead.
-     */
     public static void playCriticalError()
     {
         long now = System.currentTimeMillis();

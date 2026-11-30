@@ -6,49 +6,22 @@ import java.util.function.Predicate;
 
 public abstract class ClipContext <T extends Clip, E>
 {
-    /**
-     * Tick since the beginning of the camera profile.
-     */
     public int ticks;
 
-    /**
-     * Tick relative to beginning of the camera clip.
-     */
     public int relativeTick;
 
-    /**
-     * Transition between update ticks.
-     */
     public float transition;
 
-    /**
-     * Current layer.
-     */
     public int currentLayer;
 
-    /**
-     * Current clips
-     */
     public Clips clips;
 
-    /**
-     * Whether currently camera is played or paused
-     */
     public boolean playing = true;
 
-    /**
-     * How many camera clips were applied
-     */
     public int count;
 
-    /**
-     * How many blocks did camera moved
-     */
     public double distance;
 
-    /**
-     * Speed in between frames
-     */
     public double velocity;
 
     public final ClipData clipData = new ClipData();
@@ -81,9 +54,6 @@ public abstract class ClipContext <T extends Clip, E>
         return this.applyUnderneath(ticks, transition, position, AudioClip.NO_AUDIO);
     }
 
-    /**
-     * Apply clips underneath currently running
-     */
     public boolean applyUnderneath(int ticks, float transition, E position, Predicate<Clip> filter)
     {
         if (this.currentLayer > 0)

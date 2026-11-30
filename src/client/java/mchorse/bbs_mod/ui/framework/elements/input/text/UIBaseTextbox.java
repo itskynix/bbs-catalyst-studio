@@ -72,7 +72,6 @@ public abstract class UIBaseTextbox extends UIElement implements IFocusedUIEleme
         return this.textbox.getText();
     }
 
-    /** A context menu open over this textbox owns the mouse where it is: no text cursor through it. */
     private boolean isCoveredByContextMenu(UIContext context)
     {
         UIElement menu = context.contextMenu;

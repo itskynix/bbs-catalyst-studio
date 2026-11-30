@@ -7,10 +7,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-/**
- * The flow written out as Java, read only: line numbers in a gutter, keywords, strings and comments
- * coloured, the wheel scrolls.
- */
 public class UIFlowCode extends UIElement
 {
     private static final Set<String> KEYWORDS = Set.of("public", "private", "class", "extends", "void", "if", "else", "new", "return",
@@ -83,7 +79,6 @@ public class UIFlowCode extends UIElement
         super.render(context);
     }
 
-    /** One line, coloured token by token. */
     private void renderLine(UIContext context, String line, int x, int y)
     {
         String trimmed = line.trim();

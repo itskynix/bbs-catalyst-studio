@@ -72,29 +72,13 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
 
-/**
- * Getting into a vehicle that stands in a film, and driving it.
- *
- * <p>The vehicle stays the film's replay actor the whole time. Looking at a door, the hood or the
- * trunk and right clicking swings it open or shut; right clicking a seat (through an open door, or
- * past a closed one) opens its door, sits the player down and shuts it again. While seated, the
- * player's own movement is taken away: W/S drive and brake, A/D steer, space is the handbrake, the
- * door key opens and shuts the door beside them, and sneaking gets them out through it.</p>
- *
- * <p>While a replay is ridden its actor is pinned to the drive in every film controller that shows
- * it (the film's own keyframes are overruled tick by tick), its form keeps ticking even in a paused
- * film, so the vehicle IK turns the wheels and leans the body from the drive exactly as it does
- * from a recorded take, and recording that replay records the vehicle instead of the player.</p>
- */
 public class VehicleRide
 {
     private static final float TICK = 0.05F;
     private static final float REACH = 5F;
-    /** How near a bone without a box of its own a click has to pass: about half a door */
     private static final float BONE_RADIUS = 0.6F;
     private static final float SEAT_RADIUS = 0.55F;
 
-    /* Driving, in blocks per second (and per second squared) */
     private static final float MAX_FORWARD = 16F;
     private static final float MAX_REVERSE = 6F;
     private static final float ACCELERATION = 7F;
@@ -104,26 +88,15 @@ public class VehicleRide
     private static final float MAX_STEER = 35F;
     private static final float WHEELBASE = 2.5F;
     private static final float STEER_RATE = 3.5F;
-    /** How quickly the turning rate follows the steering, per second: the yaw eases into a turn and out of it */
     private static final float YAW_DAMPING = 8F;
-    /** How far an axle climbs toward a higher ground each tick (a share of what is left), and how fast it drops */
     private static final double AXLE_RISE = 0.45D;
     private static final double AXLE_FALL = 0.45D;
     private static final float MAX_CLIMB_PITCH = 30F;
-    /** How far a wheel over a hole hangs below the others, in blocks */
     private static final double DROOP = 0.4D;
-    /** A half block is a half block: what the step height is allowed over, for collision boxes that round up */
     private static final double STEP_TOLERANCE = 0.05D;
-    /**
-     * The least a vehicle climbs whatever its step height says: a path block, a carpet, a layer of
-     * snow (a sixteenth to three) is ground the suspension takes, never a wall to be stopped by
-     */
     private static final double MICRO_STEP = 0.1875D;
-    /** How far apart the body's collision columns stand, in blocks */
     private static final float COLUMN_SPACING = 0.5F;
-    /** Hitting something faster than this (blocks per second) is an impact: a thud, sparks and a mark in the take */
     private static final float IMPACT_SPEED = 3F;
-    /** The spring the view rides on over steps: settles in about a tenth of a second */
     private static final float VIEW_OMEGA = 18F;
 
     private static final int FL = 0;
@@ -131,33 +104,24 @@ public class VehicleRide
     private static final int RL = 2;
     private static final int RR = 3;
 
-    /** Ticks a door takes to open before the player gets through it (its swing, and one more) */
     private static final int DOOR_WAIT = 7;
-    /** The ticks a part takes to swing, as {@link VehicleIkState} swings it */
     private static final float DOOR_SWING_TICKS = 6F;
-    /** Ticks a take keeps sampling after the player is out: the door shutting behind them */
     private static final int TAKE_TAIL = 12;
-    /** A replay moving its vehicle less than this a tick (blocks, half a block a second) has it standing still */
     private static final double MOVING_STEP = 0.025D;
-    /** How high a player's hips are when they sit, over their feet: a leg's pivot (12 pixels) less half its thickness */
     private static final float PLAYER_HIPS = 0.625F;
 
     public static KeyBinding doorKey;
 
     private static Session session;
-    /** The drive being recorded into the vehicle's replay, written there once it is over */
     private static Take take;
     private static long lastFrame;
     private static final List<Closing> closing = new ArrayList<>();
-    /** Parts swung from outside, written into the replay once their swing is over */
     private static final List<DoorClick> clicks = new ArrayList<>();
     private static final Set<IEntity> pinned = Collections.newSetFromMap(new IdentityHashMap<>());
 
-    /* What the camera and the body renderer ask about every frame, kept flat */
     private static Entity seated;
     private static float eyeHeight = -1F;
 
-    /* A held right click repeats every tick; a door answers the press, not the hold */
     private static boolean useHeld;
     private static boolean useHandled;
 
@@ -196,7 +160,6 @@ public class VehicleRide
                     session.follow(entity);
                     sit(mc.player, session);
 
-                    /* A cut in the film (a jump of the timeline): the view turns with it at once */
                     if (session.cut != 0F && session.phase == Phase.SEATED)
                     {
                         turnView(mc.player, session.cut);
@@ -208,8 +171,6 @@ public class VehicleRide
         });
 
         WorldRenderEvents.START.register((context) -> frame());
-        /* Before the player's own tick: whatever velocity reached a seated player (a shove, a packet)
-         * goes before it can move them off the seat for a tick */
         ClientTickEvents.START_CLIENT_TICK.register((mc) ->
         {
             if (seated != null && mc.player == seated)
@@ -228,17 +189,8 @@ public class VehicleRide
         player.prevHeadYaw += turn;
     }
 
-    /**
-     * The view turns with the vehicle every frame, not every tick: the turning rate is integrated
-     * over the frame's own time (into the previous yaw too, the way the mouse turns it), so the
-     * camera sweeps through a corner at whatever the frame rate is instead of stepping 20 times a
-     * second. Clocked by the frame, so extra passes of one frame (portals) add nothing.
-     */
     private static void frame()
     {
-        /* A portal draws the world once more inside the frame, from a camera of its own: the seat's
-         * view is turned on the main pass only, and the portal's pass leaves the clock alone too, so
-         * the main pass of the next frame gets the whole of the time that went by */
         if (FormPortals.isPassActive())
         {
             return;
@@ -258,11 +210,6 @@ public class VehicleRide
         turnView(mc.player, session.yawRate * dt);
     }
 
-    /**
-     * Keep an actor's vehicle settings on what the film editor has: the actor carries a copy of its
-     * replay's form made when the film started, so a switch flipped in the editor (the wheel
-     * direction, a bone, an openable part) would otherwise only show once the film was played again.
-     */
     public static void syncSettings(Film film, Replay replay, IEntity entity)
     {
         if (entity == null || replay == null || !(entity.getForm() instanceof ModelForm target))
@@ -338,7 +285,6 @@ public class VehicleRide
         }
     }
 
-    /** The lattice too, for a model that is no vehicle: bent in the editor, it bends in the playing film at once */
     private static void syncLattice(ModelForm from, ModelForm target)
     {
         copy(from.lattice.enabled, target.lattice.enabled);
@@ -359,7 +305,6 @@ public class VehicleRide
             target.lattice.bulge.set(from.lattice.bulge.getOriginalValue().clone());
         }
 
-        /* The saved shapes, not what a track gives the playing form this tick: that is the film's */
         if (!Arrays.equals(from.lattice.points.getOriginalValue(), target.lattice.points.getOriginalValue()))
         {
             target.lattice.points.set(from.lattice.points.getOriginalValue().clone());
@@ -412,8 +357,6 @@ public class VehicleRide
         return panel == null ? null : panel.getData();
     }
 
-    /* Questions from the film, the input and the renderers */
-
     public static boolean isActive()
     {
         return session != null;
@@ -441,17 +384,11 @@ public class VehicleRide
         return (session != null && !session.follow || parked() != null) && pinned.contains(entity);
     }
 
-    /**
-     * A drive just over and not written yet - its take still watching the door shut behind the
-     * driver: the vehicle stays where it was left until the drive is in its replay, instead of the
-     * film putting it back where it was boarded for those ticks
-     */
     private static Take parked()
     {
         return session == null && take != null && take.motion && !take.pose.isEmpty() ? take : null;
     }
 
-    /** The ridden vehicle's actor, for the take that records the replay at {@code index} */
     public static IEntity getRecorded(Film film, int index)
     {
         if (session == null || session.follow || film == null || !session.isOf(film))
@@ -464,16 +401,11 @@ public class VehicleRide
         return index >= 0 && index < replays.size() && replays.get(index).getId().equals(session.replayId) ? session.entity : null;
     }
 
-    /** The steering of a ridden vehicle's driver (-1 right, 1 left), NaN when nobody drives this actor */
     public static float getSteering(IEntity entity)
     {
         return session != null && session.driver && session.phase == Phase.SEATED && pinned.contains(entity) ? session.steer : Float.NaN;
     }
 
-    /**
-     * Whether this is an actor of a film standing in the world - playing, recording, or open in the
-     * film editor - not a form previewed in a menu
-     */
     public static boolean isFilmActor(IEntity entity)
     {
         if (entity == null)
@@ -499,7 +431,6 @@ public class VehicleRide
         return entity != null && entity == seated;
     }
 
-    /** Whether this is the seated player, or the server's copy of them in single player */
     public static boolean isSeatedAnywhere(Entity entity)
     {
         Entity player = seated;
@@ -512,12 +443,6 @@ public class VehicleRide
         return entity == seated ? eyeHeight : -1F;
     }
 
-    /* The right click */
-
-    /**
-     * A right click, before the game takes it: true when it was the vehicle's (a door, a seat, or
-     * anything at all while seated) and the game must not use it.
-     */
     public static boolean onUse()
     {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -547,7 +472,6 @@ public class VehicleRide
             return false;
         }
 
-        /* A block or a mob in front of the part is what the click is for */
         HitResult target = mc.crosshairTarget;
 
         if (target != null && target.getType() != HitResult.Type.MISS && mc.player.getCameraPosVec(mc.getTickDelta()).distanceTo(target.getPos()) < pick.distance - 0.05F)
@@ -621,7 +545,6 @@ public class VehicleRide
                 }
             }
 
-            /* A seat or the steering wheel itself boards too, into the seat of the quarter it is in */
             for (String bone : FormUtilsClient.getBones(form))
             {
                 if (!bone.equals(form.boneSteering.get()) && !VehicleBoneDetector.isSeat(bone))
@@ -643,8 +566,6 @@ public class VehicleRide
             return best;
         }
 
-        /* Nothing of it in particular, but the vehicle all the same: the body boards the seat of the
-         * quarter the click lands in, whatever its bones are called */
         for (Candidate candidate : candidates())
         {
             IEntity entity = candidate.entity;
@@ -679,11 +600,6 @@ public class VehicleRide
         return dx * dx + dy * dy + dz * dz <= 16D * 16D;
     }
 
-    /**
-     * Where along the look a bone is hit, or -1: its box when the model gives it one, otherwise a
-     * ball around its pivot - a bone of a model without boxes (a mesh, another format), or an empty
-     * one, is still there to click.
-     */
     private static float hit(Model model, ModelForm form, IEntity entity, String bone, float delta, Vec3d eye, Vector3f direction)
     {
         Vector3f min = new Vector3f();
@@ -704,11 +620,6 @@ public class VehicleRide
         return origin == null ? -1F : VehicleGeometry.raySphere(origin, direction, BONE_RADIUS);
     }
 
-    /**
-     * The seat behind a door, in the world relative to {@code origin}: carried by the door's parent,
-     * so it stays put while the door swings. A door without a box of its own has its seat pulled in
-     * from its pivot most of the way to the vehicle's middle.
-     */
     private static Vector3f seatInWorld(Model model, ModelForm form, IEntity entity, String door, float delta, Vec3d origin)
     {
         Vector3f seat = VehicleGeometry.seat(model, form, door);
@@ -758,7 +669,6 @@ public class VehicleRide
                 Replay replay = replays.get(i);
                 IEntity entity = controller.entities.get(replay.getId());
 
-                /* The take being recorded is the player, not an actor standing there */
                 if (entity == null || (i == controller.exception && !isRidden(controller.film, replay)))
                 {
                     continue;
@@ -779,8 +689,6 @@ public class VehicleRide
         return entity != null && entity.getForm() != null && FormUtilsClient.getRenderer(entity.getForm()) instanceof ModelFormRenderer renderer ? renderer.getVehicle() : null;
     }
 
-    /* Getting in */
-
     private static void board(MinecraftClient mc, Pick pick)
     {
         IEntity entity = pick.entity;
@@ -791,14 +699,11 @@ public class VehicleRide
         VehicleGeometry.Wheels wheels = VehicleGeometry.wheels(form);
         VehicleSeats.Layout layout = VehicleSeats.layout(form);
 
-        /* Everything below in the vehicle's own frame (front +Z, left +X), as the model stands at rest:
-         * the frame its seats, wheels and box are worked out in */
         double ox = lerp(entity.getPrevX(), entity.getX(), delta);
         double oy = lerp(entity.getPrevY(), entity.getY(), delta);
         double oz = lerp(entity.getPrevZ(), entity.getZ(), delta);
         float yaw = (float) lerp(entity.getPrevBodyYaw(), entity.getBodyYaw(), delta);
 
-        /* The seat of the quarter the click landed in (or the nearest, when that quarter has none) */
         int seat = layout.pick(ride.local(new Vector3f((float) pick.at.x, (float) pick.at.y, (float) pick.at.z), ox, oy, oz, yaw));
 
         if (seat < 0)
@@ -822,7 +727,6 @@ public class VehicleRide
             ride.wheels[i] = new float[] {wheels.points[i].x, wheels.points[i].z};
         }
 
-        /* The door of that seat: on its side, the one nearest along the vehicle */
         ValueVehicleParts.Part door = null;
         Vector3f doorMiddle = null;
         float best = Float.POSITIVE_INFINITY;
@@ -848,16 +752,10 @@ public class VehicleRide
         }
 
         ride.door = door;
-        /* Beside the vehicle on the seat's side - the driver on the left, a passenger on the right - at
-         * 1.2 blocks from where it stands (further for a wider one), by the seat: from the vehicle's
-         * own place and heading, never from where a door was found */
         float reach = Math.max(1.2F, (side > 0F ? ride.footMax.x : -ride.footMin.x) + 0.5F);
 
         ride.exit = new Vector3f(side * reach, 0F, MathUtils.clamp(ride.seat.z, ride.footMin.z, ride.footMax.z));
 
-        /* Only the front left seat drives, and only a vehicle standing still where its film is now:
-         * one moving along a drive its replay holds goes on along it, the actor riding with it, until
-         * it stops (see takeOver). Anybody else rides along whatever drive the replay holds */
         Replay replay = pick.candidate.replay;
         int replayTick = replay.getTick(pick.candidate.controller.getTick());
 
@@ -870,10 +768,6 @@ public class VehicleRide
         ride.yaw = ride.prevYaw = entity.getBodyYaw();
         ride.settle(entity, state(entity));
 
-        /* What the ride writes into the vehicle's replay, from the tick it was boarded on: the drive
-         * (its place, heading and climb, and its parts), or for anybody else only the door they
-         * went through. Not while a take of that very replay is being recorded with the record key:
-         * that take has it */
         if (take != null)
         {
             commit(take);
@@ -897,7 +791,6 @@ public class VehicleRide
         session = ride;
     }
 
-    /** Whether the vehicle's replay is the one a take with the record key is recording right now */
     private static boolean isRecordedByKey(Session ride)
     {
         Recorder recorder = BBSModClient.getFilms().getRecorder();
@@ -912,7 +805,6 @@ public class VehicleRide
         return recorder.exception >= 0 && recorder.exception < replays.size() && replays.get(recorder.exception).getId().equals(ride.replayId);
     }
 
-    /** The middle of a door in the world: of its box, or its pivot when it has none */
     private static Vector3f doorPoint(Model model, ModelForm form, IEntity entity, String bone, float delta)
     {
         ModelGroup group = model == null ? null : model.getGroup(bone);
@@ -925,23 +817,16 @@ public class VehicleRide
             : VehicleGeometry.boneOrigin(entity, form, bone, delta, 0D, 0D, 0D);
     }
 
-    /**
-     * Whether a vehicle's replay holds a drive anywhere: its place or heading keyed to more than one
-     * value. A passenger rides along it, so their take never writes over the motion the scene was
-     * cut to.
-     */
     private static boolean hasDrive(Replay replay)
     {
         return hasDriveAfter(replay, Integer.MIN_VALUE);
     }
 
-    /** Whether a vehicle's replay moves it anywhere after this tick: a drive a new one from here would replace */
     private static boolean hasDriveAfter(Replay replay, int tick)
     {
         return replay != null && (varies(replay.keyframes.x, tick) || varies(replay.keyframes.z, tick) || varies(replay.keyframes.yaw, tick));
     }
 
-    /** Whether a channel holds a value after this tick other than the one it has at it */
     private static boolean varies(KeyframeChannel<Double> channel, int tick)
     {
         List<Keyframe<Double>> keys = channel.getKeyframes();
@@ -964,11 +849,6 @@ public class VehicleRide
         return false;
     }
 
-    /**
-     * Whether a vehicle's replay has it moving at this tick: its place or heading changing over the
-     * tick before or after. A vehicle that is is driven by its replay; one standing still (parked,
-     * or stopped where the last driver left it) may be driven on from there.
-     */
     private static boolean isMoving(Replay replay, int tick)
     {
         if (replay == null)
@@ -992,8 +872,6 @@ public class VehicleRide
 
         return false;
     }
-
-    /* The tick */
 
     public static void tick(MinecraftClient mc)
     {
@@ -1027,7 +905,6 @@ public class VehicleRide
             useHeld = false;
         }
 
-        /* The door key only means something in a seat: presses from before are not kept for later */
         if (doorKey != null && (session == null || session.phase != Phase.SEATED))
         {
             while (doorKey.wasPressed())
@@ -1038,7 +915,6 @@ public class VehicleRide
         {
             pinned.clear();
 
-            /* Out of the vehicle: the take still watches the door shut behind the driver */
             if (take != null && take.tail(state(take.entity)))
             {
                 commit(take);
@@ -1069,7 +945,6 @@ public class VehicleRide
 
         if (!ride.rebind())
         {
-            /* The film went away with the vehicle in it */
             end(true);
 
             return;
@@ -1104,7 +979,6 @@ public class VehicleRide
 
                 if (ride.replaces)
                 {
-                    /* Said once, out loud: what this drive is about to write over */
                     notify("bbs.vehicle.takeover_warning");
                 }
                 else if (!ride.hasDashboard())
@@ -1139,8 +1013,6 @@ public class VehicleRide
             }
             else if (ride.follow && ride.driverSeat)
             {
-                /* In the driver's seat of a vehicle its replay drives: once that drive has stopped,
-                 * putting a foot down takes the wheel */
                 Candidate candidate = ride.current();
 
                 ride.canTakeOver = candidate != null && !isMoving(candidate.replay, candidate.replay.getTick(candidate.controller.getTick()));
@@ -1154,8 +1026,6 @@ public class VehicleRide
 
         if (ride.follow)
         {
-            /* Riding along a drive the film plays: placed where the film put the vehicle, once it
-             * has (see init), so the seat never trails the body by a tick */
         }
         else if (ride.driver && ride.phase == Phase.SEATED)
         {
@@ -1163,7 +1033,6 @@ public class VehicleRide
         }
         else
         {
-            /* Getting out (or sitting on the passenger's side): the vehicle rolls to a stop */
             ride.speed = approach(ride.speed, 0F, BRAKING * TICK);
             ride.steer = approach(ride.steer, 0F, STEER_RATE * TICK);
             ride.yawRate = 0F;
@@ -1187,12 +1056,6 @@ public class VehicleRide
         }
     }
 
-    /**
-     * Take the wheel of a vehicle whose recorded drive has stopped where the film stands: from this
-     * tick on it is driven, and the drive written into its replay from here, over whatever came
-     * after (the next driver carries on where the last one got out). Whatever was written of the
-     * ride so far (the door) goes in first.
-     */
     private static void takeOver(Session ride, Candidate candidate)
     {
         int replayTick = candidate.replay.getTick(candidate.controller.getTick());
@@ -1253,9 +1116,6 @@ public class VehicleRide
         ride.steer = approach(ride.steer, input, STEER_RATE * TICK);
         ride.speed = speed;
 
-        /* The bicycle model: the turning rate this steering angle gives at this speed (a left turn
-         * takes Minecraft's yaw down), and the rate eased toward it, so a turn sets in and lets go
-         * smoothly instead of the heading snapping. The view turns at this rate every frame */
         float target = (float) -Math.toDegrees(speed * Math.tan(Math.toRadians(ride.steer * MAX_STEER)) / WHEELBASE);
 
         ride.yawRate += (target - ride.yawRate) * (1F - (float) Math.exp(-YAW_DAMPING * TICK));
@@ -1264,14 +1124,6 @@ public class VehicleRide
         move(mc, ride, speed * TICK);
     }
 
-    /**
-     * Roll {@code distance} along the heading (with the yaw this tick already turned to), over the
-     * ground. The body is tried at the new place as a set of columns over its whole footprint, each
-     * from the step height above the ground the wheels make there up to the roof: anything in one is
-     * a wall (or a kerb too tall, or the far side of a pit), and the vehicle stops there, turn and
-     * all. A hit faster than {@link #IMPACT_SPEED} is an impact. Then each wheel finds its own
-     * ground, and the body takes the plane they make: nose up and down, and side to side.
-     */
     private static void move(MinecraftClient mc, Session ride, float distance)
     {
         double step = Math.max(MathUtils.clamp(ride.form.stepHeight.get(), 0F, 1.25F), MICRO_STEP);
@@ -1282,9 +1134,6 @@ public class VehicleRide
         double nz = ride.z + fz * distance;
         boolean moving = Math.abs(distance) > 1.0E-4F || ride.yaw != ride.prevYaw;
 
-        /* Into something is stopped. Already in something (parked against a wall, or the front
-         * wheels dropped into a pit so the far side now stands above the step) it may only move
-         * so that less of it is in there: it backs out, but never pushes on into the wall */
         int inside = moving ? blocked(mc, ride, nx, nz, ride.yaw, step) : 0;
 
         if (inside > 0 && inside >= blocked(mc, ride, ride.x, ride.z, ride.prevYaw, step))
@@ -1311,8 +1160,6 @@ public class VehicleRide
             wheels[i] = wheel(mc, ride, i, step);
         }
 
-        /* A wheel over a hole hangs down only as far as its suspension reaches: the others hold
-         * the body up, and it leans that way instead of dropping in */
         double sum = wheels[0] + wheels[1] + wheels[2] + wheels[3];
 
         for (int i = 0; i < 4; i++)
@@ -1320,13 +1167,11 @@ public class VehicleRide
             wheels[i] = Math.max(wheels[i], (sum - wheels[i]) / 3D - DROOP);
         }
 
-        /* The vehicle's own height is where its wheels touch, less how far above its feet they do */
         ride.y = (wheels[0] + wheels[1] + wheels[2] + wheels[3]) / 4D - ride.contact;
         ride.pitch = ride.climb();
         ride.roll = ride.lean();
     }
 
-    /** How many of the body's columns, at this place and yaw, run into anything above the step height */
     private static int blocked(MinecraftClient mc, Session ride, double x, double z, float yaw, double step)
     {
         int count = 0;
@@ -1361,10 +1206,6 @@ public class VehicleRide
                     continue;
                 }
 
-                /* The plane the four wheels make is only a guess between them: what is right under
-                 * this column decides. Ground there up to the step above the plane is a rise the
-                 * wheels take - the column starts a step above it instead, and only what is still
-                 * in it then is a wall */
                 Double under = ground(mc, wx, floor, wz, step);
 
                 if (under != null && !under.isNaN() && under > floor)
@@ -1385,7 +1226,6 @@ public class VehicleRide
         return count;
     }
 
-    /** One wheel's height: up toward a higher ground a share at a time, down a drop at falling speed */
     private static double wheel(MinecraftClient mc, Session ride, int index, double step)
     {
         double current = ride.wheelY[index];
@@ -1409,11 +1249,6 @@ public class VehicleRide
         return Math.max(target, current - AXLE_FALL);
     }
 
-    /**
-     * The ground under a point: the top of what stands there, up to {@code step} above {@code y}
-     * (and a little more, so a half block is a half block whatever its collision box rounds to).
-     * Null when it is a wall (taller than that), NaN when there is nothing within four blocks below.
-     */
     private static Double ground(MinecraftClient mc, double x, double y, double z, double step)
     {
         Vec3d from = new Vec3d(x, y + step + STEP_TOLERANCE, z);
@@ -1433,7 +1268,6 @@ public class VehicleRide
         return hit.getPos().y;
     }
 
-    /** A hit at speed: a thud and sparks where the bumper met it, and a mark in the take */
     private static void impact(MinecraftClient mc, Session ride, double dx, double dz)
     {
         float reach = Math.max(Math.abs(ride.footMax.z), Math.abs(ride.footMin.z));
@@ -1458,12 +1292,6 @@ public class VehicleRide
         crush(ride, strength);
     }
 
-    /**
-     * A hit crumples the lattice (when the model has one on, with its vehicle IK): the points at the
-     * end that hit are pushed back toward the middle by the hit's force, squeezed in at the sides and
-     * the roof a little, each by a slightly different amount so the metal does not fold evenly. Shown
-     * at once, and kept in the take as the lattice before and after, keyed to the tick of the hit.
-     */
     private static void crush(Session ride, float strength)
     {
         ModelForm form = ride.form;
@@ -1478,7 +1306,6 @@ public class VehicleRide
         float width = box[1].x - box[0].x;
         float height = box[1].y - box[0].y;
         float length = box[1].z - box[0].z;
-        /* Toward the model's front (+Z of the actor's frame when it faces that way) when going forward, the rear when backing */
         float end = ride.front * (ride.speed >= 0F ? 1F : -1F);
         float depth = strength * 0.35F * length;
         int d = lattice.dimensions();
@@ -1516,14 +1343,6 @@ public class VehicleRide
         }
     }
 
-    /**
-     * The player in the seat: their hips on its sitting plane, as the body carries the plane now
-     * (tilted with the ground the vehicle stands on, swaying over its wheels), turned with the
-     * vehicle - so the take of them, played back, sits exactly there instead of sinking into the
-     * seat or hovering over it. The eyes are the seated actor's own, or where the driver's camera
-     * was set; the view rides a short spring behind the seat's height, so a step under the wheels
-     * lifts it instead of jolting it, while the body stays on the seat.
-     */
     private static void sit(ClientPlayerEntity player, Session ride)
     {
         if (ride.phase == Phase.BOARDING)
@@ -1540,9 +1359,6 @@ public class VehicleRide
         Vector3f place = ride.world(seat);
         double feet = ride.y + seat.y - hips;
 
-        /* Under a low seat the feet go a little into the ground, which the server of this game lets
-         * them (see VehicleRideMoveMixin); another server would pull them back out every tick, so
-         * there they stop on the ground, the hips as near the seat as that lets them be */
         if (!MinecraftClient.getInstance().isIntegratedServerRunning())
         {
             feet = Math.max(feet, ride.y);
@@ -1572,8 +1388,6 @@ public class VehicleRide
 
         if (custom)
         {
-            /* The driver's camera is in the cabin too: carried the same way, the eyes where it is
-             * and the view moved over to it from where the body sits */
             Vector3f point = new Vector3f(form.driverCameraX.get(), form.driverCameraY.get(), form.driverCameraZ.get());
             Vector3f camera = state == null ? point : state.carry(form, point, 1F);
             Vector3f over = ride.world(new Vector3f(camera).sub(seat));
@@ -1588,11 +1402,6 @@ public class VehicleRide
         }
     }
 
-    /**
-     * How high a seated actor's hips are over their feet: where its legs meet its body, less half a
-     * leg's thickness, as the player is morphed (a model's own legs, scaled with the form), or a
-     * player's.
-     */
     private static float hipHeight(ClientPlayerEntity player)
     {
         Morph morph = Morph.getMorph(player);
@@ -1623,11 +1432,6 @@ public class VehicleRide
         return hips > 0F ? hips * Math.abs(form.transform.get().scale.y) : PLAYER_HIPS;
     }
 
-    /**
-     * Where the view goes from the seated player's eyes, in the world: over to the driver's camera
-     * when it was set by hand, and up or down by how far the spring the view rides on is behind the
-     * seat. Null for anybody else, and in the third person.
-     */
     public static Vec3d getCameraOffset(Entity entity, boolean thirdPerson, float tickDelta)
     {
         Session ride = session;
@@ -1644,7 +1448,6 @@ public class VehicleRide
         );
     }
 
-    /** A critically damped spring over one tick, in small steps (offset and velocity in {@code state}) */
     private static void spring(float[] state, float target, float omega)
     {
         float step = TICK / 4F;
@@ -1658,7 +1461,6 @@ public class VehicleRide
         }
     }
 
-    /** Out through the door, onto the ground beside it (or the other side, or the roof, when that is walled in) */
     private static void end(boolean putOut)
     {
         Session ride = session;
@@ -1734,20 +1536,11 @@ public class VehicleRide
         }
     }
 
-    /* The dashboard */
-
     private static final int HUD_MARGIN = 10;
     private static final int HUD_ROW = 11;
     private static final int HUD_GAUGE_WIDTH = 96;
     private static final int HUD_GAUGE_HEIGHT = 36;
 
-    /**
-     * The seated player's dashboard, in the bottom right corner: in the driver's seat a speedometer
-     * (km/h, a block a second being 3.6 of them) with the gear and a bar of how fast against the
-     * vehicle's top speed, and under it the keys the seat answers to, as they are bound; in any other
-     * seat the keys only. Hidden with the rest of the HUD (F1), behind BBS's own screens, and when the
-     * vehicle's tab switches it off.
-     */
     public static void renderHud(Batcher2D batcher, float tickDelta)
     {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -1814,7 +1607,6 @@ public class VehicleRide
         batcher.box(left, top, right, bottom, 0x88000000);
         batcher.box(left, top, left + 2, bottom, ride.follow ? 0xFF8AB4F8 : 0xFF6CE08A);
 
-        /* The figure, twice the size of the rest, right of the gear */
         MatrixStack matrices = batcher.getContext().getMatrices();
         int numberWidth = font.getWidth(number) * 2;
         int unitWidth = font.getWidth(unit);
@@ -1837,7 +1629,6 @@ public class VehicleRide
             batcher.textShadow(hud("recorded"), left + 7, top + 3, 0xFF8AB4F8);
         }
 
-        /* How fast against the top speed */
         batcher.box(left + 7, barY, right - 6, barY + 2, 0x44FFFFFF);
         batcher.box(left + 7, barY, left + 7 + (right - 13 - left) * fill, barY + 2, fill > 0.85F ? 0xFFFFB347 : 0xFFFFFFFF);
     }
@@ -1874,8 +1665,6 @@ public class VehicleRide
         return a + (b - a) * t;
     }
 
-    /* The pieces */
-
     private enum Phase
     {
         BOARDING, SEATED, EXITING
@@ -1891,7 +1680,6 @@ public class VehicleRide
         public final ValueVehicleParts.Part part;
         public final boolean seat;
         public final float distance;
-        /** The point of the vehicle the look met, in the world */
         public final Vec3d at;
 
         public Pick(Candidate candidate, ValueVehicleParts.Part part, boolean seat, float distance, Vec3d eye, Vector3f direction)
@@ -1912,7 +1700,6 @@ public class VehicleRide
         public final float from;
         public final float to;
         public final VehicleIkState state;
-        /* Its swing and one tick more */
         public int ticks = (int) DOOR_SWING_TICKS + 1;
 
         public DoorClick(Candidate candidate, ValueVehicleParts.Part part, float from, float to, VehicleIkState state)
@@ -1939,15 +1726,6 @@ public class VehicleRide
         }
     }
 
-    /* Writing a drive into the replay */
-
-    /**
-     * The drive, into the vehicle's replay from the tick it was boarded on: its place, heading and
-     * climb every tick, and each part that moved as a bone track (doors swing about their yaw, lids
-     * about their pitch), so playing the film back drives and opens the vehicle the same way. Like
-     * a recorded take it replaces what the replay held from there on. Written to the film open in
-     * the editor (and saved and synced from there), and to every copy of it playing in the world.
-     */
     private static void commit(Take take)
     {
         int count = take.pose.size();
@@ -1993,8 +1771,6 @@ public class VehicleRide
             KeyframeChannel<PoseTransform> channel = new KeyframeChannel<>("part", KeyframeFactories.POSE_TRANSFORM);
             boolean lid = take.axes.getOrDefault(entry.getKey(), ValueVehicleParts.AXIS_YAW) == ValueVehicleParts.AXIS_PITCH;
 
-            /* The tick before the take, the part as it stood when the take began (shut, getting in;
-             * as it was left, taking the wheel over), whatever the track held there before */
             if (take.start > 0)
             {
                 channel.insert(-1, part(lid, take.initial.getOrDefault(entry.getKey(), 0F)));
@@ -2005,15 +1781,12 @@ public class VehicleRide
                 float value = values.get(i);
                 boolean edge = i == 0 || i == values.size() - 1 || value != values.get(i - 1) || value != values.get(i + 1);
 
-                /* Every tick of a swing (it is eased), only its ends where it stands still */
                 if (edge)
                 {
                     channel.insert(i, part(lid, value));
                 }
             }
 
-            /* And shut once the take is over, so the angle never runs on past the drive (a part
-             * still swinging when the tail ran out is closed the tick after) */
             if (Math.abs(values.get(values.size() - 1)) > 1.0E-4F)
             {
                 channel.insert(values.size(), new PoseTransform());
@@ -2061,8 +1834,6 @@ public class VehicleRide
             return;
         }
 
-        /* A paused film stays on the tick the drive ended on, so the vehicle stands where it was
-         * left instead of jumping back to where it was boarded */
         for (BaseFilmController controller : controllers())
         {
             if (controller instanceof WorldFilmController world && !(controller instanceof Recorder) && controller.paused && controller.film.getId().equals(take.filmId))
@@ -2074,14 +1845,12 @@ public class VehicleRide
         notify("bbs.vehicle.recorded", count);
     }
 
-    /** A bone's track in a replay (made when it has none): pose transforms, as every bone track holds */
     @SuppressWarnings("unchecked")
     private static KeyframeChannel<PoseTransform> boneTrack(Replay replay, String bone)
     {
         return (KeyframeChannel<PoseTransform>) replay.properties.getOrCreate(TrackId.bone("", bone));
     }
 
-    /** A part's bone turned open by an angle (radians): a lid about its pitch, a door about its yaw */
     private static PoseTransform part(boolean lid, float angle)
     {
         PoseTransform transform = new PoseTransform();
@@ -2098,13 +1867,6 @@ public class VehicleRide
         return transform;
     }
 
-    /**
-     * A part swung from outside, into the replay as a bone track: the swing (eased, as it is drawn)
-     * ends on the tick the film stands on now and starts a swing's length before it, from where the
-     * part was. Then the live swing lets go of the part, so the track alone holds it there and the
-     * two never add up: in a paused film the part stays where it was swung to, and a playing one
-     * meets the swing where it happened.
-     */
     private static void writeClick(DoorClick click)
     {
         Candidate candidate = click.candidate;
@@ -2156,16 +1918,10 @@ public class VehicleRide
         }
     }
 
-    /* What an impact does when the film plays it back: run at the vehicle, as its actor */
     private static final String IMPACT_SOUND = "playsound minecraft:block.anvil.land neutral @a ~ ~1 ~ 1 0.7";
     private static final String IMPACT_GLASS = "playsound minecraft:block.glass.break neutral @a ~ ~1 ~ 0.8 0.9";
     private static final String IMPACT_SPARKS = "particle minecraft:crit ~ ~1 ~ 0.8 0.4 0.8 0.3 40 force";
 
-    /**
-     * The lattice of the drive as keyframes on the replay's lattice track: the shape the vehicle
-     * began with at the start of the take, then for every hit the shape the tick before and the
-     * crumpled one on the tick itself, so the film crumples the metal at the moment of the crash.
-     */
     private static void writeCrushes(Replay replay, Take take)
     {
         if (take.crushes.isEmpty())
@@ -2206,11 +1962,6 @@ public class VehicleRide
         channel.copyOver(keys, take.start);
     }
 
-    /**
-     * Every hit of the drive as command action clips on the vehicle's replay (a thud, breaking
-     * glass and sparks), on a layer of their own, so they can be moved, swapped for other sounds
-     * or dropped like any action. The ones an earlier drive left from this tick on go first.
-     */
     private static void writeImpacts(Replay replay, Take take)
     {
         List<String> commands = List.of(IMPACT_SOUND, IMPACT_GLASS, IMPACT_SPARKS);
@@ -2246,11 +1997,6 @@ public class VehicleRide
         }
     }
 
-    /**
-     * Change a replay in the film open in the editor (then synced and saved from there) and in
-     * every copy of it playing in the world; with the editor on another film, the first copy is
-     * saved to the film repository. False when no film by that id holds that replay.
-     */
     private static boolean writeReplay(String filmId, String replayId, Consumer<Replay> writer)
     {
         UIFilmPanel panel = editorPanel();
@@ -2339,27 +2085,21 @@ public class VehicleRide
         return list;
     }
 
-    /** A drive as it goes: the vehicle's place, heading and climb, and how far each part is open, tick by tick */
     private static class Take
     {
         public final Session ride;
         public final String filmId;
         public final String replayId;
-        /** The replay's own tick it starts on, and the film's */
         public final int start;
         public final int filmStart;
         public final List<double[]> pose = new ArrayList<>();
         public final Map<String, List<Float>> doors = new LinkedHashMap<>();
         public final Map<String, Integer> axes = new LinkedHashMap<>();
         public final Map<String, Float> angles = new LinkedHashMap<>();
-        /** How far each part stood open (radians) when the take began: what it holds up to the take */
         public final Map<String, Float> initial = new LinkedHashMap<>();
-        /** The samples a hit came at */
         public final List<Integer> impacts = new ArrayList<>();
-        /** The lattice at each hit that crumpled it: the sample, the shape before and the shape after */
         public final List<Object[]> crushes = new ArrayList<>();
         public IEntity entity;
-        /** Whether the drive itself is written; a passenger's take holds only the door they used */
         public final boolean motion;
         private int tail = TAKE_TAIL;
 
@@ -2397,7 +2137,6 @@ public class VehicleRide
             this.sampleParts(state);
         }
 
-        /** One more tick with the vehicle standing where it was left; true once the tail is over */
         public boolean tail(VehicleIkState state)
         {
             if (this.pose.isEmpty())
@@ -2411,7 +2150,6 @@ public class VehicleRide
             return --this.tail <= 0;
         }
 
-        /** Every actor of the vehicle's replay where the drive left it, while the drive is not written yet */
         public void pinAll()
         {
             for (Candidate candidate : candidates())
@@ -2423,7 +2161,6 @@ public class VehicleRide
             }
         }
 
-        /** The actor standing still where the drive left it: its last pose, this tick and the last */
         public void pin(IEntity entity)
         {
             double[] p = this.pose.get(this.pose.size() - 1);
@@ -2466,59 +2203,43 @@ public class VehicleRide
         public final String replayId;
         public IEntity entity;
         public ModelForm form;
-        /** The door beside the seat; null when that side has none */
         public ValueVehicleParts.Part door;
         public ClientPlayerEntity player;
 
         public Phase phase = Phase.BOARDING;
         public int timer;
         public boolean driver;
-        /** The front left seat, whether or not it may drive */
         public boolean driverSeat;
-        /** Riding along the drive the vehicle's replay holds: the film moves it, not the ride */
         public boolean follow;
-        /** In the driver's seat of a vehicle its replay drove here and stopped: a foot on the pedal takes the wheel */
         public boolean canTakeOver;
-        /** Driving where the replay drives on later: this drive is written over that one */
         public boolean replaces;
         public boolean sneaking = true;
 
-        /* In the vehicle's frame */
         public Vector3f seat = new Vector3f();
         public Vector3f exit = new Vector3f();
         public Vector3f middle = new Vector3f();
-        /** +1 when the model's front is the actor's forward (+Z), -1 when it was built facing back */
         public float front = 1F;
-        /** How far above the actor's feet the wheels touch the ground */
         public float contact;
 
         public double x, y, z;
         public double prevX, prevY, prevZ;
         public float yaw, prevYaw;
-        /** Blocks per second along the heading (what the dashboard shows), the last tick's too */
         public float speed, prevSpeed;
         public float steer;
-        /** A turn of the film's own (a cut) the view takes at once, not over a tick */
         public float cut;
-        /** Degrees per second, eased toward what the steering asks */
         public float yawRate;
-        /** The climb, nose up, in degrees: how much higher the front axle stands than the rear */
         public float pitch, prevPitch;
 
-        /** The lean, left side up, in degrees: how much higher the left wheels stand than the right */
         public float roll;
 
-        /* The footprint and the wheels (x, z), in the vehicle's frame; the wheels' heights in the world */
         public final Vector3f footMin = new Vector3f();
         public final Vector3f footMax = new Vector3f();
         public final float[][] wheels = new float[4][2];
         public final double[] wheelY = new double[4];
 
-        /** The height the view is at, sprung behind the seat's own; set once seated */
         public double viewY;
         public float viewVelocity;
         public boolean viewSet;
-        /** Where the view goes from the seated player's eyes (see {@link #getCameraOffset}), this tick and the last */
         public final Vector3f camera = new Vector3f();
         public final Vector3f prevCamera = new Vector3f();
 
@@ -2532,7 +2253,6 @@ public class VehicleRide
             return Math.abs((this.wheels[FL][0] + this.wheels[RL][0]) - (this.wheels[FR][0] + this.wheels[RR][0])) / 2F;
         }
 
-        /** The climb the wheels make, nose up: how much higher the front ones stand than the rear */
         public float climb()
         {
             double[] w = this.wheelY;
@@ -2540,7 +2260,6 @@ public class VehicleRide
             return MathUtils.clamp((float) Math.toDegrees(Math.atan(((w[FL] + w[FR]) - (w[RL] + w[RR])) / (2D * Math.max(this.wheelbase(), 0.5F)))), -MAX_CLIMB_PITCH, MAX_CLIMB_PITCH);
         }
 
-        /** The lean the wheels make, left side up */
         public float lean()
         {
             double[] w = this.wheelY;
@@ -2548,11 +2267,6 @@ public class VehicleRide
             return MathUtils.clamp((float) Math.toDegrees(Math.atan(((w[FL] + w[RL]) - (w[FR] + w[RR])) / (2D * Math.max(this.track(), 0.5F)))), -MAX_CLIMB_PITCH, MAX_CLIMB_PITCH);
         }
 
-        /**
-         * The drive from where the vehicle stands: its wheels on the ground the vehicle IK found
-         * under them (the ground it is drawn settled on), so getting in moves nothing; without one,
-         * on the actor's own place and tilt.
-         */
         public void settle(IEntity entity, VehicleIkState state)
         {
             double[] ground = state == null ? null : state.getWheelGround();
@@ -2579,7 +2293,6 @@ public class VehicleRide
             this.prevPitch = this.pitch;
         }
 
-        /** The film controller and replay the vehicle is in now */
         public Candidate current()
         {
             for (Candidate candidate : candidates())
@@ -2593,13 +2306,11 @@ public class VehicleRide
             return null;
         }
 
-        /** Whether this seat shows the dashboard (the driver's, or a passenger's) */
         public boolean hasDashboard()
         {
             return this.driverSeat ? this.form.driverHud.get() : this.form.passengerHud.get();
         }
 
-        /** The height of the plane the wheels stand on, under a point of the vehicle's frame */
         public double plane(float x, float z)
         {
             float leftX = (this.wheels[FL][0] + this.wheels[RL][0]) / 2F;
@@ -2627,11 +2338,8 @@ public class VehicleRide
             return this.door == null ? "" : this.door.bone.get();
         }
 
-        /** Where the film has the vehicle now: the ride goes with it */
         public void follow(IEntity entity)
         {
-            /* The view turns with it every frame (see frame()), at the rate the film turned it this
-             * tick; a jump of the timeline is a cut, taken at once instead of spun through */
             float turn = MathHelper.wrapDegrees(entity.getBodyYaw() - this.yaw);
             double dx = entity.getX() - this.x;
             double dz = entity.getZ() - this.z;
@@ -2654,28 +2362,21 @@ public class VehicleRide
             return film != null && this.filmId.equals(film.getId());
         }
 
-        /** The heading the player faces: the vehicle's front */
         public float heading()
         {
             return this.front < 0F ? this.yaw + 180F : this.yaw;
         }
 
-        /** A world point into the vehicle's frame */
         public Vector3f local(Vector3f world, double ox, double oy, double oz, float yaw)
         {
             return new Vector3f((float) (world.x - ox), (float) (world.y - oy), (float) (world.z - oz)).rotateY(MathUtils.toRad(yaw));
         }
 
-        /** A point of the vehicle's frame into the world, relative to the vehicle */
         public Vector3f world(Vector3f local)
         {
             return new Vector3f(local).rotateY(-MathUtils.toRad(this.yaw));
         }
 
-        /**
-         * Still in the world? The controller it was boarded in may be gone (the film stopped, a take
-         * started or ended): the same replay in any controller still showing the film carries on.
-         */
         public boolean rebind()
         {
             for (Candidate candidate : candidates())
@@ -2711,7 +2412,6 @@ public class VehicleRide
             }
         }
 
-        /** The actor where the drive has it, this tick and the last, so the frames between glide */
         public void pin(IEntity entity)
         {
             pinned.add(entity);
@@ -2729,7 +2429,6 @@ public class VehicleRide
             entity.setBodyYaw(this.yaw);
             entity.setPrevPitch(this.prevPitch);
             entity.setPitch(this.pitch);
-            /* The lean in hundredths of a degree: the roll channel holds whole numbers */
             entity.setRoll(Math.round(this.roll * 100F));
             entity.setOnGround(true);
         }

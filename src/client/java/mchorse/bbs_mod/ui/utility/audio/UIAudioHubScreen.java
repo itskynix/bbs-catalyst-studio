@@ -36,12 +36,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Modern Audio Editor Creative Hub / Sound Selector Screen.
- * Renders an atmospheric background with soft accent lights and sparks,
- * dynamic safe area centering, brand typography, full-width search bar
- * (no quick-add button per design specs), and a modern card grid of recent sounds.
- */
 public class UIAudioHubScreen extends UILandingScreen
 {
     private final UIAudioEditorPanel audioPanel;
@@ -64,19 +58,15 @@ public class UIAudioHubScreen extends UILandingScreen
         this.audioPanel = audioPanel;
         this.removeAll();
 
-        /* Background atmospheric canvas */
         this.add(new UIRenderable((context) -> this.backdrop.render(context, this.area)));
 
-        /* Main centered card container */
         this.card = new UIElement();
         this.card.relative(this).xy(0.5F, 0.5F).anchor(0.5F);
 
-        /* 1. Header: Blockbuster Catalyst Studio & version c1.4 */
         UIElement header = new UIElement();
         header.relative(this.card).x(0).y(8).w(1F).h(34);
         header.add(new UIRenderable((context) -> this.renderHeader(context, header.area)));
 
-        /* 2. Search Container (Full-width, NO quick-add button) */
         this.searchContainer = new UIElement();
         this.searchContainer.relative(this.card).x(0.5F).y(46).w(340).h(24).anchor(0.5F, 0F);
 
@@ -98,12 +88,10 @@ public class UIAudioHubScreen extends UILandingScreen
 
         this.searchContainer.add(this.searchBox);
 
-        /* 3. Subtitle / Badge: Audio Editor */
         UILabel badge = UI.label(UIKeys.AUDIO_HUB_BADGE).color(Colors.setA(Colors.WHITE, 0.45F));
         badge.labelAnchor(0.5F, 0.5F);
         badge.relative(this.card).x(0.5F).y(74).w(1F).h(12).anchor(0.5F, 0F);
 
-        /* 4. Recent Audio Card Grid Panel */
         this.projectsPanel = new UIElement()
         {
             @Override
@@ -330,8 +318,6 @@ public class UIAudioHubScreen extends UILandingScreen
         return super.subKeyPressed(context);
     }
 
-    /* Rendering */
-
     private void renderHeader(UIContext context, Area area)
     {
         FontRenderer font = context.batcher.getFont();
@@ -382,9 +368,6 @@ public class UIAudioHubScreen extends UILandingScreen
         }
     }
 
-    /**
-     * Card component representing an audio file.
-     */
     public static class UIAudioCard extends UIClickable<UIAudioCard>
     {
         private final UIAudioHubScreen hub;
@@ -451,7 +434,6 @@ public class UIAudioHubScreen extends UILandingScreen
             context.batcher.box(a.x, a.y, a.ex(), a.ey(), bg);
             context.batcher.outline(a.x, a.y, a.ex(), a.ey(), border);
 
-            /* Preview box (16:9) with sound wave icon */
             int pad = 5;
             int px = a.x + pad;
             int py = a.y + pad;
@@ -464,7 +446,6 @@ public class UIAudioHubScreen extends UILandingScreen
             int iconColor = hovered ? (Colors.A100 | primary) : Colors.setA(Colors.WHITE, 0.45F);
             context.batcher.icon(Icons.SOUND, iconColor, px + pw / 2, py + ph / 2, 0.5F, 0.5F);
 
-            /* Labels */
             FontRenderer font = context.batcher.getFont();
             String trimmed = font.limitToWidth(this.displayName, a.w - 12);
             int nameX = a.x + pad;
@@ -472,7 +453,6 @@ public class UIAudioHubScreen extends UILandingScreen
             int nameColor = hovered ? Colors.WHITE : Colors.setA(Colors.WHITE, 0.9F);
             context.batcher.text(trimmed, nameX, nameY, nameColor, false);
 
-            /* Subtitle / Meta row: format (.ogg / .wav) and ago */
             String format = this.soundId.toLowerCase().endsWith(".wav") ? ".wav" : ".ogg";
             String ago = this.recentTime > 0 ? UIRecentDataList.ago(this.recentTime) : "";
             String meta = ago.isEmpty() ? format : format + " \u2022 " + ago;

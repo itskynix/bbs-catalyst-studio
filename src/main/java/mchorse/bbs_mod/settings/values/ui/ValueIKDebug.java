@@ -1,10 +1,5 @@
 package mchorse.bbs_mod.settings.values.ui;
 
-/**
- * The IK debug overlay's look, drawn by {@code ModelIKDebug}. The default is
- * minimal — only the goal and the pole marker, the chain wires, joints and the
- * effector left off — so the overlay reads as clean relationship handles.
- */
 public class ValueIKDebug extends ValueModelDebug
 {
     public final ValueDebugElement tip = this.element("tip", false, 0x4da3ff, 0.1F, ValueDebugElement.SHAPE_CROSS);

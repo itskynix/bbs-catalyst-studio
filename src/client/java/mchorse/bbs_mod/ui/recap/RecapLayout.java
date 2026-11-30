@@ -10,14 +10,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Where the Recap Studio editor's panels are: the side column (record info over the view settings,
- * or the other way round) on the left or the right and how wide, the timeline above or below and how
- * tall, under the viewport alone or across the whole width, and how the side column is shared.
- *
- * <p>The layout in use and the author's own templates live in {@code <game>/bbs_cs/recap_layouts.json},
- * next to the recaps rather than among them.</p>
- */
 public class RecapLayout
 {
     public static final int MIN_SIDE = 150;
@@ -31,12 +23,9 @@ public class RecapLayout
     public boolean infoVisible = true;
     public boolean infoFirst = true;
     public float infoRatio = 0.38F;
-    /** Whether the view settings panel is shown. */
     public boolean viewVisible = true;
-    /** Whether the picked clip's panel is shown. */
     public boolean clipVisible = true;
 
-    /** A ready made layout: its key (for its name) and how it is arranged. */
     public record Preset(String key, RecapLayout layout)
     {}
 
@@ -138,13 +127,10 @@ public class RecapLayout
         return layout;
     }
 
-    /* The file: the layout in use and the author's templates */
-
     public static final class Store
     {
         public final RecapLayout current;
         public final Map<String, RecapLayout> templates = new LinkedHashMap<>();
-        /** Whether the panels are held where they are: no moving, no resizing. */
         public boolean locked;
 
         private Store(RecapLayout current)

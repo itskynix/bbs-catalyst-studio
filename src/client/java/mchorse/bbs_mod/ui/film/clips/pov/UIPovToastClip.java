@@ -12,12 +12,6 @@ import mchorse.bbs_mod.ui.framework.elements.input.UITexturePicker;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.utils.UI;
 
-/**
- * The toast clip's panel: the preset (advancement made, goal reached, challenge complete, or a
- * notice), the title and description written over the preset's, the icon as an item or a texture,
- * and the dope sheet of the slide, for a toast that comes and goes other than at the clip's ends.
- * Any of the game's advancements can be picked from a grid of them and loaded into the clip at once.
- */
 public class UIPovToastClip extends UIPovClip<PovToastClip>
 {
     public UICirculate preset;
@@ -58,7 +52,6 @@ public class UIPovToastClip extends UIPovClip<PovToastClip>
         });
         this.clearTexture = new UIButton(key("toast.clear_texture"), (b) -> this.editor.editMultiple(this.clip.texture, (v) -> v.set(null)));
 
-        /* Any of the game's advancements, as one edit: its kind, its name, its icon */
         this.advancements = new UIButton(key("toast.pick_advancement"), (b) ->
         {
             UIOverlay.addOverlay(this.getContext(), new UIPovToastPicker((entry) ->

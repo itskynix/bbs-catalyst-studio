@@ -10,11 +10,6 @@ import net.minecraft.item.ItemStack;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Keyframes of a {@link PovSlotSet}: a group of slots holds until the next keyframe, as a slot's
- * item does (there is nothing in between two inventories). Each item is saved the way a single
- * item keyframe saves it.
- */
 public class PovSlotSetKeyframeFactory implements IKeyframeFactory<PovSlotSet>
 {
     @Override
@@ -66,7 +61,6 @@ public class PovSlotSetKeyframeFactory implements IKeyframeFactory<PovSlotSet>
     @Override
     public PovSlotSet copy(PovSlotSet value)
     {
-        /* Never changed in place, so a keyframe may share it */
         return value;
     }
 

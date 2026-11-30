@@ -105,16 +105,8 @@ public abstract class UIClip <T extends Clip> extends UIElement
 
     public UIScrollView panels;
 
-    /** How each bound widget reads its property back - see {@link #bind(Object, Runnable)}. */
     private final List<Runnable> fillers = new ArrayList<>();
 
-    /**
-     * Fills the registry. Called by BBS while it initialises, and followed by the event that
-     * lets addons add to it.
-     *
-     * <p>This used to be a static initialiser, which ran whenever something first touched the
-     * class — a moment nobody chose and an addon could not aim at.</p>
-     */
     public static void setup()
     {
         register(IdleClip.class, UIIdleClip::new);
@@ -155,7 +147,6 @@ public abstract class UIClip <T extends Clip> extends UIElement
         register(mchorse.bbs_mod.camera.clips.fx.CompoundFxClip.class, UICompoundFxClip::new);
         register(mchorse.bbs_mod.camera.clips.fx.TransformFxClip.class, UIFxClips.UITransformFxClip::new);
 
-        /* The POV action clips, on a replay's POV action timeline */
         register(mchorse.bbs_mod.film.pov.PovGuiClip.class, mchorse.bbs_mod.ui.film.clips.pov.UIPovGuiClip::new);
         register(mchorse.bbs_mod.film.pov.PovShakeClip.class, mchorse.bbs_mod.ui.film.clips.pov.UIPovShakeClip::new);
         register(mchorse.bbs_mod.film.pov.PovParticleClip.class, mchorse.bbs_mod.ui.film.clips.pov.UIPovParticleClip::new);
@@ -261,10 +252,6 @@ public abstract class UIClip <T extends Clip> extends UIElement
         this.panels.add(this.section(UIKeys.CAMERA_PANELS_ENVELOPES_TITLE, this.envelope));
     }
 
-    /**
-     * Wrap a group of fields into a collapsible section. The shared way clip panels group
-     * their parameters, so every clip type stays consistent.
-     */
     protected UISection section(IKey title, UIElement... fields)
     {
         UISection section = new UISection(title);
@@ -274,14 +261,6 @@ public abstract class UIClip <T extends Clip> extends UIElement
         return section;
     }
 
-    /**
-     * Bind a widget to a clip property: the widget reads the value back by itself, on every frame
-     * it is drawn, which is why the helpers below are all a panel needs to spend on a property.
-     * Use this directly for a widget the typed helpers don't cover.
-     *
-     * <p>This is the same binding form panels use — see
-     * {@link mchorse.bbs_mod.ui.framework.elements.UIElement#valueBinding(Runnable)}.</p>
-     */
     protected <T extends UIElement> T bind(T element, Runnable filler)
     {
         element.valueBinding(filler);
@@ -289,15 +268,6 @@ public abstract class UIClip <T extends Clip> extends UIElement
         return element;
     }
 
-    /**
-     * The same, for a widget whose read is too expensive to make sixty times a second: one that
-     * allocates on each read, or rebuilds a group of sub-fields. Such a widget is filled when
-     * {@link #fillData()} runs instead — on selection, on undo, on an edit landing.
-     *
-     * <p>Holding a gesture is no longer a reason to be here: a widget that is being worked in says
-     * so through {@link mchorse.bbs_mod.ui.framework.elements.UIElement#isUserEditing()}, and the
-     * binding leaves it alone for as long as that lasts.</p>
-     */
     protected <T> T bindOnDemand(T element, Runnable filler)
     {
         this.fillers.add(filler);
@@ -353,7 +323,6 @@ public abstract class UIClip <T extends Clip> extends UIElement
     {
         UIItemStack itemStack = new UIItemStack((stack) -> this.editor.editMultiple(value, (v) -> v.set(stack)));
 
-        /* Reading copies the stack, so it is not something to do sixty times a second. */
         return this.bindOnDemand(itemStack, () -> itemStack.setStack(value.get()));
     }
 
@@ -361,7 +330,6 @@ public abstract class UIClip <T extends Clip> extends UIElement
     {
         UIPlacement placement = new UIPlacement(defaultPlacement, (p) -> this.editor.editMultiple(value, (v) -> v.set(p.copy())));
 
-        /* Reading refills eight sub-fields and recomputes the grid. */
         return this.bindOnDemand(placement, () -> placement.setPlacement(value.get()));
     }
 
@@ -394,19 +362,11 @@ public abstract class UIClip <T extends Clip> extends UIElement
         this.fillData();
     }
 
-    /**
-     * Open the clip's own sub-editor - the keyframe editor behind its "Edit Keyframes" button -
-     * in place of the timeline. Only clips that have one say yes; every other clip has nothing
-     * to open, so a double click on it does nothing.
-     *
-     * @return whether an editor was opened
-     */
     public boolean openSubEditor()
     {
         return false;
     }
 
-    /** Press the clip's editor button, the same way a click on it would. */
     protected boolean openSubEditor(UIButton button)
     {
         if (button == null || this.editor == null)

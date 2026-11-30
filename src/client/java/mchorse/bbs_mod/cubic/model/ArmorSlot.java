@@ -13,7 +13,6 @@ public class ArmorSlot implements IDataSerializable
     @Override
     public BaseType toData()
     {
-        /* Unnecessary yet */
         return new MapType();
     }
 

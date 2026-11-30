@@ -5,10 +5,6 @@ import net.minecraft.client.util.math.MatrixStack;
 import org.joml.Matrix3f;
 import org.joml.Vector3f;
 
-/**
- * Normals through a matrix. The overloads taking a {@code Matrix3f} went away in 1.21, where the
- * stack entry is passed instead.
- */
 public class VertexUtils
 {
     private static final Vector3f TEMP = new Vector3f();

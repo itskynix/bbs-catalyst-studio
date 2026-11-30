@@ -25,7 +25,6 @@ import net.minecraft.util.Identifier;
 
 public class GunProperties extends ModelProperties
 {
-    /* Gun properties */
     public boolean launch;
     public float launchPower;
     public boolean launchAdditive;
@@ -33,7 +32,6 @@ public class GunProperties extends ModelProperties
     public float scatterY;
     public int projectiles;
 
-    /* Projectile properties */
     public Form projectileForm;
     public final Transform projectileTransform = new Transform();
     public boolean useTarget;
@@ -46,7 +44,6 @@ public class GunProperties extends ModelProperties
     public int fadeIn;
     public int fadeOut;
 
-    /* Impact properties */
     public Form impactForm;
     public int bounces;
     public float bounceDamping = 0.5F;
@@ -56,7 +53,6 @@ public class GunProperties extends ModelProperties
     public boolean collideBlocks = true;
     public boolean collideEntities = true;
 
-    /* Zoom */
     private Form zoomForm;
     public final Transform zoomTransform = new Transform();
     public String cmdZoomOn = "";
@@ -65,7 +61,6 @@ public class GunProperties extends ModelProperties
     public int fovDuration = 10;
     public float fovTarget = 40F;
 
-    /* Commands */
     public String cmdFiring = "";
     public String cmdImpact = "";
     public String cmdVanish = "";
@@ -122,9 +117,6 @@ public class GunProperties extends ModelProperties
         properties.setForm(form);
 
         fp.translate.set(0.25F, 0.125F, -0.25F);
-        /* Was rotate.y·rotate2.z; fold the (static) two-stack into one euler.
-         * The middle angle sits exactly on the -90° pole, where JOML's own
-         * readback is unusable — see Matrices.toEulerZYXRadians. */
         Matrices.toEulerZYXRadians(
             Matrices.toQuaternionZYXRadians(0F, -MathUtils.PI / 2, 0F)
                 .mul(Matrices.toQuaternionZYXRadians(0F, 0F, MathUtils.PI / 4)),

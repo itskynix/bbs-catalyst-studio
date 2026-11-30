@@ -69,14 +69,12 @@ public class UITextEditor extends UITextarea<HighlightedTextLine>
     {
         super.setText(text);
 
-        /* It will be null before when it will get called from parent's constructor */
         this.resetHighlight();
     }
 
     @Override
     protected void recalculateSizes()
     {
-        /* Calculate how many pixels will number lines will occupy horizontally */
         double power = Math.ceil(Math.log10(this.text.size() + 1));
 
         this.placements = (int) power * 6;
@@ -112,8 +110,6 @@ public class UITextEditor extends UITextarea<HighlightedTextLine>
             i += 1;
         }
     }
-
-    /* Change input behavior */
 
     @Override
     protected String getFromChar(char typedChar)
@@ -326,14 +322,11 @@ public class UITextEditor extends UITextarea<HighlightedTextLine>
         return builder.toString();
     }
 
-    /* Replacing rendering */
-
     @Override
     protected void renderTextLine(UIContext context, String line, int i, int j, int nx, int ny)
     {
         FontRenderer font = context.batcher.getFont();
 
-        /* Cache line number to be later rendered in drawForeground() */
         if (this.lines && j == 0)
         {
             String label = String.valueOf(i + 1);
@@ -349,7 +342,6 @@ public class UITextEditor extends UITextarea<HighlightedTextLine>
             this.lineNumber += 1;
         }
 
-        /* Draw  */
         HighlightedTextLine textLine = this.text.get(i);
 
         if (textLine.segments == null)
@@ -399,12 +391,10 @@ public class UITextEditor extends UITextarea<HighlightedTextLine>
     {
         if (this.lines)
         {
-            /* Draw line numbers background */
             int x = this.area.x + this.getShiftX();
 
             context.batcher.box(this.area.x, this.area.y, x, this.area.ey(), Colors.A100 | this.highlighter.getStyle().background);
 
-            /* Draw cached line numbers */
             for (TextLineNumber number : this.numbers)
             {
                 if (!number.render)
@@ -418,7 +408,6 @@ public class UITextEditor extends UITextarea<HighlightedTextLine>
 
             this.lineNumber = 0;
 
-            /* Draw shadow to the right of line numbers when scrolling */
             float a = Math.min((int) this.horizontal.getScroll() / 10F, 1F) * 0.25F;
 
             if (a > 0)

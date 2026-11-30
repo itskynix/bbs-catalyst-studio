@@ -24,31 +24,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-/**
- * The unwrap pane of the model editor: the texture with the picked cube's sides drawn over it, and
- * under the picture everything those sides are made of — which one is being worked on, whether it
- * is drawn at all, the two corners it covers, its mirrors and its quarter turn, the box unwrap that
- * lays all six out at once, and the size of the sheet they are all measured against.
- *
- * <p>It is one pane rather than a row here and a row there: the picture is the subject and the rows
- * under it say the same thing in numbers, so a side can be dragged into place or typed into place
- * and the other half follows either way.</p>
- *
- * <p>A side is shown as its two CORNERS rather than as a corner and a size, because a mirrored side
- * is exactly what the format calls a NEGATIVE size: carrying the corners through an edit keeps the
- * mirror, where carrying a width would quietly straighten it out. The eye in the side's icons takes
- * the side's drawing away and gives it back, not its unwrap: a side taken away keeps its place on the
- * sheet, shows it in the rows, dimmed, and comes back to it.</p>
- *
- * <p>The sheet's size is the model's, not the cube's — the {@code texture} of the file rather than
- * the size of the PNG — so changing it re-reads every cube's unwrap against the new one.</p>
- */
 public class UIModelCubeUV extends UIElement
 {
-    /** Which side the rows are on. Kept across picks and models: it is a mode of working. */
     private static CubeFace picked = CubeFace.FRONT;
 
-    /** How tall the strip of sides over the picture stands: a row's height, like every strip of icons. */
     private static final int FACES_HEIGHT = UIConstants.CONTROL_HEIGHT;
 
     private final UIModelGeometryEditor editor;
@@ -60,14 +39,12 @@ public class UIModelCubeUV extends UIElement
     private final UITrackpad[] corners = new UITrackpad[4];
     private final UIElement cornerRows;
 
-    /** What can be done to a drawn side — mirrored, turned, fitted, spread; they go dead on a side that isn't drawn. */
     private final UIIcon[] sideActions;
     private final UITrackpad boxU;
     private final UITrackpad boxV;
     private final UITrackpad sheetWidth;
     private final UITrackpad sheetHeight;
 
-    /** Whether the box unwrap lays the sides out mirrored — a switch on the box row, not a live edit. */
     private boolean boxMirror;
 
     public UIModelCubeUV(UIModelGeometryEditor editor)
@@ -76,9 +53,6 @@ public class UIModelCubeUV extends UIElement
         this.canvas = new UIModelUVEditor(this);
         this.canvas.relative(this).x(0).w(1F);
 
-        /* Six sides as six arrows, the way a weld names one: they all fit, and the lit one says
-         * which side is being worked on without a dropdown to open. It heads the pane, over the
-         * picture as a tab bar would, since the picture and the rows under it both follow it. */
         this.faces = new UIIcons((b) -> this.pickFace(ModelFaces.ALL.get(b.getValue())));
 
         for (CubeFace face : ModelFaces.ALL)
@@ -105,16 +79,11 @@ public class UIModelCubeUV extends UIElement
             this.corners[i] = pad;
         }
 
-        /* Whether the side is drawn leads the side's own icons: the eye the rest of the editor shows
-         * visibility with, open or shut as the side is. It stays live on a side that isn't drawn — it
-         * is how that side comes back. */
         UIIcon drawn = new UIIcon(() -> this.uv() != null ? Icons.VISIBLE : Icons.INVISIBLE, (b) -> this.setDrawn(this.uv() == null));
         UIIcon flipX = new UIIcon(Icons.FLIP_HORIZONTAL, (b) -> this.change(UIKeys.MODEL_EDITOR_MODEL_UNDO_UV_FLIP, ModelUV::flipX));
         UIIcon flipY = new UIIcon(Icons.FLIP_VERTICAL, (b) -> this.change(UIKeys.MODEL_EDITOR_MODEL_UNDO_UV_FLIP, ModelUV::flipY));
         UIIcon rotate = new UIIcon(Icons.REFRESH, (b) -> this.change(UIKeys.MODEL_EDITOR_MODEL_UNDO_UV_ROTATE, ModelUV::rotate90));
 
-        /* Blockbench's shortcuts for one side's unwrap, after the mirrors and the turn: as big as the
-         * side itself, over the whole sheet, and this side's unwrap on every side. */
         UIIcon fit = new UIIcon(Icons.SCALE, (b) -> this.fitToSide());
         UIIcon maximize = new UIIcon(Icons.FULLSCREEN, (b) -> this.maximize());
         UIIcon applyAll = new UIIcon(Icons.GALLERY, (b) -> this.applyToAll());
@@ -130,9 +99,6 @@ public class UIModelCubeUV extends UIElement
         this.cornerRows = UI.row(this.corners[0], this.corners[1], this.corners[2], this.corners[3]);
         this.sideActions = new UIIcon[]{flipX, flipY, rotate, fit, maximize, applyAll};
 
-        /* The box unwrap: its name on a line of its own, and under it one row says the rest — from
-         * where, mirrored or not, go. Going is a press rather than a live field: it throws all six
-         * sides away, which is not something a stray scroll over a pad should do. */
         this.boxU = new UITrackpad((v) -> {}).integer();
         this.boxV = new UITrackpad((v) -> {}).integer();
         this.boxU.tooltip(UIKeys.MODEL_EDITOR_MODEL_UV_BOX_U);
@@ -159,7 +125,6 @@ public class UIModelCubeUV extends UIElement
         this.sheetWidth.getEvents().register(UITrackpadDragEndEvent.class, (e) -> this.editor.closeCubeEdit());
         this.sheetHeight.getEvents().register(UITrackpadDragEndEvent.class, (e) -> this.editor.closeCubeEdit());
 
-        /* Share the pane's width evenly while keeping the icons at their normal height. */
         UIElement actions = UI.row(0, 0, UIConstants.ICON_SIZE,
             drawn.w(0), flipX.w(0), flipY.w(0), rotate.w(0), fit.w(0), maximize.w(0), applyAll.w(0));
 
@@ -176,11 +141,6 @@ public class UIModelCubeUV extends UIElement
         this.add(this.faces, this.canvas, this.rows);
     }
 
-    /**
-     * The sides head the pane and the picture sits under them. The picture is square — a sheet
-     * reads as the sheet it is — and takes up to half of what is left, so the rows under it are
-     * never squeezed out on a short window.
-     */
     @Override
     protected void afterResizeApplied()
     {
@@ -192,9 +152,6 @@ public class UIModelCubeUV extends UIElement
         this.rows.y(FACES_HEIGHT + side).h(1F, -FACES_HEIGHT - side);
     }
 
-    /* Filling */
-
-    /** The rows take the picked cube, and the sheet row the model. */
     public void fill()
     {
         Model model = this.editor.pickedModel();
@@ -209,7 +166,6 @@ public class UIModelCubeUV extends UIElement
         this.fillFace();
     }
 
-    /** The side's own rows; a side that isn't drawn shows the corners it will come back to, dead. */
     private void fillFace()
     {
         ModelUV uv = this.uv();
@@ -229,7 +185,6 @@ public class UIModelCubeUV extends UIElement
         }
     }
 
-    /** Whether one of the pads is being dragged — the model settles when it is let go. */
     public boolean dragging()
     {
         for (UITrackpad pad : new UITrackpad[]{this.corners[0], this.corners[1], this.corners[2], this.corners[3], this.sheetWidth, this.sheetHeight})
@@ -243,7 +198,6 @@ public class UIModelCubeUV extends UIElement
         return this.canvas.dragging;
     }
 
-    /** The picture follows the pick every frame: a sheet resized elsewhere has to reach it too. */
     @Override
     public void render(UIContext context)
     {
@@ -252,15 +206,11 @@ public class UIModelCubeUV extends UIElement
         super.render(context);
     }
 
-    /* What the picture asks of the model */
-
-    /** The side the rows and the picture are on. */
     CubeFace face()
     {
         return picked;
     }
 
-    /** A side clicked on the picture, or picked from the arrows. */
     void pickFace(CubeFace face)
     {
         picked = face;
@@ -269,7 +219,6 @@ public class UIModelCubeUV extends UIElement
         this.fillFace();
     }
 
-    /** A drag on the picture: the side's four numbers at once, merging into one undo step. */
     void dragFace(float x1, float y1, float x2, float y2)
     {
         ModelUV uv = this.uv();
@@ -283,15 +232,11 @@ public class UIModelCubeUV extends UIElement
         this.fillFace();
     }
 
-    /** The drag is over: its undo step closes and the model settles. */
     void endFaceDrag()
     {
         this.editor.closeCubeEdit();
     }
 
-    /* Editing from the rows */
-
-    /** The unwrap of the side the rows are on, or null with no cube picked or the side not drawn. */
     private ModelUV uv()
     {
         ModelCube cube = this.editor.pickedCube();
@@ -310,7 +255,6 @@ public class UIModelCubeUV extends UIElement
         };
     }
 
-    /** One corner typed or dragged; the other three are written back as they stand, mirror and all. */
     private void setCorner(int index, float value)
     {
         ModelUV uv = this.uv();
@@ -327,10 +271,6 @@ public class UIModelCubeUV extends UIElement
         this.editor.editCube(this.faceLabel(UIKeys.MODEL_EDITOR_MODEL_UNDO_UV), "uv:" + picked.name(), () -> uv.from(c[0], c[1], c[2], c[3]));
     }
 
-    /**
-     * Whether the side is drawn at all. Off keeps its unwrap on the cube, on brings it back there —
-     * or, for a side that was never drawn, gives it the side's own size from the sheet's corner.
-     */
     private void setDrawn(boolean on)
     {
         ModelCube cube = this.editor.pickedCube();
@@ -357,7 +297,6 @@ public class UIModelCubeUV extends UIElement
         this.editor.closeCubeEdit();
     }
 
-    /** A mirror or a quarter turn of the side, each its own undo step. */
     private void change(IKey label, Consumer<ModelUV> change)
     {
         ModelUV uv = this.uv();
@@ -372,11 +311,6 @@ public class UIModelCubeUV extends UIElement
         this.editor.closeCubeEdit();
     }
 
-    /**
-     * Blockbench's auto UV: the side's unwrap as big as the side itself — a pixel of the sheet per
-     * pixel of the model — from the same first corner and mirrored the same way. A side turned a
-     * quarter lies across the sheet the other way round, so its width and height swap.
-     */
     private void fitToSide()
     {
         ModelCube cube = this.editor.pickedCube();
@@ -400,7 +334,6 @@ public class UIModelCubeUV extends UIElement
         }
     }
 
-    /** Blockbench's maximize: the side's unwrap over the whole sheet, mirrored the same way. */
     private void maximize()
     {
         Model model = this.editor.pickedModel();
@@ -424,11 +357,6 @@ public class UIModelCubeUV extends UIElement
         }
     }
 
-    /**
-     * Blockbench's apply to all faces: every other drawn side takes this side's unwrap — its corners
-     * and its turn — for a cube that wears one patch of the sheet all over. A side that isn't drawn
-     * keeps the place it will come back to.
-     */
     private void applyToAll()
     {
         ModelCube cube = this.editor.pickedCube();
@@ -473,17 +401,11 @@ public class UIModelCubeUV extends UIElement
         this.editor.closeCubeEdit();
     }
 
-    /** Whether a side's unwrap already has these two corners. */
     private static boolean same(ModelUV uv, float x1, float y1, float x2, float y2)
     {
         return uv.sx() == x1 && uv.sy() == y1 && uv.ex() == x2 && uv.ey() == y2;
     }
 
-    /**
-     * All six sides laid out as a box from one corner of the sheet — what a new cube is given. The box
-     * places every side, but whether a side is drawn stays the eye's to say: one taken away stays
-     * away and keeps its new place for when it comes back.
-     */
     private void applyBoxUV()
     {
         ModelCube cube = this.editor.pickedCube();

@@ -34,33 +34,14 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Diagnostic log for the framebuffer form. Off until {@link #ENABLED} is set to true;
- * switched on, it writes out everything a framebuffer
- * form's render depends on, for every such render inside one frame per second: which pass it
- * is (world, Iris shadow, stencil pick, UI), its order in the frame, the framebuffer and program
- * GL really has bound against what Iris' redundant-bind cache believes, the write masks and
- * Iris' mask locks, the sampler units, the matrices, and what actually landed in the buffer
- * (coverage, bounding box, brightest texel) after each nested part. Lines carry "!!" where two
- * views of the same state disagree.
- *
- * <p>It stays off by default because a logged frame reads every form's buffer back from the
- * GPU - a megabyte per 512x512 form - which is a hitch once a second. This is what found the
- * shader-pack transparency bug (Iris leaving an indexed alpha blend function behind
- * GlStateManager's cache); the call sites live in FramebufferFormRenderer, ModelFormRenderer,
- * BillboardFormRenderer, IrisUtils and WorldRendererMixin, all gated on {@link #logging} or
- * {@link #inside()}.</p>
- */
 public class FramebufferDebug
 {
     private static final org.slf4j.Logger LOGGER = LogUtils.getLogger();
     private static final long PERIOD = 1000L;
     private static final Object MISSING = new Object();
 
-    /** The switch. Flip to true to log; nothing else needs touching. */
     public static boolean ENABLED = false;
 
-    /** True for the whole frame being logged: every framebuffer render in it gets written out. */
     public static boolean logging;
 
     private static long last;
@@ -70,7 +51,6 @@ public class FramebufferDebug
     private static final String[] labels = new String[16];
     private static final Map<String, Object> handles = new HashMap<>();
 
-    /** Once per frame, at the start of the world render. Picks the frames that get logged. */
     public static void newFrame()
     {
         long now = System.currentTimeMillis();
@@ -91,7 +71,6 @@ public class FramebufferDebug
         }
     }
 
-    /** Start of one framebuffer form render. Returns whether this render is being logged. */
     public static boolean beginRender(FramebufferForm form, FormRenderingContext context, Framebuffer framebuffer)
     {
         depth += 1;
@@ -135,22 +114,16 @@ public class FramebufferDebug
         depth -= 1;
     }
 
-    /** Whether a framebuffer form's render is being logged right now - nested renderers speak up then. */
     public static boolean inside()
     {
         return logging && depth > 0;
     }
 
-    /** The bindings a draw is about to use, on one line - for the draw sites of nested forms. */
     public static String bindings()
     {
         return framebuffers() + " | " + program() + " | " + iris();
     }
 
-    /**
-     * Read back whatever is bound for reading, sized by the viewport - for a point where the
-     * form's own framebuffer object is not at hand (after each nested part).
-     */
     public static void readViewport(String tag)
     {
         if (!logging)
@@ -169,7 +142,6 @@ public class FramebufferDebug
         LOGGER.info("[BBS FB] {} | {}: {}", depth < labels.length && labels[depth] != null ? labels[depth] : "?", tag, line);
     }
 
-    /** Everything the draw depends on, as GL and Iris really hold it right now. */
     public static void state(String tag, FormRenderingContext context)
     {
         if (!logging)
@@ -186,7 +158,6 @@ public class FramebufferDebug
         log(tag, lights());
     }
 
-    /** The masks a glClear obeys, right before the buffer is cleared. */
     public static void clearState(String tag)
     {
         if (!logging)
@@ -205,11 +176,6 @@ public class FramebufferDebug
             + " " + framebuffers());
     }
 
-    /**
-     * Whether the pack is drawing the first-person hand right now. Iris renders the hand from
-     * inside the level render, with a projection of its own and into a batch of its own, so a
-     * form in hand comes through a pass the world's own label cannot tell apart.
-     */
     public static boolean irisHand()
     {
         return Boolean.TRUE.equals(instanceCall(handRenderer(), "isActive"));
@@ -220,7 +186,6 @@ public class FramebufferDebug
         return staticField("net.irisshaders.iris.pathways.HandRenderer", "INSTANCE");
     }
 
-    /** What the pack thinks, and every flag of its that our offscreen render toggles. */
     public static String iris()
     {
         Object pipeline = pipeline();
@@ -242,7 +207,6 @@ public class FramebufferDebug
             + " extendedVertexFormat=" + staticField("net.irisshaders.iris.vertices.ImmediateState", "renderWithExtendedVertexFormat");
     }
 
-    /** GL's framebuffer bindings against Iris' redundant-bind cache (a mismatch is marked). */
     public static String framebuffers()
     {
         int draw = GL30.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
@@ -254,7 +218,6 @@ public class FramebufferDebug
         return "fbo real draw=" + draw + " read=" + read + " irisCache draw=" + cachedDraw + " read=" + cachedRead + (mismatch ? " !!FBO-CACHE-MISMATCH" : "");
     }
 
-    /** The program GL runs against Iris' cache of it and against what RenderSystem will hand to the next draw. */
     public static String program()
     {
         int current = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
@@ -286,7 +249,6 @@ public class FramebufferDebug
             + " viewport=[" + viewport[0] + "," + viewport[1] + "," + viewport[2] + "," + viewport[3] + "]";
     }
 
-    /** Texture really bound on units 0..3 against what RenderSystem will ask the program to sample. */
     public static String samplers()
     {
         int active = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
@@ -312,7 +274,6 @@ public class FramebufferDebug
         return builder.toString();
     }
 
-    /** Where the form sits and what the programs will multiply by. */
     public static String matrices(FormRenderingContext context)
     {
         Matrix4f stack = context.stack.peek().getPositionMatrix();
@@ -330,7 +291,6 @@ public class FramebufferDebug
             + " sorter=" + (sorter == VertexSorter.BY_Z ? "BY_Z" : sorter == VertexSorter.BY_DISTANCE ? "BY_DISTANCE" : "custom");
     }
 
-    /** Everything that scales a fragment's brightness before it reaches the buffer. */
     public static String lights()
     {
         Vector3f l0 = RenderSystem.shaderLightDirections[0];
@@ -341,12 +301,6 @@ public class FramebufferDebug
             + " colorModulator=[" + modulator[0] + ", " + modulator[1] + ", " + modulator[2] + ", " + modulator[3] + "]";
     }
 
-    /**
-     * Where the finished quad lands on screen, corner by corner: the form's own matrix, then the
-     * applied model-view and the projection, as normalised device coordinates and as pixels of the
-     * current viewport. This is the line that tells a misplaced quad from a misdrawn picture inside
-     * it - under a shader pack the hand is drawn by the pack itself, with a projection of its own.
-     */
     public static void quad(String tag, MatrixStack matrices, Quad quad)
     {
         if (!logging)
@@ -392,11 +346,6 @@ public class FramebufferDebug
         log(tag, builder.toString());
     }
 
-    /**
-     * What the nested forms actually left in the buffer, straight out of GL: how much of it
-     * they covered, where, and the brightest texel. Reads the framebuffer bound for reading -
-     * call it while the form's own buffer is still bound.
-     */
     public static void readBuffer(String tag, Framebuffer framebuffer)
     {
         if (!logging)
@@ -415,7 +364,6 @@ public class FramebufferDebug
         int x = 0;
         int y = 0;
 
-        /* A huge buffer is sampled through a centred window rather than read whole. */
         if ((long) width * height > 2048L * 2048L)
         {
             x = width / 2 - 1024;
@@ -508,9 +456,6 @@ public class FramebufferDebug
 
         return manager == null || "n/a".equals(manager) ? null : instanceCall(manager, "getPipelineNullable");
     }
-
-    /* Reflection, because the class must stay loadable without Iris and the fields it reads are
-     * private ones of another mod. Every lookup is cached, and a miss is reported as "n/a". */
 
     private static Object staticField(String className, String field)
     {

@@ -23,17 +23,6 @@ import net.minecraft.util.Identifier;
 
 import java.util.UUID;
 
-/**
- * A vanilla entity standing in for a form's actor, so vanilla's own model code can be run for it.
- *
- * <p>The mob form renders through the game's entity renderer, and a CEM model runs the vanilla model's
- * animation under its pack's program ({@code CemVanillaStage}); both need a real {@link Entity} of the
- * right kind that vanilla's code will accept, posed the way the form's actor is. This makes one — an
- * entity type's own instance in the client world, or a player for the player's model — and keeps it in
- * step with the actor tick by tick: the limbs, the hand swing, head and body yaw, the position, the
- * flags vanilla's animation reads, the equipment, the age. The entity is remade when what it is made
- * from changes.</p>
- */
 public class MobStandIn
 {
     public static final GameProfile WIDE = new GameProfile(UUID.fromString("b99a2400-28a8-4288-92dc-924beafbf756"), "McHorseYT");
@@ -61,18 +50,11 @@ public class MobStandIn
     private float prevYawHead;
     private float prevPitch;
 
-    /** The entity standing in, or null while there is none — see {@link #ensure}. */
     public Entity entity()
     {
         return this.entity;
     }
 
-    /**
-     * The entity for an id, made on the first ask and remade when the id, the NBT or the arm width
-     * changes. Null when the game has no world to make it in, or no such kind of entity: an id the
-     * registry does not know is not the pig it answers with by default. The player has no entity type
-     * to create from — asked for one ({@code player}), a player of the given arm width stands in.
-     */
     public Entity ensure(String id, String nbt, boolean slim, boolean player)
     {
         if (!this.lastId.equals(id) || !this.lastNbt.equals(nbt) || slim != this.lastSlim)
@@ -120,7 +102,6 @@ public class MobStandIn
         return this.entity;
     }
 
-    /** Step the entity and bring it in line with the actor: what vanilla's animation will read off it next frame. */
     public void tick(IEntity source)
     {
         if (this.entity == null)
@@ -138,7 +119,6 @@ public class MobStandIn
             livingEntity.prevHeadYaw = this.prevYawHead;
             livingEntity.prevBodyYaw = 0F;
 
-            /* Limb swing is so ugly */
             if (livingEntity.limbAnimator instanceof LimbAnimatorAccessor a && source.getLimbAnimator() instanceof LimbAnimatorAccessor b)
             {
                 a.setPrevSpeed(b.getPrevSpeed());
@@ -146,7 +126,6 @@ public class MobStandIn
                 a.setPos(b.getPos());
             }
 
-            /* Arm swing */
             float handSwingProgress = source.getHandSwingProgress(0F);
 
             if (handSwingProgress < this.prevHandSwing)

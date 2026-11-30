@@ -96,33 +96,24 @@ public class UIFilmController extends UIElement implements GizmoViewport
     public FilmEditorController editorController;
     private Map<String, Integer> actors;
 
-    /* Character control */
     private IEntity controlled;
 
-    /** Keying the replay by hand at the cursor. */
     public final FilmKeyframeInsertion keyframes = new FilmKeyframeInsertion(this);
 
-    /** Whose motion path stays on screen regardless of the selection. */
     public final MotionPathPin motionPathPin = new MotionPathPin(this);
 
-    /** What the editor draws over the preview. */
     private final FilmControllerHud hud = new FilmControllerHud(this);
 
-    /** The mouse while an actor is driven by hand: look around, or a gamepad stick. */
     public final ActorMouseControl mouse = new ActorMouseControl();
 
-    /* Recording state */
     private IEntity previousEntity;
     private Form playerForm;
     private boolean instantKeyframes;
 
-    /** Shooting a take: the countdown, what is being written, and how it is committed. */
     public final FilmRecordingController recorder = new FilmRecordingController(this);
 
-    /* Replay and group picking */
     private final GizmoInteraction gizmo = new GizmoInteraction(this);
 
-    /** The pick buffer the viewport is hit-tested against, and what it currently reports. */
     public final FilmStencilPicker picker = new FilmStencilPicker(this);
 
     public final OrbitFilmCameraController orbit = new OrbitFilmCameraController(this);
@@ -210,7 +201,6 @@ public class UIFilmController extends UIElement implements GizmoViewport
         this.keys().register(Keys.FILM_CONTROLLER_PREV_REPLAY, () -> this.switchReplay(-1)).active(hasTwoOrMoreReplays).category(category);
         this.keys().register(Keys.FILM_CONTROLLER_NEXT_REPLAY, () -> this.switchReplay(1)).active(hasTwoOrMoreReplays).category(category);
 
-        /* The lattice's cage and handles in the viewport, built in */
         FilmLatticeTool lattice = new FilmLatticeTool(this);
 
         this.addonTools.add(lattice);
@@ -273,12 +263,6 @@ public class UIFilmController extends UIElement implements GizmoViewport
         return BBSSettings.editorMotionPath;
     }
 
-    /**
-     * A motion path target pinned so it keeps showing regardless of what's
-     * selected. When nothing is pinned the path follows the selection (the
-     * selected replay's bone, or its root coordinates). The pinned replay is
-     * held live (not by id), so it self-clears once the replay is gone.
-     */
     int getTick()
     {
         return this.panel.getCursor();
@@ -306,7 +290,6 @@ public class UIFilmController extends UIElement implements GizmoViewport
         return this.picker.getStencil();
     }
 
-    /** The world render pass in progress, for the companions that draw inside it. */
     WorldRenderContext worldRenderContext()
     {
         return this.worldRenderContext;
@@ -329,7 +312,6 @@ public class UIFilmController extends UIElement implements GizmoViewport
         return this.pov;
     }
 
-    /** A camera mode for one frame, without touching the saved setting: a preview pane draws with its own */
     public void applyTransientPov(int pov)
     {
         this.pov = Math.floorMod(pov, 6);
@@ -338,20 +320,12 @@ public class UIFilmController extends UIElement implements GizmoViewport
 
     public void setPov(int pov)
     {
-        /* Shift-cycling down from 0 (or a setting saved by an older build) may hand a value
-         * outside 0..5; floorMod wraps it instead of letting -1 leak into the settings and
-         * unlight every checkmark in the mode menu. */
         this.pov = Math.floorMod(pov, 6);
         this.orbit.enabled = this.pov > 1;
 
         BBSSettings.editorCameraMode.set(this.pov);
     }
 
-    /**
-     * Steps the mouse to that mode. Look mode needs the server to run the mod — it turns the
-     * real player's head, and a vanilla server would fight the client over it — so off one the
-     * walk skips straight to the first stick and says why.
-     */
     void setMouseMode(int mode)
     {
         if (!ClientNetwork.isIsBBSModOnServer() && mode == 0)
@@ -366,12 +340,6 @@ public class UIFilmController extends UIElement implements GizmoViewport
 
     public void createEntities()
     {
-        /* Which replay is being puppeteered, noted before the stubs are thrown away. The map is
-         * keyed by the replay's stable id, so the control can be handed to the same replay's new
-         * body afterwards. Dropping it here instead - and stopping the take with it - was the
-         * whole of «the control falls off by itself»: the stubs are rebuilt by things that have
-         * nothing to do with the controlled replay, such as another replay's "enabled" toggle, an
-         * undo, or the restart that scrubbing triggers. */
         String controlledKey = this.controlled == null ? null : CollectionUtils.getKey(this.getEntities(), this.controlled);
 
         this.editorController = new FilmEditorController(this.panel.getData(), this);
@@ -385,11 +353,6 @@ public class UIFilmController extends UIElement implements GizmoViewport
         this.restoreControl(controlledKey);
     }
 
-    /**
-     * Hand the control back to the rebuilt body of the replay it was on. Only a replay that is
-     * gone or switched off leaves nothing to steer, and only then is the control let go &mdash;
-     * along with the player's own form, which the control borrowed.
-     */
     private void restoreControl(String key)
     {
         if (key == null)
@@ -419,8 +382,6 @@ public class UIFilmController extends UIElement implements GizmoViewport
 
         if (this.previousEntity != null)
         {
-            /* Steering through the real player: the player stands in the map in place of the
-             * replay's stub, and the fresh stub is what gets put back on release. */
             this.previousEntity = rebuilt;
 
             this.editorController.getEntities().put(key, this.controlled);
@@ -446,8 +407,6 @@ public class UIFilmController extends UIElement implements GizmoViewport
     {
         this.actors = actors;
     }
-
-    /* Character control state */
 
     public IEntity getControlled()
     {
@@ -518,8 +477,6 @@ public class UIFilmController extends UIElement implements GizmoViewport
         return this.controlled != null && context != null && !UIOverlay.has(context);
     }
 
-    /* Recording */
-
     public boolean isRecording()
     {
         return this.recorder.isRecording();
@@ -562,8 +519,6 @@ public class UIFilmController extends UIElement implements GizmoViewport
         return playing;
     }
 
-    /* Input handling */
-
     @Override
     protected boolean subMouseClicked(UIContext context)
     {
@@ -581,17 +536,11 @@ public class UIFilmController extends UIElement implements GizmoViewport
 
         boolean gizmoShown = this.canShowGizmo();
 
-        /* Gizmo handles beat everything (rendered on top). The trackball
-         * sphere is deferred to the very end so its flat screen disc doesn't
-         * override actor markers and the viewport's other picks. Both are gated
-         * on the gizmo actually being shown — otherwise the sphere grabs clicks
-         * even with no bone selected (nothing rendered). */
         if (gizmoShown && this.gizmo.mouseClickedHandle(context))
         {
             return true;
         }
 
-        /* Alt pick the replay */
         if (context.mouseButton == 0 && this.picker.getHoveredReplayIndex() >= 0)
         {
             this.pickReplay(this.picker.getHoveredReplayIndex());
@@ -714,7 +663,6 @@ public class UIFilmController extends UIElement implements GizmoViewport
             }
             else if (context.getKeyAction() == KeyAction.PRESSED && context.getKeyCode() >= GLFW.GLFW_KEY_1 && context.getKeyCode() <= GLFW.GLFW_KEY_6)
             {
-                /* Switch mouse input mode */
                 this.setMouseMode(context.getKeyCode() - GLFW.GLFW_KEY_1);
 
                 return true;
@@ -754,7 +702,6 @@ public class UIFilmController extends UIElement implements GizmoViewport
         return this.getOrbitModeIcon(this.getPovMode());
     }
 
-    /** The camera modes in the order the picker lists them. */
     private static final List<Integer> CAMERA_MODES = List.of(
         CAMERA_MODE_CAMERA, CAMERA_MODE_FREE, CAMERA_MODE_ORBIT,
         CAMERA_MODE_FIRST_PERSON, CAMERA_MODE_THIRD_PERSON_BACK, CAMERA_MODE_THIRD_PERSON_FRONT
@@ -851,10 +798,6 @@ public class UIFilmController extends UIElement implements GizmoViewport
     {
         if (this.orbit.enabled)
         {
-            /* Flight flies the camera, whatever the mode would have done with it: a camera
-             * mode that places the camera steps aside, and the orbit only keeps track of
-             * where the flight left it, so taking over again neither jumps nor loses its
-             * anchor. The FOV is driven live by the flight camera too. */
             if (this.panel.isFlying())
             {
                 this.orbit.follow(camera, transition);
@@ -896,8 +839,6 @@ public class UIFilmController extends UIElement implements GizmoViewport
         }
     }
 
-    /* Update */
-
     public void update()
     {
         Film film = this.panel.getData();
@@ -931,8 +872,6 @@ public class UIFilmController extends UIElement implements GizmoViewport
             this.keyframes.insertFrame();
         }
     }
-
-    /* Render */
 
     public void renderHUD(UIContext context, PreviewHud hud, Area navBlock)
     {
@@ -992,11 +931,6 @@ public class UIFilmController extends UIElement implements GizmoViewport
         for (var tool : this.addonTools) tool.renderTool(context);
     }
 
-    /**
-     * The film being edited, drawn again for the scene seen through a portal: its actors only. The
-     * editor's film lives here and not among the playing films, which is all a portal's pass
-     * used to draw - so a window showed the terrain and nobody in it while the editor was open.
-     */
     public void renderPortalPass(WorldRenderContext context)
     {
         if (this.editorController != null)
@@ -1009,7 +943,6 @@ public class UIFilmController extends UIElement implements GizmoViewport
 
     private void renderOrbitCenterMarker(WorldRenderContext context)
     {
-        /* Nothing is turning around it while the camera is being flown. */
         if (this.getPovMode() != CAMERA_MODE_ORBIT || this.panel.isFlying() || !BBSSettings.editorOrbitCenterMarker.get())
         {
             return;
@@ -1052,7 +985,6 @@ public class UIFilmController extends UIElement implements GizmoViewport
         return keyframeEditor != null ? keyframeEditor.getBone() : null;
     }
 
-    /** Whether the selected keyframe is the form's anchor track, so its transform gets a gizmo. */
     public boolean isAnchorGizmo()
     {
         UIKeyframeEditor keyframeEditor = this.panel.replayEditor.keyframeEditor;
@@ -1060,7 +992,6 @@ public class UIFilmController extends UIElement implements GizmoViewport
         return keyframeEditor != null && keyframeEditor.isFormAnchorTrack();
     }
 
-    /** The frame the anchor gizmo is placed, drawn and dragged in. */
     public TransformSpace getAnchorSpace()
     {
         UIKeyframeEditor keyframeEditor = this.panel.replayEditor.keyframeEditor;
@@ -1068,19 +999,6 @@ public class UIFilmController extends UIElement implements GizmoViewport
         return keyframeEditor == null ? TransformSpace.LOCAL : keyframeEditor.getAnchorSpace();
     }
 
-    /**
-     * What the editor is editing right now — the ONE place the bone / anchor / replay-root
-     * cascade is decided. Every consumer (the gizmo's placement pass, its pick pass, the
-     * drag builder, the motion path, the HUD) reads this instead of re-deriving it; a level
-     * added here reaches all of them at once, which is the whole point. It used to be four
-     * independent derivations, and the one that got missed produced a gizmo that was drawn
-     * and could not be clicked.
-     *
-     * <p>A selected bone wins, then the anchor track, then the replay's placement. Only the
-     * last is gated on the replay editor being the chosen one — while the camera timeline is
-     * up an actor gizmo would just be in the way, whereas a bone the user explicitly picked
-     * stays picked. Chosen, not visible: see {@link UIFilmPanel#isReplayEditorSelected}.
-     */
     public FilmTarget getEditTarget()
     {
         FilmTarget original = this.getDefaultEditTarget();
@@ -1127,18 +1045,6 @@ public class UIFilmController extends UIElement implements GizmoViewport
         return FilmTarget.NONE;
     }
 
-    /**
-     * Whether the film's own viewport is hidden behind a full-screen editor. The form editor
-     * ({@link UIFormPalette}) is not a dashboard panel of its own — it is added as a full-size
-     * CHILD of the film panel's container — so the film stays the dashboard's current panel and
-     * keeps running its world pass underneath. Left ungated it goes on placing and drawing its
-     * gizmo behind the form editor, and since {@link Gizmo} is a
-     * singleton the two then take turns over one captured placement: the film's bone shows up in
-     * the middle of the form editor's scene.
-     *
-     * <p>Answered here rather than at the draw, so the film stops CLAIMING the gizmo at all — no
-     * placement, no visual, no pick — instead of every consumer having to remember.
-     */
     private boolean isCovered()
     {
         UIElement root = this.panel.getRoot();
@@ -1146,13 +1052,6 @@ public class UIFilmController extends UIElement implements GizmoViewport
         return root != null && !root.getChildren(UIFormPalette.class).isEmpty();
     }
 
-    /**
-     * Whether the preview gizmo is actually drawn right now — the same gate the
-     * renderer uses ({@link BaseFilmController#render}): axes enabled and something
-     * selected. The gizmo interaction must honour it, or its trackball sphere keeps
-     * grabbing clicks (and blocking actor markers) after a keyframe is deselected and
-     * nothing is rendered.
-     */
     boolean canShowGizmo()
     {
         return !this.picker.isPickingTarget() && UIBaseMenu.shouldRenderAxes() && !this.getEditTarget().isNone();

@@ -13,7 +13,6 @@ import qualet.irlite.forms.ValueReplaySelection;
 
 import java.util.List;
 
-/** The selection and its activation travel together in the ordinary, undoable string keyframe. */
 public final class UIReplaySelectionKeyframeFactory extends UIKeyframeFactory<String>
 {
     private static final String USE_LIGHT_SETTINGS = ReplaySelection.encode("", List.of(), ReplaySelection.Mode.INHERIT);

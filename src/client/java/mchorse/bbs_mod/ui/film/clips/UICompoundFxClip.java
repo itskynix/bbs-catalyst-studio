@@ -31,21 +31,14 @@ import mchorse.bbs_mod.utils.factory.IFactory;
 
 import java.util.List;
 
-/**
- * Compound FX Clip UI: Davinci Resolve / Premiere Pro style compound clip & nesting container editor.
- * Displays embedded sub-clips, allows adding/editing/removing nested FX clips,
- * opening sub-clip editors in overlays, decomposing back to timeline, and presets.
- */
 public class UICompoundFxClip extends UIFxClip<CompoundFxClip>
 {
-    /* Presets */
     public UIButton terminalNight;
     public UIButton nisyanLobby;
     public UIButton mentalBreakdown;
     public UIButton loadPreset;
     public UIButton savePreset;
 
-    /* Nesting controls */
     public UIButton decomposeButton;
     public UIButton addChildButton;
     public UIElement nestedContainer;
@@ -61,7 +54,6 @@ public class UICompoundFxClip extends UIFxClip<CompoundFxClip>
     {
         super.registerUI();
 
-        /* Presets */
         this.terminalNight = new UIButton(UIKeys.CAMERA_CLIPS_COMPOUND_FX_PRESET_TERMINAL_NIGHT, (b) ->
         {
             CompoundFxPresets.applyTerminalNight(this.clip);
@@ -83,7 +75,6 @@ public class UICompoundFxClip extends UIFxClip<CompoundFxClip>
         this.loadPreset = new UIButton(UIKeys.CAMERA_CLIPS_COMPOUND_FX_LOAD_PRESET, (b) -> this.openLoadPresetOverlay());
         this.savePreset = new UIButton(UIKeys.CAMERA_CLIPS_COMPOUND_FX_SAVE_PRESET, (b) -> this.openSavePresetOverlay());
 
-        /* Nesting buttons */
         this.decomposeButton = new UIButton(UIKeys.CAMERA_CLIPS_COMPOUND_FX_DECOMPOSE, (b) -> this.decompose());
         this.addChildButton = new UIButton(UIKeys.CAMERA_CLIPS_COMPOUND_FX_ADD_CHILD, (b) -> this.openAddChildMenu());
 
@@ -100,7 +91,6 @@ public class UICompoundFxClip extends UIFxClip<CompoundFxClip>
     @Override
     protected void addFxPanels()
     {
-        /* 1. Presets section */
         this.panels.add(this.section(
             UIKeys.CAMERA_CLIPS_COMPOUND_FX_PRESETS,
             this.terminalNight,
@@ -109,7 +99,6 @@ public class UICompoundFxClip extends UIFxClip<CompoundFxClip>
             UI.row(this.loadPreset, this.savePreset).marginTop(UIConstants.SECTION_GAP)
         ));
 
-        /* 2. Nesting container section (Compound Clip Children) */
         this.panels.add(this.section(
             UIKeys.CAMERA_CLIPS_COMPOUND_FX_NESTED_CLIPS,
             UI.row(this.addChildButton, this.decomposeButton),
@@ -200,7 +189,6 @@ public class UICompoundFxClip extends UIFxClip<CompoundFxClip>
 
     private void decompose()
     {
-        /* The film studio's camera editor and Recap Studio's timeline both hand their clip timeline over */
         UIClips timeline = this.editor.getClipsTimeline();
 
         if (timeline != null)
@@ -262,9 +250,6 @@ public class UICompoundFxClip extends UIFxClip<CompoundFxClip>
         UIOverlay.addOverlay(this.getContext(), prompt, 0.4F, 0.5F);
     }
 
-    /**
-     * Overlay panel hosting a nested sub-clip's full UI editor panel.
-     */
     public static class UIChildClipOverlay extends UIOverlayPanel
     {
         public UIChildClipOverlay(Clip child, IUIClipsDelegate delegate)

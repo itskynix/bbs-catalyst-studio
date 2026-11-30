@@ -52,36 +52,13 @@ import java.util.zip.Deflater;
 import java.util.zip.DeflaterOutputStream;
 import java.util.zip.InflaterInputStream;
 
-/**
- * A film's recording kept on disk, so that a film opened again — after closing it, after leaving the
- * world, after restarting the game — has its physics at once instead of recording it all over.
- *
- * <p>What is kept is what a scene hands to the next one when BBS rebuilds the cast (see
- * {@link SceneHandover}): the recording, the checkpoints, and one more checkpoint of where the world
- * stood as the scene went, so the scene reading it goes on from there. Kept under
- * {@code <game>/bbs_physics/recordings}, one file per film of a world, written whole beside the old
- * one and moved over it, so a game that dies mid-write leaves the old file or the new one, never half
- * of either.</p>
- *
- * <p><b>Trusted only when nothing it was made from has changed</b>, and that is checked, not
- * assumed: the addon, BBS and the game being the same builds; the model and texture files the
- * film's forms use being the same files; the film saying what it said (see
- * {@link SceneChanges#fingerprint}); the same blocks of the world under it; the same bodies built,
- * channel for channel. And then the scene records the film's first second afresh and compares it
- * with the first second kept, bit for bit, before taking anything — see {@link FilmScene}. A
- * recording that fails any of it is simply not taken, and the film is recorded as it always was.</p>
- */
 final class RecordingStore
 {
-    /** What the file says it is, and which layout of it: a file of another layout is not read. */
     private static final int MAGIC = 0x42425052;
     private static final int FORMAT = 1;
 
-    /** Past this many films, the ones opened longest ago are let go of. */
     private static final int MAX_FILES = 64;
 
-    /** A different value every run where the addon is not a jar — a development run — so that no
-     * recording made by one is ever trusted by another built from different sources. */
     private static final String SESSION = UUID.randomUUID().toString();
 
     private static final ExecutorService WRITER = Executors.newSingleThreadExecutor((runnable) ->
@@ -98,14 +75,12 @@ final class RecordingStore
     private RecordingStore()
     {}
 
-    /** A film's recording as kept, and everything it is checked against when read back. */
     record Stored(String film, String world, byte[] environment, byte[] assets, byte[] filmData, byte[] ground,
         double originX, double originY, double originZ, float gravity, float speed, int collisionSteps,
         int bodies, Map<String, Integer> channels, int[] widths, int ticks, float[] floats, boolean full,
         List<SceneCheckpoints.Checkpoint> checkpoints, int standing)
     {}
 
-    /** Keeps {@code stored} on disk, off the game's thread. */
     static void save(Stored stored)
     {
         WRITER.execute(() ->
@@ -122,7 +97,6 @@ final class RecordingStore
         });
     }
 
-    /** The recording kept for {@code film} of {@code world}, or null when there is none worth reading. */
     static Stored load(String film, String world)
     {
         Path file = file(film, world);
@@ -141,14 +115,12 @@ final class RecordingStore
                 return null;
             }
 
-            /* Opened now: the last to be let go of when there are too many. */
             file.toFile().setLastModified(System.currentTimeMillis());
 
             return stored;
         }
         catch (StaleFormatException e)
         {
-            /* Kept by another version of the addon: of no use to this one, and overwritten next. */
             return null;
         }
         catch (Throwable e)
@@ -169,7 +141,6 @@ final class RecordingStore
         return folder().resolve(new Fingerprint().put(world).put(film).hex(20) + ".bin");
     }
 
-    /** Which world a film belongs to: films are stored per world, and two worlds may share an id. */
     static String worldKey()
     {
         MinecraftClient client = MinecraftClient.getInstance();
@@ -185,12 +156,6 @@ final class RecordingStore
         return info != null ? "server:" + info.address : "unknown";
     }
 
-    /**
-     * The builds a recording was made by: the game, BBS and the addon, each by version and by the
-     * file it was loaded from. The same version rebuilt is a different file, and may simulate
-     * differently; a development run, loaded from folders rather than a file, never matches any
-     * other run.
-     */
     static synchronized byte[] environment()
     {
         if (environment == null)
@@ -240,12 +205,6 @@ final class RecordingStore
         return environment;
     }
 
-    /**
-     * The files the actors' forms are made from, as they lie on disk: every file of every model the
-     * forms use, and every picture they name — a picture can be collision, cut to its painted
-     * pixels. By name, size and the time it was last written; a file BBS serves from inside a jar has
-     * none of those and stands for itself.
-     */
     static byte[] assets(List<Form> roots)
     {
         SortedSet<String> models = new TreeSet<>();
@@ -297,7 +256,6 @@ final class RecordingStore
         return print.digest();
     }
 
-    /** Every link a form's values name, its own values only — its parts are walked on their own. */
     private static void collectLinks(BaseValue value, SortedSet<String> links)
     {
         if (value instanceof ValueLink link && link.get() != null)
@@ -335,7 +293,6 @@ final class RecordingStore
         }
         catch (Throwable e)
         {
-            /* Not a link BBS can place on disk: it stands for itself. */
         }
 
         if (file != null && file.isFile())
@@ -348,7 +305,6 @@ final class RecordingStore
         }
     }
 
-    /** Writes {@code stored} beside {@code target} and moves it over, so the file is whole or old. */
     static void write(Stored stored, Path target) throws IOException
     {
         Path temporary = target.resolveSibling(target.getFileName() + ".tmp");
@@ -503,11 +459,6 @@ final class RecordingStore
         }
     }
 
-    /**
-     * A rig's memory: its numbers, and the objects it kept by reference — which are only ever the
-     * collision shapes of a body (see {@code BodyRig}). Anything else cannot be written, and the
-     * recording is not kept.
-     */
     private static void memory(DataOutputStream out, RigMemory memory) throws IOException
     {
         long[] numbers = memory.numbers();
@@ -616,7 +567,6 @@ final class RecordingStore
         return bytes;
     }
 
-    /** A count read back, refused when it could only come from a damaged file. */
     private static int count(DataInputStream in, int most) throws IOException
     {
         int count = in.readInt();
@@ -629,7 +579,6 @@ final class RecordingStore
         return count;
     }
 
-    /** Lets go of the films opened longest ago, past {@link #MAX_FILES}. */
     private static void prune(Path folder) throws IOException
     {
         List<Path> files = new ArrayList<>();
@@ -657,12 +606,10 @@ final class RecordingStore
             }
             catch (NoSuchFileException e)
             {
-                /* Gone already. */
             }
         }
     }
 
-    /** A recording kept in another layout of the file — by another version of the addon. */
     static final class StaleFormatException extends IOException
     {
         StaleFormatException()
@@ -671,7 +618,6 @@ final class RecordingStore
         }
     }
 
-    /** Whether two digests are the same digest. */
     static boolean same(byte[] a, byte[] b)
     {
         return a != null && b != null && Arrays.equals(a, b);

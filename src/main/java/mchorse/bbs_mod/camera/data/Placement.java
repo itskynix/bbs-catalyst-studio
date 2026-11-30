@@ -6,17 +6,8 @@ import mchorse.bbs_mod.data.types.MapType;
 
 import java.util.Objects;
 
-/**
- * Where an overlay (subtitle, image, video) sits on the screen.
- *
- * Coordinates live in a resolution independent "virtual frame" that is always
- * {@link #HEIGHT} units tall (the width follows the frame's aspect ratio), so
- * a film authored at one resolution exports identically at any other. Window
- * and anchor are fractions (0..1); offset and scale are in frame units.
- */
 public class Placement implements IDataSerializable<BaseType>
 {
-    /** The virtual frame's height in units (a 16:9 frame is 1920x1080 units). */
     public static final float HEIGHT = 1080F;
 
     public float windowX = 0.5F;
@@ -28,11 +19,6 @@ public class Placement implements IDataSerializable<BaseType>
     public float scaleX = 1F;
     public float scaleY = 1F;
 
-    /**
-     * Read the flat fields overlay clips carried before the placement object
-     * existed. Those lived in half framebuffer pixels, which at the reference
-     * 1080p window are half a frame unit each - hence the doubling.
-     */
     public static Placement fromLegacy(MapType data, String scaleKey, float defaultScale)
     {
         Placement placement = new Placement();
@@ -136,7 +122,6 @@ public class Placement implements IDataSerializable<BaseType>
         this.offsetX = map.getFloat("offsetX", 0F);
         this.offsetY = map.getFloat("offsetY", 0F);
 
-        /* Films saved while the scale was still uniform carry a single "scale" */
         float scale = map.getFloat("scale", 1F);
 
         this.scaleX = map.getFloat("scaleX", scale);

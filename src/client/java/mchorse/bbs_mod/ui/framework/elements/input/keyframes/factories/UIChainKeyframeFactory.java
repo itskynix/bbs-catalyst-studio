@@ -19,16 +19,10 @@ import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
 
-/**
- * Editor for a solver keyframe track: pick a chain by the bone that names it and keyframe that
- * chain's scalars, layered over the form's own config at playback. The owning form is read from
- * the sheet, because a solver track is not a form property.
- */
 public abstract class UIChainKeyframeFactory <C extends ChainControl<C>, S extends ChainControls<C, S>> extends UIKeyframeFactory<S>
 {
     public UIStringList chains;
 
-    /** Every scalar field, so they can all be greyed out together while no chain is selected. */
     private final List<UIElement> inputs = new ArrayList<>();
 
     protected ModelForm form;
@@ -52,12 +46,9 @@ public abstract class UIChainKeyframeFactory <C extends ChainControl<C>, S exten
             this.selected = l.isEmpty() ? "" : l.get(0);
             this.display();
         });
-        /* Six chains is the minimum; the list grows into whatever the fields below it leave in
-         * the properties strip, which is as tall as the timeline. */
         this.chains.background().h(UIConstants.LIST_ITEM_HEIGHT * 6).expand();
     }
 
-    /** Register a scalar field as this editor is built, so it follows the selection's enabled state. */
     protected <T extends UIElement> T input(T element)
     {
         this.inputs.add(element);
@@ -65,13 +56,10 @@ public abstract class UIChainKeyframeFactory <C extends ChainControl<C>, S exten
         return element;
     }
 
-    /** Called by the subclass once its fields exist: fills the chain list and lays the column out. */
     protected void setup(UIElement... rows)
     {
         this.fillChains();
 
-        /* The column is marked too: the strip's spare height only reaches the list through the
-         * layers that asked for it. */
         UIElement column = UI.column(this.chains);
 
         column.add(rows);
@@ -80,13 +68,10 @@ public abstract class UIChainKeyframeFactory <C extends ChainControl<C>, S exten
         this.display();
     }
 
-    /** Whether this bone names a chain of the kind this editor keyframes. */
     protected abstract boolean hasChain(FormBone bone);
 
-    /** Push a chain's scalars into the fields. Guarded against writing them back out. */
     protected abstract void sync(C control);
 
-    /** The chain's static scalars on the form, which an untouched chain shows and a fresh edit seeds from. */
     protected abstract C configControl(String bone);
 
     private void fillChains()
@@ -142,7 +127,6 @@ public abstract class UIChainKeyframeFactory <C extends ChainControl<C>, S exten
         }
     }
 
-    /** The values to show: the keyframe's own control if it already has one, otherwise the form's config (so fields don't jump to defaults before the first edit). */
     private C displayControl(String bone)
     {
         S controls = this.keyframe.getValue();
@@ -168,9 +152,6 @@ public abstract class UIChainKeyframeFactory <C extends ChainControl<C>, S exten
 
             selected.preNotify();
 
-            /* Seed a chain's control from the config the first time it is touched,
-             * so an edit to one field doesn't snap the others to defaults (the
-             * override REPLACES the config wholesale at playback). */
             boolean fresh = !controls.controls.containsKey(this.selected);
             C control = controls.get(this.selected);
 

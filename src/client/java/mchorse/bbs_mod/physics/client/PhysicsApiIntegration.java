@@ -17,7 +17,6 @@ import mchorse.bbs_mod.physics.client.scene.*;
 import mchorse.bbs_mod.physics.forms.PhysicsBodyState;
 import mchorse.bbs_mod.physics.forms.PhysicsForms;
 
-/** Integration with BBS's public evaluation/editor lifecycle, shared by render and matrix walks. */
 public final class PhysicsApiIntegration
 {
     public static void register()

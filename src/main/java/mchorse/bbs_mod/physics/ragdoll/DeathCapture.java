@@ -16,14 +16,12 @@ import mchorse.bbs_mod.physics.mixin.ActionRecorderAccessor;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-/** Server-confirmed deaths on the active take's clock, independent of the damage source. */
 public final class DeathCapture
 {
     public static final Identifier ID = new Identifier("bbs_physics", "death");
     private static final Map<ActionRecorder, String> owners = new WeakHashMap<>();
     private static final ThreadLocal<Impact> impact = new ThreadLocal<>();
 
-    /** Optional integration data, scoped to exactly the damaged entity. */
     public record Impact(Entity victim, Vec3d point, Vec3d direction) {}
 
     public static Impact setImpact(Impact value)
@@ -66,9 +64,6 @@ public final class DeathCapture
             buf.writeString(replay);
             buf.writeUuid(victim.getUuid());
             buf.writeString(owner);
-            // BBS starts ActionRecorder at zero even when the take starts later in the film.
-            // 1.20.4 adds covariant PacketByteBuf write overrides absent in 1.20.1.
-            // Invoke the stable Netty signatures for this multi-version artifact.
             io.netty.buffer.ByteBuf payload = buf;
             payload.writeInt(clock.bbs_physics$getTick() - recorder.getInitialTick());
             payload.writeDouble(point.x).writeDouble(point.y).writeDouble(point.z);

@@ -11,19 +11,8 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * The lattice's bent geometry, baked into VAOs of its own: the bones it reaches are built once with
- * every vertex moved through it in the model's rest space, and drawn from the GPU like any bone, the
- * pose moving them as it does an unbent one. So a still lattice costs nothing per frame - the bend
- * is redone only when the deformation changes (a point dragged, a keyframe moving it, the bulge on
- * its way), told by {@link LatticeDeform#key()}.
- *
- * <p>Baked on the render thread, a form at a time; the least recently drawn forms give theirs up
- * (and free them) past {@link #FORMS}.</p>
- */
 public class LatticeBake
 {
-    /** How many forms keep a baked lattice at once */
     private static final int FORMS = 6;
 
     private static final Map<ModelForm, Baked> CACHE = new LinkedHashMap<>(8, 0.75F, true)
@@ -62,7 +51,6 @@ public class LatticeBake
         }
     }
 
-    /** The bent VAOs of the bones the deformation reaches, baked now if the ones held are of another shape */
     public static Map<ModelGroup, Map<String, ModelVAO>> get(ModelForm form, ModelInstance instance, LatticeDeform deform)
     {
         if (!(instance.model instanceof Model model))

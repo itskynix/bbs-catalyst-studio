@@ -7,15 +7,6 @@ import mchorse.bbs_mod.data.types.MapType;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * The flow of a trigger box: its variables, its nodes and the wires between them. A new flow starts
- * with one {@code OnEnter} event, so there is always somewhere to hang the first action.
- *
- * <p>An execution output drives one wire, an execution input takes any number. A data input takes one
- * wire, a data output feeds as many as it likes. Nodes point at variables by id; a node whose variable
- * was deleted keeps the id and is shown as pointing at an invalid variable, it is never silently
- * re-aimed.</p>
- */
 public class FlowGraph
 {
     public final List<FlowVariable> variables = new ArrayList<>();
@@ -60,14 +51,11 @@ public class FlowGraph
         this.links.removeIf((link) -> link.from() == node.id || link.to() == node.id);
     }
 
-    /* Execution wires */
-
     public boolean link(int from, String pin, int to)
     {
         return this.link(from, pin, to, FlowNodeType.EXEC);
     }
 
-    /** Wires an execution output to an execution input. A new wire from an output replaces its old one. */
     public boolean link(int from, String pin, int to, String toPin)
     {
         FlowNode a = this.get(from);
@@ -89,7 +77,6 @@ public class FlowGraph
         this.links.removeIf((link) -> link.isExec() && link.from() == from && link.pin().equals(pin));
     }
 
-    /** The wire leaving an execution output, or null. */
     public FlowLink execFrom(int from, String pin)
     {
         for (FlowLink link : this.links)
@@ -103,15 +90,12 @@ public class FlowGraph
         return null;
     }
 
-    /** The node an execution output leads to, or null. */
     public FlowNode next(int from, String pin)
     {
         FlowLink link = this.execFrom(from, pin);
 
         return link == null ? null : this.get(link.to());
     }
-
-    /* Data wires */
 
     public boolean linkData(int from, String pin, int to, String toPin)
     {
@@ -147,15 +131,12 @@ public class FlowGraph
         return null;
     }
 
-    /** Drops the data wires into inputs the node no longer has, after its template changed. */
     public void pruneLinks(FlowNode node)
     {
         List<String> inputs = node.dataInputs();
 
         this.links.removeIf((link) -> link.to() == node.id && !link.isExec() && !inputs.contains(link.toPin()));
     }
-
-    /* Growing */
 
     public void setInputCount(FlowNode node, int count)
     {
@@ -201,9 +182,6 @@ public class FlowGraph
         node.setOutputCount(count);
     }
 
-    /* Types */
-
-    /** The type a data output gives; "variable" outputs give the variable's type. */
     public String outputType(FlowNode node, String pin)
     {
         FlowNodeType type = node == null ? null : node.getType();
@@ -226,7 +204,6 @@ public class FlowGraph
 
                 if (type.id.equals("select"))
                 {
-                    /* Select gives what it picks from: the type of its first wired option */
                     for (int i = 0; i < node.inputCount(); i++)
                     {
                         FlowLink link = this.dataInto(node.id, FlowNodeType.input(i));
@@ -245,7 +222,6 @@ public class FlowGraph
         return "any";
     }
 
-    /** The type a data input has taken on: that of the wire into it, or what it expects with none. */
     public String inputType(FlowNode node, String pin)
     {
         FlowLink link = this.dataInto(node.id, pin);
@@ -267,7 +243,6 @@ public class FlowGraph
         return declared;
     }
 
-    /** The list variable a Get Variable wired into the pin reads, so Set Array can change it in place; null otherwise. */
     public FlowVariable arrayVariableInto(FlowNode node, String pin)
     {
         FlowLink link = this.dataInto(node.id, pin);
@@ -287,8 +262,6 @@ public class FlowGraph
     {
         return this.inputType(node, FlowNodeType.input(index));
     }
-
-    /* Variables */
 
     public FlowVariable getVariableById(String id)
     {
@@ -316,13 +289,11 @@ public class FlowGraph
         return null;
     }
 
-    /** The variable a node reads or writes, or null when it has none or it was deleted. */
     public FlowVariable variableOf(FlowNode node)
     {
         return this.getVariableById(node.param("variable"));
     }
 
-    /** How many nodes read or write a variable. */
     public int usages(FlowVariable variable)
     {
         int count = 0;
@@ -387,7 +358,6 @@ public class FlowGraph
             if (type.isMap()) this.links.add(FlowLink.fromData(type.asMap()));
         }
 
-        /* Flows from before variable ids pointed at variables by name */
         for (FlowNode node : this.nodes)
         {
             String ref = node.params.get("variable");

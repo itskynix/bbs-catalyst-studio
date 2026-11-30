@@ -29,15 +29,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
-/**
- * A picker slot for a block, an item, a sound, a particle or an entity type: a field with a slot
- * square on its left that shows the block or item (a speaker for sounds, a spark for particles, the
- * spawn egg for an entity) and its name beside it. Clicked, it opens BBS's block or item picker, or a
- * searchable list of every sound (each played as it is picked), particle or entity that can be
- * summoned. The value is kept as the registry id ({@code minecraft:stone}), as the commands that use
- * it take it; a particle that needs more (dust, block, item) gets its arguments after the id. Right
- * clicked, an id can be typed in by hand, for modded ones the lists may not show.
- */
 public class UIFlowSlot extends UIElement
 {
     public static final String BLOCK = "block";
@@ -46,10 +37,6 @@ public class UIFlowSlot extends UIElement
     public static final String PARTICLE = "particle";
     public static final String ENTITY_TYPE = "entity_type";
 
-    /**
-     * What the particles that need more than their id are given when picked, so the particle command
-     * takes them as they are: a colour and size, a block or an item. Others (vibration) are typed.
-     */
     private static final Map<String, String> PARTICLE_ARGUMENTS = Map.of(
         "minecraft:dust", "1 0 0 1",
         "minecraft:dust_color_transition", "1 0 0 1 0 0 1",
@@ -87,13 +74,11 @@ public class UIFlowSlot extends UIElement
         return type.equals(BLOCK) || type.equals(ITEM) || type.equals(SOUND) || type.equals(PARTICLE) || type.equals(ENTITY_TYPE);
     }
 
-    /** Whether the slot picks from a list of ids (sounds, particles, entity types) rather than BBS's block or item picker. */
     private boolean listed()
     {
         return this.kind.equals(SOUND) || this.kind.equals(PARTICLE) || this.kind.equals(ENTITY_TYPE);
     }
 
-    /** The value's id alone, without the arguments a particle may carry after it. */
     private String id()
     {
         int space = this.value.indexOf(' ');
@@ -101,7 +86,6 @@ public class UIFlowSlot extends UIElement
         return space < 0 ? this.value : this.value.substring(0, space);
     }
 
-    /** Every id the list offers: each sound, each particle the command can show, each entity that can be summoned. */
     private List<String> ids()
     {
         List<String> ids = new ArrayList<>();
@@ -141,12 +125,10 @@ public class UIFlowSlot extends UIElement
         return ids;
     }
 
-    /** A picked id as the field keeps it: a particle that needs arguments gets the ones it starts with. */
     private String picked(String id)
     {
         if (this.kind.equals(PARTICLE) && PARTICLE_ARGUMENTS.containsKey(id))
         {
-            /* Picking the same particle again keeps the arguments it was given */
             return id.equals(this.id()) && this.value.contains(" ") ? this.value : id + " " + PARTICLE_ARGUMENTS.get(id);
         }
 
@@ -212,7 +194,6 @@ public class UIFlowSlot extends UIElement
         return true;
     }
 
-    /** Plays a sound to the player alone, so picking one lets it be heard. */
     public static void preview(String id)
     {
         Identifier identifier = Identifier.tryParse(id);
@@ -230,7 +211,6 @@ public class UIFlowSlot extends UIElement
         return id == null || !Registries.BLOCK.containsId(id) ? Blocks.AIR : Registries.BLOCK.get(id);
     }
 
-    /** What the slot shows: the item, or the block as an item; empty when there is none. */
     private ItemStack stack()
     {
         if (this.kind.equals(BLOCK))
@@ -240,7 +220,6 @@ public class UIFlowSlot extends UIElement
 
         if (this.kind.equals(ENTITY_TYPE))
         {
-            /* An entity shows as its spawn egg; one without an egg shows as a figure */
             EntityType<?> type = this.entityType();
             SpawnEggItem egg = type == null ? null : SpawnEggItem.forEntity(type);
 
@@ -252,7 +231,6 @@ public class UIFlowSlot extends UIElement
         return id == null || !Registries.ITEM.containsId(id) ? ItemStack.EMPTY : new ItemStack(Registries.ITEM.get(id));
     }
 
-    /** The name of what is picked, in the game's language; the id when the game does not know it. */
     private String label()
     {
         if (this.value.isEmpty())

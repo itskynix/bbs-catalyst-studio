@@ -74,8 +74,6 @@ public class Textbox
         this.border = border;
     }
 
-    /* Text */
-
     public String getSelectedText()
     {
         if (this.isSelected())
@@ -185,8 +183,6 @@ public class Textbox
         this.length = length;
     }
 
-    /* Cursor, selection and offsets */
-
     public boolean selectGroup(int direction, boolean select)
     {
         Pair<Integer, Integer> groups = this.findGroup(direction, this.cursor);
@@ -227,9 +223,6 @@ public class Textbox
         return true;
     }
 
-    /**
-     * Find a group (two cursors) at given offset
-     */
     public Pair<Integer, Integer> findGroup(int direction, int offset)
     {
         StringGroupMatcher matcher = new StringGroupMatcher();
@@ -406,8 +399,6 @@ public class Textbox
         );
     }
 
-    /* Visual */
-
     public boolean hasBackground()
     {
         return this.background;
@@ -437,8 +428,6 @@ public class Textbox
     {
         this.visible = visible;
     }
-
-    /* Input handling */
 
     public boolean isEnabled()
     {
@@ -679,8 +668,6 @@ public class Textbox
         }
     }
 
-    /* Rendering */
-
     public void render(UIContext context)
     {
         if (!this.visible)
@@ -707,7 +694,6 @@ public class Textbox
 
         if (this.background)
         {
-            /* Every text box, in every panel: rounded dark glass, an accent frame while focused */
             UIGlassTextbox.paintGround(context, this.area, this.focused);
 
             x = this.area.x + 4;

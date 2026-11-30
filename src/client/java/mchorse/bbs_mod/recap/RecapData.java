@@ -1,10 +1,5 @@
 package mchorse.bbs_mod.recap;
 
-/**
- * Everything a recap recorded besides its own file, together: the camera, the player's movement and
- * what it had on it, the blocks, the sky, the other entities, the sounds and the particles. Any of
- * them is null for a recap kept before it was recorded.
- */
 public class RecapData
 {
     public RecapTrack track;

@@ -53,17 +53,10 @@ public class Recorder extends WorldFilmController
     private static final Logger LOGGER = LogUtils.getLogger();
 
     public ReplayKeyframes keyframes = new ReplayKeyframes("keyframes");
-    /** The take's point of view: the interface, the hands, the cursor and the screens opened */
     public final mchorse.bbs_mod.film.eye.PovRecorder pov = new mchorse.bbs_mod.film.eye.PovRecorder();
-    /** Automatic MTR world timeline event tracker for door, motion and horn events */
     public final MtrEventTracker mtrTracker = new MtrEventTracker();
-    /** Sudden turns of the view, written as saccadic pulses on the eye clips when the take is applied */
     public final SaccadeRecorder saccades = new SaccadeRecorder();
 
-    /**
-     * Mobs captured within {@link Film#mobRecordingRadius} when recording started.
-     * Their base attributes are recorded each tick and turned into replays on stop.
-     */
     public final List<RecordedMob> mobs = new ArrayList<>();
 
     public float hp;
@@ -80,18 +73,11 @@ public class Recorder extends WorldFilmController
     public int countdown;
     public final int initialTick;
 
-    /**
-     * Where the take is meant to begin, when starting the recording put the player on
-     * the replay's own mark &mdash; see {@link #awaitMark(Vector3d)}. Dropped the moment
-     * the player is standing on it, and the take is free to begin.
-     */
     private Vector3d mark;
     private int markWait;
 
-    /** How close to the mark counts as standing on it, in blocks. */
     private static final double MARK_REACHED = 1D;
 
-    /** How many ticks the take may be held waiting for the teleport to land. */
     private static final int MARK_TIMEOUT = 20;
 
     public static void renderCameraPreview(Position position, Camera camera, MatrixStack stack)
@@ -162,15 +148,6 @@ public class Recorder extends WorldFilmController
         this.initialTick = tick;
     }
 
-    /**
-     * Hold the take until the teleport that puts the player on {@code mark} has landed. It
-     * goes through the server and comes back a couple of ticks later, while the countdown
-     * ticks down on its own clock - with a short (or zero) countdown the first recorded ticks
-     * would catch the player still at the old spot, and the take would open with a visible jump.
-     *
-     * <p>Only until it lands, once: where the player goes from there is their own business,
-     * and the take begins wherever they are when the countdown runs out.</p>
-     */
     public void awaitMark(Vector3d mark)
     {
         this.mark = mark;
@@ -183,12 +160,6 @@ public class Recorder extends WorldFilmController
 
     public void update()
     {
-        /* Watched through the countdown too, not only after it: the teleport lands while the
-         * countdown is still running, and letting go of the mark right there is what lets the
-         * player walk off it before the take begins. Waiting for them to come back would hold
-         * this clock alone - the server's action recorder counts the same countdown and knows
-         * nothing else - and every action of the take would land that much further down the
-         * timeline than the pose recorded alongside it. */
         this.landMark();
 
         if (this.countdown > 0)
@@ -223,13 +194,10 @@ public class Recorder extends WorldFilmController
         {
             Morph morph = Morph.getMorph(player);
 
-            /* Driving the very replay this take records: what is recorded is the vehicle, not the driver */
             IEntity vehicle = VehicleRide.getRecorded(this.film, this.exception);
 
             this.keyframes.record(this.tick, vehicle != null ? vehicle : morph.entity, null);
 
-            /* The driver taken while sitting in a film's vehicle: no real vehicle under them, so the take
-             * says so itself - played back, the actor sits with its legs folded instead of walking on air */
             if (vehicle == null && VehicleRide.isSeated(player))
             {
                 this.keyframes.state(EntityState.RIDING).insert(this.tick, 1D);
@@ -257,7 +225,6 @@ public class Recorder extends WorldFilmController
             this.pov.record(this.tick, player);
             mchorse.bbs_mod.film.replays.Replay saccadeReplay = mchorse.bbs_mod.utils.CollectionUtils.getSafe(this.film.replays.getList(), this.exception);
 
-            /* Only for a replay that has Saccadic Movement on */
             if (saccadeReplay == null || saccadeReplay.saccadicMovement.get())
             {
                 this.saccades.record(this.tick, player.getYaw(), player.getPitch(), 0F);
@@ -277,14 +244,12 @@ public class Recorder extends WorldFilmController
         this.mtrTracker.stopRecording(this.film, Math.max(0, this.tick));
     }
 
-    /** The take is over: the screen still open is closed on its last tick */
     public void finishPov()
     {
         this.pov.finish(this.tick);
         this.stopRecording();
     }
 
-    /** Let go of the mark once the player is standing on it: the teleport has landed. */
     private void landMark()
     {
         if (this.mark == null)
@@ -298,12 +263,6 @@ public class Recorder extends WorldFilmController
         }
     }
 
-    /**
-     * Whether to begin without the teleport ever having landed. Given up on after
-     * {@link #MARK_TIMEOUT} rather than awaited forever: a mark inside a wall or up in the
-     * air is one the player can never quite stand on, and a take that never starts is worse
-     * than one that starts slightly off.
-     */
     private boolean giveUpOnMark()
     {
         this.markWait += 1;
@@ -327,10 +286,6 @@ public class Recorder extends WorldFilmController
         return player == null ? Double.MAX_VALUE : this.mark.distance(player.getX(), player.getY(), player.getZ());
     }
 
-    /**
-     * Snapshot every living entity (except the recording player) within
-     * {@link Film#mobRecordingRadius} into {@link #mobs}. A radius of {@code 0} disables it.
-     */
     private void captureMobs(ClientPlayerEntity player)
     {
         float radius = this.film.mobRecordingRadius.get();
@@ -365,10 +320,6 @@ public class Recorder extends WorldFilmController
         }
     }
 
-    /**
-     * A mob captured at recording start: its snapshotted {@link MobForm} plus the
-     * keyframes recorded each tick from the live entity it wraps.
-     */
     public static class RecordedMob
     {
         public final MobForm form;

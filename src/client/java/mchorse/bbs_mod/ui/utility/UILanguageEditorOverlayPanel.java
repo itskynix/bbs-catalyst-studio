@@ -153,9 +153,6 @@ public class UILanguageEditorOverlayPanel extends UIOverlayPanel
         this.keysView.resize();
     }
 
-    /**
-     * Collect all the strings and add them to the list
-     */
     private void buildEditor()
     {
         L10n l10n = BBSModClient.getL10n();

@@ -39,20 +39,6 @@ import java.util.Arrays;
 import java.util.Map;
 import java.util.TreeSet;
 
-/**
- * The selected replay's (or bone's) world trajectory drawn into the film viewport —
- * Blender's motion paths: a sampled curve with a dot per tick, a marker per keyframe and a
- * highlight on the current frame, all configured through {@link ValueMotionPath}.
- *
- * <p>The root path comes straight from the position channels. The BONE path is the expensive
- * one: a bone's world position must be simulated tick by tick, so it runs on a scratch entity
- * (never the on-screen model) into a cached point list, recomputed only when the animation
- * changes — a cheap structural signature plus a divergence check against one live sample.
- * Procedural limb motion and physics are approximate there; keyframed pose and IK are exact.
- *
- * <p>Drawn in the 3D pass (camera-relative, depth disabled): the curve is a camera-facing
- * ribbon, the dots are small axis-aligned cubes.
- */
 public class MotionPath
 {
     private static final float[] COLOR_A = new float[3];
@@ -63,20 +49,14 @@ public class MotionPath
     private static final Vector3d POINT_A = new Vector3d();
     private static final Vector3d POINT_B = new Vector3d();
 
-    /* Bone path cache (one editor at a time). */
     private static String boneCacheSignature;
     private static BoneTrajectory boneCache;
     private static final Vector3d LIVE = new Vector3d();
     private static final Vector3f TEMP = new Vector3f();
 
-    /* A scratch entity reused across recomputes (re-posed per tick), so a recompute — which
-     * happens every frame while a bone is being dragged — does not pay a deep form copy each
-     * time; it is only rebuilt when the form itself changes. */
     private static Form scratchForm;
     private static StubEntity scratchEntity;
 
-    /* The animator's action slots (mirrors Animator#setup) — emptied on the scratch form so the
-     * always-applied actions don't perturb the sampled bone path. */
     private static final String[] ACTION_KEYS = {
         "idle", "running", "sprinting", "crouching", "crouching_idle", "dying", "falling",
         "swimming", "swimming_idle", "riding", "riding_idle", "flying", "flying_idle",
@@ -90,9 +70,6 @@ public class MotionPath
             return;
         }
 
-        /* The same target the gizmo is on, so the path is the trajectory of the thing being
-         * dragged. Root is the fallback in both senses: the target's own, and what a bone or
-         * anchor falls back to when its path cannot be sampled (no form, no world yet). */
         Trajectory trajectory = target == null || target.is(FilmTarget.Kind.ROOT) || target.isNone()
             ? null
             : sampledTrajectory(controller, replay, target);
@@ -110,14 +87,11 @@ public class MotionPath
         draw(context, config, trajectory, currentTick);
     }
 
-    /* Drawing */
-
     private static void draw(WorldRenderContext context, ValueMotionPath config, Trajectory trajectory, float currentTick)
     {
         float first = trajectory.first();
         float last = trajectory.last();
 
-        /* Limit the drawn part to a window around the current frame. */
         if (config.aroundCurrent.get())
         {
             first = Math.max(first, currentTick - config.before.get());
@@ -147,8 +121,6 @@ public class MotionPath
 
         builder = Bufs.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
 
-        /* The interpolated curve: a camera-facing ribbon with a dot on every
-         * tick (so the spacing shows speed), the exact endpoints kept. */
         trajectory.worldAt(first, POINT_A);
         POINT_A.sub(cx, cy, cz);
 
@@ -178,7 +150,6 @@ public class MotionPath
             System.arraycopy(COLOR_B, 0, COLOR_A, 0, 3);
         }
 
-        /* A bigger marker on every keyframe inside the window. */
         if (config.keyframes.get())
         {
             unpack(config.keyframeColor.get(), SCRATCH);
@@ -194,7 +165,6 @@ public class MotionPath
             }
         }
 
-        /* The current frame's place on the path, when it falls inside the window. */
         if (config.current.get() && currentTick >= first && currentTick <= last)
         {
             unpack(config.currentColor.get(), SCRATCH);
@@ -209,11 +179,6 @@ public class MotionPath
         RenderSystem.enableDepthTest();
     }
 
-    /**
-     * The colour for a point at {@code tick}: the line colour at the current
-     * frame, fading to {@code pastColor} fully in the past and {@code futureColor}
-     * fully in the future. With the gradient off it is just the line colour.
-     */
     private static void gradient(ValueMotionPath config, float tick, float current, float first, float last, float[] out)
     {
         unpack(config.color.get(), out);
@@ -243,7 +208,6 @@ public class MotionPath
         out[2] += (SCRATCH[2] - out[2]) * weight;
     }
 
-    /** Lighten a colour towards white, so the per-frame dots read against the ribbon they sit on. */
     private static float[] brighten(float[] src, float[] out)
     {
         out[0] = src[0] + (1F - src[0]) * 0.45F;
@@ -260,12 +224,6 @@ public class MotionPath
         Draw.fillBox(builder, stack, (float) point.x - half, (float) point.y - half, (float) point.z - half, (float) point.x + half, (float) point.y + half, (float) point.z + half, color[0], color[1], color[2], 1F);
     }
 
-    /**
-     * One flat quad from {@code a} to {@code b}, widened along the vector
-     * perpendicular to both the segment and the view ray (the segment midpoint,
-     * since the coordinates are camera-relative), so the ribbon always faces the
-     * camera. Its width is distance-scaled to stay a constant on-screen size.
-     */
     private static void ribbon(BufferBuilder builder, Matrix4f matrix, Vector3d a, Vector3d b, float[] colorA, float[] colorB, float halfWidth)
     {
         double dx = b.x - a.x;
@@ -276,7 +234,6 @@ public class MotionPath
         double my = (a.y + b.y) * 0.5;
         double mz = (a.z + b.z) * 0.5;
 
-        /* side = segment x view ray */
         double sx = dy * mz - dz * my;
         double sy = dz * mx - dx * mz;
         double sz = dx * my - dy * mx;
@@ -314,8 +271,6 @@ public class MotionPath
         out[2] = Colors.getB(color);
     }
 
-    /* Root trajectory: straight from the position channels (cheap). */
-
     private static Trajectory rootTrajectory(Replay replay)
     {
         KeyframeChannel<Double> x = replay.keyframes.x;
@@ -351,10 +306,6 @@ public class MotionPath
         }
     }
 
-    /* Bone trajectory: simulated per tick on a scratch entity, cached. */
-
-    /** The trajectory of a bone or of the form's anchor: both are sampled by posing a scratch
-     *  entity tick by tick and reading a matrix off it, and differ only in which matrix. */
     private static Trajectory sampledTrajectory(UIFilmController controller, Replay replay, FilmTarget target)
     {
         World world = MinecraftClient.getInstance().world;
@@ -367,12 +318,6 @@ public class MotionPath
 
         Map<String, IEntity> entities = controller.getEntities();
 
-        /* Recompute only when the animation data actually changes (a content signature including
-         * keyframe values). The previous per-frame "resample and compare" check was both the
-         * source of the jitter — it re-posed the shared scratch entity, corrupting the IK warm-up
-         * seed so each recompute drifted ~1cm — and self-triggering (a single off-sequence sample
-         * never matches the in-sequence cached value). Without it the cached path is stable while
-         * idle and only rebuilt on a real edit. */
         String signature = signature(replay, target);
 
         if (boneCache == null || !signature.equals(boneCacheSignature))
@@ -384,12 +329,6 @@ public class MotionPath
         return boneCache;
     }
 
-    /**
-     * Rebuild the scratch entity when the form changes. Its actions (the always-applied
-     * idle/walk animations) are disabled: the renderer's animator switches and rewinds them per
-     * tick from the entity's movement, which made the sampled bone path jitter. The path is meant
-     * to show the authored motion (keyframes + IK), so the procedural overlay is dropped.
-     */
     private static boolean ensureScratch(World world, Form form)
     {
         if (world == null || form == null)
@@ -467,7 +406,6 @@ public class MotionPath
         return new BoneTrajectory(base, count, points, range[0], range[1], ticks);
     }
 
-    /** Which property tracks put a keyframe dot on the path: the ones naming this target. */
     private static String trackMarker(FilmTarget target)
     {
         if (target.is(FilmTarget.Kind.ANCHOR))
@@ -480,7 +418,6 @@ public class MotionPath
         return bonePath.contains(".") ? bonePath.substring(bonePath.lastIndexOf('.') + 1) : bonePath;
     }
 
-    /** Pose the scratch entity at {@code tick} and read the target's world position (camera at origin). */
     private static boolean sampleTargetWorld(Map<String, IEntity> entities, Replay replay, FilmTarget target, int tick, Vector3d out)
     {
         StubEntity entity = scratchEntity;
@@ -507,7 +444,6 @@ public class MotionPath
         return true;
     }
 
-    /** Empty every action slot on the form tree (names that match no animation) so the animator applies none. */
     private static void disableActions(Form form)
     {
         if (form instanceof ModelForm model)
@@ -602,13 +538,9 @@ public class MotionPath
 
         TreeSet<Float> keyframeTicks();
 
-        /** Fill {@code out} with the WORLD position at {@code tick}. */
         void worldAt(float tick, Vector3d out);
     }
 
-    /* Shared helpers */
-
-    /** The full animation range over the replay's position channels and every property channel. */
     private static float[] range(Replay replay)
     {
         float first = Float.MAX_VALUE;
@@ -655,8 +587,6 @@ public class MotionPath
 
     private static String signature(Replay replay, FilmTarget target)
     {
-        /* The kind is part of the key, not just the bone path: a null path would make the anchor
-         * and "no bone" hash alike and hand one the other's cached path. */
         StringBuilder builder = new StringBuilder(replay.getId())
             .append('|').append(target.kind())
             .append('|').append(target.bone());
@@ -676,10 +606,6 @@ public class MotionPath
 
     private static void signature(StringBuilder builder, KeyframeChannel<?> channel)
     {
-        /* A content hash so the signature changes on value edits (re-posing a bone), not only on
-         * add/remove/move — the path follows a gizmo drag without a per-frame resample of the
-         * bone. Field mixing, not serialization: the old toData().toString() built the whole
-         * data tree and a giant string for every channel every frame. */
         int hash = 1;
 
         for (Keyframe<?> keyframe : channel.getKeyframes())

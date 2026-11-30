@@ -4,9 +4,6 @@ import mchorse.bbs_mod.math.IExpression;
 import mchorse.bbs_mod.math.MathBuilder;
 import mchorse.bbs_mod.math.functions.NNFunction;
 
-/**
- * CEM {@code wraprad(x)} — wrap an angle (in radians) into the range (-pi, pi].
- */
 public class WrapRad extends NNFunction
 {
     public WrapRad(MathBuilder builder, IExpression[] expressions, String name) throws Exception

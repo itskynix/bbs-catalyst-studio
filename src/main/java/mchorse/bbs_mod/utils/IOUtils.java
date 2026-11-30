@@ -31,9 +31,6 @@ public class IOUtils
         return readText(new FileInputStream(file));
     }
 
-    /**
-     * Read a text file from current jar's resources
-     */
     public static String readText(String path)
     {
         try
@@ -48,9 +45,6 @@ public class IOUtils
         }
     }
 
-    /**
-     * Read a text file from {@link InputStream} 
-     */
     public static String readText(InputStream in)
     {
         Scanner scanner = new Scanner(new InputStreamReader(in, StandardCharsets.UTF_8));
@@ -70,12 +64,6 @@ public class IOUtils
             parent.mkdirs();
         }
 
-        /* Write to a sibling temp file, flush it all the way to disk, then atomically
-         * swap it into place. A direct FileOutputStream(file) truncates the live file
-         * the instant the stream opens, so a crash or power loss mid-write left it empty
-         * or partial — which is why an unexpected shutdown wiped settings/keybinds. With
-         * temp + fsync + atomic move, a crash leaves either the old intact file or the
-         * new one, never a corrupt one. */
         File temp = new File(parent, file.getName() + ".tmp");
 
         try (FileOutputStream fos = new FileOutputStream(temp))
@@ -97,17 +85,11 @@ public class IOUtils
         }
     }
 
-    /**
-     * Read all lines from a file (needs a text file) 
-     */
     public static List<String> readLines(String fileName) throws Exception
     {
         return readLines(IOUtils.class.getClass().getResourceAsStream(fileName));
     }
 
-    /**
-     * Read all lines from a file (needs a text file) 
-     */
     public static List<String> readLines(InputStream stream) throws Exception
     {
         List<String> list = new ArrayList<>();
@@ -125,10 +107,6 @@ public class IOUtils
         return list;
     }
 
-    /**
-     * <b>IMPORTANT</b>: don't forget to free the memory using {@link MemoryUtil#memFree(Buffer)}
-     * after using the byte buffer!
-     */
     public static ByteBuffer readByteBuffer(InputStream stream, int bufferSize) throws IOException
     {
         byte[] bytes = IOUtils.readBytes(stream, bufferSize);

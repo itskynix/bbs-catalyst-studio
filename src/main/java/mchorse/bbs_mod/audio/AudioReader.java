@@ -69,7 +69,6 @@ public class AudioReader
                 }
                 catch (Exception e)
                 {
-                    /* Fallback to ffmpeg for mp3 if available */
                     wave = readVideoAudio(file);
 
                     if (wave == null)
@@ -110,8 +109,6 @@ public class AudioReader
             return null;
         }
 
-        /* System.out.println("Reading: " + link); */
-
         Wave wave = null;
 
         try (InputStream asset = provider.getAsset(link))
@@ -132,7 +129,6 @@ public class AudioReader
                 }
                 catch (Exception e)
                 {
-                    /* Fallback to ffmpeg for mp3 if available */
                     wave = readVideoAudio(provider, link);
 
                     if (wave == null)
@@ -151,10 +147,6 @@ public class AudioReader
         throw new IllegalStateException("Given link " + link + " isn't a supported audio file (WAV, OGG, MP3)!");
     }
 
-    /**
-     * Extract a video file's audio track as 16-bit stereo PCM by piping it through ffmpeg.
-     * Returns null when the file is unreachable, ffmpeg is not set up, or the video has no audio.
-     */
     private static Wave readVideoAudio(AssetProvider provider, Link link) throws Exception
     {
         File file = provider != null ? provider.getFile(link) : null;
@@ -326,12 +318,10 @@ public class AudioReader
 
         int targetRate = getTargetAudioRate();
 
-        /* Try with high-fidelity soxr resampler first */
         ExtractionResult result = executeFFmpegAudioExtraction(file, targetRate, true);
 
         if ((result.data == null || result.data.length == 0) && !result.noAudioStream)
         {
-            /* Fallback to standard swresample if soxr is not compiled into ffmpeg build */
             result = executeFFmpegAudioExtraction(file, targetRate, false);
         }
 

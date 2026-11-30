@@ -1,9 +1,5 @@
 package mchorse.bbs_mod.physics.ragdoll;
 
-/**
- * The whole-ragdoll numbers that can be keyframed — each one a {@code PhysicsKnobValue} on the
- * model form. The joints, the exclusions and the self-collision switch stay in the stored blob.
- */
 public enum RagdollKnob
 {
     MASS("bbs_physics:ragdoll_mass", FormRagdoll.DEFAULT_MASS, 0F, 10000F),

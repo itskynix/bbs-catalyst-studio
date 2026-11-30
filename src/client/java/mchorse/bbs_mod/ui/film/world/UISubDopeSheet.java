@@ -41,12 +41,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-/**
- * Embedded Sub-Dope Sheet editor for a {@link WorldEventBlock}.
- * Modeled directly after {@code UIReplaysEditor} (POV Editor) and {@code UIKeyframeDopeSheet}
- * with collapsible section headers, RowStyle track rows, visibility/lock toggles, hold bars,
- * and genuine diamond keyframes.
- */
 public class UISubDopeSheet extends UITimelineCanvas
 {
     private static final int CATEGORY_BAR_WIDTH = 20;
@@ -205,7 +199,6 @@ public class UISubDopeSheet extends UITimelineCanvas
 
         int yOffset = 0;
 
-        /* Section 1: MTR Dispatch Channels */
         this.rows.add(RowEntry.section(SECTION_DISPATCH, UIKeys.WORLD_TIMELINE_SECTION_DISPATCH, 0xFF1E88E5, yOffset));
         yOffset += ROW_HEIGHT;
 
@@ -220,7 +213,6 @@ public class UISubDopeSheet extends UITimelineCanvas
 
         yOffset += SECTION_GAP;
 
-        /* Section 2: Alert & Action Channels */
         this.rows.add(RowEntry.section(SECTION_ACTIONS, UIKeys.WORLD_TIMELINE_SECTION_ACTIONS, 0xFF8E24AA, yOffset));
         yOffset += ROW_HEIGHT;
 
@@ -442,7 +434,6 @@ public class UISubDopeSheet extends UITimelineCanvas
                         }
                     }
 
-                    /* Double-click or Shift+click inserts/moves keyframe at clicked tick */
                     if (Window.isShiftPressed() || kfLocal < 0)
                     {
                         int clickedLocal = Math.max(0, (int) Math.round(this.fromGraphX(mouseX)) - this.block.startTick);
@@ -573,12 +564,10 @@ public class UISubDopeSheet extends UITimelineCanvas
         int top = this.getDopeSheetTop();
         MtrDispatchTrack track = this.block.subDopeSheet.getPrimaryTrack();
 
-        /* 1. Left category action bar background & right graph surface */
         batcher.box(this.area.x, this.area.y, labelX, this.area.ey(), BBSSettings.sunkenSurface());
         batcher.box(labelX, this.area.y, this.graphArea.x, this.area.ey(), BBSSettings.baseSurface());
         this.graphArea.render(batcher, BBSSettings.deepSurface());
 
-        /* 2. Top-left header matching UIKeyframes.renderPartHeader */
         batcher.box(labelX, this.area.y, this.graphArea.x, rulerBottom, BBSSettings.baseSurface());
         batcher.box(labelX, rulerBottom - 1, this.graphArea.x, rulerBottom, Colors.setA(Colors.WHITE, 0.08F));
 
@@ -591,7 +580,6 @@ public class UISubDopeSheet extends UITimelineCanvas
         batcher.textShadow(headerTitle, labelX + 22, this.area.y + (rulerBottom - this.area.y - font.getHeight()) / 2, Colors.WHITE);
         batcher.unclip(context);
 
-        /* 3. Graph rows & out-of-bounds shading */
         batcher.clipBox(this.graphArea.x, rulerBottom, this.graphArea.ex(), this.graphArea.ey(), context);
 
         int blockStartX = this.toGraphX(this.block.startTick);
@@ -636,7 +624,6 @@ public class UISubDopeSheet extends UITimelineCanvas
                     batcher.box(this.graphArea.x, ry, this.graphArea.ex(), ry + ROW_HEIGHT, Colors.setA(row.color, 0.12F));
                 }
 
-                /* Hold bar between openDoorsTick and closeDoorsTick */
                 if (row.channelIndex == MtrDispatchTrack.CHANNEL_OPEN_DOORS || row.channelIndex == MtrDispatchTrack.CHANNEL_CLOSE_DOORS)
                 {
                     int openX = this.toGraphX(this.block.startTick + track.openDoorsTick);
@@ -673,12 +660,10 @@ public class UISubDopeSheet extends UITimelineCanvas
             );
         }
 
-        /* 4. Render genuine BBS diamond keyframes */
         this.renderDiamondKeyframes(context, track, top, rulerBottom);
 
         batcher.unclip(context);
 
-        /* 5. Render Timeline Ruler */
         batcher.clip(this.graphArea, context);
 
         TimelineRulerRenderer.render(
@@ -697,10 +682,8 @@ public class UISubDopeSheet extends UITimelineCanvas
 
         batcher.unclip(context);
 
-        /* 6. Render Left Track Labels with RowStyle, Fold Arrows, Icons, Visibility & Lock Toggles */
         this.renderLeftTrackColumn(context, track, labelX, top, rulerBottom);
 
-        /* Vertical separator line between label column and timeline canvas */
         batcher.box(this.graphArea.x - 1, this.area.y, this.graphArea.x, this.area.ey(), Colors.A50);
         batcher.box(labelX - 1, this.area.y, labelX, this.area.ey(), Colors.A50);
 
@@ -728,7 +711,6 @@ public class UISubDopeSheet extends UITimelineCanvas
         {
             if (row.isSection)
             {
-                /* Section summary dots when collapsed */
                 int sy = top + row.yOffset + ROW_HEIGHT / 2;
 
                 if (sy < rulerBottom || sy > this.graphArea.ey())
@@ -853,7 +835,6 @@ public class UISubDopeSheet extends UITimelineCanvas
                 batcher.unclip(context);
                 batcher.clipBox(labelX, rulerBottom, labelX + LABEL_WIDTH, this.area.ey(), context);
 
-                /* Visibility & Lock toggle icons */
                 boolean hoverVis = hover && mouseX >= visX && mouseX < visX + ICON_SLOT_SIZE;
                 boolean hoverLock = hover && mouseX >= lockX && mouseX < lockX + ICON_SLOT_SIZE;
 

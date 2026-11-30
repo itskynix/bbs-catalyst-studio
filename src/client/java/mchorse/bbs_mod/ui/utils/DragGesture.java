@@ -1,13 +1,5 @@
 package mchorse.bbs_mod.ui.utils;
 
-/**
- * A press that may become a drag: armed by the button going down, {@link #isActive() active}
- * once the cursor has travelled a few pixels. A press that goes nowhere stays an ordinary
- * click for the host to handle on release, so nothing is ever moved by accident.
- *
- * <p>The base for every drag-like gesture here — carrying forms or textures, stretching a
- * selection band — so the threshold and the arming live in one place.</p>
- */
 public abstract class DragGesture
 {
     public static final int THRESHOLD = 4;
@@ -31,7 +23,6 @@ public abstract class DragGesture
         this.active = false;
     }
 
-    /** Whether a button is held on something draggable, active or not yet. */
     public boolean isPressed()
     {
         return this.pressed;
@@ -42,7 +33,6 @@ public abstract class DragGesture
         return this.active;
     }
 
-    /** Feed the cursor; returns whether the gesture is active after this move. */
     public boolean update(int x, int y)
     {
         if (this.pressed && !this.active)

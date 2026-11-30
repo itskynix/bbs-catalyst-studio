@@ -15,37 +15,16 @@ import org.joml.Vector3f;
 
 import java.util.List;
 
-/**
- * Orbit modifier
- * 
- * This modifier is responsible for making the camera orbit around
- * the given entity with given yaw and pitch.
- */
 public class OrbitClip extends EntityClip
 {
-    /**
-     * In addition, copy yaw and pitch from entity
-     */
     public final ValueBoolean copy = new ValueBoolean("copy");
 
-    /**
-     * How far away to orbit from the entity
-     */
     public final ValueFloat distance = new ValueFloat("distance", 0F);
 
-    /**
-     * Yaw to be added to orbit
-     */
     public final ValueFloat yaw = new ValueFloat("yaw", 0F);
 
-    /**
-     * Pitch to be added to orbit
-     */
     public final ValueFloat pitch = new ValueFloat("pitch", 0F);
 
-    /**
-     * Absolute
-     */
     public final ValueBoolean absolute = new ValueBoolean("absolute", false);
 
     public OrbitClip()

@@ -34,7 +34,6 @@ import java.util.function.Supplier;
 
 public class Batcher2D
 {
-    /** How far a lit edge is pulled towards white, see {@link #surfaceBox}. */
     private static final float HIGHLIGHT_STRENGTH = 0.15F;
 
     private static FontRenderer fontRenderer = new FontRenderer();
@@ -49,11 +48,6 @@ public class Batcher2D
         return fontRenderer;
     }
 
-    /**
-     * Program for textured UI quads. The pixel art one keeps the seam between
-     * texels even when the interface is drawn at a fractional scale, and falls
-     * back to vanilla's when it's turned off or failed to compile.
-     */
     private static Supplier<ShaderProgram> texturedProgram()
     {
         if (PixelArt.isEnabled() && BBSShaders.getPixelArtProgram() != null)
@@ -64,12 +58,6 @@ public class Batcher2D
         return GameRenderer::getPositionTexColorProgram;
     }
 
-    /**
-     * Same, but a texture the user asked to be filtered linearly or mipmapped
-     * (the toggles in the texture picker) keeps GL's own filtering — the pixel
-     * art shader reads texels of level 0 directly, which would both render
-     * those toggles meaningless and lean on a complete mipmap pyramid.
-     */
     private static Supplier<ShaderProgram> texturedProgram(Texture texture)
     {
         if (texture != null && (texture.isLinear() || texture.isMipmap()))
@@ -80,13 +68,6 @@ public class Batcher2D
         return texturedProgram();
     }
 
-    /* Quad batching. A scope opened with beginBatch() collects every solid quad (box, outline,
-     * surfaceBox and friends all funnel into box) into one shared render-thread buffer and draws
-     * it once at endBatch() - instead of a begin/setShader/draw/flush per rectangle. Order stays
-     * exact because only homogeneous solid quads batch: every other primitive (textures, text,
-     * clip) flushes the pending quads first. The buffer is shared across Batcher2D instances (not
-     * per-instance) so short-lived per-frame batchers never leak 256 KB off-heap buffers, and it
-     * stays separate from the shared Tessellator so code building on Tessellator never collides. */
     private static BufferBuilder sharedBatchBuilder;
     //? if >=1.21
     /*private static BufferAllocator sharedBatchAllocator;*/
@@ -100,7 +81,6 @@ public class Batcher2D
         this.font = getDefaultTextRenderer();
     }
 
-    /** Rebinds this batcher to a fresh frame's DrawContext so callers can reuse one instance. */
     public void setContext(DrawContext context)
     {
         if (this.batchStarted)
@@ -118,13 +98,11 @@ public class Batcher2D
         return this.batching;
     }
 
-    /** Open a quad batch. Nested calls are folded into the outermost scope. */
     public void beginBatch()
     {
         this.batching = true;
     }
 
-    /** Close the scope opened by {@link #beginBatch()} and draw the collected quads. */
     public void endBatch()
     {
         this.batching = false;
@@ -204,10 +182,6 @@ public class Batcher2D
         return this.font;
     }
 
-    /**
-     * Swap the font every text call of this batcher goes through, handing back the
-     * previous one so the caller can put it back. A null restores the default one.
-     */
     public FontRenderer setFont(FontRenderer font)
     {
         FontRenderer previous = this.font;
@@ -217,18 +191,11 @@ public class Batcher2D
         return previous;
     }
 
-    /* Screen space clipping */
-
     public void clip(Area area, UIContext context)
     {
         this.clip(area.x, area.y, area.w, area.h, context);
     }
 
-    /**
-     * Clip to a rectangle given by its corners, matching how {@link #box} is called. The size-based
-     * {@link #clip} right below reads almost identically at the call site, and passing corners to it
-     * silently widens the region instead of failing.
-     */
     public void clipBox(int x1, int y1, int x2, int y2, UIContext context)
     {
         this.clip(x1, y1, x2 - x1, y2 - y1, context);
@@ -239,9 +206,6 @@ public class Batcher2D
         this.clip(context.globalX(x), context.globalY(y), w, h, context.menu.width, context.menu.height);
     }
 
-    /**
-     * Scissor (clip) the screen
-     */
     public void clip(int x, int y, int w, int h, int sw, int sh)
     {
         this.flushBatch();
@@ -258,8 +222,6 @@ public class Batcher2D
         this.flushBatch();
         this.context.disableScissor();
     }
-
-    /* Solid rectangles */
 
     public void normalizedBox(float x1, float y1, float x2, float y2, int color)
     {
@@ -285,8 +247,6 @@ public class Batcher2D
     {
         Matrix4f matrix4f = this.context.getMatrices().peek().getPositionMatrix();
 
-        /* The matrix bakes into the vertices right here, so quads from different matrix
-         * contexts share one batch safely. */
         if (this.batching)
         {
             if (!this.batchStarted)
@@ -334,11 +294,6 @@ public class Batcher2D
         this.context.draw();
     }
 
-    /**
-     * A rectangle cut along its top-left to bottom-right diagonal, a color to each half.
-     * A color with an alpha channel is shown this way — its opaque half beside its real one,
-     * both over a checkboard — so how transparent it is reads at a glance.
-     */
     public void splitBox(float x1, float y1, float x2, float y2, int topLeft, int bottomRight)
     {
         this.flushBatch();
@@ -365,9 +320,6 @@ public class Batcher2D
 
     public void fillRect(BufferBuilder builder, Matrix4f matrix4f, float x, float y, float w, float h, int color1, int color2, int color3, int color4)
     {
-        /* c1 ---- c2
-         * |        |
-         * c3 ---- c4 */
         builder.vertex(matrix4f, x, y, 0).color(color1)/*$ nx*/.next()/**/;
         builder.vertex(matrix4f, x, y + h, 0).color(color3)/*$ nx*/.next()/**/;
         builder.vertex(matrix4f, x + w, y + h, 0).color(color4)/*$ nx*/.next()/**/;
@@ -388,9 +340,6 @@ public class Batcher2D
 
         this.box(x1, y1, x2, y2, fill);
 
-        /* Highlight and shadow are separate settings: the lit edges are the loud
-         * half of the old bevel, so they're off by default and weaker than they
-         * were — about six steps of the surface ramp instead of thirteen. */
         if (BBSSettings.interfaceHighlights.get())
         {
             int light = Colors.lerp(fill, Colors.WHITE, HIGHLIGHT_STRENGTH);
@@ -405,13 +354,6 @@ public class Batcher2D
         }
     }
 
-    /**
-     * A soft glow radiating out of a rectangle, with the rectangle itself filled
-     * by the opaque colour. Every glow in the interface comes through here, so
-     * the one toggle that turns them off is read here rather than at each
-     * caller: every caller paints its own background over this rectangle right
-     * after, which is what makes skipping the whole thing safe.
-     */
     public void dropShadow(int left, int top, int right, int bottom, int offset, int opaque, int shadow)
     {
         if (!BBSSettings.hasInterfaceGlow())
@@ -431,31 +373,26 @@ public class Batcher2D
 
         builder = Bufs.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
 
-        /* Draw opaque part */
         builder.vertex(matrix4f, left + offset, top + offset, 0).color(opaque)/*$ nx*/.next()/**/;
         builder.vertex(matrix4f,left + offset, bottom - offset, 0).color(opaque)/*$ nx*/.next()/**/;
         builder.vertex(matrix4f, right - offset, bottom - offset, 0).color(opaque)/*$ nx*/.next()/**/;
         builder.vertex(matrix4f, right - offset, top + offset, 0).color(opaque)/*$ nx*/.next()/**/;
 
-        /* Draw top shadow */
         builder.vertex(matrix4f, left, top, 0).color(shadow)/*$ nx*/.next()/**/;
         builder.vertex(matrix4f,left + offset, top + offset, 0).color(opaque)/*$ nx*/.next()/**/;
         builder.vertex(matrix4f, right - offset, top + offset, 0).color(opaque)/*$ nx*/.next()/**/;
         builder.vertex(matrix4f, right, top, 0).color(shadow)/*$ nx*/.next()/**/;
 
-        /* Draw bottom shadow */
         builder.vertex(matrix4f, left + offset, bottom - offset, 0).color(opaque)/*$ nx*/.next()/**/;
         builder.vertex(matrix4f,left, bottom, 0).color(shadow)/*$ nx*/.next()/**/;
         builder.vertex(matrix4f, right, bottom, 0).color(shadow)/*$ nx*/.next()/**/;
         builder.vertex(matrix4f, right - offset, bottom - offset, 0).color(opaque)/*$ nx*/.next()/**/;
 
-        /* Draw left shadow */
         builder.vertex(matrix4f, left, top, 0).color(shadow)/*$ nx*/.next()/**/;
         builder.vertex(matrix4f, left, bottom, 0).color(shadow)/*$ nx*/.next()/**/;
         builder.vertex(matrix4f, left + offset, bottom - offset, 0).color(opaque)/*$ nx*/.next()/**/;
         builder.vertex(matrix4f,left + offset, top + offset, 0).color(opaque)/*$ nx*/.next()/**/;
 
-        /* Draw right shadow */
         builder.vertex(matrix4f, right - offset, top + offset, 0).color(opaque)/*$ nx*/.next()/**/;
         builder.vertex(matrix4f, right - offset, bottom - offset, 0).color(opaque)/*$ nx*/.next()/**/;
         builder.vertex(matrix4f, right, bottom, 0).color(shadow)/*$ nx*/.next()/**/;
@@ -467,22 +404,11 @@ public class Batcher2D
         Bufs.draw(builder);
     }
 
-    /* Gradients */
-
-    /**
-     * Draw a selection highlight over an area: a solid bar of the primary color along the
-     * {@code edge}, fading into a gradient towards the opposite side. This is what marks the
-     * chosen tab, mode or tool everywhere in the UI.
-     */
     public void highlight(Area area, Direction edge)
     {
         this.highlight(area, edge, BBSSettings.primaryColor.get());
     }
 
-    /**
-     * The same mark in a colour of its own — what a destructive button wears, so that "this one
-     * is not like the others" is said the same way as "this one is the active one".
-     */
     public void highlight(Area area, Direction edge, int color)
     {
         int bar = Colors.A100 | color;
@@ -557,7 +483,6 @@ public class Batcher2D
         RenderSystem.enableBlend();
         RenderSystem.setShader(GameRenderer::getPositionColorProgram);
 
-        /* Draw opaque base */
         builder = Bufs.begin(VertexFormat.DrawMode.TRIANGLE_FAN, VertexFormats.POSITION_COLOR);
         builder.vertex(matrix4f, x, y, 0F).color(opaque)/*$ nx*/.next()/**/;
 
@@ -571,7 +496,6 @@ public class Batcher2D
         BBSProfiler.count(BBSProfiler.Section.UI_DRAW_CALLS);
         Bufs.draw(builder);
 
-        /* Draw outer shadow */
         builder = Bufs.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
 
         for (int i = 0; i < segments; i ++)
@@ -591,8 +515,6 @@ public class Batcher2D
         Bufs.draw(builder);
     }
 
-    /* Outline methods */
-
     public void outlineCenter(float x, float y, float offset, int color)
     {
         this.outlineCenter(x, y, offset, color, 1);
@@ -608,9 +530,6 @@ public class Batcher2D
         this.outline(x1, y1, x2, y2, color, 1);
     }
 
-    /**
-     * Draw rectangle outline with given border.
-     */
     public void outline(float x1, float y1, float x2, float y2, int color, int border)
     {
         this.box(x1, y1, x1 + border, y2, color);
@@ -619,19 +538,8 @@ public class Batcher2D
         this.box(x1 + border, y2 - border, x2 - border, y2, color);
     }
 
-    /* Icon */
-
-    /**
-     * While above zero, white text and icons stay white on light surfaces: for things drawn on their
-     * own coloured ground, like the gel buttons of the Frutiger Aero theme. Raise it before drawing
-     * and lower it after.
-     */
     public static int keepWhite;
 
-    /**
-     * On light surfaces white foreground (text/icons) becomes dark: black, or a deep ocean navy under
-     * the Frutiger Aero theme. Other colours pass through.
-     */
     private static int darkenWhite(int color)
     {
         if (keepWhite > 0 || (color & 0xFFFFFF) != 0xFFFFFF)
@@ -675,11 +583,6 @@ public class Batcher2D
         this.texturedBox(BBSModClient.getTextures().getTexture(icon.texture), color, x, y, icon.w, icon.h, icon.x, icon.y, icon.x + icon.w, icon.y + icon.h, icon.textureW, icon.textureH);
     }
 
-    /**
-     * An icon scaled to a square of {@code size}, for the few places where an icon stands in
-     * for a picture and grows with its cell (a folder in a texture grid). Buttons never come
-     * through here — their icons keep their own size.
-     */
     public void scaledIcon(Icon icon, int color, float x, float y, float size)
     {
         if (icon.texture == null)
@@ -715,9 +618,6 @@ public class Batcher2D
         this.outlinedIcon(icon, x, y, Colors.WHITE, ax, ay);
     }
 
-    /**
-     * Draw an icon with a black outline.
-     */
     public void outlinedIcon(Icon icon, float x, float y, int color, float ax, float ay)
     {
         this.icon(icon, Colors.A100, x - 1, y, ax, ay);
@@ -726,8 +626,6 @@ public class Batcher2D
         this.icon(icon, Colors.A100, x, y + 1, ax, ay);
         this.icon(icon, color, x, y, ax, ay);
     }
-
-    /* Textured box */
 
     public void fullTexturedBox(Texture texture, float x, float y, float w, float h)
     {
@@ -758,8 +656,6 @@ public class Batcher2D
         Matrix4f matrix = this.context.getMatrices().peek().getPositionMatrix();
         BufferBuilder builder;
 
-        /* The colour carries an alpha and the caller means it, so blending is turned on here
-         * rather than borrowed from whatever was drawn before - see the note above box() */
         RenderSystem.enableBlend();
         RenderSystem.setShader(texturedProgram(texture));
 
@@ -775,11 +671,6 @@ public class Batcher2D
         this.texturedBox(texturedProgram(), texture, color, x, y, w, h, u1, v1, u2, v2, textureW, textureH);
     }
 
-    /**
-     * A picture drawn solid, its alpha channel read as one. For the world's frame: sky, clouds and
-     * particles leave alpha under one in it, which neither the screen nor a video looks at, but a
-     * blended quad would let the ground under it through there.
-     */
     public void opaqueTexturedBox(int texture, int color, float x, float y, float w, float h, float u1, float v1, float u2, float v2, int textureW, int textureH)
     {
         this.flushBatch();
@@ -833,8 +724,6 @@ public class Batcher2D
         builder.vertex(matrix, x, y, 0F).texture(u1 / (float) textureW, v1 / (float) textureH).color(color)/*$ nx*/.next()/**/;
     }
 
-    /* Repeatable textured box */
-
     public void texturedArea(Texture texture, int color, float x, float y, float w, float h, float u, float v, float tileW, float tileH, int tw, int th)
     {
         this.flushBatch();
@@ -869,8 +758,6 @@ public class Batcher2D
         Bufs.draw(builder);
     }
 
-    /* Text with default font */
-
     public void text(String label, float x, float y, int color)
     {
         this.text(label, x, y, color, false);
@@ -902,7 +789,6 @@ public class Batcher2D
         this.drawTextDirect(label, x, y, color, shadow);
     }
 
-    /** Actual text draw (theming is applied by the public text() before calling this). */
     private void drawTextDirect(String label, float x, float y, int color, boolean shadow)
     {
         this.flushBatch();
@@ -918,8 +804,6 @@ public class Batcher2D
 
         RenderSystem.depthFunc(GL11.GL_ALWAYS);
     }
-
-    /* Text helpers */
 
     public int wallText(String text, int x, int y, int color, int width)
     {
@@ -958,9 +842,6 @@ public class Batcher2D
         this.textCard(text, x, y, Colors.WHITE, Colors.A50);
     }
 
-    /**
-     * In this context, text card is a text with some background behind it
-     */
     public void textCard(String text, float x, float y, int color, int background)
     {
         this.textCard(text, x, y, color, background, 3);
