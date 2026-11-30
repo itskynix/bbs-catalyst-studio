@@ -197,7 +197,7 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
 
     private static IKey rangeLabel(VideoExportProfile.RangeType type)
     {
-        return L10n.lang("bbs.ui.deliver.range_type." + type.name().toLowerCase(), type.getLabel());
+        return L10n.lang("bbs.ui.deliver.range_type." + type.name().toLowerCase(java.util.Locale.ROOT), type.getLabel());
     }
 
     private void setupTopPresetBar()

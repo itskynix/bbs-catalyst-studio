@@ -1460,7 +1460,7 @@ public class UIModelConfigEditor extends UIElement
     {
         UIIcons icons = new UIIcons((b) ->
         {
-            value.set(FACES[b.getValue()].name().toLowerCase());
+            value.set(FACES[b.getValue()].name().toLowerCase(java.util.Locale.ROOT));
             onChange.run();
         });
 

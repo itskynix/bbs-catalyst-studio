@@ -792,8 +792,8 @@ public class BBSSettings {
 		legacyFrutigerAero = builder.getBoolean("frutiger_aero", false);
 		legacyFrutigerAero.invisible();
 		studioMusicEnabled = builder.getBoolean("studio_music", true);
-		studioMusicVolume = builder.getFloat("studio_music_volume", 0.65F, 0F, 1F).slider();
-		welcomeMusicVolume = builder.getFloat("welcome_music_volume", 0.8F, 0F, 1F).slider();
+		studioMusicVolume = builder.getFloat("studio_music_volume", 0.15F, 0F, 1F).slider();
+		welcomeMusicVolume = builder.getFloat("welcome_music_volume", 0.2F, 0F, 1F).slider();
 
 		builder.category("scrollbars", Icons.VERTICAL);
 		scrollbarWidth = builder.getInt("width", 4, 2, 10).slider();
@@ -957,7 +957,7 @@ public class BBSSettings {
 		recordingTransformOverlays = builder.getInt("transform_overlays", 0, 0, 42);
 		recordingCameraPreview = builder.getBoolean("camera_preview", true);
 		recordingTeleport = builder.getBoolean("teleport", true);
-		autoSaccadicMask = builder.getBoolean("auto_saccadic_mask", true);
+		autoSaccadicMask = builder.getBoolean("auto_saccadic_mask", false);
 		saccadicAngleThreshold = builder.getFloat("saccadic_angle_threshold", 35F, 1F, 180F);
 		saccadicCooldown = builder.getInt("saccadic_cooldown", 4, 0, 60);
 

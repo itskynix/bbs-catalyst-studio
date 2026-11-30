@@ -35,7 +35,7 @@ public class KeyCollection
 
     public IKey get(Enum e)
     {
-        return this.get(e.name().toLowerCase());
+        return this.get(e.name().toLowerCase(java.util.Locale.ROOT));
     }
 
     public IKey get(Link key)

@@ -32,7 +32,7 @@ public class StencilMap
 
         for (Gizmo.Handle handle : Gizmo.Handle.values())
         {
-            this.indexMap.put(handle.index, new Pair<>(null, handle.name().toLowerCase()));
+            this.indexMap.put(handle.index, new Pair<>(null, handle.name().toLowerCase(java.util.Locale.ROOT)));
         }
     }
 

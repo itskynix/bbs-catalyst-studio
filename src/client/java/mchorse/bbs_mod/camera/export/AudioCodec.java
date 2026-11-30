@@ -32,7 +32,7 @@ public enum AudioCodec
     /** The label in the current language; the English one written above is the fallback. */
     public IKey getLabel()
     {
-        return L10n.lang("bbs.ui.deliver.audio_codec." + this.name().toLowerCase(), this.label.get());
+        return L10n.lang("bbs.ui.deliver.audio_codec." + this.name().toLowerCase(java.util.Locale.ROOT), this.label.get());
     }
 
     public boolean isNone()

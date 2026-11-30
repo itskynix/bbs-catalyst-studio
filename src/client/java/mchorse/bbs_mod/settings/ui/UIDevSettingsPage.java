@@ -50,7 +50,7 @@ public class UIDevSettingsPage
 
         for (DevStage value : DevStage.values())
         {
-            stage.addLabel(L10n.lang("bbs.ui.settings.dev.stage." + value.name().toLowerCase()));
+            stage.addLabel(L10n.lang("bbs.ui.settings.dev.stage." + value.name().toLowerCase(java.util.Locale.ROOT)));
         }
 
         stage.setValue(DevConfig.getStage().ordinal());
@@ -62,7 +62,7 @@ public class UIDevSettingsPage
 
         for (DevTools.TickMode value : DevTools.TickMode.values())
         {
-            tick.addLabel(L10n.lang("bbs.ui.settings.dev.tick." + value.name().toLowerCase()));
+            tick.addLabel(L10n.lang("bbs.ui.settings.dev.tick." + value.name().toLowerCase(java.util.Locale.ROOT)));
         }
 
         tick.setValue(DevTools.getTickMode().ordinal());
@@ -80,7 +80,7 @@ public class UIDevSettingsPage
 
         for (DevTools.LogLevel value : DevTools.LogLevel.values())
         {
-            log.addLabel(L10n.lang("bbs.ui.settings.dev.log." + value.name().toLowerCase()));
+            log.addLabel(L10n.lang("bbs.ui.settings.dev.log." + value.name().toLowerCase(java.util.Locale.ROOT)));
         }
 
         log.setValue(DevConfig.getLogLevel().ordinal());

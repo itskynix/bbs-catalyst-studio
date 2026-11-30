@@ -184,14 +184,14 @@ public class FilmControllerHud
         /* Milliseconds first: they rank the subsystems. Counts below verify the caches. */
         for (BBSProfiler.Timer timer : BBSProfiler.Timer.VALUES)
         {
-            String label = String.format("%s: %.2f ms", timer.name().toLowerCase(), BBSProfiler.getMs(timer));
+            String label = String.format("%s: %.2f ms", timer.name().toLowerCase(java.util.Locale.ROOT), BBSProfiler.getMs(timer));
 
             hud.text(context, PreviewHud.Anchor.BOTTOM_LEFT, label, Colors.WHITE);
         }
 
         for (BBSProfiler.Section section : BBSProfiler.Section.VALUES)
         {
-            hud.text(context, PreviewHud.Anchor.BOTTOM_LEFT, section.name().toLowerCase() + ": " + BBSProfiler.get(section), Colors.LIGHTEST_GRAY);
+            hud.text(context, PreviewHud.Anchor.BOTTOM_LEFT, section.name().toLowerCase(java.util.Locale.ROOT) + ": " + BBSProfiler.get(section), Colors.LIGHTEST_GRAY);
         }
     }
 

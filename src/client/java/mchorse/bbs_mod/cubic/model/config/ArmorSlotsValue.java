@@ -20,13 +20,13 @@ public class ArmorSlotsValue extends ValueGroup
 
         for (ArmorType type : ArmorType.values())
         {
-            this.add(new ArmorSlotValue(type.name().toLowerCase()));
+            this.add(new ArmorSlotValue(type.name().toLowerCase(java.util.Locale.ROOT)));
         }
     }
 
     public ArmorSlotValue slot(ArmorType type)
     {
-        BaseValue value = this.get(type.name().toLowerCase());
+        BaseValue value = this.get(type.name().toLowerCase(java.util.Locale.ROOT));
 
         return value instanceof ArmorSlotValue slot ? slot : null;
     }

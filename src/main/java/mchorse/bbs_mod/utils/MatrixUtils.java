@@ -46,7 +46,7 @@ public class MatrixUtils
 
         Axis()
         {
-            this.index = this.name().toUpperCase().charAt(0) - 'X';
+            this.index = this.name().toUpperCase(java.util.Locale.ROOT).charAt(0) - 'X';
         }
 
         /**
@@ -160,7 +160,7 @@ public class MatrixUtils
 
         RotationOrder()
         {
-            String order = this.name().toUpperCase();
+            String order = this.name().toUpperCase(java.util.Locale.ROOT);
             this.rotAxis0 = Axis.axisOfVectorIndex(order.charAt(0) - 'X');
             this.rotAxis1 = Axis.axisOfVectorIndex(order.charAt(1) - 'X');
             this.rotAxis2 = Axis.axisOfVectorIndex(order.charAt(2) - 'X');

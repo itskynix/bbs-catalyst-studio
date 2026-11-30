@@ -56,7 +56,7 @@ public class Replay extends ValueGroup
     public final ValueBoolean actorPickup = new ValueBoolean("actor_pickup", true);
 
     /** Whether recording this replay keys the view's sudden jumps onto the Eye clips as saccades */
-    public final ValueBoolean saccadicMovement = new ValueBoolean("saccadic_movement", true);
+    public final ValueBoolean saccadicMovement = new ValueBoolean("saccadic_movement", false);
     public final ValueBoolean fp = new ValueBoolean("fp", false);
     public final ValueBoolean relative = new ValueBoolean("relative", false);
     public final ValuePoint relativeOffset = new ValuePoint("relativeOffset", new Point(0, 0, 0));

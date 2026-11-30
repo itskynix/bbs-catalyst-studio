@@ -39,7 +39,7 @@ public enum EncoderPreset
     /** The label in the current language; the English one written above is the fallback. */
     public IKey getLabel()
     {
-        return L10n.lang("bbs.ui.deliver.speed." + this.name().toLowerCase(), this.label.get());
+        return L10n.lang("bbs.ui.deliver.speed." + this.name().toLowerCase(java.util.Locale.ROOT), this.label.get());
     }
 
     public String getPresetFor(HardwareEncoder encoder)
