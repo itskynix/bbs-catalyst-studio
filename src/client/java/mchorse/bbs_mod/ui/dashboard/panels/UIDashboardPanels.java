@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.dashboard.panels;
 
+import mchorse.bbs_mod.ui.framework.elements.windows.MinecraftTheme;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -389,6 +390,14 @@ public class UIDashboardPanels extends UIElement
 
         context.batcher.box(area.x, area.y, area.ex(), area.ey(), BBSSettings.chromeSurface());
 
+        if (MinecraftTheme.on())
+        {
+            this.renderSlots(context, this.pinned);
+            this.renderSlots(context, this.panelButtons);
+
+            return;
+        }
+
         if (runsHorizontally(this.side))
         {
             context.batcher.box(a.ex() + 2, a.y + 3, a.ex() + 3, a.ey() - 3, 0x44ffffff);
@@ -397,6 +406,24 @@ public class UIDashboardPanels extends UIElement
         {
             context.batcher.box(a.x + 3, a.ey() + 2, a.ex() - 3, a.ey() + 3, 0x44ffffff);
         }
+    }
+
+    private void renderSlots(UIContext context, UIElement holder)
+    {
+        context.batcher.clip(holder.area, context);
+
+        for (var child : holder.getChildren())
+        {
+            if (child instanceof UIIcon icon && icon.isVisible())
+            {
+                int shift = holder == this.panelButtons ? (int) this.panelButtons.scroll.getScroll() : 0;
+                boolean across = this.panelButtons.scroll.direction == ScrollDirection.HORIZONTAL;
+
+                MinecraftTheme.slot(context.batcher, icon.area.x - (across ? shift : 0), icon.area.y - (across ? 0 : shift), icon.area.w, icon.area.h);
+            }
+        }
+
+        context.batcher.unclip(context);
     }
 
     private static class BarButton

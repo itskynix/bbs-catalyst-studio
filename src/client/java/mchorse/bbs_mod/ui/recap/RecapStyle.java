@@ -37,6 +37,11 @@ public final class RecapStyle
 
     public static int radius()
     {
+        if (mchorse.bbs_mod.ui.framework.elements.windows.MinecraftTheme.on())
+        {
+            return 0;
+        }
+
         if (UITheme.classic())
         {
             return 0;

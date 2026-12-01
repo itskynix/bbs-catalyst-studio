@@ -147,7 +147,7 @@ public class RoundedDraw
 
     public static int radius(int r)
     {
-        return BBSSettings.uiTheme() == BBSSettings.THEME_CLASSIC ? 0 : r;
+        return BBSSettings.uiTheme() >= BBSSettings.THEME_CLASSIC ? 0 : r;
     }
 
     public static void outline(Batcher2D batcher, int x1, int y1, int x2, int y2, int r, int corners, int color)

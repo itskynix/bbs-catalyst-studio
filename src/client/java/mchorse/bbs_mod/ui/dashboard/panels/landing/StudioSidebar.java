@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.dashboard.panels.landing;
 
+import mchorse.bbs_mod.ui.framework.elements.windows.MinecraftTheme;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.dev.DevStageBadge;
@@ -45,7 +46,12 @@ public class StudioSidebar extends UIElement
         int textWidth = this.area.w - PADDING - SLANT - 8;
         int x = this.area.x + PADDING;
 
-        for (int row = 0; row < this.area.h; row += STRIP)
+        if (MinecraftTheme.on())
+        {
+            MinecraftTheme.plate(context.batcher, this.area);
+        }
+
+        for (int row = 0; !MinecraftTheme.on() && row < this.area.h; row += STRIP)
         {
             context.batcher.box(this.area.x, this.area.y + row, this.right(row), this.area.y + Math.min(this.area.h, row + STRIP), SURFACE);
         }
@@ -77,6 +83,11 @@ public class StudioSidebar extends UIElement
 
     private int right(int row)
     {
+        if (MinecraftTheme.on())
+        {
+            return this.area.ex();
+        }
+
         return this.area.ex() - Math.round(SLANT * row / (float) Math.max(1, this.area.h));
     }
 

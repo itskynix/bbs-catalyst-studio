@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.dashboard.panels.landing;
 
+import mchorse.bbs_mod.ui.framework.elements.windows.MinecraftTheme;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
@@ -62,8 +63,16 @@ public class UIScopeToggle extends UIElement
         boolean hover = context.mouseX >= from && context.mouseX < to && context.mouseY >= this.area.y && context.mouseY < this.area.ey();
         String text = label.get();
 
-        context.batcher.box(from, this.area.y, to, this.area.ey(), active ? primary : hover ? 0xf0162230 : 0xf0101722);
-        context.batcher.outline(from, this.area.y, to, this.area.ey(), active ? primary : 0xff2a3140);
+        if (MinecraftTheme.on())
+        {
+            MinecraftTheme.button(context.batcher, new mchorse.bbs_mod.ui.utils.Area(from, this.area.y, to - from, this.area.h), active, hover);
+        }
+        else
+        {
+            context.batcher.box(from, this.area.y, to, this.area.ey(), active ? primary : hover ? 0xf0162230 : 0xf0101722);
+            context.batcher.outline(from, this.area.y, to, this.area.ey(), active ? primary : 0xff2a3140);
+        }
+
         context.batcher.text(text, (from + to - font.getWidth(text)) / 2, this.area.my() - font.getHeight() / 2, active || hover ? Colors.WHITE : Colors.setA(Colors.WHITE, 0.6F), false);
     }
 }

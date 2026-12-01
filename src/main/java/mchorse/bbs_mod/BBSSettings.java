@@ -307,6 +307,11 @@ public class BBSSettings {
 	{
 		int color = frutigerAero() ? FRUTIGER_AERO_SURFACE : (secondaryColor == null ? DEFAULT_SECONDARY_COLOR : secondaryColor.get() & Colors.RGB);
 
+		if (uiTheme() == THEME_MINECRAFT)
+		{
+			color = MINECRAFT_SURFACE;
+		}
+
 		if (color == surfaceSource)
 		{
 			return;
@@ -412,6 +417,9 @@ public class BBSSettings {
 	public static final int THEME_FRUTIGER_AERO = 1;
 	public static final int THEME_FLAT_AERO = 2;
 	public static final int THEME_CLASSIC = 3;
+	public static final int THEME_MINECRAFT = 4;
+
+	private static final int MINECRAFT_SURFACE = 0x2c2a28;
 
 	public static int uiTheme()
 	{
@@ -666,11 +674,12 @@ public class BBSSettings {
 		interfaceShadows = builder.getBoolean("interface_shadows", true);
 		interfaceHighlights = builder.getBoolean("interface_highlights", false);
 		interfaceGlow = builder.getBoolean("interface_glow", true);
-		uiTheme = builder.getInt("ui_theme", THEME_GLASS_AERO, 0, 3).modes(
+		uiTheme = builder.getInt("ui_theme", THEME_GLASS_AERO, 0, 4).modes(
 			IKey.raw("Glass Aero"),
 			IKey.raw("Frutiger Aero"),
 			IKey.raw("Flat Aero"),
-			IKey.raw("Classic")
+			IKey.raw("Classic"),
+			IKey.raw("Minecraft")
 		);
 		legacyFrutigerAero = builder.getBoolean("frutiger_aero", false);
 		legacyFrutigerAero.invisible();

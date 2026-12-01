@@ -53,6 +53,11 @@ public final class UITheme
 
     public static boolean shadows()
     {
+        if (MinecraftTheme.on())
+        {
+            return false;
+        }
+
         return !classic();
     }
 
@@ -63,6 +68,13 @@ public final class UITheme
 
     public static void chrome(UIContext context, Area a, int titleHeight, int footerStart, boolean front)
     {
+        if (MinecraftTheme.on())
+        {
+            MinecraftTheme.window(context.batcher, a, a.y + titleHeight, footerStart);
+
+            return;
+        }
+
         int theme = get();
 
         if (theme == BBSSettings.THEME_FRUTIGER_AERO)
@@ -137,6 +149,13 @@ public final class UITheme
 
     public static void frame(UIContext context, Area a, boolean front)
     {
+        if (MinecraftTheme.on())
+        {
+            MinecraftTheme.frame(context.batcher, a.x, a.y, a.ex(), a.ey(), front);
+
+            return;
+        }
+
         int theme = get();
 
         if (theme == BBSSettings.THEME_FRUTIGER_AERO)
@@ -219,6 +238,17 @@ public final class UITheme
 
     public static void close(Batcher2D batcher, Area a, boolean hover)
     {
+        if (MinecraftTheme.on())
+        {
+            if (hover)
+            {
+                batcher.box(a.x, a.y, a.ex(), a.ey(), CLOSE_RED);
+                batcher.outline(a.x, a.y, a.ex(), a.ey(), MinecraftTheme.EDGE);
+            }
+
+            return;
+        }
+
         if (FrutigerAero.on())
         {
             FrutigerAero.close(batcher, a, hover);
@@ -238,6 +268,13 @@ public final class UITheme
 
     public static void button(Batcher2D b, Area a, int radius, boolean primary, boolean hover)
     {
+        if (MinecraftTheme.on())
+        {
+            MinecraftTheme.button(b, a, primary, hover);
+
+            return;
+        }
+
         int theme = get();
 
         if (theme == BBSSettings.THEME_FRUTIGER_AERO)
@@ -302,6 +339,11 @@ public final class UITheme
 
     public static int buttonText(boolean primary, int contrast)
     {
+        if (MinecraftTheme.on())
+        {
+            return Colors.WHITE;
+        }
+
         if (glass())
         {
             return 0xfff4f8ff;
@@ -312,6 +354,13 @@ public final class UITheme
 
     public static void toggle(Batcher2D b, int x, int y, int w, int h, boolean on, boolean hover, float slide)
     {
+        if (MinecraftTheme.on())
+        {
+            MinecraftTheme.toggle(b, x, y, w, h, on, hover, slide);
+
+            return;
+        }
+
         int theme = get();
         int accent = accent();
         boolean opened = RoundedDraw.begin(b);
@@ -360,6 +409,13 @@ public final class UITheme
 
     public static void slider(Batcher2D b, int start, int end, int cy, int thumbX, boolean lit, int base)
     {
+        if (MinecraftTheme.on())
+        {
+            MinecraftTheme.slider(b, start, end, cy, thumbX, lit);
+
+            return;
+        }
+
         int theme = get();
         int accent = accent();
         boolean opened = RoundedDraw.begin(b);
@@ -422,6 +478,13 @@ public final class UITheme
 
     public static void textbox(Batcher2D b, Area a, int radius, boolean focused)
     {
+        if (MinecraftTheme.on())
+        {
+            MinecraftTheme.textbox(b, a, focused);
+
+            return;
+        }
+
         int theme = get();
 
         if (theme == BBSSettings.THEME_FRUTIGER_AERO)
@@ -463,6 +526,13 @@ public final class UITheme
 
     public static void menu(UIContext context, Area a, int radius)
     {
+        if (MinecraftTheme.on())
+        {
+            MinecraftTheme.tooltip(context.batcher, a.x, a.y, a.ex(), a.ey());
+
+            return;
+        }
+
         int theme = get();
 
         if (theme == BBSSettings.THEME_FRUTIGER_AERO)
@@ -503,6 +573,13 @@ public final class UITheme
 
     public static boolean floating(UIContext context, int x1, int y1, int x2, int y2)
     {
+        if (MinecraftTheme.on())
+        {
+            MinecraftTheme.tooltip(context.batcher, x1, y1, x2, y2);
+
+            return true;
+        }
+
         if (!glass() || BBSSettings.lightSurfaces())
         {
             return false;
@@ -528,6 +605,11 @@ public final class UITheme
 
     public static void menuFrame(Batcher2D b, Area a, int radius)
     {
+        if (MinecraftTheme.on())
+        {
+            return;
+        }
+
         int theme = get();
 
         if (theme == BBSSettings.THEME_FRUTIGER_AERO)
@@ -557,6 +639,14 @@ public final class UITheme
 
     public static void pill(Batcher2D b, int x1, int y1, int x2, int y2)
     {
+        if (MinecraftTheme.on())
+        {
+            b.box(x1, y1, x2, y2, 0x55ffffff);
+            b.outline(x1, y1, x2, y2, MinecraftTheme.FIELD_RIM);
+
+            return;
+        }
+
         int theme = get();
         boolean opened = RoundedDraw.begin(b);
 
@@ -583,6 +673,11 @@ public final class UITheme
 
     public static int separator()
     {
+        if (MinecraftTheme.on())
+        {
+            return MinecraftTheme.RIM;
+        }
+
         int theme = get();
 
         if (theme == BBSSettings.THEME_FRUTIGER_AERO)

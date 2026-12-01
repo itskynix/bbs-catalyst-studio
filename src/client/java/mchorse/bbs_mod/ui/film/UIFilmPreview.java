@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.film;
 
+import mchorse.bbs_mod.ui.framework.elements.windows.MinecraftTheme;
 import mchorse.bbs_mod.utils.ModelViewStack;
 import com.mojang.blaze3d.systems.RenderSystem;
 import mchorse.bbs_mod.BBSModClient;
@@ -484,6 +485,31 @@ public class UIFilmPreview extends UIElement
             }
 
             Area a = this.area;
+
+            if (MinecraftTheme.on())
+            {
+                if (this.rounded)
+                {
+                    MinecraftTheme.button(context.batcher, a, false, a.isInside(context));
+                }
+                else
+                {
+                    MinecraftTheme.plate(context.batcher, a);
+
+                    for (IUIElement child : this.getChildren())
+                    {
+                        if (child instanceof UIIcon icon && icon.isEnabled() && icon.isVisible())
+                        {
+                            MinecraftTheme.button(context.batcher, icon.area, false, icon.area.isInside(context));
+                        }
+                    }
+                }
+
+                super.render(context);
+
+                return;
+            }
+
             int bgColor = BBSSettings.lightSurfaces() ? 0xDDEDEDED : 0xDD181818;
             int outlineColor = BBSSettings.lightSurfaces() ? 0x44000000 : 0x22FFFFFF;
 

@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.dashboard.panels.landing;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.windows.MinecraftTheme;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.colors.Oklab;
@@ -41,6 +42,13 @@ public class LandingBackdrop
 
     public void render(UIContext context, Area area)
     {
+        if (MinecraftTheme.on())
+        {
+            MinecraftTheme.dirt(context.batcher, area.x, area.y, area.ex(), area.ey(), 0.25F);
+
+            return;
+        }
+
         float time = context.getTickTransition() / 20F;
         int base = BBSSettings.baseSurface();
         int accent = BBSSettings.primaryColor.get() & Colors.RGB;

@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.framework.elements.utils;
 
+import mchorse.bbs_mod.ui.framework.elements.windows.MinecraftTheme;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.utils.colors.Colors;
 
@@ -45,6 +46,18 @@ public class RowStyle
 
     public static void row(Batcher2D batcher, int x, int y, int w, int h, int color, boolean header, boolean hover, boolean picked)
     {
+        if (MinecraftTheme.on())
+        {
+            MinecraftTheme.row(batcher, x, y, w, h, header, hover, picked);
+
+            if (color != 0)
+            {
+                bar(batcher, x, y, h, color);
+            }
+
+            return;
+        }
+
         if (header)
         {
             wash(batcher, x, y, w, h, tint(color), HEADER_NEAR, HEADER_FAR);
@@ -74,6 +87,13 @@ public class RowStyle
 
     public static void hover(Batcher2D batcher, int x, int y, int w, int h, int color)
     {
+        if (MinecraftTheme.on())
+        {
+            MinecraftTheme.row(batcher, x, y, w, h, false, true, false);
+
+            return;
+        }
+
         wash(batcher, x, y, w, h, tint(color), HOVER_NEAR, HOVER_FAR);
     }
 
@@ -85,6 +105,13 @@ public class RowStyle
 
     public static void cellWash(Batcher2D batcher, int x, int y, int w, int h, boolean hover, boolean lit)
     {
+        if (MinecraftTheme.on())
+        {
+            MinecraftTheme.row(batcher, x, y, w, h, false, hover, lit);
+
+            return;
+        }
+
         if (lit)
         {
             washUp(batcher, x, y, w, h, accent(), hover ? PICK_HOVER_NEAR : PICK_NEAR, PICK_FAR);

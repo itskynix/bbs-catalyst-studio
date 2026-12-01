@@ -20,7 +20,7 @@ public class FlowTheme
     {
         return switch (BBSSettings.uiTheme())
         {
-            case BBSSettings.THEME_CLASSIC -> 2;
+            case BBSSettings.THEME_CLASSIC, BBSSettings.THEME_MINECRAFT -> 2;
             case BBSSettings.THEME_FLAT_AERO -> 4;
             case BBSSettings.THEME_FRUTIGER_AERO -> 7;
             default -> 6;

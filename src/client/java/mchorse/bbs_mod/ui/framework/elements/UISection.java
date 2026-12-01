@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.framework.elements;
 
+import mchorse.bbs_mod.ui.framework.elements.windows.MinecraftTheme;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -139,7 +140,7 @@ public class UISection extends UIElement
     {
         context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), BBSSettings.raisedSurface());
 
-        if (this.headerArea().isInside(context))
+        if (!MinecraftTheme.on() && this.headerArea().isInside(context))
         {
             Area header = this.headerArea();
 
@@ -165,6 +166,14 @@ public class UISection extends UIElement
         Area header = title.area;
 
         HEADER.set(header.x, header.y, header.w, header.h + 1);
+
+        if (MinecraftTheme.on())
+        {
+            HEADER.set(header.x - 2, header.y - 2, header.w + 4, header.h + 5);
+            MinecraftTheme.button(context.batcher, HEADER, false, this.headerArea().isInside(context));
+            HEADER.set(header.x + 3, header.y, header.w - 6, header.h + 1);
+        }
+
         renderHeader(context, HEADER, title.label, null, this.expanded, title.color);
     }
 

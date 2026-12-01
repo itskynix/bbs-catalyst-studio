@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.windows.MinecraftTheme;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -20,14 +21,21 @@ public class SlantedShapes
         int textX = area.x + (icon == null ? 7 : 22);
         int width = Math.min(area.w - SLANT, textX - area.x + font.getWidth(title) + 8);
 
-        for (int row = 0; row < height; row++)
+        if (MinecraftTheme.on())
         {
-            int slant = Math.round(SLANT * (height - 1 - row) / (float) Math.max(1, height - 1));
-
-            context.batcher.box(area.x, area.y + row, area.x + width + slant, area.y + row + 1, Colors.setA(primary, 0.22F));
+            MinecraftTheme.header(context.batcher, area, height);
         }
+        else
+        {
+            for (int row = 0; row < height; row++)
+            {
+                int slant = Math.round(SLANT * (height - 1 - row) / (float) Math.max(1, height - 1));
 
-        context.batcher.box(area.x, area.y + height - 1, area.ex(), area.y + height, Colors.setA(primary, 0.8F));
+                context.batcher.box(area.x, area.y + row, area.x + width + slant, area.y + row + 1, Colors.setA(primary, 0.22F));
+            }
+
+            context.batcher.box(area.x, area.y + height - 1, area.ex(), area.y + height, Colors.setA(primary, 0.8F));
+        }
 
         if (icon != null)
         {

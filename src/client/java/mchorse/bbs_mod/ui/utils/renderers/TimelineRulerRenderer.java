@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.utils.renderers;
 
+import mchorse.bbs_mod.ui.framework.elements.windows.MinecraftTheme;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
@@ -80,7 +81,15 @@ public class TimelineRulerRenderer
         int visibleEx = Math.min(area.ex(), timelineEndX);
 
         context.batcher.clip(area, context);
-        context.batcher.box(area.x, area.y, area.ex(), rulerBottom, BBSSettings.sunkenSurface());
+        if (MinecraftTheme.on())
+        {
+            MinecraftTheme.dirt(context.batcher, area.x, area.y, area.ex(), rulerBottom, 0.13F);
+            context.batcher.box(area.x, rulerBottom - 1, area.ex(), rulerBottom, MinecraftTheme.RIM);
+        }
+        else
+        {
+            context.batcher.box(area.x, area.y, area.ex(), rulerBottom, BBSSettings.sunkenSurface());
+        }
 
         if (rulerDecorator != null)
         {

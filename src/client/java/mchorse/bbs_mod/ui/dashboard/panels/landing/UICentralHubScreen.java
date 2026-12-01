@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.dashboard.panels.landing;
 
+import mchorse.bbs_mod.ui.framework.elements.windows.MinecraftTheme;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.texture.Texture;
@@ -95,6 +96,11 @@ public class UICentralHubScreen extends UIElement
 
     private static int shift(int[] rect, int row)
     {
+        if (MinecraftTheme.on())
+        {
+            return 0;
+        }
+
         return Math.round(rect[4] * (rect[3] - 1 - row) / (float) (rect[3] - 1));
     }
 
@@ -409,7 +415,13 @@ public class UICentralHubScreen extends UIElement
         int glow = mix(surface, Colors.setA(primary, 1F), 0.24F * grow);
         int border = mix(BORDER, primary, grow);
 
-        for (int row = 0; row < h; row++)
+        if (MinecraftTheme.on())
+        {
+            MinecraftTheme.dirt(context.batcher, x, y, x + w, y + h, 0.24F + 0.18F * grow);
+            MinecraftTheme.frame(context.batcher, x, y, x + w, y + h, grow > 0.5F);
+        }
+
+        for (int row = 0; !MinecraftTheme.on() && row < h; row++)
         {
             int left = x + shift(rect, row);
             boolean edge = row == 0 || row == h - 1;
@@ -566,7 +578,12 @@ public class UICentralHubScreen extends UIElement
         int ex = x + rect[2];
         int border = hover ? primary : BORDER;
 
-        for (int row = 0; row < PILL_H; row++)
+        if (MinecraftTheme.on())
+        {
+            MinecraftTheme.button(context.batcher, new mchorse.bbs_mod.ui.utils.Area(x, y, rect[2], PILL_H), false, hover);
+        }
+
+        for (int row = 0; !MinecraftTheme.on() && row < PILL_H; row++)
         {
             int mirrored = PILL_H - 1 - row;
             int side = Math.max(inset(PILL_CORNER, row), inset(PILL_CORNER, mirrored));

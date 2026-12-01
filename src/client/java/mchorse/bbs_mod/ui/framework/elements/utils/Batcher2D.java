@@ -11,6 +11,7 @@ import mchorse.bbs_mod.client.PixelArt;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.Area;
+import mchorse.bbs_mod.ui.framework.elements.windows.MinecraftTheme;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -240,6 +241,11 @@ public class Batcher2D
 
     public void box(float x1, float y1, float x2, float y2, int color)
     {
+        if (MinecraftTheme.surface(this, x1, y1, x2, y2, color))
+        {
+            return;
+        }
+
         this.box(x1, y1, x2 - x1, y2 - y1, color, color, color, color);
     }
 
@@ -411,6 +417,13 @@ public class Batcher2D
 
     public void highlight(Area area, Direction edge, int color)
     {
+        if (MinecraftTheme.on())
+        {
+            MinecraftTheme.selection(this, area);
+
+            return;
+        }
+
         int bar = Colors.A100 | color;
         int near = Colors.A75 | color;
         int far = color;
@@ -780,6 +793,11 @@ public class Batcher2D
 
     public void text(String label, float x, float y, int color, boolean shadow)
     {
+        if (!shadow && MinecraftTheme.on() && Colors.getR(color) + Colors.getG(color) + Colors.getB(color) > 1.2F)
+        {
+            shadow = true;
+        }
+
         if (BBSSettings.lightSurfaces())
         {
             shadow = false;

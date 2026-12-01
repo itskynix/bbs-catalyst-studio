@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.framework.elements.buttons;
 
+import mchorse.bbs_mod.ui.framework.elements.windows.MinecraftTheme;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
@@ -136,6 +137,10 @@ public class UIIcon extends UIClickable<UIIcon>
         if (this.isHighlighted())
         {
             context.batcher.highlight(this.area, this.highlightEdge);
+        }
+        else if (this.hover && this.isEnabled() && MinecraftTheme.on())
+        {
+            MinecraftTheme.button(context.batcher, this.area, false, true);
         }
 
         Icon icon = this.getIcon();
