@@ -28,7 +28,6 @@ import mchorse.bbs_mod.ui.dashboard.panels.tabs.UIDataTabs;
 import mchorse.bbs_mod.ui.dashboard.panels.tabs.UIGlobalTabs;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDashboardPanels;
 import mchorse.bbs_mod.ui.dashboard.panels.UIEditorDashboardPanel;
-import mchorse.bbs_mod.ui.dashboard.panels.hub.UICommunityHubPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.motion.UIMMotionPanel;
 import mchorse.bbs_mod.ui.dashboard.textures.UITextureManagerPanel;
 import mchorse.bbs_mod.ui.dashboard.utils.UIOrbitCamera;
@@ -395,7 +394,6 @@ public class UIDashboard extends UIBaseMenu
         this.buildStep("model editor", () -> this.panels.registerHiddenPanel(new UIModelEditorPanel(this)));
         this.buildStep("textures", () -> this.panels.registerHiddenPanel(new UITextureManagerPanel(this)));
         this.buildStep("audio", () -> this.panels.registerHiddenPanel(new UIAudioEditorPanel(this)));
-        this.buildStep("community assets", () -> this.panels.registerPanel(new UICommunityHubPanel(this), UIKeys.COMMUNITY_ASSETS_TITLE, Icons.GLOBE));
 
         this.buildStep("ui sandbox", () -> this.panels.registerPanel(new UISandboxPanel(this), UIKeys.SANDBOX_TITLE, Icons.PLAY));
 

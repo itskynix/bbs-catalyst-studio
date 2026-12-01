@@ -2736,30 +2736,8 @@ public class UIKeys
     public static final IKey VIDEO_SETTINGS_WIDTH = L10n.lang("bbs.ui.video_settings.width");
     public static final IKey WORLD_KEYS_CYCLE_PANELS = L10n.lang("bbs.ui.world.keys.cycle_panels");
 
-    public static final IKey COMMUNITY_ASSETS_TITLE = L10n.lang("bbs.ui.community_assets.title");
-    public static final IKey HUB_CATEGORY_ALL = L10n.lang("bbs.ui.hub.category.all");
-    public static final IKey HUB_CATEGORY_MODELS = L10n.lang("bbs.ui.hub.category.models");
-    public static final IKey HUB_CATEGORY_PARTICLES = L10n.lang("bbs.ui.hub.category.particles");
-    public static final IKey HUB_CATEGORY_ANIMATIONS = L10n.lang("bbs.ui.hub.category.animations");
-    public static final IKey HUB_CATEGORY_SOUNDS = L10n.lang("bbs.ui.hub.category.sounds");
-    public static final IKey HUB_CATEGORY_RIGS = L10n.lang("bbs.ui.hub.category.rigs");
-    public static final IKey HUB_CATEGORY_STRUCTURES = L10n.lang("bbs.ui.hub.category.structures");
-    public static final IKey HUB_SORT_POPULAR = L10n.lang("bbs.ui.hub.sort.popular");
-    public static final IKey HUB_SORT_TOP_RATED = L10n.lang("bbs.ui.hub.sort.top_rated");
-    public static final IKey HUB_SORT_RECENT = L10n.lang("bbs.ui.hub.sort.recent");
-    public static final IKey HUB_SORT_ALPHABETICAL = L10n.lang("bbs.ui.hub.sort.alphabetical");
-    public static final IKey HUB_SEARCH_PLACEHOLDER = L10n.lang("bbs.ui.hub.search_placeholder");
-    public static final IKey HUB_INSTALL = L10n.lang("bbs.ui.hub.install");
-    public static final IKey HUB_REINSTALL = L10n.lang("bbs.ui.hub.reinstall");
-    public static final IKey HUB_UNINSTALL = L10n.lang("bbs.ui.hub.uninstall");
-    public static final IKey HUB_INSTALLED = L10n.lang("bbs.ui.hub.installed");
-    public static final IKey HUB_NOT_INSTALLED = L10n.lang("bbs.ui.hub.not_installed");
     public static final IKey HUB_OPEN_FOLDER = L10n.lang("bbs.ui.hub.open_folder");
     public static final IKey HUB_REFRESH = L10n.lang("bbs.ui.hub.refresh");
-    public static final IKey HUB_NO_ASSETS = L10n.lang("bbs.ui.hub.no_assets");
-    public static final IKey HUB_SELECT_ASSET = L10n.lang("bbs.ui.hub.select_asset");
-    public static final IKey HUB_FILES_INCLUDED = L10n.lang("bbs.ui.hub.files_included");
-    public static final IKey HUB_TAGS = L10n.lang("bbs.ui.hub.tags");
 
     public static final IKey HUB_SEARCHING = L10n.lang("bbs.ui.hub.searching");
 
@@ -2803,17 +2781,6 @@ public class UIKeys
     public static final IKey TEXTURES_HUB_SHOW_IN_EXPLORER = L10n.lang("bbs.ui.textures.hub.show_in_explorer");
     public static final IKey TEXTURES_HUB_RETURN = L10n.lang("bbs.ui.textures.hub.return");
 
-    public static final IKey COMMUNITY_HUB_SEARCH = L10n.lang("bbs.ui.community.hub.search");
-    public static final IKey COMMUNITY_HUB_BADGE = L10n.lang("bbs.ui.community.hub.badge");
-    public static final IKey COMMUNITY_HUB_ALL = L10n.lang("bbs.ui.community.hub.all");
-    public static final IKey COMMUNITY_HUB_FEATURED = L10n.lang("bbs.ui.community.hub.featured");
-    public static final IKey COMMUNITY_HUB_CLASSIC_STORE = L10n.lang("bbs.ui.community.hub.classic_store");
-    public static final IKey COMMUNITY_HUB_RETURN = L10n.lang("bbs.ui.community.hub.return");
-    public static final IKey COMMUNITY_HUB_DETAILS = L10n.lang("bbs.ui.community.hub.details");
-    public static final IKey COMMUNITY_HUB_NO_RESULTS = L10n.lang("bbs.ui.community.hub.no_results");
-    public static final IKey COMMUNITY_HUB_EMPTY = L10n.lang("bbs.ui.community.hub.empty");
-    public static final IKey COMMUNITY_HUB_OPEN_FILES = L10n.lang("bbs.ui.community.hub.open_files");
-    public static final IKey COMMUNITY_HUB_UPDATE_AVAILABLE = L10n.lang("bbs.ui.community.hub.update_available");
 
     public static final IKey MORPH_STUDIO_TITLE = L10n.lang("bbs.ui.morph_studio.title");
     public static final IKey MORPH_STUDIO_SEARCH = L10n.lang("bbs.ui.morph_studio.search");

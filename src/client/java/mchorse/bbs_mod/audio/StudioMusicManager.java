@@ -7,7 +7,6 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.dashboard.panels.UICatalystPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.UICentralHubPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDashboardPanel;
-import mchorse.bbs_mod.ui.dashboard.panels.hub.UICommunityHubPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.motion.UIMMotionPanel;
 import mchorse.bbs_mod.ui.dashboard.textures.UITextureManagerPanel;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
@@ -51,7 +50,7 @@ public class StudioMusicManager
 
     public static Category categoryOf(UIDashboardPanel panel)
     {
-        if (panel instanceof UICentralHubPanel || panel instanceof UICommunityHubPanel)
+        if (panel instanceof UICentralHubPanel)
         {
             return Category.HUB;
         }
