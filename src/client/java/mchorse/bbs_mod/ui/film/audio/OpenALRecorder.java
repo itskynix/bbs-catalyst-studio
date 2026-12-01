@@ -24,6 +24,7 @@ public class OpenALRecorder implements Runnable
     private boolean running = true;
     private boolean cancelled;
     private Consumer<Wave> consumer;
+    private final String device;
     private long startTime;
     private float volume;
 
@@ -33,7 +34,13 @@ public class OpenALRecorder implements Runnable
 
     public OpenALRecorder(Consumer<Wave> consumer)
     {
+        this(consumer, "");
+    }
+
+    public OpenALRecorder(Consumer<Wave> consumer, String device)
+    {
         this.consumer = consumer;
+        this.device = device;
     }
 
     public void stop()
@@ -113,7 +120,12 @@ public class OpenALRecorder implements Runnable
             throw new IllegalStateException("No capture devices available.");
         }
 
-        this.captureDevice = ALC11.alcCaptureOpenDevice(defaultDeviceName, SAMPLE_RATE, FORMAT, BUFFER_SAMPLES);
+        this.captureDevice = this.device.isEmpty() ? 0L : ALC11.alcCaptureOpenDevice(this.device, SAMPLE_RATE, FORMAT, BUFFER_SAMPLES);
+
+        if (this.captureDevice == 0)
+        {
+            this.captureDevice = ALC11.alcCaptureOpenDevice(defaultDeviceName, SAMPLE_RATE, FORMAT, BUFFER_SAMPLES);
+        }
 
         if (this.captureDevice == 0)
         {

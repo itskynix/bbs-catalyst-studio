@@ -33,6 +33,8 @@ import mchorse.bbs_mod.forms.forms.IPosedForm;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
 import mchorse.bbs_mod.ui.utils.pose.UIPoseEditor;
 import mchorse.bbs_mod.utils.StringUtils;
+import mchorse.bbs_mod.utils.colors.Colors;
+import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -45,6 +47,7 @@ import org.joml.Vector3f;
 public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>>
 {
     private static final int HEADER_HEIGHT = 18;
+    private static final int SEPARATOR_HEIGHT = 7;
 
     private final List<IKey> panelTitles = new ArrayList<>();
     private final List<Icon> panelIcons = new ArrayList<>();
@@ -63,6 +66,8 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
     public UIGeneralFormPanel generalPanel;
 
     private UIPropTransform general;
+
+    private int lastGroup = -1;
 
     public UIForm()
     {
@@ -235,7 +240,53 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
         this.panelTitles.add(tooltip == null ? IKey.EMPTY : tooltip);
         this.panelIcons.add(icon);
 
+        int group = groupOf(icon);
+
+        if (this.lastGroup >= 0 && group != this.lastGroup)
+        {
+            this.addSeparator();
+        }
+
+        this.lastGroup = group;
+
         return super.registerPanel(panel, tooltip, icon);
+    }
+
+    private static int groupOf(Icon icon)
+    {
+        if (icon == Icons.LATTICE || icon == Icons.CONSTRAINTS || icon == Icons.ACTION_STATES)
+        {
+            return 1;
+        }
+
+        if (icon == Icons.MATERIAL || icon == Icons.ILLUSIONS || icon == Icons.GEAR)
+        {
+            return 2;
+        }
+
+        if (icon == Icons.MASK || icon == Icons.DISSOLVE_SHATTER)
+        {
+            return 3;
+        }
+
+        return 0;
+    }
+
+    private void addSeparator()
+    {
+        UIElement separator = new UIElement()
+        {
+            @Override
+            public void render(UIContext context)
+            {
+                int y = this.area.my();
+
+                context.batcher.box(this.area.x + 4, y, this.area.ex() - 4, y + 1, Colors.setA(Colors.WHITE, 0.18F));
+            }
+        };
+
+        separator.h(SEPARATOR_HEIGHT);
+        this.buttons.add(separator);
     }
 
     public void setEditor(UIFormEditor editor)

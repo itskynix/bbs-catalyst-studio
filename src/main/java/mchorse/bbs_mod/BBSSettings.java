@@ -70,6 +70,9 @@ public class BBSSettings {
 	public static ValueInt formCellSize;
 	public static ValueInt textureCellSize;
 	public static ValueString textureSort;
+	public static ValueString audioEditorOutput;
+	public static ValueString audioEditorInput;
+	public static ValueFloat audioEditorVolume;
 	public static ValueLinkList texturePins;
 	public static ValueRecentData recentData;
 	public static ValueFloat axesScale;
@@ -619,6 +622,12 @@ public class BBSSettings {
 		formCellSize = builder.getInt("form_cell_size", 60, 40, 140).slider();
 		textureCellSize = builder.getInt("texture_cell_size", 80, 40, 200).slider();
 		textureSort = builder.getString("texture_sort", "name");
+		audioEditorOutput = builder.getString("audio_editor_output", "");
+		audioEditorInput = builder.getString("audio_editor_input", "");
+		audioEditorVolume = builder.getFloat("audio_editor_volume", -1F, -1F, 1F);
+		audioEditorOutput.invisible();
+		audioEditorInput.invisible();
+		audioEditorVolume.invisible();
 		texturePins = new ValueLinkList("texture_pins", List.of(Link.assets("textures/")));
 		texturePins.invisible();
 		builder.register(texturePins);

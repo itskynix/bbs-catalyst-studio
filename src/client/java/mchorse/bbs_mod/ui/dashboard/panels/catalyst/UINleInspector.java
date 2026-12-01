@@ -60,6 +60,7 @@ public class UINleInspector extends UIElement
     private final UISection sourceSection;
     private final UILabel source;
     private final UIButton extend;
+    private final UIButton editSound;
     private final UITrackpad filmFps;
     private final UIElement filmFpsRow;
     private final UISection transformSection;
@@ -111,7 +112,21 @@ public class UINleInspector extends UIElement
         this.filmFps = this.trackpad("film_fps", (layer) -> (double) layer.filmFps, (layer, v) -> layer.filmFps = Math.max(1, (int) Math.round(v)));
         this.filmFps.limit(1, 240, true);
         this.filmFpsRow = UI.labelRow(UIKeys.CATALYST_NLE_FILM_FPS, this.filmFps);
-        this.sourceSection = this.section(UIKeys.CATALYST_NLE_SECTION_SOURCE, this.source, this.extend, this.filmFpsRow);
+        this.editSound = new UIButton(mchorse.bbs_mod.l10n.L10n.lang("bbs.ui.audio_editor.edit_sound"), (b) ->
+        {
+            CatalystLayer layer = this.shown;
+
+            if (layer != null && layer.resourcePath != null && !layer.resourcePath.trim().isEmpty())
+            {
+                mchorse.bbs_mod.ui.utility.audio.UIAudioEditorPanel.edit(this.getContext(), mchorse.bbs_mod.resources.Link.create(layer.resourcePath.trim()), (link) ->
+                {
+                    this.panel.pushUndoFor(layer.id + ":source");
+                    layer.resourcePath = link.toString();
+                    this.panel.markDirty();
+                });
+            }
+        });
+        this.sourceSection = this.section(UIKeys.CATALYST_NLE_SECTION_SOURCE, this.source, this.editSound, this.extend, this.filmFpsRow);
 
         UITrackpad zoomX = this.effective(UICatalystTimeline.PROP_SCALE, 0, 2);
         UITrackpad zoomY = this.effective(UICatalystTimeline.PROP_SCALE, 1, 3);
@@ -719,6 +734,7 @@ public class UINleInspector extends UIElement
             String file = path.isEmpty() ? "-" : new File(path).getName();
 
             this.source.label = IKey.raw(UIKeys.CATALYST_NLE_SOURCE.get() + ": " + (file.isEmpty() ? path : file));
+            this.editSound.setVisible(layer.layerType == CatalystLayer.LayerType.AUDIO);
             this.extend.setVisible(layer.mediaDuration > 0);
             this.extend.label = IKey.raw(UIKeys.CATALYST_NLE_EXTEND.get() + " " + Math.max(1, layer.mediaDuration - layer.mediaOffset));
             this.filmFpsRow.setVisible(layer.layerType == CatalystLayer.LayerType.SCENE);

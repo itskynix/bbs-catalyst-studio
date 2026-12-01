@@ -27,6 +27,12 @@ import java.util.List;
 
 public class UIVideoClip extends UIAudioClip<VideoClientClip>
 {
+    @Override
+    protected boolean canEditSound()
+    {
+        return false;
+    }
+
     public UIToggle loop;
     public UIToggle fullscreen;
     public UIToggle smooth;

@@ -128,6 +128,8 @@ public class Icons
     public static final Icon CONVERT = register(new Icon(ATLAS, "convert", 48, 96));
     public static final Icon JOYSTICK = register(new Icon(ATLAS, "joystick", 64, 96));
     public static final Icon CUP = register(new Icon(ATLAS, "cup", 80, 96));
+    public static final Icon HEADPHONES = register(new Icon(ATLAS, "headphones", 144, 336));
+    public static final Icon MICROPHONE = register(new Icon(ATLAS, "microphone", 160, 336));
     public static final Icon CHECKMARK = register(new Icon(ATLAS, "checkmark", 96, 96));
     public static final Icon STRUCTURE = register(new Icon(ATLAS, "structure", 112, 96));
     public static final Icon ARC = register(new Icon(ATLAS, "arc", 128, 96));

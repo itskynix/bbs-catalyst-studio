@@ -4,10 +4,13 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.audio.SoundBuffer;
 import mchorse.bbs_mod.camera.clips.misc.AudioClip;
+import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
+import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.utility.audio.UIAudioEditorPanel;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.input.UISliderTrackpad;
@@ -24,6 +27,7 @@ import java.io.File;
 public class UIAudioClip <T extends AudioClip> extends UIClip<T>
 {
     public UIButton pickAudio;
+    public UIButton editSound;
     public UIIcon openFolder;
     public UIIcon extendDuration;
     public UITrackpad offset;
@@ -45,6 +49,8 @@ public class UIAudioClip <T extends AudioClip> extends UIClip<T>
 
             UIOverlay.addOverlay(this.getContext(), panel.set(this.clip.audio.get()));
         });
+
+        this.editSound = new UIButton(L10n.lang("bbs.ui.audio_editor.edit_sound"), (b) -> UIAudioEditorPanel.edit(this.getContext(), this.clip.audio.get(), (l) -> this.clip.audio.set(l)));
 
         this.openFolder = new UIIcon(Icons.FOLDER, (b) ->
         {
@@ -98,13 +104,25 @@ public class UIAudioClip <T extends AudioClip> extends UIClip<T>
         return UIKeys.C_CLIP.get("bbs:audio");
     }
 
+    protected boolean canEditSound()
+    {
+        return true;
+    }
+
     @Override
     protected void registerPanels()
     {
         super.registerPanels();
 
+        UIElement source = UI.row(this.pickAudio, this.extendDuration, this.openFolder);
+
+        if (this.canEditSound())
+        {
+            source = UI.column(source, this.editSound);
+        }
+
         this.panels.add(this.section(this.getMediaTitle(),
-            UI.row(this.pickAudio, this.extendDuration, this.openFolder),
+            source,
             UI.labelRow(UIKeys.CAMERA_PANELS_AUDIO_OFFSET, this.offset).marginTop(UIConstants.SECTION_GAP),
             UI.labelRow(UIKeys.CAMERA_PANELS_AUDIO_VOLUME, this.volume)
         ));

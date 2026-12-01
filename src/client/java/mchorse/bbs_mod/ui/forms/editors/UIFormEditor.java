@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.forms.editors;
 
+import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.SlantedShapes;
@@ -334,6 +335,10 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor, IBo
             SlantedShapes.watermark(context, Icons.MORPH, area.x - size / 5, area.ey() - size, size, 0.08F);
             context.batcher.unclip(context);
             SlantedShapes.header(context, header, Icons.MORPH, L10n.lang("bbs.ui.forms.editor.parts").get(), 18);
+
+            String count = String.valueOf(this.formsList.getList().size());
+
+            context.batcher.text(count, header.ex() - context.batcher.getFont().getWidth(count) - 6, header.y + (18 - context.batcher.getFont().getHeight()) / 2 + 1, Colors.LIGHTEST_GRAY);
         });
 
         listSection.add(listHeader, listToolbarBg, listToolbar, this.formsList);
