@@ -9,7 +9,7 @@
     "block.bbs.chroma_black": "Чорний хрома-блок",
     "block.bbs.chroma_white": "Білий хрома-блок",
     "item.bbs.gun": "BBS рушниця",
-    "itemGroup.bbs.main": "BBS мод",
+    "itemGroup.bbs.main": "Blockbuster Catalyst Studio",
 
     "key.bbs.item_editor": "Редактор предмету",
     "key.bbs.dashboard": "Бокова панель",
@@ -21,7 +21,7 @@
     "key.bbs.record_replay": "Записати поточний запис",
     "key.bbs.teleport": "Телепортувати до цього запису",
     "key.bbs.zoom": "Наближення (BBS рушниця)",
-    "category.bbs.main": "BBS мод",
+    "category.bbs.main": "Blockbuster Catalyst Mod",
 
     "gamerule.bbsEditing": "Дозвіл на налаштування BBS моду"
 }

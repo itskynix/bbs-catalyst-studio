@@ -1096,20 +1096,20 @@ public class UINleTimeline extends UIElement
         {
             if (!this.selection.isEmpty())
             {
-                menu.action(Icons.CUT, UIKeys.CATALYST_NLE_SPLIT, this::cutSelected);
+                menu.action(Icons.BLADE_TOOL, UIKeys.CATALYST_NLE_SPLIT, this::cutSelected);
                 menu.action(Icons.DUPE, UIKeys.CATALYST_NLE_DUPLICATE, this::duplicateSelected);
 
                 if (this.onNest != null)
                 {
-                    menu.action(Icons.FOLDER, UIKeys.CATALYST_NLE_NEST, () -> this.onNest.accept(new LinkedHashSet<>(this.selection)));
+                    menu.action(Icons.NEST_TIMELINE, UIKeys.CATALYST_NLE_NEST, () -> this.onNest.accept(new LinkedHashSet<>(this.selection)));
                 }
 
                 if (this.onGain != null && this.soundSelected())
                 {
-                    menu.action(Icons.SOUND, UIKeys.CATALYST_NLE_GAIN, this.onGain);
+                    menu.action(Icons.AUDIO_GAIN, UIKeys.CATALYST_NLE_GAIN, this.onGain);
                 }
                 menu.action(Icons.TRASH, UIKeys.CATALYST_NLE_DELETE, () -> this.deleteSelected(false));
-                menu.action(Icons.SHIFT_BACKWARD, UIKeys.CATALYST_NLE_RIPPLE_DELETE, () -> this.deleteSelected(true));
+                menu.action(Icons.RIPPLE_DELETE, UIKeys.CATALYST_NLE_RIPPLE_DELETE, () -> this.deleteSelected(true));
 
                 if (this.selectionLinked())
                 {
@@ -1120,7 +1120,7 @@ public class UINleTimeline extends UIElement
             if (!audio)
             {
                 menu.action(Icons.FONT, UIKeys.CATALYST_NLE_ADD_TEXT, () -> this.addClip(CatalystLayer.LayerType.TEXT, at, track));
-                menu.action(Icons.SPARKLES, UIKeys.CATALYST_NLE_ADD_ADJUSTMENT, () -> this.addClip(CatalystLayer.LayerType.ADJUSTMENT, at, track));
+                menu.action(Icons.LAYER_ADJUSTMENT, UIKeys.CATALYST_NLE_ADD_ADJUSTMENT, () -> this.addClip(CatalystLayer.LayerType.ADJUSTMENT, at, track));
                 menu.action(Icons.SQUARE, UIKeys.CATALYST_NLE_ADD_SOLID, () -> this.addClip(CatalystLayer.LayerType.SOLID, at, track));
             }
 
@@ -1133,7 +1133,7 @@ public class UINleTimeline extends UIElement
 
             if (this.gapTrack >= 0)
             {
-                menu.action(Icons.SHIFT_BACKWARD, UIKeys.CATALYST_NLE_CLOSE_GAP, this::closeSelectedGap);
+                menu.action(Icons.CLOSE_GAPS, UIKeys.CATALYST_NLE_CLOSE_GAP, this::closeSelectedGap);
             }
 
             menu.action(Icons.BOOKMARK, UIKeys.CATALYST_NLE_ADD_MARKER, this::addMarkerAtPlayhead);

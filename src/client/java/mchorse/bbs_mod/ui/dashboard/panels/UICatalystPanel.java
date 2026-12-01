@@ -158,13 +158,13 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
     @Override
     public void fillToolsMenu(mchorse.bbs_mod.ui.utils.context.ContextMenuManager menu)
     {
-        menu.action(Icons.CUT, UIKeys.CATALYST_NLE_AI_AUTO_CUT, this.aiTools::autoCut);
-        menu.action(Icons.SHIFT_BACKWARD, UIKeys.CATALYST_NLE_AI_J_CUT, this.aiTools::jCut);
-        menu.action(Icons.SHIFT_FORWARD, UIKeys.CATALYST_NLE_AI_L_CUT, this.aiTools::lCut);
-        menu.action(Icons.BOOKMARK, UIKeys.CATALYST_NLE_AI_BEAT_SYNC, this.aiTools::beatSync);
-        menu.action(Icons.SOUND, UIKeys.CATALYST_NLE_AI_DUCKING, this.aiTools::ducking);
-        menu.action(Icons.FILM, UIKeys.CATALYST_NLE_AI_SCENE_CUT, this.aiTools::sceneCuts);
-        menu.action(Icons.SPARKLES, UIKeys.CATALYST_NLE_AI_CLOSE_GAPS, this.aiTools::closeAllGaps);
+        menu.action(Icons.SILENCE_CUT, UIKeys.CATALYST_NLE_AI_AUTO_CUT, this.aiTools::autoCut);
+        menu.action(Icons.J_CUT, UIKeys.CATALYST_NLE_AI_J_CUT, this.aiTools::jCut);
+        menu.action(Icons.L_CUT, UIKeys.CATALYST_NLE_AI_L_CUT, this.aiTools::lCut);
+        menu.action(Icons.BEAT_SYNC, UIKeys.CATALYST_NLE_AI_BEAT_SYNC, this.aiTools::beatSync);
+        menu.action(Icons.AUDIO_DUCKING, UIKeys.CATALYST_NLE_AI_DUCKING, this.aiTools::ducking);
+        menu.action(Icons.SCENE_DETECT, UIKeys.CATALYST_NLE_AI_SCENE_CUT, this.aiTools::sceneCuts);
+        menu.action(Icons.CLOSE_GAPS, UIKeys.CATALYST_NLE_AI_CLOSE_GAPS, this.aiTools::closeAllGaps);
     }
 
     public boolean isStudioBusy()

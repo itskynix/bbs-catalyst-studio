@@ -52,9 +52,9 @@ public final class PhysicsTracks
                 var type = PhysicsForms.getType(sheet.form);
                 var icon = !active ? Icons.PHYSICS : switch (type)
                 {
-                    case BODY -> Icons.BLOCK;
-                    case RAGDOLL -> Icons.POSE;
-                    case CHAIN -> Icons.CURVES;
+                    case BODY -> Icons.RIGID_BODY;
+                    case RAGDOLL -> Icons.RAGDOLL;
+                    case CHAIN -> Icons.ROPE_CHAIN;
                     default -> Icons.PHYSICS;
                 };
                 int color = !active ? 0x888888 : switch (type)

@@ -138,7 +138,7 @@ public class UIShakeClip extends UIClip<ShakeClip>
     private void updateKeyframeSheets()
     {
         this.keyframes.view.removeAllSheets();
-        this.keyframes.view.addSheet(new UIKeyframeSheet("shake_intensity", UIKeys.CAMERA_PANELS_SHAKE_AMOUNT, 0xFF5555, this.clip.intensityChannel, null).icon(Icons.SOUND).seed(() -> 1.0));
+        this.keyframes.view.addSheet(new UIKeyframeSheet("shake_intensity", UIKeys.CAMERA_PANELS_SHAKE_AMOUNT, 0xFF5555, this.clip.intensityChannel, null).icon(Icons.CAMERA_SHAKE).seed(() -> 1.0));
         this.keyframes.view.addSheet(new UIKeyframeSheet("shake_frequency", UIKeys.CAMERA_PANELS_SHAKE_FREQUENCY, 0xFFAA00, this.clip.frequencyChannel, null).icon(Icons.REFRESH).seed(() -> 1.0));
         this.keyframes.view.addSheet(new UIKeyframeSheet("shake_fov", UIKeys.CAMERA_PANELS_SHAKE_FOV_WEIGHT, 0x55AAFF, this.clip.fovChannel, null).icon(Icons.FULLSCREEN).seed(() -> 1.0));
         this.keyframes.view.addSheet(new UIKeyframeSheet("shake_roll", UIKeys.CAMERA_PANELS_SHAKE_ROLL_WEIGHT, 0xAA55FF, this.clip.rollChannel, null).icon(Icons.ORBIT).seed(() -> 1.0));

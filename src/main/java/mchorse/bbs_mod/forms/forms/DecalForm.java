@@ -11,7 +11,7 @@ import mchorse.bbs_mod.utils.colors.Color;
 
 public class DecalForm extends Form
 {
-    public static final Icon ICON = Icons.BRUSH;
+    public static final Icon ICON = Icons.DECAL;
 
     public final ValueLink texture = new ValueLink("texture", null);
     public final ValueColor color = new ValueColor("color", Color.white());

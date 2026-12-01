@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.framework.elements.layout;
 
+import mchorse.bbs_mod.ui.utils.SlantedShapes;
 import mchorse.bbs_mod.ui.framework.elements.overlay.OverlayAnimation;
 import mchorse.bbs_mod.ui.framework.elements.overlay.SlideState;
 
@@ -2095,20 +2096,9 @@ public class UIDockLayout extends UIElement
             context.batcher.box(a.x, a.ey() - 1, a.ex(), a.ey(), 0x22FFFFFF);
 
             Icon icon = this.layout.getDockPanelIcon(this.panelId);
-            if (icon != null)
-            {
-                context.batcher.icon(icon, Colors.WHITE, a.x + 3, a.y + 1, 16, 16);
-            }
-
             IKey label = this.layout.getPanelLabel(this.panelId);
-            if (label != null)
-            {
-                String title = label.get();
-                if (!title.isEmpty())
-                {
-                    context.batcher.text(title, a.x + 22, a.y + (a.h - 9) / 2 + 1, 0xFFD0D0D0);
-                }
-            }
+
+            SlantedShapes.header(context, a, icon, label == null ? "" : label.get(), a.h);
 
             if (!this.layout.isCorePanel(this.panelId))
             {

@@ -9,7 +9,7 @@
     "block.bbs.chroma_black": "کالا کرومہ",
     "block.bbs.chroma_white": "سفید کرومہ",
     "item.bbs.gun": "BBS بندوق",
-    "itemGroup.bbs.main": "BBS ماڈ",
+    "itemGroup.bbs.main": "Blockbuster Catalyst Studio",
 
     "key.bbs.item_editor": "آئٹم ایڈیٹر",
     "key.bbs.dashboard": "ڈیش بورڈ",
@@ -21,7 +21,7 @@
     "key.bbs.record_replay": "موجودہ ری پلے ریکارڈ کریں",
     "key.bbs.teleport": "موجودہ ری پلے پر ٹیلی پورٹ کریں",
     "key.bbs.zoom": "زوم کریں (BBS بندوق)",
-    "category.bbs.main": "BBS ماڈ",
+    "category.bbs.main": "Blockbuster Catalyst Mod",
 
     "gamerule.bbsEditing": "BBS ماڈ کی ایڈیٹنگ کی اجازت"
 }

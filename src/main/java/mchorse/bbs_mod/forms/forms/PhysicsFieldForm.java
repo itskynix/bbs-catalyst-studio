@@ -10,7 +10,7 @@ import java.util.function.Supplier;
 
 public class PhysicsFieldForm extends Form
 {
-    public static final Icon ICON = Icons.GLOBE;
+    public static final Icon ICON = Icons.PHYSICS_FIELD;
 
     public static final int MODE_ZERO_G = 0;
     public static final int MODE_BIG_RIP = 1;

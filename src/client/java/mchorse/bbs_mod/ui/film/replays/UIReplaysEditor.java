@@ -335,7 +335,7 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
         this.graphToggle.tooltip(UIKeys.KEYFRAMES_GRAPH_EDITOR, Direction.RIGHT);
         this.graphToggle.highlight(() -> this.keyframeEditor != null && this.keyframeEditor.view.isEditing(), Direction.LEFT);
 
-        this.povToggle = new UIIcon(Icons.USER, b -> this.setPovMode(true));
+        this.povToggle = new UIIcon(Icons.LOOKING, b -> this.setPovMode(true));
         this.povToggle.tooltip(UIKeys.FILM_REPLAY_POV_TIMELINE, Direction.RIGHT);
 
         this.povBar = new UITimelineCategoryBar(CATEGORY_BAR_WIDTH * 4).noSeparator();

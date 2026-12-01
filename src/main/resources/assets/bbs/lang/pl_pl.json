@@ -9,7 +9,7 @@
     "block.bbs.chroma_black": "Czarna barwa",
     "block.bbs.chroma_white": "Biała barwa",
     "item.bbs.gun": "BBS pistolet",
-    "itemGroup.bbs.main": "BBS mod",
+    "itemGroup.bbs.main": "Blockbuster Catalyst Studio",
 
     "key.bbs.item_editor": "Edytor itemów",
     "key.bbs.dashboard": "Panel sterowania",
@@ -21,7 +21,7 @@
     "key.bbs.record_replay": "Nagraj bieżącą powtórkę",
     "key.bbs.teleport": "Teleportuj do bieżącej powtórki",
     "key.bbs.zoom": "Zoom (Pistoletu BBS)",
-    "category.bbs.main": "BBS mod",
+    "category.bbs.main": "Blockbuster Catalyst Mod",
 
     "gamerule.bbsEditing": "Pozwolenia na edycję modu BBS"
 }

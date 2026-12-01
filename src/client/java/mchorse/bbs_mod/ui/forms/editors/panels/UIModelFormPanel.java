@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.forms.editors.panels;
 
+import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.constraints.JitterControl;
 import mchorse.bbs_mod.forms.forms.ModelForm;
@@ -116,7 +117,7 @@ public class UIModelFormPanel extends UIFormPanel<ModelForm>
         this.buildJitterSection();
         this.buildMaterialValueSection();
 
-        this.options.add(this.pickModel, this.pickDamagedModel, this.damaged, this.pick, this.poseEditor, this.jitterSection, this.materialValueSection, this.capeSection);
+        this.options.add(this.pickModel, this.pickDamagedModel, this.damaged, this.pick, UI.label(L10n.lang("bbs.ui.forms.editors.model.bones_header")).marginTop(6), this.poseEditor, this.jitterSection, this.materialValueSection, this.capeSection);
     }
 
     @Override

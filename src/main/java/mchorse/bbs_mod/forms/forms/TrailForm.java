@@ -9,7 +9,7 @@ import mchorse.bbs_mod.settings.values.core.ValueLink;
 
 public class TrailForm extends Form
 {
-    public static final Icon ICON = Icons.PLAY;
+    public static final Icon ICON = Icons.TRAIL;
 
     public final ValueLink texture = new ValueLink("texture", Link.assets("textures/default_trail.png"));
     public final ValueFloat length = new ValueFloat("length", 10F);

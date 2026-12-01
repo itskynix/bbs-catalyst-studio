@@ -420,7 +420,7 @@ public class UINleInspector extends UIElement
     {
         UIIcon prev = this.keyArrow(true, () -> this.jump(neighbour.applyAsInt(-1)));
         UIIcon next = this.keyArrow(false, () -> this.jump(neighbour.applyAsInt(1)));
-        UIIcon diamond = new UIIcon(Icons.ADD, (b) -> toggle.run())
+        UIIcon diamond = new UIIcon(Icons.KEYFRAME_DIAMOND, (b) -> toggle.run())
         {
             @Override
             protected void renderSkin(UIContext context)

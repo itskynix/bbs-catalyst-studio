@@ -13,7 +13,7 @@ import net.minecraft.registry.Registries;
 
 public class ItemForm extends Form implements ILatticeForm
 {
-    public static final Icon ICON = Icons.LINE;
+    public static final Icon ICON = Icons.ITEM;
 
     public final ValueItemStack stack = new ValueItemStack("item_stack");
     public final ValueModelTransformationMode modelTransform = new ValueModelTransformationMode("modelTransform", ModelTransformationMode.NONE);

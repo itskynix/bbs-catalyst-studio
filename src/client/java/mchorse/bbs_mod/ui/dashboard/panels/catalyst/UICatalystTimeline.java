@@ -142,7 +142,7 @@ public class UICatalystTimeline extends UITimelineCanvas
                 menu.icon(MenuVerb.REMOVE, this::deleteSelected);
                 menu.icon(MenuVerb.COPY, this::duplicateSelected);
 
-                menu.action(Icons.CUT, IKey.raw("Cut / Split (C)"), this::cutSelected);
+                menu.action(Icons.BLADE_TOOL, IKey.raw("Cut / Split (C)"), this::cutSelected);
                 menu.action(Icons.TRASH, IKey.raw("Ripple Delete (Shift + Del)"), this::rippleDeleteSelected);
                 menu.action(Icons.COPY, IKey.raw("Duplicate"), this::duplicateSelected);
                 menu.action(Icons.REMOVE, IKey.raw("Delete (Del)"), this::deleteSelected);
@@ -435,6 +435,7 @@ public class UICatalystTimeline extends UITimelineCanvas
         this.vertical.area.h = Math.max(0, this.area.ey() - rulerBottom);
 
         this.xAxis.area = this.area;
+        this.xAxis.unfloor();
     }
 
     public void updateScrollSize()
@@ -1949,7 +1950,7 @@ public class UICatalystTimeline extends UITimelineCanvas
 
         context.batcher.box(btnX, btnY, btnX + btnW, btnY + btnH, btnBg);
         context.batcher.outline(btnX, btnY, btnX + btnW, btnY + btnH, btnBorder, 1);
-        context.batcher.icon(Icons.MAGNET, btnIcon, btnX + 1, btnY);
+        context.batcher.icon(Icons.MAGNET_SNAP, btnIcon, btnX + 1, btnY);
     }
 
     @Override

@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.ui.film;
 
+import mchorse.bbs_mod.ui.dashboard.panels.landing.UIScopeToggle;
+import mchorse.bbs_mod.ui.dashboard.panels.landing.StudioSidebar;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
@@ -33,7 +35,6 @@ import mchorse.bbs_mod.utils.DataPath;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.resources.Pixels;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.util.math.MatrixStack;
 import org.lwjgl.glfw.GLFW;
 
 import java.io.File;
@@ -58,6 +59,8 @@ public class UIFilmHubScreen extends UILandingScreen
     private final UIElement card;
     private final UIElement searchContainer;
     private UIHubCreateButton createBtn;
+    private StudioSidebar sidebar;
+    private UIScopeToggle scope;
     private final UITextbox searchBox;
     private final UIElement projectsPanel;
     private final UILabel recentTitle;
@@ -66,8 +69,6 @@ public class UIFilmHubScreen extends UILandingScreen
 
     private Set<String> known;
     private String searchQuery = "";
-
-    private static final int TUTORIALS_WIDTH = 200;
 
     private final UIElement tutorialsPanel;
     private final UIScrollView tutorialsList;
@@ -82,21 +83,20 @@ public class UIFilmHubScreen extends UILandingScreen
         this.add(new UIRenderable((context) -> this.backdrop.render(context, this.area)));
 
         this.card = new UIElement();
-        this.card.relative(this).xy(0.5F, 0.5F).anchor(0.5F);
+        this.card.relative(this).wh(1F, 1F);
 
-        UIElement header = new UIElement();
-        header.relative(this.card).x(0).y(8).w(1F).h(34);
-        header.add(new UIRenderable((context) -> this.renderHeader(context, header.area)));
+        this.sidebar = new StudioSidebar(UIFilmPanel.class);
+        this.sidebar.relative(this.card).w(180).h(1F);
 
         this.searchContainer = new UIElement();
-        this.searchContainer.relative(this.card).x(0.5F).y(46).w(340).h(24).anchor(0.5F, 0F);
+        this.searchContainer.relative(this.card).x(14).y(134).w(132).h(22);
 
         this.searchBox = new UITextbox(this::onSearchChanged).placeholder(UIKeys.FILM_HUB_SEARCH);
         this.searchBox.background(false);
         this.searchBox.relative(this.searchContainer).x(24).y(0).w(1F, -30).h(1F);
 
         this.createBtn = new UIHubCreateButton(UIKeys.FILM_HUB_CREATE_FILM, (b) -> this.filmPanel.addNewData(this.getContext()));
-        this.createBtn.relative(this.card).x(0.5F).y(76).w(340).h(26).anchor(0.5F, 0F);
+        this.createBtn.relative(this.card).x(14).y(104).w(132).h(24);
 
         this.searchContainer.add(new UIRenderable((context) ->
         {
@@ -111,10 +111,6 @@ public class UIFilmHubScreen extends UILandingScreen
         }));
 
         this.searchContainer.add(this.searchBox);
-
-        UILabel badge = UI.label(UIKeys.FILM_HUB_EDITOR_BADGE).color(Colors.setA(Colors.WHITE, 0.45F));
-        badge.labelAnchor(0.5F, 0.5F);
-        badge.relative(this.card).x(0.5F).y(108).w(1F).h(12).anchor(0.5F, 0F);
 
         this.projectsPanel = new UIElement()
         {
@@ -131,21 +127,10 @@ public class UIFilmHubScreen extends UILandingScreen
                 return false;
             }
         };
-        this.projectsPanel.relative(this.card).x(TUTORIALS_WIDTH + 16).y(126).w(1F, -(TUTORIALS_WIDTH + 24)).h(1F, -134);
-        this.projectsPanel.add(new UIRenderable((context) ->
-        {
-            Area a = this.projectsPanel.area;
-            int bg = 0xf00c1017;
-            int border = BBSSettings.color(BBSSettings.dividerColor(), Colors.A12);
-
-            context.batcher.dropShadow(a.x, a.y, a.ex(), a.ey(), 8, Colors.A50, 0);
-            context.batcher.box(a.x, a.y, a.ex(), a.ey(), bg);
-            context.batcher.outline(a.x, a.y, a.ex(), a.ey(), border);
-        }));
-
+        this.projectsPanel.relative(this.card).x(184).y(10).w(1F, -196).h(1F, -20);
         this.recentTitle = UI.label(UIKeys.FILM_HUB_RECENT_PROJECTS).color(Colors.setA(Colors.WHITE, 0.65F));
         this.recentTitle.labelAnchor(0, 0.5F);
-        this.recentTitle.relative(this.projectsPanel).xy(10, 5).w(1F, -60).h(16);
+        this.recentTitle.relative(this.projectsPanel).xy(128, 4).w(1F, -184).h(16);
 
         UIIcon openFolderBtn = new UIIcon(Icons.FOLDER, (b) -> UIUtils.openFolder(BBSMod.getFilms().getFolder()));
         openFolderBtn.tooltip(UIKeys.HUB_OPEN_FOLDER);
@@ -165,21 +150,14 @@ public class UIFilmHubScreen extends UILandingScreen
         this.cardsGrid.scroll();
         this.cardsGrid.width(136).height(108);
 
-        this.projectsPanel.add(this.recentTitle, openFolderBtn, refreshBtn, this.cardsScroll);
+        this.scope = new UIScopeToggle(this::refresh);
+        this.scope.relative(this.projectsPanel).xy(8, 4).wh(112, 16);
+
+        this.projectsPanel.add(this.scope, this.recentTitle, openFolderBtn, refreshBtn, this.cardsScroll);
         this.projectsPanel.add(new UIRenderable(this::renderEmptyHint));
 
         this.tutorialsPanel = new UIElement();
-        this.tutorialsPanel.relative(this.card).x(8).y(126).w(TUTORIALS_WIDTH).h(1F, -134);
-        this.tutorialsPanel.add(new UIRenderable((context) ->
-        {
-            Area a = this.tutorialsPanel.area;
-            int border = BBSSettings.color(BBSSettings.dividerColor(), Colors.A12);
-
-            context.batcher.dropShadow(a.x, a.y, a.ex(), a.ey(), 8, Colors.A50, 0);
-            context.batcher.box(a.x, a.y, a.ex(), a.ey(), 0xf00c1017);
-            context.batcher.outline(a.x, a.y, a.ex(), a.ey(), border);
-        }));
-
+        this.tutorialsPanel.relative(this.card).x(10).y(164).w(140).h(1F, -172);
         UILabel tutorialsTitle = UI.label(UIKeys.FILM_TUTORIALS_TITLE).color(Colors.setA(Colors.WHITE, 0.65F));
 
         tutorialsTitle.labelAnchor(0, 0.5F);
@@ -197,7 +175,7 @@ public class UIFilmHubScreen extends UILandingScreen
 
         this.tutorialsPanel.add(tutorialsTitle, this.tutorialsList);
 
-        this.card.add(header, this.searchContainer, this.createBtn, badge, this.tutorialsPanel, this.projectsPanel);
+        this.card.add(this.sidebar, this.searchContainer, this.createBtn, this.tutorialsPanel, this.projectsPanel);
         this.add(this.card);
 
         this.refresh();
@@ -248,34 +226,25 @@ public class UIFilmHubScreen extends UILandingScreen
             recentTimes.put(entry.id, entry.time);
         }
 
-        if (!this.searchQuery.isEmpty())
-        {
-            this.recentTitle.label = UIKeys.HUB_SEARCHING.format(this.searchQuery);
-        }
-        else if (recentList.isEmpty())
-        {
-            this.recentTitle.label = UIKeys.FILM_HUB_ALL;
-        }
-        else
-        {
-            this.recentTitle.label = UIKeys.FILM_HUB_RECENT_PROJECTS;
-        }
+        this.recentTitle.label = this.searchQuery.isEmpty() ? IKey.EMPTY : UIKeys.HUB_SEARCHING.format(this.searchQuery);
 
         Set<String> candidates = new LinkedHashSet<>();
 
         if (this.searchQuery.isEmpty())
         {
-            for (ValueRecentData.Entry entry : recentList)
+            if (this.scope.isRecent(!recentList.isEmpty()) || this.known == null)
             {
-                if (this.known == null || this.known.contains(entry.id))
+                for (ValueRecentData.Entry entry : recentList)
                 {
-                    candidates.add(entry.id);
+                    if (this.known == null || this.known.contains(entry.id))
+                    {
+                        candidates.add(entry.id);
+                    }
                 }
             }
-
-            if (candidates.isEmpty() && this.known != null)
+            else
             {
-                candidates.addAll(this.known);
+                this.known.stream().sorted(String.CASE_INSENSITIVE_ORDER).forEach(candidates::add);
             }
         }
         else
@@ -337,17 +306,14 @@ public class UIFilmHubScreen extends UILandingScreen
     @Override
     public void resize()
     {
-        int maxW = Math.min(720, Math.max(360, this.area.w - 40));
-        int maxH = Math.min(470, Math.max(250, this.area.h - 30));
-        int tutorialsW = Math.max(130, Math.min(TUTORIALS_WIDTH, (int) (maxW * 0.3F)));
+        int side = StudioSidebar.widthFor(this.area.w);
+        int inner = side - StudioSidebar.SLANT - 24;
 
-        this.card.wh(maxW, maxH);
-        this.tutorialsPanel.w(tutorialsW);
-        this.projectsPanel.x(tutorialsW + 16).w(1F, -(tutorialsW + 24));
-
-        int searchW = Math.min(360, maxW - 32);
-        this.searchContainer.w(searchW);
-        this.createBtn.w(searchW);
+        this.sidebar.w(side);
+        this.searchContainer.w(inner);
+        this.createBtn.w(inner);
+        this.projectsPanel.x(side + 4).w(1F, -(side + 16));
+        this.tutorialsPanel.w(inner + 4);
 
         super.resize();
 
@@ -375,29 +341,6 @@ public class UIFilmHubScreen extends UILandingScreen
         }
 
         return super.subKeyPressed(context);
-    }
-
-    private void renderHeader(UIContext context, Area area)
-    {
-        FontRenderer font = context.batcher.getFont();
-        MatrixStack stack = context.batcher.getContext().getMatrices();
-
-        String title = "Blockbuster Catalyst Studio";
-        float scale = Math.min(2F, (area.w - 24) / (float) font.getWidth(title));
-        int titleW = (int) (font.getWidth(title) * scale);
-        int titleH = (int) (font.getHeight() * scale);
-
-        stack.push();
-        stack.translate(area.mx() - titleW / 2F, area.y, 0F);
-        stack.scale(scale, scale, 1F);
-        context.batcher.text(title, 0, 0, Colors.WHITE, true);
-        stack.pop();
-
-        String version = "version c1.4";
-        int verW = font.getWidth(version);
-        int verY = area.y + titleH + 2;
-        context.batcher.text(version, area.mx() - verW / 2, verY, Colors.setA(Colors.WHITE, 0.55F), false);
-        mchorse.bbs_mod.dev.DevStageBadge.renderHubTag(context.batcher, area.mx() + verW / 2 + 6, verY);
     }
 
     private void renderEmptyHint(UIContext context)

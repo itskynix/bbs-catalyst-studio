@@ -1385,8 +1385,8 @@ public class UIWorldTimeline extends UITimelineCanvas
                 }
 
                 Icon icon = WorldEventBlock.TYPE_FLIGHT_OPERATION.equals(block.operationType)
-                    ? Icons.PLANE
-                    : (WorldEventBlock.TYPE_STATION_DOORS.equals(block.operationType) ? Icons.TIME : Icons.FORWARD);
+                    ? Icons.FLIGHT_OPERATION
+                    : (WorldEventBlock.TYPE_STATION_DOORS.equals(block.operationType) ? Icons.STATION_DOORS : Icons.DISPATCH_TRAIN);
 
                 int textX = blockArea.x + 4;
 

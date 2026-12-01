@@ -1,5 +1,8 @@
 package mchorse.bbs_mod.ui.forms.editors;
 
+import mchorse.bbs_mod.l10n.L10n;
+import mchorse.bbs_mod.ui.utils.Area;
+import mchorse.bbs_mod.ui.utils.SlantedShapes;
 import mchorse.bbs_mod.api.client.editor.FormEditorTool;
 
 import mchorse.bbs_mod.BBSModClient;
@@ -279,7 +282,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor, IBo
                 this.area.render(context.batcher, BBSSettings.chromeSurface());
             }
         };
-        listToolbarBg.relative(listSection).xy(0, 0).w(1F).h(20);
+        listToolbarBg.relative(listSection).xy(0, 18).w(1F).h(20);
         this.addFormList = new UIIcon(Icons.ADD, (b) -> this.addBodyPart(new BodyPart("")));
         this.addFormList.tooltip(UIKeys.FORMS_EDITOR_CONTEXT_ADD);
         this.bodyPartGizmoIcon = new UIIcon(Icons.ALL_DIRECTIONS, (b) -> this.bodyPartGizmo = !this.bodyPartGizmo)
@@ -311,7 +314,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor, IBo
         this.removeFormList.tooltip(UIKeys.FORMS_EDITOR_CONTEXT_REMOVE);
 
         UIElement listToolbar = new UIElement();
-        listToolbar.relative(listSection).w(1F).h(20).row(0).padding(0).height(20);
+        listToolbar.relative(listSection).y(18).w(1F).h(20).row(0).padding(0).height(20);
         for (UIIcon icon : new UIIcon[] {this.addFormList, this.bodyPartGizmoIcon, this.copyFormList, this.pasteFormList, this.removeFormList})
         {
             UIElement cell = new UIElement();
@@ -319,8 +322,21 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor, IBo
             cell.add(icon);
             listToolbar.add(cell);
         }
-        this.formsList.relative(listSection).y(20).h(1F, -20).w(1F);
-        listSection.add(listToolbarBg, listToolbar, this.formsList);
+        this.formsList.relative(listSection).y(38).h(1F, -38).w(1F);
+
+        UIRenderable listHeader = new UIRenderable((context) ->
+        {
+            Area area = listSection.area;
+            int size = area.w * 3 / 4;
+            Area header = new Area(area.x, area.y, area.w, 18);
+
+            context.batcher.clip(area, context);
+            SlantedShapes.watermark(context, Icons.MORPH, area.x - size / 5, area.ey() - size, size, 0.08F);
+            context.batcher.unclip(context);
+            SlantedShapes.header(context, header, Icons.MORPH, L10n.lang("bbs.ui.forms.editor.parts").get(), 18);
+        });
+
+        listSection.add(listHeader, listToolbarBg, listToolbar, this.formsList);
 
         this.bodyPartEditor = new UIBodyPartEditor(this);
         this.bodyPartEditor.relative(this.forms).w(1F).y(1F).h(0).anchorY(1F);

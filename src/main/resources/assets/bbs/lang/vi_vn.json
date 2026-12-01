@@ -10,7 +10,7 @@
     "block.bbs.chroma_black": "Phông đen",
     "block.bbs.chroma_white": "Phông trắng",
     "item.bbs.gun": "Súng BBS",
-    "itemGroup.bbs.main": "BBS mod",
+    "itemGroup.bbs.main": "Blockbuster Catalyst Studio",
 
     "key.bbs.item_editor": "chỉnh vật phẩm",
     "key.bbs.dashboard": "Bảng điều khiển",
@@ -21,7 +21,7 @@
     "key.bbs.record_replay": "quay phát lại",
     "key.bbs.teleport": "Dịch chuyển đến phát lại hiện tại",
     "key.bbs.zoom": "Zoom (Súng BBS)",
-    "category.bbs.main": "BBS mod",
+    "category.bbs.main": "Blockbuster Catalyst Mod",
 
     "gamerule.bbsEditing": "Quyền chỉnh sửa của BBS mod"
 }

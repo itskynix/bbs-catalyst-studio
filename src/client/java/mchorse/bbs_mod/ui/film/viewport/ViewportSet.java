@@ -16,6 +16,7 @@ import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.context.DisabledContextAction;
+import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -659,9 +660,20 @@ public final class ViewportSet
         {
             for (ViewportLayout option : ViewportLayout.values())
             {
-                menu.action(Icons.LAYOUT, option.label, layout == option, () -> setLayout(option, preview));
+                menu.action(layoutIcon(option), option.label, layout == option, () -> setLayout(option, preview));
             }
         });
+    }
+
+    private static Icon layoutIcon(ViewportLayout option)
+    {
+        return switch (option)
+        {
+            case SINGLE -> Icons.VIEWPORT_1X;
+            case SPLIT_VERTICAL, SPLIT_HORIZONTAL -> Icons.VIEWPORT_2X;
+            case SPLIT_THREE -> Icons.VIEWPORT_3X;
+            case QUAD -> Icons.VIEWPORT_4X;
+        };
     }
 
     private static UIFilmPanel panel()

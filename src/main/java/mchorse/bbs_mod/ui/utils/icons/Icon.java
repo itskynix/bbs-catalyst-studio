@@ -28,6 +28,11 @@ public class Icon
         this.y = y;
         this.w = w;
         this.h = h;
+
+        if (Icons.ATLAS.equals(texture))
+        {
+            this.textureH = Icons.ATLAS_HEIGHT;
+        }
     }
 
     public Icon(Link texture, String id, int x, int y, int w, int h, int textureW, int textureH)

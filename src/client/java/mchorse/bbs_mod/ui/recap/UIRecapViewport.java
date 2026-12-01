@@ -42,10 +42,10 @@ public class UIRecapViewport extends UIElement
         this.previous = new UIRecapButton(() -> Icons.FRAME_PREV, UIRecapKeys.key("editor.previous_marker"), () -> editor.jump(false));
         this.play = new UIRecapButton(() -> editor.isPlaying() ? Icons.PAUSE : Icons.PLAY, UIRecapKeys.key("editor.play"), editor::togglePlayback).primary(() -> true);
         this.next = new UIRecapButton(() -> Icons.FRAME_NEXT, UIRecapKeys.key("editor.next_marker"), () -> editor.jump(true));
-        this.add = new UIRecapButton(() -> Icons.BOOKMARK, UIRecapKeys.key("editor.add_marker"), editor::addMarker);
-        this.remove = new UIRecapButton(() -> Icons.TRASH, UIRecapKeys.key("editor.remove_marker"), editor::removeMarker);
+        this.add = new UIRecapButton(() -> Icons.RECAP_MARKER_ADD, UIRecapKeys.key("editor.add_marker"), editor::addMarker);
+        this.remove = new UIRecapButton(() -> Icons.RECAP_MARKER_REMOVE, UIRecapKeys.key("editor.remove_marker"), editor::removeMarker);
 
-        this.flight = new UIRecapButton(() -> Icons.PLANE, UIKeys.CAMERA_EDITOR_KEYS_MODES_FLIGHT, editor::toggleFlight).primary(editor::isFlying);
+        this.flight = new UIRecapButton(() -> Icons.RECAP_FLIGHT, UIKeys.CAMERA_EDITOR_KEYS_MODES_FLIGHT, editor::toggleFlight).primary(editor::isFlying);
 
         this.add(this.previous, this.play, this.next, this.add, this.remove, this.flight);
     }

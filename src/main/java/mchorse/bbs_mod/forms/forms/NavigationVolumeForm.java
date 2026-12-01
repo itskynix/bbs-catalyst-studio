@@ -10,7 +10,7 @@ import java.util.function.Supplier;
 
 public class NavigationVolumeForm extends Form
 {
-    public static final Icon ICON = Icons.FULLSCREEN;
+    public static final Icon ICON = Icons.NAVIGATION_VOLUME;
 
     public static Supplier<String> displayNameSupplier = () -> "Navigation Volume";
 

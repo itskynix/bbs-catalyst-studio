@@ -267,7 +267,7 @@ public class UICinematicEffectsClip extends UIFxClip<CinematicEffectsClip>
     {
         this.keyframes.view.removeAllSheets();
 
-        UIKeyframeSheet.Section cinematic = new UIKeyframeSheet.Section("post_fx_cinematic", UIKeys.POST_FX_CINEMATIC, Icons.CAMERA, 0xf5a623);
+        UIKeyframeSheet.Section cinematic = new UIKeyframeSheet.Section("post_fx_cinematic", UIKeys.POST_FX_CINEMATIC, Icons.POST_PROCESS_STACK, 0xf5a623);
         int index = 0;
 
         for (FxClip.Channel fx : this.clip.fxChannels)

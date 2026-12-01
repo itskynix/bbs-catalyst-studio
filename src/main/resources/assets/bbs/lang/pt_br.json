@@ -9,7 +9,7 @@
     "block.bbs.chroma_black": "Chroma preto",
     "block.bbs.chroma_white": "Chroma branco",
     "item.bbs.gun": "Arma BBS",
-    "itemGroup.bbs.main": "BBS mod",
+    "itemGroup.bbs.main": "Blockbuster Catalyst Studio",
 
     "key.bbs.item_editor": "Editor de itens",
     "key.bbs.dashboard": "Painel de Controle",
@@ -20,5 +20,5 @@
     "key.bbs.record_replay": "Gravar reprodução atual",
     "key.bbs.teleport": "Teletransportar para a reprodução atual",
     "key.bbs.zoom": "Zoom (Arma BBS)",
-    "category.bbs.main": "BBS mod"
+    "category.bbs.main": "Blockbuster Catalyst Mod"
 }

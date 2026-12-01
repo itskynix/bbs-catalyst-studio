@@ -23,6 +23,11 @@ public abstract class UITimelineCanvas extends UIElement
     protected int initialX;
     protected int initialY;
 
+    protected UITimelineCanvas()
+    {
+        this.xAxis.floor(0D);
+    }
+
     public static void renderCursor(UIContext context, String label, Area area, int x)
     {
         FontRenderer font = context.batcher.getFont();

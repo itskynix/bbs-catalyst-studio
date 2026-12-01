@@ -16,6 +16,6 @@ public class UIVideoForm extends UIForm<VideoForm>
 
         this.registerPanel(this.defaultPanel, UIKeys.FORMS_EDITORS_VIDEO_TITLE, VideoForm.VIDEO_ICON);
         this.registerDefaultPanels();
-        this.registerPanel(new UIFormEffectsPanel<VideoForm>(this, (f) -> f.fx), UIKeys.FORMS_EDITORS_EFFECTS, Icons.SHAPES);
+        this.registerPanel(new UIFormEffectsPanel<VideoForm>(this, (f) -> f.fx), UIKeys.FORMS_EDITORS_EFFECTS, Icons.DISSOLVE_SHATTER);
     }
 }

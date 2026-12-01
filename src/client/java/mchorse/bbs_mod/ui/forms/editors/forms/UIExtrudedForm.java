@@ -20,7 +20,7 @@ public class UIExtrudedForm extends UIForm<ExtrudedForm>
 
         this.registerPanel(this.defaultPanel, UIKeys.FORMS_EDITORS_EXTRUDED_TITLE, ExtrudedForm.ICON);
         this.registerDefaultPanels();
-        this.registerPanel(new UIFormEffectsPanel<ExtrudedForm>(this, (f) -> f.fx), UIKeys.FORMS_EDITORS_EFFECTS, Icons.SHAPES);
+        this.registerPanel(new UIFormEffectsPanel<ExtrudedForm>(this, (f) -> f.fx), UIKeys.FORMS_EDITORS_EFFECTS, Icons.DISSOLVE_SHATTER);
 
         this.defaultPanel.keys().register(Keys.FORMS_PICK_TEXTURE, () ->
         {

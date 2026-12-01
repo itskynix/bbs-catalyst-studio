@@ -10,7 +10,7 @@ import mchorse.bbs_mod.utils.colors.Color;
 
 public class PortalForm extends Form
 {
-    public static final Icon ICON = Icons.FRUSTUM;
+    public static final Icon ICON = Icons.PORTAL;
 
     public static final int SHAPE_RECTANGLE = 0;
     public static final int SHAPE_CIRCLE = 1;

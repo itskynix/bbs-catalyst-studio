@@ -822,7 +822,7 @@ public class BBSSettings {
 		saccadicAngleThreshold = builder.getFloat("saccadic_angle_threshold", 35F, 1F, 180F);
 		saccadicCooldown = builder.getInt("saccadic_cooldown", 4, 0, 60);
 
-		builder.category("recap", Icons.STOPWATCH);
+		builder.category("recap", Icons.RECAP_STUDIO);
 		recapInstant = builder.getBoolean("instant", false);
 		recapInstantSeconds = builder.getInt("instant_seconds", 60, 10, 600);
 		recapBaseline = builder.getBoolean("baseline", true);

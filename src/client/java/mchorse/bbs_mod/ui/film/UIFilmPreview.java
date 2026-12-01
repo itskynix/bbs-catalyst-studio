@@ -392,7 +392,7 @@ public class UIFilmPreview extends UIElement
             }
         });
 
-        this.greenScreen = new UIIcon(Icons.BUCKET, (b) ->
+        this.greenScreen = new UIIcon(Icons.GREEN_SCREEN, (b) ->
         {
             BBSRendering.setGreenScreen(!BBSRendering.isGreenScreen());
             UIUtils.playClick();
@@ -403,7 +403,7 @@ public class UIFilmPreview extends UIElement
 
         if (IRIS_LOADED)
         {
-            this.shaders = new UIIcon(Icons.SUN, (b) ->
+            this.shaders = new UIIcon(() -> mchorse.bbs_mod.utils.iris.IrisUtils.areShadersEnabled() ? Icons.SHADER_ON : Icons.SHADER_OFF, (b) ->
             {
                 if (mchorse.bbs_mod.utils.iris.IrisUtils.toggleShaders())
                 {
@@ -415,7 +415,7 @@ public class UIFilmPreview extends UIElement
             this.shaders.noCulling();
         }
 
-        this.fullbright = new UIIcon(Icons.LIGHT, (b) ->
+        this.fullbright = new UIIcon(Icons.FULLBRIGHT, (b) ->
         {
             BBSRendering.setFullbright(!BBSRendering.isFullbright());
             UIUtils.playClick();
@@ -489,6 +489,11 @@ public class UIFilmPreview extends UIElement
 
             if (this.rounded)
             {
+                bgColor = Colors.setA(BBSSettings.primaryColor.get(), 0.85F);
+            }
+
+            if (this.rounded)
+            {
                 context.batcher.dropShadow(a.x, a.y, a.ex(), a.ey(), 3, 0x00000000, 0x33000000);
                 context.batcher.box(a.x + 1, a.y, a.ex() - 1, a.ey(), bgColor);
                 context.batcher.box(a.x, a.y + 1, a.x + 1, a.ey() - 1, bgColor);
@@ -506,9 +511,16 @@ public class UIFilmPreview extends UIElement
             }
             else
             {
-                context.batcher.dropShadow(a.x, a.y, a.ex(), a.ey(), 3, 0x00000000, 0x33000000);
-                context.batcher.box(a.x, a.y, a.ex(), a.ey(), bgColor);
-                context.batcher.outline(a.x, a.y, a.ex(), a.ey(), outlineColor);
+                boolean left = this == UIFilmPreview.this.leftWing;
+
+                for (int row = 0; row < a.h; row++)
+                {
+                    int slant = Math.round(6F * row / Math.max(1, a.h - 1));
+                    int from = left ? a.x - 6 + slant : a.x;
+                    int to = left ? a.ex() : a.ex() + 6 - slant;
+
+                    context.batcher.box(from, a.y + row, to, a.y + row + 1, bgColor);
+                }
             }
 
             for (IUIElement child : this.getChildren())

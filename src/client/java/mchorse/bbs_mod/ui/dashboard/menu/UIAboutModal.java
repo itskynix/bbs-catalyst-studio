@@ -8,7 +8,7 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
-import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.ui.utils.BrandLogo;
 import mchorse.bbs_mod.utils.colors.Colors;
 import net.minecraft.client.util.math.MatrixStack;
 
@@ -50,7 +50,7 @@ public class UIAboutModal extends UIOverlayPanel
         int cx = this.content.area.mx();
         int y = this.content.area.y + 14;
 
-        context.batcher.icon(Icons.FIVE_STAR, 0xFF4C9CFF, cx, y + 12, 0.5F, 0.5F);
+        BrandLogo.render(context, cx - 15, y - 4, 30);
         y += 34;
 
         this.scaled(context, "BBS CS", cx, y, 2F, Colors.WHITE);

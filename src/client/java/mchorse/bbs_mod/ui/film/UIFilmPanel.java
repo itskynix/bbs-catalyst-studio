@@ -262,7 +262,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             this.showPanel(this.replayEditor);
             this.replayEditor.setPovMode(false);
         });
-        this.openPovEditor = new UIIcon(Icons.USER, (b) -> this.openPovEditor());
+        this.openPovEditor = new UIIcon(Icons.LOOKING, (b) -> this.openPovEditor());
         this.openWorldEditor = new UIIcon(Icons.GLOBE, (b) -> this.showPanel(this.worldEditor));
 
         this.layoutLock = new UIIcon(() -> this.dock.isLocked() ? Icons.LOCKED : Icons.UNLOCKED, (b) -> this.toggleLayoutLock());
@@ -992,7 +992,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     {
         menu.action(Icons.CAMERA, UIKeys.MENU_TOOLS_CAMERA_EDITOR, this.cameraEditor.isVisible(), () -> this.openCameraEditor.clickItself());
         menu.action(Icons.EDITOR, UIKeys.MENU_TOOLS_REPLAY_EDITOR, this.replayEditor.isVisible() && !this.replayEditor.isPovMode(), () -> this.openReplayEditor.clickItself());
-        menu.action(Icons.VIDEO_CAMERA, UIKeys.MENU_TOOLS_POV_EDITOR, this.replayEditor.isVisible() && this.replayEditor.isPovMode(), () -> this.openPovEditor.clickItself());
+        menu.action(Icons.LOOKING, UIKeys.MENU_TOOLS_POV_EDITOR, this.replayEditor.isVisible() && this.replayEditor.isPovMode(), () -> this.openPovEditor.clickItself());
 
         if (MtrCompatHelper.isMtrLoaded())
         {
@@ -1968,9 +1968,9 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
             mchorse.bbs_mod.physics.PhysicsToolController.Tool picked = mchorse.bbs_mod.physics.PhysicsToolController.picked();
 
-            menu.action(picked == mchorse.bbs_mod.physics.PhysicsToolController.Tool.PHYSICS ? Icons.CHECKMARK : Icons.MAGNET, UIKeys.FILM_PHYSICS_TOOL_PHYSICS,
+            menu.action(picked == mchorse.bbs_mod.physics.PhysicsToolController.Tool.PHYSICS ? Icons.CHECKMARK : Icons.PHYSICS_GUN, UIKeys.FILM_PHYSICS_TOOL_PHYSICS,
                 () -> mchorse.bbs_mod.physics.PhysicsToolController.pick(mchorse.bbs_mod.physics.PhysicsToolController.Tool.PHYSICS));
-            menu.action(picked == mchorse.bbs_mod.physics.PhysicsToolController.Tool.GRAVITY ? Icons.CHECKMARK : Icons.SHARD, UIKeys.FILM_PHYSICS_TOOL_GRAVITY,
+            menu.action(picked == mchorse.bbs_mod.physics.PhysicsToolController.Tool.GRAVITY ? Icons.CHECKMARK : Icons.GRAVITY_GUN, UIKeys.FILM_PHYSICS_TOOL_GRAVITY,
                 () -> mchorse.bbs_mod.physics.PhysicsToolController.pick(mchorse.bbs_mod.physics.PhysicsToolController.Tool.GRAVITY));
             menu.action(Icons.DOWNLOAD, UIKeys.FILM_PHYSICS_GIVE_PHYSICS,
                 () -> mchorse.bbs_mod.physics.PhysicsToolController.give(mchorse.bbs_mod.items.PhysicsToolItem.Kind.PHYSICS));

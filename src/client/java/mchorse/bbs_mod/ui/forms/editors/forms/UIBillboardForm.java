@@ -20,7 +20,7 @@ public class UIBillboardForm extends UIForm<BillboardForm>
 
         this.registerPanel(this.defaultPanel, UIKeys.FORMS_EDITORS_BILLBOARD_TITLE, BillboardForm.ICON);
         this.registerDefaultPanels();
-        this.registerPanel(new UIFormEffectsPanel<BillboardForm>(this, (f) -> f.fx), UIKeys.FORMS_EDITORS_EFFECTS, Icons.SHAPES);
+        this.registerPanel(new UIFormEffectsPanel<BillboardForm>(this, (f) -> f.fx), UIKeys.FORMS_EDITORS_EFFECTS, Icons.DISSOLVE_SHATTER);
 
         this.defaultPanel.keys().register(Keys.FORMS_PICK_TEXTURE, () ->
         {

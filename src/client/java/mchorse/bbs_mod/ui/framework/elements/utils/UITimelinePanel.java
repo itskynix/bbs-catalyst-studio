@@ -1,5 +1,8 @@
 package mchorse.bbs_mod.ui.framework.elements.utils;
 
+import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.ui.utils.Area;
+import mchorse.bbs_mod.ui.utils.SlantedShapes;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -69,7 +72,13 @@ public abstract class UITimelinePanel extends UIElement
 
         if (label != null)
         {
-            EmptyStateRenderer.renderHint(context, this.emptyStateHost.area, label);
+            Area area = this.emptyStateHost.area;
+            int size = Math.min(area.w, area.h) * 2 / 3;
+
+            context.batcher.clip(area, context);
+            SlantedShapes.watermark(context, Icons.FILM, area.x - size / 5, area.my() - size / 2, size, 0.08F);
+            context.batcher.unclip(context);
+            EmptyStateRenderer.renderHint(context, area, label);
         }
     }
 

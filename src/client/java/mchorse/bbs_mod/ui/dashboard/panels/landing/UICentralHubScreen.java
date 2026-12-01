@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.ui.dashboard.panels.landing;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -16,6 +18,7 @@ import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.model_editor.UIModelEditorPanel;
 import mchorse.bbs_mod.ui.particles.UIParticleSchemePanel;
 import mchorse.bbs_mod.ui.utility.audio.UIAudioEditorPanel;
+import mchorse.bbs_mod.ui.utils.BrandLogo;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -24,32 +27,53 @@ import net.minecraft.client.util.math.MatrixStack;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Consumer;
 
 public class UICentralHubScreen extends UIElement
 {
+    private static final int STUDIOS = 4;
+    private static final int STAGE_MAX_W = 600;
+    private static final int STAGE_MAX_H = 220;
+    private static final int STAGE_MIN_H = 120;
+    private static final int HEADER_H = 92;
+    private static final int GAP = 4;
+    private static final int PILL_W = 108;
+    private static final int PILL_H = 22;
+    private static final int PILL_GAP = 8;
+    private static final float GROWTH = 0.55F;
+    private static final float SLANT = 0.1F;
+    private static final int MARK_SIZE = 156;
+    private static final int MARK_STRIP = 2;
 
-    private static final int CARD_W = 184;
-    private static final int CARD_H = 98;
-    private static final int GAP = 12;
-    private static final int BOX_PADDING = 26;
-    private static final int MAX_COLUMNS = 4;
+    private static final int[] PILL_CORNER = {6, 4, 2, 1, 1};
+
+    private static final int SURFACE = 0xf0111822;
+    private static final int SURFACE_HOVER = 0xf0162230;
+    private static final int BORDER = 0xff2a3140;
 
     private static final int DIMMED = Colors.setA(Colors.WHITE, 0.7F);
     private static final int MUTED = Colors.setA(Colors.WHITE, 0.5F);
 
-    private record Card(IKey name, IKey description, Icon icon, Class<? extends UIDashboardPanel> panel, boolean isNew)
+    private record Card(IKey name, IKey description, Icon icon, Class<? extends UIDashboardPanel> panel, List<Badge> badges)
     {}
 
+    private record Badge(IKey label, int color)
+    {}
+
+    private static final Badge NEW = new Badge(UIKeys.CENTRAL_HUB_BADGE_NEW, 0);
+    private static final Badge BETA = new Badge(IKey.constant("BETA"), 0xffd98a1f);
+    private static final Badge ALPHA = new Badge(IKey.constant("ALPHA"), 0xffd23f52);
+
     private static final List<Card> CARDS = List.of(
-        new Card(UIKeys.CENTRAL_HUB_CARD_FILMS_TITLE, UIKeys.CENTRAL_HUB_CARD_FILMS_DESC, Icons.FILM, UIFilmPanel.class, false),
-        new Card(UIKeys.CENTRAL_HUB_CARD_CATALYST_TITLE, UIKeys.CENTRAL_HUB_CARD_CATALYST_DESC, Icons.FIVE_STAR, UICatalystPanel.class, false),
-        new Card(UIKeys.CENTRAL_HUB_CARD_MMOTION_TITLE, UIKeys.CENTRAL_HUB_CARD_MMOTION_DESC, Icons.CURVES, UIMMotionPanel.class, true),
-        new Card(UIKeys.CENTRAL_HUB_CARD_RECAP_TITLE, UIKeys.CENTRAL_HUB_CARD_RECAP_DESC, Icons.STOPWATCH, UIRecapPanel.class, true),
-        new Card(UIKeys.CENTRAL_HUB_CARD_PARTICLES_TITLE, UIKeys.CENTRAL_HUB_CARD_PARTICLES_DESC, Icons.PARTICLE, UIParticleSchemePanel.class, false),
-        new Card(UIKeys.CENTRAL_HUB_CARD_MODELS_TITLE, UIKeys.CENTRAL_HUB_CARD_MODELS_DESC, Icons.POSE, UIModelEditorPanel.class, false),
-        new Card(UIKeys.CENTRAL_HUB_CARD_AUDIO_TITLE, UIKeys.CENTRAL_HUB_CARD_AUDIO_DESC, Icons.SOUND, UIAudioEditorPanel.class, false),
-        new Card(UIKeys.CENTRAL_HUB_CARD_TEXTURE_TITLE, UIKeys.CENTRAL_HUB_CARD_TEXTURE_DESC, Icons.MATERIAL, UITextureManagerPanel.class, false)
+        new Card(UIKeys.CENTRAL_HUB_CARD_FILMS_TITLE, UIKeys.CENTRAL_HUB_CARD_FILMS_DESC, Icons.FILM, UIFilmPanel.class, List.of()),
+        new Card(UIKeys.CENTRAL_HUB_CARD_CATALYST_TITLE, UIKeys.CENTRAL_HUB_CARD_CATALYST_DESC, Icons.CATALYST_STUDIO, UICatalystPanel.class, List.of(NEW)),
+        new Card(UIKeys.CENTRAL_HUB_CARD_MMOTION_TITLE, UIKeys.CENTRAL_HUB_CARD_MMOTION_DESC, Icons.MMOTION_STUDIO, UIMMotionPanel.class, List.of(NEW, BETA)),
+        new Card(UIKeys.CENTRAL_HUB_CARD_RECAP_TITLE, UIKeys.CENTRAL_HUB_CARD_RECAP_DESC, Icons.RECAP_STUDIO, UIRecapPanel.class, List.of(NEW, ALPHA)),
+        new Card(UIKeys.CENTRAL_HUB_CARD_PARTICLES_TITLE, UIKeys.CENTRAL_HUB_CARD_PARTICLES_DESC, Icons.PARTICLE, UIParticleSchemePanel.class, List.of()),
+        new Card(UIKeys.CENTRAL_HUB_CARD_MODELS_TITLE, UIKeys.CENTRAL_HUB_CARD_MODELS_DESC, Icons.POSE, UIModelEditorPanel.class, List.of()),
+        new Card(UIKeys.CENTRAL_HUB_CARD_AUDIO_TITLE, UIKeys.CENTRAL_HUB_CARD_AUDIO_DESC, Icons.SOUND, UIAudioEditorPanel.class, List.of()),
+        new Card(UIKeys.CENTRAL_HUB_CARD_TEXTURE_TITLE, UIKeys.CENTRAL_HUB_CARD_TEXTURE_DESC, Icons.MATERIAL, UITextureManagerPanel.class, List.of())
     );
 
     public static List<Class<? extends UIDashboardPanel>> workspaces()
@@ -62,6 +86,43 @@ public class UICentralHubScreen extends UIElement
         }
 
         return out;
+    }
+
+    private static int inset(int[] corner, int row)
+    {
+        return row >= 0 && row < corner.length ? corner[row] : 0;
+    }
+
+    private static int shift(int[] rect, int row)
+    {
+        return Math.round(rect[4] * (rect[3] - 1 - row) / (float) (rect[3] - 1));
+    }
+
+    private static boolean contains(int[] rect, int mouseX, int mouseY)
+    {
+        if (mouseY < rect[1] || mouseY >= rect[1] + rect[3])
+        {
+            return false;
+        }
+
+        int left = rect[0] + (rect[4] == 0 ? 0 : shift(rect, mouseY - rect[1]));
+
+        return mouseX >= left && mouseX < left + rect[2];
+    }
+
+    private static int mix(int from, int to, float factor)
+    {
+        int result = 0;
+
+        for (int bits = 0; bits < 32; bits += 8)
+        {
+            int a = from >>> bits & 0xff;
+            int b = to >>> bits & 0xff;
+
+            result |= Math.round(a + (b - a) * factor) << bits;
+        }
+
+        return result;
     }
 
     private static Card cardOf(Class<? extends UIDashboardPanel> panel)
@@ -101,6 +162,13 @@ public class UICentralHubScreen extends UIElement
         return card == null ? IKey.constant(panel.getSimpleName()) : card.name();
     }
 
+    public static IKey descriptionOf(Class<? extends UIDashboardPanel> panel)
+    {
+        Card card = cardOf(panel);
+
+        return card == null ? IKey.EMPTY : card.description();
+    }
+
     public static Icon iconOf(Class<? extends UIDashboardPanel> panel)
     {
         Card card = cardOf(panel);
@@ -112,6 +180,8 @@ public class UICentralHubScreen extends UIElement
     private final Consumer<Class<? extends UIDashboardPanel>> picker;
 
     private final List<int[]> rects = new ArrayList<>();
+    private final float[] grow = new float[STUDIOS];
+    private long lastFrame;
 
     private HubChangelog changelog;
     private final int[] creditsRect = new int[4];
@@ -160,9 +230,7 @@ public class UICentralHubScreen extends UIElement
 
         for (int i = 0; i < this.rects.size(); i++)
         {
-            int[] r = this.rects.get(i);
-
-            if (context.mouseX >= r[0] && context.mouseX < r[2] && context.mouseY >= r[1] && context.mouseY < r[3])
+            if (contains(this.rects.get(i), context.mouseX, context.mouseY))
             {
                 if (isLocked(CARDS.get(i).panel()))
                 {
@@ -185,50 +253,25 @@ public class UICentralHubScreen extends UIElement
     {
         this.backdrop.render(context, this.area);
 
-        FontRenderer font = context.batcher.getFont();
         int primary = Colors.A100 | BBSSettings.primaryColor.get();
         int cx = this.area.mx();
 
-        int fh = font.getHeight();
-        int hy = this.area.y + 22;
-        String welcome = UIKeys.CENTRAL_HUB_WELCOME.get();
+        int stageW = Math.min(STAGE_MAX_W, this.area.w - 60);
+        int stageH = Math.max(STAGE_MIN_H, Math.min(STAGE_MAX_H, this.area.h - HEADER_H - PILL_H - 54));
+        int spare = this.area.h - HEADER_H - stageH - PILL_H - 40;
+        int top = this.area.y + Math.max(0, spare / 3);
 
-        this.scaledText(context, UIKeys.CENTRAL_HUB_TITLE.get(), cx, hy, 2F, Colors.WHITE);
-        hy += fh * 2 + 10;
-
-        context.batcher.text(welcome, cx - font.getWidth(welcome) / 2, hy, DIMMED, false);
-        hy += fh + 6;
-
-        this.scaledText(context, UIKeys.CENTRAL_HUB_SUBTITLE.get(), cx, hy, 1.5F, primary);
-        hy += (int) (fh * 1.5F);
-
-        int columns = Math.max(1, Math.min(MAX_COLUMNS, (this.area.w - 120 - BOX_PADDING * 2 + GAP) / (CARD_W + GAP)));
-        int rows = (CARDS.size() + columns - 1) / columns;
-        int gridW = columns * CARD_W + (columns - 1) * GAP;
-        int gridH = rows * CARD_H + (rows - 1) * GAP;
-        int boxW = gridW + BOX_PADDING * 2;
-        int boxH = gridH + BOX_PADDING * 2;
-        int top = hy + 22;
-        int boxX = cx - boxW / 2;
-        int spare = this.area.ey() - top - boxH;
-        int boxY = top + Math.max(0, Math.min(spare - 24, spare / 3));
-
-        context.batcher.dropShadow(boxX, boxY, boxX + boxW, boxY + boxH, 14, Colors.A50, 0);
-        context.batcher.box(boxX, boxY, boxX + boxW, boxY + boxH, Colors.setA(0x0b0e16, 0.72F));
-        context.batcher.outline(boxX, boxY, boxX + boxW, boxY + boxH, Colors.setA(Colors.WHITE, 0.12F));
-
+        this.renderHeader(context, cx, top + 8);
         this.rects.clear();
+        this.layoutStage(cx, top + HEADER_H, stageW, stageH);
+        this.animate(context);
 
-        for (int i = 0; i < CARDS.size(); i++)
+        for (int i = 0; i < STUDIOS; i++)
         {
-            int col = i % columns;
-            int row = i / columns;
-            int x = boxX + BOX_PADDING + col * (CARD_W + GAP);
-            int y = boxY + BOX_PADDING + row * (CARD_H + GAP);
-
-            this.rects.add(new int[] {x, y, x + CARD_W, y + CARD_H});
-            this.renderCard(context, CARDS.get(i), x, y, primary);
+            this.renderColumn(context, CARDS.get(i), this.rects.get(i), this.grow[i], primary);
         }
+
+        this.renderTools(context, cx, top + HEADER_H + stageH + 14, stageW, primary);
 
         String credits = mchorse.bbs_mod.l10n.L10n.lang("bbs.credits.link").get();
         int creditsW = context.batcher.getFont().getWidth(credits);
@@ -289,58 +332,263 @@ public class UICentralHubScreen extends UIElement
         }
     }
 
-    private void renderCard(UIContext context, Card card, int x, int y, int primary)
+    private void renderHeader(UIContext context, int cx, int y)
     {
         FontRenderer font = context.batcher.getFont();
-        boolean hover = context.mouseX >= x && context.mouseX < x + CARD_W && context.mouseY >= y && context.mouseY < y + CARD_H && this.area.isInside(context);
-        int ex = x + CARD_W;
-        int ey = y + CARD_H;
+        String subtitle = UIKeys.CENTRAL_HUB_TITLE.get().toUpperCase(Locale.ROOT);
+        int spacing = 3;
+        int width = -spacing;
 
-        if (hover)
+        BrandLogo.render(context, cx - 16, y, 32);
+        this.scaledText(context, "BBS CS", cx, y + 38, 2F, Colors.WHITE);
+
+        for (int i = 0; i < subtitle.length(); i++)
         {
-            context.batcher.dropShadow(x, y, ex, ey, 10, Colors.setA(primary, 0.45F), 0);
+            width += font.getWidth(String.valueOf(subtitle.charAt(i))) + spacing;
         }
 
-        context.batcher.box(x, y, ex, ey, hover ? 0xf01a2030 : 0xe0121722);
-        context.batcher.gradientVBox(x, y, ex, y + 40, Colors.setA(primary, hover ? 0.28F : 0.14F), Colors.setA(primary, 0F));
-        context.batcher.outline(x, y, ex, ey, hover ? primary : Colors.setA(Colors.WHITE, 0.14F));
-        context.batcher.box(x, y, x + 2, ey, hover ? primary : Colors.setA(primary, 0.6F));
+        int x = cx - width / 2;
 
-        context.batcher.icon(card.icon(), Colors.WHITE, x + 14, y + 14);
-        context.batcher.text("§l" + card.name().get(), x + 40, y + 19, Colors.WHITE, false);
-
-        List<String> lines = font.wrap(card.description().get(), CARD_W - 28);
-        int lineY = y + 44;
-
-        for (int i = 0; i < Math.min(3, lines.size()); i++)
+        for (int i = 0; i < subtitle.length(); i++)
         {
-            context.batcher.text(lines.get(i), x + 14, lineY, hover ? DIMMED : MUTED, false);
+            String letter = String.valueOf(subtitle.charAt(i));
 
-            lineY += font.getHeight() + 3;
+            context.batcher.text(letter, x, y + 60, MUTED, false);
+
+            x += font.getWidth(letter) + spacing;
         }
+    }
+
+    private void layoutStage(int cx, int y, int stageW, int stageH)
+    {
+        int slant = Math.round(stageH * SLANT);
+        float total = 0F;
+
+        for (float value : this.grow)
+        {
+            total += 1F + GROWTH * value;
+        }
+
+        float unit = (stageW - GAP * (STUDIOS - 1)) / total;
+        float x = cx - (stageW + slant) / 2F;
+
+        for (int i = 0; i < STUDIOS; i++)
+        {
+            float width = unit * (1F + GROWTH * this.grow[i]);
+
+            this.rects.add(new int[] {Math.round(x), y, Math.round(x + width) - Math.round(x), stageH, slant});
+
+            x += width + GAP;
+        }
+    }
+
+    private void animate(UIContext context)
+    {
+        long now = System.nanoTime();
+        float delta = Math.min(0.1F, (now - this.lastFrame) / 1_000_000_000F);
+        float factor = 1F - (float) Math.exp(-delta * 14F);
+        boolean active = this.changelog == null && this.area.isInside(context);
+
+        this.lastFrame = now;
+
+        for (int i = 0; i < STUDIOS; i++)
+        {
+            float target = active && contains(this.rects.get(i), context.mouseX, context.mouseY) ? 1F : 0F;
+
+            this.grow[i] += (target - this.grow[i]) * factor;
+        }
+    }
+
+    private void renderColumn(UIContext context, Card card, int[] rect, float grow, int primary)
+    {
+        int x = rect[0];
+        int y = rect[1];
+        int w = rect[2];
+        int h = rect[3];
+        int surface = mix(SURFACE, SURFACE_HOVER, grow);
+        int glow = mix(surface, Colors.setA(primary, 1F), 0.24F * grow);
+        int border = mix(BORDER, primary, grow);
+
+        for (int row = 0; row < h; row++)
+        {
+            int left = x + shift(rect, row);
+            boolean edge = row == 0 || row == h - 1;
+            float depth = Math.max(0F, (row / (float) h - 0.3F) / 0.7F);
+
+            context.batcher.box(left, y + row, left + w, y + row + 1, edge ? border : mix(surface, glow, depth));
+            context.batcher.box(left, y + row, left + 1, y + row + 1, border);
+            context.batcher.box(left + w - 1, y + row, left + w, y + row + 1, border);
+
+            for (int ring = 1; grow > 0.05F && ring <= 5; ring++)
+            {
+                int halo = Colors.setA(primary, 0.3F * grow * (1F - ring / 6F));
+
+                context.batcher.box(left - ring, y + row, left - ring + 1, y + row + 1, halo);
+                context.batcher.box(left + w + ring - 1, y + row, left + w + ring, y + row + 1, halo);
+            }
+        }
+
+        this.renderWatermark(context, card.icon(), rect, grow);
+        this.renderColumnText(context, card, rect, grow);
+        renderBadges(context, card.panel(), x + rect[4] + w - 6 - badgesWidth(context, card), y + 6, primary);
 
         if (isLocked(card.panel()))
         {
-            context.batcher.box(x, y, ex, ey, 0x80000000);
-            context.batcher.icon(Icons.LOCKED, Colors.WHITE, x + CARD_W / 2, y + CARD_H / 2, 0.5F, 0.5F);
+            for (int row = 1; row < h - 1; row++)
+            {
+                int left = x + shift(rect, row);
 
-            if (hover)
+                context.batcher.box(left + 1, y + row, left + w - 1, y + row + 1, 0x80000000);
+            }
+
+            context.batcher.icon(Icons.LOCKED, Colors.WHITE, x + shift(rect, h / 2) + w / 2, y + h / 2, 0.5F, 0.5F);
+
+            if (contains(rect, context.mouseX, context.mouseY))
             {
                 this.lockedHover = true;
             }
         }
+    }
 
-        if (card.isNew())
+    private void renderWatermark(UIContext context, Icon icon, int[] rect, float grow)
+    {
+        Texture texture = BBSModClient.getTextures().getTexture(icon.texture);
+        int iconX = rect[0] + rect[4] / 2 - 30;
+        int iconY = rect[1] - 14;
+        int end = Math.min(rect[1] + rect[3] - 1, iconY + MARK_SIZE);
+        float scale = icon.w / (float) MARK_SIZE;
+
+        for (int y = rect[1] + 1; y < end; y += MARK_STRIP)
         {
-            String label = UIKeys.CENTRAL_HUB_BADGE_NEW.get();
-            int w = font.getWidth(label) + 24;
-            int bx = ex - w - 8;
-            int by = y + 8;
+            int left = rect[0] + shift(rect, y - rect[1]);
+            int from = Math.max(left + 1, iconX);
+            int to = Math.min(left + rect[2] - 1, iconX + MARK_SIZE);
+            float fade = Math.min(1F, (iconY + MARK_SIZE - y) / (MARK_SIZE * 0.6F));
+            float alpha = (0.17F + 0.23F * grow) * fade;
 
-            context.batcher.box(bx, by, bx + w, by + font.getHeight() + 6, primary);
-            context.batcher.icon(Icons.FIVE_STAR, Colors.WHITE, bx + 3, by + 3);
-            context.batcher.text(label, bx + 20, by + 4, Colors.WHITE, false);
+            if (to > from && alpha > 0.01F)
+            {
+                context.batcher.texturedBox(texture, Colors.setA(Colors.WHITE, alpha), from, y, to - from, MARK_STRIP,
+                    icon.x + (from - iconX) * scale, icon.y + (y - iconY) * scale,
+                    icon.x + (to - iconX) * scale, icon.y + (y + MARK_STRIP - iconY) * scale,
+                    icon.textureW, icon.textureH);
+            }
         }
+    }
+
+    private void renderColumnText(UIContext context, Card card, int[] rect, float grow)
+    {
+        FontRenderer font = context.batcher.getFont();
+        String name = "§l" + card.name().get();
+        int w = rect[2];
+        int nameY = rect[1] + rect[3] - 24 - Math.round(32F * grow);
+        int center = rect[0] + shift(rect, nameY - rect[1]) + w / 2;
+
+        context.batcher.text(name, center - font.getWidth(name) / 2, nameY, Colors.WHITE, false);
+
+        if (grow < 0.15F)
+        {
+            return;
+        }
+
+        List<String> lines = font.wrap(card.description().get(), w - 16);
+        int color = Colors.setA(Colors.WHITE, 0.8F * grow);
+
+        for (int i = 0; i < Math.min(3, lines.size()); i++)
+        {
+            int lineY = nameY + 15 + i * (font.getHeight() + 2);
+
+            if (lineY + font.getHeight() < rect[1] + rect[3])
+            {
+                int lineCenter = rect[0] + shift(rect, lineY - rect[1]) + w / 2;
+
+                context.batcher.text(lines.get(i), lineCenter - font.getWidth(lines.get(i)) / 2, lineY, color, false);
+            }
+        }
+    }
+
+    private static int badgesWidth(UIContext context, Card card)
+    {
+        FontRenderer font = context.batcher.getFont();
+        int width = -3;
+
+        for (Badge badge : card.badges())
+        {
+            width += font.getWidth(badge.label().get()) + 9;
+        }
+
+        return width;
+    }
+
+    public static void renderBadges(UIContext context, Class<? extends UIDashboardPanel> panel, int x, int y, int primary)
+    {
+        FontRenderer font = context.batcher.getFont();
+        Card card = cardOf(panel);
+
+        if (card == null)
+        {
+            return;
+        }
+
+        for (Badge badge : card.badges())
+        {
+            String label = badge.label().get();
+            int width = font.getWidth(label) + 6;
+
+            context.batcher.box(x, y, x + width, y + font.getHeight() + 3, badge.color() == 0 ? primary : badge.color());
+            context.batcher.text(label, x + 3, y + 2, Colors.WHITE, false);
+
+            x += width + 3;
+        }
+    }
+
+    private void renderTools(UIContext context, int cx, int y, int stageW, int primary)
+    {
+        int count = CARDS.size() - STUDIOS;
+        int width = Math.min(PILL_W, (stageW - PILL_GAP * (count - 1)) / count);
+        int x = cx - (width * count + PILL_GAP * (count - 1)) / 2;
+
+        for (int i = 0; i < count; i++)
+        {
+            int[] rect = new int[] {x + i * (width + PILL_GAP), y, width, PILL_H, 0};
+
+            this.rects.add(rect);
+            this.renderPill(context, CARDS.get(STUDIOS + i), rect, primary);
+        }
+    }
+
+    private void renderPill(UIContext context, Card card, int[] rect, int primary)
+    {
+        FontRenderer font = context.batcher.getFont();
+        boolean hover = this.area.isInside(context) && contains(rect, context.mouseX, context.mouseY);
+        int x = rect[0];
+        int y = rect[1];
+        int ex = x + rect[2];
+        int border = hover ? primary : BORDER;
+
+        for (int row = 0; row < PILL_H; row++)
+        {
+            int mirrored = PILL_H - 1 - row;
+            int side = Math.max(inset(PILL_CORNER, row), inset(PILL_CORNER, mirrored));
+            int before = Math.max(inset(PILL_CORNER, row - 1), inset(PILL_CORNER, mirrored - 1));
+            int step = Math.max(1, before - side);
+            boolean edge = row == 0 || mirrored == 0;
+
+            context.batcher.box(x + side, y + row, ex - side, y + row + 1, edge ? border : hover ? SURFACE_HOVER : SURFACE);
+
+            if (!edge)
+            {
+                context.batcher.box(x + side, y + row, x + side + step, y + row + 1, border);
+                context.batcher.box(ex - side - step, y + row, ex - side, y + row + 1, border);
+            }
+        }
+
+        String name = card.name().get();
+        int content = 16 + 5 + font.getWidth(name);
+        int start = x + (rect[2] - content) / 2;
+
+        context.batcher.icon(card.icon(), Colors.WHITE, start, y + 3);
+        context.batcher.text(name, start + 21, y + (PILL_H - font.getHeight()) / 2 + 1, hover ? Colors.WHITE : DIMMED, false);
     }
 
     private void scaledText(UIContext context, String text, int cx, int y, float scale, int color)

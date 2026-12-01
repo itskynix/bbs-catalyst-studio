@@ -14,6 +14,7 @@ import mchorse.bbs_mod.ui.dashboard.panels.landing.UICentralHubScreen;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
+import mchorse.bbs_mod.ui.utils.BrandLogo;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -26,6 +27,7 @@ public class UIGlobalMenuBar extends UIElement
 
     private static final int TEXT_PADDING = 14;
     private static final int LEFT_MARGIN = 4;
+    private static final int LOGO_SIZE = 14;
 
     private final UIDashboard dashboard;
 
@@ -114,7 +116,7 @@ public class UIGlobalMenuBar extends UIElement
 
     private void layoutItems()
     {
-        int x = LEFT_MARGIN;
+        int x = LEFT_MARGIN * 2 + LOGO_SIZE;
 
         for (UIMenuBarItem item : new UIMenuBarItem[] {this.file, this.edit, this.window, this.tools, this.help})
         {
@@ -227,6 +229,8 @@ public class UIGlobalMenuBar extends UIElement
 
         context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), BBSSettings.chromeSurface());
         context.batcher.box(this.area.x, this.area.ey() - 1, this.area.ex(), this.area.ey(), BBSSettings.dividerColor());
+
+        BrandLogo.render(context, this.area.x + LEFT_MARGIN, this.area.y + (this.area.h - LOGO_SIZE) / 2, LOGO_SIZE);
 
         super.render(context);
 

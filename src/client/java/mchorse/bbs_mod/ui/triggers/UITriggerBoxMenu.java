@@ -83,10 +83,10 @@ public class UITriggerBoxMenu extends UIBaseMenu
             this.graph.add(FlowNodeTypes.ON_ENTER, 40, 60);
         }
 
-        this.tabs = new UIFlowSegment(List.of(key("tab.viewport"), key("tab.flow")), List.of(Icons.BLOCK, Icons.GRAPH), false, (i) -> this.setTab(i));
+        this.tabs = new UIFlowSegment(List.of(key("tab.viewport"), key("tab.flow")), List.of(Icons.BLOCK, Icons.NODE_FLOW), false, (i) -> this.setTab(i));
         this.tabs.relative(this.viewport).x(LEFT_W).y(BAR).w(220).h(TOP);
 
-        this.mode = new UIFlowSegment(List.of(key("mode.node"), key("mode.code")), List.of(Icons.GRAPH, Icons.CODE), true, (i) -> this.setMode(i));
+        this.mode = new UIFlowSegment(List.of(key("mode.node"), key("mode.code")), List.of(Icons.NODE_FLOW, Icons.CODE), true, (i) -> this.setMode(i));
         this.mode.relative(this.viewport).x(1F, -RIGHT_W - 156).y(BAR + 3).w(148).h(18);
 
         UIIcon save = new UIIcon(Icons.SAVED, (b) -> this.saveWithNotice());
@@ -252,12 +252,12 @@ public class UITriggerBoxMenu extends UIBaseMenu
             this.tabs.setValue(0);
             this.setTab(0);
         });
-        menu.action(Icons.GRAPH, key("tab.flow"), () ->
+        menu.action(Icons.NODE_FLOW, key("tab.flow"), () ->
         {
             this.tabs.setValue(1);
             this.setTab(1);
         });
-        menu.action(Icons.GRAPH, key("mode.node"), () ->
+        menu.action(Icons.NODE_FLOW, key("mode.node"), () ->
         {
             this.mode.setValue(0);
             this.setMode(0);
@@ -1508,7 +1508,7 @@ public class UITriggerBoxMenu extends UIBaseMenu
         context.batcher.box(LEFT_W - 1, HEAD, LEFT_W, h, divider);
         context.batcher.box(w - RIGHT_W, HEAD, w - RIGHT_W + 1, h, divider);
 
-        context.batcher.icon(Icons.BLOCK, FlowTheme.accent(), 4, BAR + 4);
+        context.batcher.icon(Icons.TRIGGER_BOX, FlowTheme.accent(), 4, BAR + 4);
         context.batcher.textShadow(key("title").get(), 24, BAR + 8, FlowTheme.text());
     }
 }

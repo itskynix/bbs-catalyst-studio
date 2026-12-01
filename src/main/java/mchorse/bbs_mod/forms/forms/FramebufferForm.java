@@ -9,7 +9,7 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 
 public class FramebufferForm extends Form
 {
-    public static final Icon ICON = Icons.CAMERA;
+    public static final Icon ICON = Icons.FRAMEBUFFER_SCREEN;
 
     public static final int TARGET_NONE = 0;
     public static final int TARGET_CAMERA = 1;

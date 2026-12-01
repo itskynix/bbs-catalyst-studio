@@ -264,17 +264,17 @@ public class UIPhysicsFormPanel extends UIFormPanel<Form>
         this.getContext().replaceContextMenu((menu) ->
         {
             menu.action(Icons.CLOSE, PhysicsKeys.PHYSICS_NONE, () -> this.selectType(PhysicsType.NONE));
-            menu.action(Icons.BLOCK, PhysicsKeys.BODY_TITLE, () -> this.selectType(PhysicsType.BODY));
+            menu.action(Icons.RIGID_BODY, PhysicsKeys.BODY_TITLE, () -> this.selectType(PhysicsType.BODY));
 
             if (this.form instanceof StructureForm)
             {
-                menu.action(Icons.BLOCK, PhysicsKeys.DESTRUCTION, () -> this.selectType(PhysicsType.DESTRUCTION));
+                menu.action(Icons.DESTRUCTION, PhysicsKeys.DESTRUCTION, () -> this.selectType(PhysicsType.DESTRUCTION));
             }
 
             if (this.form instanceof ModelForm)
             {
-                menu.action(Icons.LIMB, PhysicsKeys.RAGDOLL_TITLE, () -> this.selectType(PhysicsType.RAGDOLL));
-                menu.action(Icons.CURVES, PhysicsKeys.PHYSICS_CHAINS, () -> this.selectType(PhysicsType.CHAIN));
+                menu.action(Icons.RAGDOLL, PhysicsKeys.RAGDOLL_TITLE, () -> this.selectType(PhysicsType.RAGDOLL));
+                menu.action(Icons.ROPE_CHAIN, PhysicsKeys.PHYSICS_CHAINS, () -> this.selectType(PhysicsType.CHAIN));
             }
         });
     }

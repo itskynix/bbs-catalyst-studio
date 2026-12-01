@@ -1,5 +1,10 @@
 package mchorse.bbs_mod.ui.forms.editors.forms;
 
+import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.ui.utils.icons.Icon;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
+import mchorse.bbs_mod.ui.utils.Area;
+import mchorse.bbs_mod.ui.utils.SlantedShapes;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -39,6 +44,11 @@ import org.joml.Vector3f;
 
 public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>>
 {
+    private static final int HEADER_HEIGHT = 18;
+
+    private final List<IKey> panelTitles = new ArrayList<>();
+    private final List<Icon> panelIcons = new ArrayList<>();
+
     private static final List<Consumer<UIForm<?>>> PANEL_EXTENSIONS = new ArrayList<>();
 
     public static void registerPanelExtension(Consumer<UIForm<?>> factory)
@@ -172,7 +182,7 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
         }
 
         this.registerPanel(new UIMaterialFormPanel(this), UIKeys.FORMS_EDITORS_MATERIAL, Icons.MATERIAL);
-        this.registerPanel(new mchorse.bbs_mod.ui.forms.editors.panels.UIIllusionsFormPanel<T>(this), L10n.lang("bbs.ui.forms.editors.illusions.title"), Icons.FOUR_STAR);
+        this.registerPanel(new mchorse.bbs_mod.ui.forms.editors.panels.UIIllusionsFormPanel<T>(this), L10n.lang("bbs.ui.forms.editors.illusions.title"), Icons.ILLUSIONS);
 
         UIGeneralFormPanel panel = new UIGeneralFormPanel(this);
 
@@ -185,7 +195,47 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
 
     protected void registerMaskPanel()
     {
-        this.registerPanel(new UIMaskFormPanel(this), UIKeys.FORMS_EDITORS_MASK, Icons.SQUARE);
+        this.registerPanel(new UIMaskFormPanel(this), UIKeys.FORMS_EDITORS_MASK, Icons.MASK);
+    }
+
+    @Override
+    public void setPanel(UIFormPanel<T> panel)
+    {
+        super.setPanel(panel);
+
+        if (this.view != null)
+        {
+            this.view.y(HEADER_HEIGHT).h(1F, -HEADER_HEIGHT);
+            this.view.resize();
+        }
+    }
+
+    @Override
+    protected void renderOverlay(UIContext context)
+    {
+        super.renderOverlay(context);
+
+        int index = this.panels.indexOf(this.view);
+
+        if (index < 0 || this.view.options == null)
+        {
+            return;
+        }
+
+        Area options = this.view.options.area;
+        Area header = new Area(options.x, options.y - HEADER_HEIGHT, options.w, HEADER_HEIGHT);
+
+        context.batcher.box(header.x, header.y, header.ex(), header.ey(), BBSSettings.deepSurface());
+        SlantedShapes.header(context, header, this.panelIcons.get(index), this.panelTitles.get(index).get(), HEADER_HEIGHT);
+    }
+
+    @Override
+    public UIIcon registerPanel(UIFormPanel<T> panel, IKey tooltip, Icon icon)
+    {
+        this.panelTitles.add(tooltip == null ? IKey.EMPTY : tooltip);
+        this.panelIcons.add(icon);
+
+        return super.registerPanel(panel, tooltip, icon);
     }
 
     public void setEditor(UIFormEditor editor)

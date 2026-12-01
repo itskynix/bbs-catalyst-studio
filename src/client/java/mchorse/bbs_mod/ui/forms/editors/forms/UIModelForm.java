@@ -47,12 +47,12 @@ public class UIModelForm extends UIForm<ModelForm>
         this.registerPanel(new UIModelIKFormPanel(this), UIKeys.FORMS_EDITORS_MODEL_IK, Icons.IK);
         this.registerPanel(new UIModelPhysicsFormPanel(this), UIKeys.FORMS_EDITORS_MODEL_PHYSICS_TITLE, Icons.PHYSICS);
         this.registerPanel(new UIVehicleIkFormPanel(this), UIKeys.FORMS_EDITORS_VEHICLE_IK, Icons.JOYSTICK);
-        this.registerPanel(new UILatticeFormPanel<>(this), UIKeys.FORMS_EDITORS_LATTICE, Icons.BLOCK);
-        this.registerPanel(new UIModelConstraintsFormPanel(this), UIKeys.FORMS_EDITORS_MODEL_CONSTRAINTS_TITLE, Icons.LOCKED);
-        this.registerPanel(new UIActionsFormPanel(this), UIKeys.FORMS_EDITORS_ACTIONS_TITLE, Icons.MORE);
+        this.registerPanel(new UILatticeFormPanel<>(this), UIKeys.FORMS_EDITORS_LATTICE, Icons.LATTICE);
+        this.registerPanel(new UIModelConstraintsFormPanel(this), UIKeys.FORMS_EDITORS_MODEL_CONSTRAINTS_TITLE, Icons.CONSTRAINTS);
+        this.registerPanel(new UIActionsFormPanel(this), UIKeys.FORMS_EDITORS_ACTIONS_TITLE, Icons.ACTION_STATES);
         this.registerDefaultPanels();
         this.registerMaskPanel();
-        this.registerPanel(new UIFormEffectsPanel<ModelForm>(this, (f) -> f.fx), UIKeys.FORMS_EDITORS_EFFECTS, Icons.SHAPES);
+        this.registerPanel(new UIFormEffectsPanel<ModelForm>(this, (f) -> f.fx), UIKeys.FORMS_EDITORS_EFFECTS, Icons.DISSOLVE_SHATTER);
 
         this.defaultPanel.keys().register(Keys.FORMS_PICK_TEXTURE, () ->
         {

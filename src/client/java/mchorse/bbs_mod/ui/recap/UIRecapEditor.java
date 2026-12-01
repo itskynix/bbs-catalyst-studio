@@ -101,9 +101,9 @@ public class UIRecapEditor extends UIElement
         UIRecapButton rename = new UIRecapButton(() -> Icons.EDIT, UIRecapKeys.key("editor.rename"), this::rename);
         UIRecapButton undo = new UIRecapButton(() -> Icons.UNDO, UIRecapKeys.key("history.undo"), this::undo).active(this.history::canUndo);
         UIRecapButton redo = new UIRecapButton(() -> Icons.REDO, UIRecapKeys.key("history.redo"), this::redo).active(this.history::canRedo);
-        UIRecapButton history = new UIRecapButton(() -> Icons.LIST, UIRecapKeys.key("history.title"), this::openHistoryMenu);
+        UIRecapButton history = new UIRecapButton(() -> Icons.RECAP_HISTORY, UIRecapKeys.key("history.title"), this::openHistoryMenu);
         UIRecapButton filter = new UIRecapButton(() -> Icons.FILTER, UIRecapKeys.key("filter.title"), this::openFilter).active(() -> this.record != null);
-        UIRecapButton players = new UIRecapButton(() -> Icons.USER, UIRecapKeys.key("players.title"), this::openPlayers).active(() -> this.record != null);
+        UIRecapButton players = new UIRecapButton(() -> Icons.RECAP_PLAYERS, UIRecapKeys.key("players.title"), this::openPlayers).active(() -> this.record != null);
 
         back.relative(this).x(BAR_X).y(BAR_Y).w(22).h(18);
         rename.relative(this).x(BAR_X + 26).y(BAR_Y).w(22).h(18);
@@ -113,11 +113,11 @@ public class UIRecapEditor extends UIElement
         saveButton.relative(this).x(BAR_X + 52).y(BAR_Y).w(22).h(18);
         this.add(saveButton);
 
-        UIRecapButton exportButton = new UIRecapButton(() -> this.export.isExporting() ? Icons.STOP : Icons.FILM, UIRecapKeys.key("editor.export"), this::toggleExport)
+        UIRecapButton exportButton = new UIRecapButton(() -> this.export.isExporting() ? Icons.STOP : Icons.RECAP_EXPORT, UIRecapKeys.key("editor.export"), this::toggleExport)
             .primary(this.export::isExporting).active(() -> this.record != null && this.sceneShown);
 
         exportButton.relative(this).x(BAR_X + 78).y(BAR_Y).w(22).h(18);
-        this.travelButton = new UIRecapButton(() -> Icons.GLOBE, UIRecapKeys.key("editor.travel"), this::travelToDimension).primary(() -> true);
+        this.travelButton = new UIRecapButton(() -> Icons.RECAP_DIMENSION, UIRecapKeys.key("editor.travel"), this::travelToDimension).primary(() -> true);
         this.travelButton.relative(this).x(BAR_X + 104).y(BAR_Y).w(22).h(18);
         this.travelButton.setVisible(false);
         this.add(exportButton, this.travelButton);
@@ -381,12 +381,12 @@ public class UIRecapEditor extends UIElement
         }
         else if (this.sceneShown)
         {
-            menu.action(Icons.FILM, UIRecapKeys.key("editor.export"), this::toggleExport);
+            menu.action(Icons.RECAP_EXPORT, UIRecapKeys.key("editor.export"), this::toggleExport);
         }
 
         if (this.sceneShown && RecapScene.needsServerTravel())
         {
-            menu.action(Icons.GLOBE, UIRecapKeys.key("editor.travel"), this::travelToDimension);
+            menu.action(Icons.RECAP_DIMENSION, UIRecapKeys.key("editor.travel"), this::travelToDimension);
         }
     }
 

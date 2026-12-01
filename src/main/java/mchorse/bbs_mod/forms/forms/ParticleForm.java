@@ -9,7 +9,7 @@ import mchorse.bbs_mod.settings.values.core.ValueString;
 
 public class ParticleForm extends Form
 {
-    public static final Icon ICON = Icons.MATERIAL;
+    public static final Icon ICON = Icons.PARTICLE_EMITTER;
 
     public final ValueString effect = new ValueString("effect", null);
     public final ValueBoolean paused = new ValueBoolean("paused", false);

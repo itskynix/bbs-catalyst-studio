@@ -37,7 +37,7 @@ public class RecapPauseBar extends ClickableWidget
         SAVE("save", Icons.SAVE),
         CANCEL("cancel", Icons.CLOSE),
         MARKER("marker", Icons.BOOKMARK),
-        INSTANT("instant", Icons.STOPWATCH);
+        INSTANT("instant", Icons.RECAP_INSTANT);
 
         final String id;
         final Icon icon;

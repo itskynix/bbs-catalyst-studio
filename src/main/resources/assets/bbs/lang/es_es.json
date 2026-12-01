@@ -1,7 +1,7 @@
 {
     "block.bbs.model": "Bloque de modelos",
     "item.bbs.gun": "Pistola BBS",
-    "itemGroup.bbs.main": "BBS mod",
+    "itemGroup.bbs.main": "Blockbuster Catalyst Studio",
 
     "key.bbs.item_editor": "Editor de items",
     "key.bbs.dashboard": "Tablero principal",
@@ -11,5 +11,5 @@
     "key.bbs.play_film": "Reproducir película",
     "key.bbs.record_replay": "Grabar reproducción actual",
     "key.bbs.teleport": "Teletransportarse a la reproducción actual",
-    "category.bbs.main": "BBS mod"
+    "category.bbs.main": "Blockbuster Catalyst Mod"
 }

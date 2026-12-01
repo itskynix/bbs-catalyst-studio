@@ -15,7 +15,7 @@ public class UISpotlightForm extends UIForm<SpotlightForm>
 
         this.defaultPanel = new UISpotlightFormPanel(this);
 
-        this.registerPanel(this.defaultPanel, L10n.lang("irlights.forms.spotlight", "Spotlight"), Icons.FRUSTUM);
+        this.registerPanel(this.defaultPanel, L10n.lang("irlights.forms.spotlight", "Spotlight"), Icons.SPOTLIGHT);
         this.registerPanel(new UILightEffectsPanel<>(this, true), L10n.lang("irlights.forms.tab.volumetric", "Volumetric (this light)"), Icons.SUN);
         this.registerPanel(new UILightEffectsPanel<>(this, false), L10n.lang("irlights.forms.tab.outline", "Outline (this light)"), Icons.OUTLINE);
         this.registerDefaultPanels();

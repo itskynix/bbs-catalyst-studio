@@ -19,7 +19,7 @@ import java.util.function.Supplier;
 
 public class FakeSpaceForm extends Form
 {
-    public static final Icon ICON = Icons.FIVE_STAR;
+    public static final Icon ICON = Icons.FAKE_SPACE;
 
     public static Supplier<String> displayNameSupplier = () -> "Artificial Space Scene";
 

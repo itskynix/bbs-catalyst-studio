@@ -235,7 +235,35 @@ public class TrackStyle
         ICONS.put("culling", Icons.CONVERT);
         putIcons(Icons.MATERIAL, "smoothness", "metallic", "sss", "pixel_emission", "relief");
         ICONS.put("actions", Icons.CONVERT);
-        ICONS.put("shape_keys", Icons.HEART_ALT);
+        ICONS.put("shape_keys", Icons.SHAPE_KEY);
+        ICONS.put("material_value", Icons.SET_MATERIAL_VALUE);
+        ICONS.put("material_color", Icons.SET_MATERIAL_VALUE);
+        ICONS.put("openness", Icons.INTERACTIVE_OPENABLES);
+        ICONS.put("gravity_scale", Icons.GRAVITY);
+        ICONS.put("pull_strength", Icons.PULL_SINGULARITY);
+        ICONS.put("turbulence", Icons.TURBULENCE);
+        ICONS.put("damping", Icons.DAMPING);
+        ICONS.put("streak_factor", Icons.STAR_STREAK);
+        ICONS.put("sky_dome", Icons.STAR_FIELD);
+        ICONS.put("star_density", Icons.STAR_FIELD);
+        ICONS.put("star_brightness", Icons.STAR_FIELD);
+        ICONS.put("star_size", Icons.STAR_FIELD);
+        ICONS.put("nebula_amount", Icons.NEBULA);
+        ICONS.put("nebula_color_a", Icons.NEBULA);
+        ICONS.put("nebula_color_b", Icons.NEBULA);
+        ICONS.put("nebula_scale", Icons.NEBULA);
+        ICONS.put("galaxy_enabled", Icons.GALAXY);
+        ICONS.put("galaxy_x", Icons.GALAXY);
+        ICONS.put("galaxy_y", Icons.GALAXY);
+        ICONS.put("galaxy_z", Icons.GALAXY);
+        ICONS.put("galaxy_yaw", Icons.GALAXY);
+        ICONS.put("galaxy_size", Icons.GALAXY);
+        ICONS.put("galaxy_tilt", Icons.GALAXY);
+        ICONS.put("asteroid_count", Icons.ASTEROID);
+        ICONS.put("asteroid_radius", Icons.ASTEROID);
+        ICONS.put("asteroid_speed", Icons.ASTEROID);
+        ICONS.put("asteroid_size", Icons.ASTEROID);
+        ICONS.put("asteroid_color", Icons.ASTEROID);
         ICONS.put("anchor", Icons.LINK);
         ICONS.put("billboard", Icons.CAMERA);
         ICONS.put("shading", Icons.SUN);
@@ -248,15 +276,15 @@ public class TrackStyle
         ICONS.put("mobNbt", Icons.CODE);
         ICONS.put("length", Icons.LINE);
         ICONS.put("loop", Icons.REFRESH);
-        ICONS.put("jitter", Icons.MOVE_TO);
+        ICONS.put("jitter", Icons.JITTER);
         ICONS.put("targetActor", Icons.USER);
         ICONS.put("targetType", Icons.CAMERA);
-        ICONS.put("compound_fx", Icons.SPARKLES);
+        ICONS.put("compound_fx", Icons.COMPOUND_FX);
         ICONS.put("baseHeight", Icons.MOVE_UP);
-        ICONS.put("density", Icons.FILTER);
+        ICONS.put("density", Icons.HEIGHT_FOG);
         ICONS.put("falloff", Icons.FADING);
 
-        ICONS.put("decay_progress", Icons.FADING);
+        ICONS.put("decay_progress", Icons.DECAY);
         ICONS.put("edge_softness", Icons.FILTER);
         ICONS.put("noise_scale", Icons.SCALE);
         ICONS.put("depth_inset", Icons.ARROW_DOWN);
@@ -295,7 +323,7 @@ public class TrackStyle
         ICONS.put("waveColor", Icons.SOUND);
         ICONS.put("waveDistortion", Icons.SOUND);
 
-        ICONS.put("shake_intensity", Icons.SOUND);
+        ICONS.put("shake_intensity", Icons.CAMERA_SHAKE);
         ICONS.put("shake_frequency", Icons.REFRESH);
         ICONS.put("shake_fov", Icons.FULLSCREEN);
         ICONS.put("shake_roll", Icons.ORBIT);
@@ -315,8 +343,8 @@ public class TrackStyle
         ICONS.put("item_feet", Icons.ARMOR_BOOTS);
 
         ICONS.put("selected_slot", Icons.POINTER);
-        ICONS.put("has_cape", Icons.POSE);
-        ICONS.put("cape_texture", Icons.IMAGE);
+        ICONS.put("has_cape", Icons.CAPE);
+        ICONS.put("cape_texture", Icons.CAPE);
     }
 
     public static Icon icon(String key)

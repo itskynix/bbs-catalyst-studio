@@ -51,10 +51,10 @@ public final class RecapClips
 
         copy(studio, recap, new String[] {"tracker", "shake"});
 
-        recap.register(Link.bbs("recap_speed"), SpeedClip.class, new ClipFactoryData(Icons.FRAME_NEXT, 0x3fa7d6));
-        recap.register(Link.bbs("recap_timelapse"), TimelapseClip.class, new ClipFactoryData(Icons.STOPWATCH, 0xd6a03f));
-        recap.register(Link.bbs("recap_day_time"), DayTimeClip.class, new ClipFactoryData(Icons.TIME, 0xe8c547));
-        recap.register(Link.bbs("recap_freeze"), FreezeClip.class, new ClipFactoryData(Icons.PAUSE, 0x7aa3c2));
+        recap.register(Link.bbs("recap_speed"), SpeedClip.class, new ClipFactoryData(Icons.RECAP_SPEED, 0x3fa7d6));
+        recap.register(Link.bbs("recap_timelapse"), TimelapseClip.class, new ClipFactoryData(Icons.RECAP_TIMELAPSE, 0xd6a03f));
+        recap.register(Link.bbs("recap_day_time"), DayTimeClip.class, new ClipFactoryData(Icons.RECAP_DAY_TIME, 0xe8c547));
+        recap.register(Link.bbs("recap_freeze"), FreezeClip.class, new ClipFactoryData(Icons.RECAP_FREEZE, 0x7aa3c2));
 
         copy(studio, recap, new String[] {"audio"});
 

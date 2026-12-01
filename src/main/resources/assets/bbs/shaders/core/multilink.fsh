@@ -26,7 +26,7 @@ void main()
     {
         coord.x = mod(coord.x, 16);
         coord.y = mod(coord.y, 16) + 240;
-        coord /= vec2(256, 256);
+        coord /= vec2(256, 512);
 
         fragColor = (texture(Sampler0, texCoord0).a > 0.6 ? 1 : 0) * texture(Sampler3, coord);
     }

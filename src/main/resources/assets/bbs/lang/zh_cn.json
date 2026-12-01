@@ -9,7 +9,7 @@
     "block.bbs.chroma_black": "黑色色度方块",
     "block.bbs.chroma_white": "白色色度方块",
     "item.bbs.gun": "BBS 枪",
-    "itemGroup.bbs.main": "BBS mod",
+    "itemGroup.bbs.main": "Blockbuster Catalyst Studio",
 
     "key.bbs.item_editor": "物品编辑器",
     "key.bbs.dashboard": "仪表盘",
@@ -21,7 +21,7 @@
     "key.bbs.record_replay": "录制当前回放",
     "key.bbs.teleport": "传送至当前回放",
     "key.bbs.zoom": "瞄准 (BBS 枪)",
-    "category.bbs.main": "BBS mod",
+    "category.bbs.main": "Blockbuster Catalyst Mod",
 
     "gamerule.bbsEditing": "BBS mod 的编辑权限"
 }

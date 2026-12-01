@@ -72,9 +72,9 @@ public class BBSPhysicsAddon implements BBSAddonMod
     public void onRegisterActionClips(RegisterActionClipsEvent event)
     {
         event.factory
-            .register(new Link(BBSPhysics.MOD_ID, "death"), mchorse.bbs_mod.physics.actions.DeathActionClip.class, new ClipFactoryData(Icons.PHYSICS, 0xb28be0))
-            .register(new Link(BBSPhysics.MOD_ID, "impulse"), ImpulseActionClip.class, new ClipFactoryData(Icons.SHARD, 0xff9500))
-            .register(new Link(BBSPhysics.MOD_ID, "tear"), TearActionClip.class, new ClipFactoryData(Icons.CUT, 0xff4444));
+            .register(new Link(BBSPhysics.MOD_ID, "death"), mchorse.bbs_mod.physics.actions.DeathActionClip.class, new ClipFactoryData(Icons.CLIP_DEATH, 0xb28be0))
+            .register(new Link(BBSPhysics.MOD_ID, "impulse"), ImpulseActionClip.class, new ClipFactoryData(Icons.CLIP_IMPULSE, 0xff9500))
+            .register(new Link(BBSPhysics.MOD_ID, "tear"), TearActionClip.class, new ClipFactoryData(Icons.CLIP_TEAR, 0xff4444));
     }
 
     private static String version(String modId)

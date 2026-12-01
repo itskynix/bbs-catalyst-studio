@@ -173,7 +173,7 @@ public class UINleLibrary extends UIElement
         }
         else if (this.tab == 1)
         {
-            this.entry(UIKeys.CATALYST_NLE_CLIP_ADJUSTMENT, Icons.SPARKLES, (b) -> this.host.addAdjustmentClip()).tooltip(UIKeys.CATALYST_NLE_ADJUSTMENT_HINT);
+            this.entry(UIKeys.CATALYST_NLE_CLIP_ADJUSTMENT, Icons.LAYER_ADJUSTMENT, (b) -> this.host.addAdjustmentClip()).tooltip(UIKeys.CATALYST_NLE_ADJUSTMENT_HINT);
 
             for (String category : PostEffect.CATEGORIES)
             {
@@ -200,15 +200,15 @@ public class UINleLibrary extends UIElement
         }
         else if (this.tab == 2)
         {
-            this.entry(UIKeys.CATALYST_NLE_TRANSITION_CROSS_DISSOLVE, Icons.FADING, (b) -> this.host.setTransition("cross_dissolve")).tooltip(UIKeys.CATALYST_NLE_TRANSITION_HINT);
-            this.entry(UIKeys.CATALYST_NLE_TRANSITION_DIP_TO_BLACK, Icons.FADING, (b) -> this.host.setTransition("dip_to_black")).tooltip(UIKeys.CATALYST_NLE_TRANSITION_HINT);
-            this.entry(UIKeys.CATALYST_NLE_TRANSITION_SLIDE, Icons.ARROW_RIGHT, (b) -> this.host.setTransition("slide")).tooltip(UIKeys.CATALYST_NLE_TRANSITION_HINT);
+            this.entry(UIKeys.CATALYST_NLE_TRANSITION_CROSS_DISSOLVE, Icons.TRANSITION_DISSOLVE, (b) -> this.host.setTransition("cross_dissolve")).tooltip(UIKeys.CATALYST_NLE_TRANSITION_HINT);
+            this.entry(UIKeys.CATALYST_NLE_TRANSITION_DIP_TO_BLACK, Icons.TRANSITION_DIP, (b) -> this.host.setTransition("dip_to_black")).tooltip(UIKeys.CATALYST_NLE_TRANSITION_HINT);
+            this.entry(UIKeys.CATALYST_NLE_TRANSITION_SLIDE, Icons.TRANSITION_SLIDE, (b) -> this.host.setTransition("slide")).tooltip(UIKeys.CATALYST_NLE_TRANSITION_HINT);
             this.entry(UIKeys.CATALYST_NLE_TRANSITION_NONE, Icons.CLOSE, (b) -> this.host.setTransition(""));
         }
         else if (this.tab == 3)
         {
-            this.entry(UIKeys.CATALYST_NLE_TITLE_BASIC, Icons.FONT, (b) -> this.host.addTitle(false)).tooltip(UIKeys.CATALYST_NLE_TITLE_HINT);
-            this.entry(UIKeys.CATALYST_NLE_TITLE_LOWER_THIRD, Icons.FONT, (b) -> this.host.addTitle(true)).tooltip(UIKeys.CATALYST_NLE_TITLE_HINT);
+            this.entry(UIKeys.CATALYST_NLE_TITLE_BASIC, Icons.LAYER_TITLE, (b) -> this.host.addTitle(false)).tooltip(UIKeys.CATALYST_NLE_TITLE_HINT);
+            this.entry(UIKeys.CATALYST_NLE_TITLE_LOWER_THIRD, Icons.LAYER_TITLE, (b) -> this.host.addTitle(true)).tooltip(UIKeys.CATALYST_NLE_TITLE_HINT);
         }
 
         this.list.resize();

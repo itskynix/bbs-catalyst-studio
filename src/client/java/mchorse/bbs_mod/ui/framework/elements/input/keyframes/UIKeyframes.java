@@ -1440,10 +1440,29 @@ public class UIKeyframes extends UITimelineCanvas
         return super.subKeyPressed(context);
     }
 
+    private void updateTimeFloor()
+    {
+        double earliest = 0D;
+
+        if (this.currentGraph != null)
+        {
+            for (UIKeyframeSheet sheet : this.currentGraph.getSheets())
+            {
+                if (!sheet.channel.getKeyframes().isEmpty())
+                {
+                    earliest = Math.min(earliest, ((Keyframe<?>) sheet.channel.getKeyframes().get(0)).getTick());
+                }
+            }
+        }
+
+        this.xAxis.floor(earliest);
+    }
+
     @Override
     public void render(UIContext context)
     {
         this.updateModifierOrder();
+        this.updateTimeFloor();
 
         if (this.isInteracting())
         {

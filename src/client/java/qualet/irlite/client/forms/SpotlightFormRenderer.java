@@ -31,7 +31,7 @@ public class SpotlightFormRenderer extends AbstractLightFormRenderer<SpotlightFo
     @Override
     protected Icon icon()
     {
-        return Icons.FRUSTUM;
+        return Icons.SPOTLIGHT;
     }
 
     @Override

@@ -9,7 +9,7 @@
     "block.bbs.chroma_black": "Fekete színtelítettség",
     "block.bbs.chroma_white": "Fehér színtelítettség",
     "item.bbs.gun": "BBS fegyver",
-    "itemGroup.bbs.main": "BBS mod",
+    "itemGroup.bbs.main": "Blockbuster Catalyst Studio",
 
     "key.bbs.item_editor": "Tárgyszerkesztő",
     "key.bbs.dashboard": "Vezérlőpult",
@@ -19,5 +19,5 @@
     "key.bbs.play_film": "Film lejátszása",
     "key.bbs.record_replay": "Jelenlegi visszajátszás felvétele",
     "key.bbs.teleport": "Teleportálás a visszajátszáshoz",
-    "category.bbs.main": "BBS mod"
+    "category.bbs.main": "Blockbuster Catalyst Mod"
 }

@@ -14,7 +14,7 @@ import java.util.function.Supplier;
 
 public class DecayForm extends Form
 {
-    public static final Icon ICON = Icons.BUCKET;
+    public static final Icon ICON = Icons.DECAY;
 
     public static final int MODE_SURFACE = 0;
     public static final int MODE_OBJECT = 1;

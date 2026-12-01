@@ -13,7 +13,7 @@ import java.util.function.Supplier;
 
 public class PostProcessForm extends Form
 {
-    public static final Icon ICON = Icons.SPARKLES;
+    public static final Icon ICON = Icons.POST_PROCESS_VOLUME;
 
     public static final int SLOTS = 8;
 

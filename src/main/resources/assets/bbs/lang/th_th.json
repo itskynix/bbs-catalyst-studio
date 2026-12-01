@@ -1,7 +1,7 @@
 {
     "block.bbs.model": "โมเดลบล็อก",
     "item.bbs.gun": "ปืน BBS",
-    "itemGroup.bbs.main": "BBS|บีบีเอส ม็อด",
+    "itemGroup.bbs.main": "Blockbuster Catalyst Studio",
 
     "key.bbs.item_editor": "ตัวแก้ไขไอเทม",
     "key.bbs.dashboard": "แดชบอร์ด",
@@ -11,5 +11,5 @@
     "key.bbs.play_film": "เล่นภาพยนตร์",
     "key.bbs.record_replay": "บันทึกรีเพลย์ปัจจุบัน",
     "key.bbs.teleport": "โทรพอร์ตไปยังรีเพลย์ปัจจุบัน",
-    "category.bbs.main": "BBS|บีบีเอส ม็อด"
+    "category.bbs.main": "Blockbuster Catalyst Mod"
 }

@@ -172,7 +172,7 @@ public class UIReplayList extends UIList<ReplayListEntry>
                 }
 
                 menu.action(Icons.ALL_DIRECTIONS, UIKeys.SCENE_REPLAYS_CONTEXT_PROCESS, this::processReplays);
-                menu.action(Icons.USER, UIKeys.SCENE_REPLAYS_CONTEXT_TOGGLE_CROWD_GLANCE, this::toggleCrowdGlance);
+                menu.action(Icons.CROWD_GLANCE, UIKeys.SCENE_REPLAYS_CONTEXT_TOGGLE_CROWD_GLANCE, this::toggleCrowdGlance);
                 menu.action(Icons.TIME, UIKeys.SCENE_REPLAYS_CONTEXT_OFFSET_TIME, this::offsetTimeReplays);
                 menu.action(Icons.MATERIAL, UIKeys.SCENE_REPLAYS_SELECT_SAME_MODEL, this::selectSameModel);
                 menu.action(Icons.DUPE, UIKeys.SCENE_REPLAYS_DUPLICATE_TOTAL, this::openDuplicateTotalOverlay);

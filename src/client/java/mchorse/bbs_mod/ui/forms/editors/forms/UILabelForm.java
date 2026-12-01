@@ -17,6 +17,6 @@ public class UILabelForm extends UIForm<LabelForm>
         this.registerPanel(this.defaultPanel, UIKeys.FORMS_EDITORS_LABEL_TITLE, LabelForm.ICON);
         this.registerDefaultPanels();
         this.registerMaskPanel();
-        this.registerPanel(new UILabelEffectsPanel(this), UIKeys.FORMS_EDITORS_LABEL_EFFECTS, Icons.SHAPES);
+        this.registerPanel(new UILabelEffectsPanel(this), UIKeys.FORMS_EDITORS_LABEL_EFFECTS, Icons.DISSOLVE_SHATTER);
     }
 }

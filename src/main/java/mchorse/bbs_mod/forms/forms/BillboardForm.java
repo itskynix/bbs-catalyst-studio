@@ -14,7 +14,7 @@ import org.joml.Vector4f;
 
 public class BillboardForm extends Form
 {
-    public static final Icon ICON = Icons.MATERIAL;
+    public static final Icon ICON = Icons.BILLBOARD;
 
     public final ValueLink texture = new ValueLink("texture", null);
     public final ValueBoolean billboard = new ValueBoolean("billboard", false);

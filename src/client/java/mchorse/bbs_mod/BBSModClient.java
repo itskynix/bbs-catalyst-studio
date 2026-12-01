@@ -643,10 +643,10 @@ public class BBSModClient implements ClientModInitializer
         BBSMod.getFactoryCameraClips()
             .register(Link.bbs("audio"), AudioClientClip.class, new ClipFactoryData(Icons.SOUND, 0xffc825))
             .register(Link.bbs("video"), VideoClientClip.class, new ClipFactoryData(Icons.VIDEO_CAMERA, 0xd21f3c))
-            .register(Link.bbs("tracker"), TrackerClientClip.class, new ClipFactoryData(Icons.USER, 0x4cedfc))
-            .register(Link.bbs("third_person"), mchorse.bbs_mod.camera.clips.misc.ThirdPersonClientClip.class, new ClipFactoryData(Icons.FRUSTUM, 0x2eb67d))
-            .register(Link.bbs("actor_eye"), mchorse.bbs_mod.camera.clips.misc.ActorEyeClientClip.class, new ClipFactoryData(Icons.CAMERA, 0x2fa8a0))
-            .register(Link.bbs("curve"), CurveClientClip.class, new ClipFactoryData(Icons.ARC, 0xff1493));
+            .register(Link.bbs("tracker"), TrackerClientClip.class, new ClipFactoryData(Icons.CLIP_TRACKER, 0x4cedfc))
+            .register(Link.bbs("third_person"), mchorse.bbs_mod.camera.clips.misc.ThirdPersonClientClip.class, new ClipFactoryData(Icons.CLIP_THIRD_PERSON, 0x2eb67d))
+            .register(Link.bbs("actor_eye"), mchorse.bbs_mod.camera.clips.misc.ActorEyeClientClip.class, new ClipFactoryData(Icons.CLIP_ACTOR_EYE, 0x2fa8a0))
+            .register(Link.bbs("curve"), CurveClientClip.class, new ClipFactoryData(Icons.CLIP_CURVE, 0xff1493));
 
         FormUtilsClient.setup();
         BBSMod.events.post(new RegisterFormRenderersEvent());
@@ -681,7 +681,7 @@ public class BBSModClient implements ClientModInitializer
         BBSMod.events.post(new RegisterFilmToolsEvent());
 
 
-        keyDashboard = this.createKey("dashboard", GLFW.GLFW_KEY_0);
+        keyDashboard = this.createKey("dashboard", GLFW.GLFW_KEY_RIGHT_SHIFT);
         keyFreeCam = this.createKey("free_cam", GLFW.GLFW_KEY_F7);
         keyItemEditor = this.createKey("item_editor", GLFW.GLFW_KEY_HOME);
         keyPlayFilm = this.createKey("play_film", GLFW.GLFW_KEY_RIGHT_CONTROL);
@@ -690,7 +690,7 @@ public class BBSModClient implements ClientModInitializer
         keyReplayNextTrack = this.createKey("replay_next_track", GLFW.GLFW_KEY_RIGHT);
         keyReplayPrevTrack = this.createKey("replay_prev_track", GLFW.GLFW_KEY_LEFT);
         keyReplayRadial = this.createKey("replay_radial", GLFW.GLFW_KEY_R);
-        keyOpenReplays = this.createKey("open_replays", GLFW.GLFW_KEY_RIGHT_SHIFT);
+        keyOpenReplays = this.createKey("open_replays", GLFW.GLFW_KEY_0);
         keyRecapRecord = this.createKey("recap_record", GLFW.GLFW_KEY_F6);
         keyRecapMarker = this.createKey("recap_marker", GLFW.GLFW_KEY_F8);
         keyRecapInstant = this.createKey("recap_instant", GLFW.GLFW_KEY_F10);

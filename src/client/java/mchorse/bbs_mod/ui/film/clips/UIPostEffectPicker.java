@@ -49,12 +49,12 @@ public class UIPostEffectPicker extends UIOverlayPanel
     {
         switch (category)
         {
-            case PostEffect.OPTICS: return Icons.CAMERA;
-            case PostEffect.GLITCH: return Icons.EXCHANGE;
-            case PostEffect.ARTISTIC: return Icons.GALLERY;
-            case PostEffect.GEOMETRIC: return Icons.FULLSCREEN;
-            case PostEffect.ATMOSPHERE: return Icons.GLOBE;
-            case PostEffect.PSYCHOLOGICAL: return Icons.VISIBLE;
+            case PostEffect.OPTICS: return Icons.FX_CAT_OPTICS;
+            case PostEffect.GLITCH: return Icons.FX_CAT_GLITCH;
+            case PostEffect.ARTISTIC: return Icons.FX_CAT_ARTISTIC;
+            case PostEffect.GEOMETRIC: return Icons.FX_CAT_GEOMETRIC;
+            case PostEffect.ATMOSPHERE: return Icons.FX_CAT_ATMOSPHERE;
+            case PostEffect.PSYCHOLOGICAL: return Icons.FX_CAT_PSYCHOLOGICAL;
             default: return Icons.SPARKLES;
         }
     }

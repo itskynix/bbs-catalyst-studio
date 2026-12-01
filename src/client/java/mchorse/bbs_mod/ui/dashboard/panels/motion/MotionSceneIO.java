@@ -497,7 +497,7 @@ public final class MotionSceneIO
         if ("Light".equalsIgnoreCase(type)) return Icons.SUN;
         if ("PointLight".equalsIgnoreCase(type)) return Icons.SPARKLES;
         if ("SpotLight".equalsIgnoreCase(type)) return Icons.SUN;
-        if ("RectLight".equalsIgnoreCase(type)) return Icons.BLOCK;
+        if ("RectLight".equalsIgnoreCase(type)) return Icons.RECT_LIGHT;
         if ("Camera".equalsIgnoreCase(type)) return Icons.CAMERA;
 
         return Icons.CURVES;

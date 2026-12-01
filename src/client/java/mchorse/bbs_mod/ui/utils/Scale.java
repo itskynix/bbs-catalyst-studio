@@ -32,6 +32,9 @@ public class Scale
     protected double lockMin;
     protected double lockMax;
 
+    private boolean floored;
+    private double floorValue;
+
     public static float getAnchorX(UIContext context, Area area)
     {
         return (context.mouseX - area.x) / (float) area.w;
@@ -99,6 +102,27 @@ public class Scale
         this.lockViewport = false;
     }
 
+    public void floor(double value)
+    {
+        this.floored = true;
+        this.floorValue = value;
+    }
+
+    public void unfloor()
+    {
+        this.floored = false;
+    }
+
+    private double flooredShift()
+    {
+        if (!this.floored || this.inverse || this.area == null || this.direction.getSide(this.area) <= 0)
+        {
+            return this.shift;
+        }
+
+        return Math.max(this.shift, this.floorValue + this.anchor * this.direction.getSide(this.area) / this.getZoom());
+    }
+
     public void calculateMultiplier()
     {
         this.mult = this.recalcMultiplier(this.getZoom());
@@ -159,11 +183,13 @@ public class Scale
         {
             this.shift = shift;
         }
+
+        this.shift = this.flooredShift();
     }
 
     public double getShift()
     {
-        return this.shift;
+        return this.flooredShift();
     }
 
     public void setZoom(double zoom)
@@ -203,7 +229,7 @@ public class Scale
     {
         double factor = (this.inverse
             ? -value + this.shift
-            : value - this.shift
+            : value - this.flooredShift()
         ) * this.getZoom();
 
         if (this.area != null)
@@ -223,7 +249,7 @@ public class Scale
 
         return this.inverse
             ? -(mouse / this.getZoom() - this.shift)
-            : mouse / this.getZoom() + this.shift;
+            : mouse / this.getZoom() + this.flooredShift();
     }
 
     public double getMinValue()
@@ -294,6 +320,7 @@ public class Scale
     {
         this.stopZoom();
         this.shift = Lerps.lerp(min, max, this.inverse ? 1 - this.anchor : this.anchor);
+        this.shift = this.flooredShift();
     }
 
     public void shiftIntoMiddle(double x)
@@ -340,6 +367,7 @@ public class Scale
     public void zoomAnchor(float newAnchor, double amount, double min, double max)
     {
         this.stopZoom();
+        this.shift = this.flooredShift();
         if (this.area != null)
         {
             if (this.inverse)
@@ -364,6 +392,7 @@ public class Scale
 
         this.shift -= diff;
         this.anchor = 0F;
+        this.shift = this.flooredShift();
     }
 
     public void animateZoom(float anchor, double wheel)

@@ -11,7 +11,7 @@ import java.util.function.Supplier;
 
 public class HeightFogForm extends Form
 {
-    public static final Icon ICON = Icons.FILTER;
+    public static final Icon ICON = Icons.HEIGHT_FOG;
 
     public static Supplier<String> displayNameSupplier = () -> "Volumetric Fog";
 

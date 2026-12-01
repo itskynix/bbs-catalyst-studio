@@ -2883,7 +2883,7 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
     @Override
     public Icon getTabIcon(String id)
     {
-        return id == null ? Icons.SEARCH : Icons.CURVES;
+        return id == null ? Icons.SEARCH : Icons.MMOTION_STUDIO;
     }
 
     @Override
@@ -3187,7 +3187,7 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         manager.action(Icons.STRUCTURE, UIKeys.MMOTION_ADD_STRUCTURE, () -> this.openAddStructureDialog(null));
         manager.action(Icons.SPARKLES, UIKeys.MMOTION_ADD_POINT_LIGHT, () -> this.addLayer("Point Light", "PointLight", Icons.SPARKLES, 0xFFFBBF24));
         manager.action(Icons.SUN, UIKeys.MMOTION_ADD_SPOT_LIGHT, () -> this.addLayer("Spot Light", "SpotLight", Icons.SUN, 0xFFFB923C));
-        manager.action(Icons.BLOCK, UIKeys.MMOTION_ADD_RECT_LIGHT, () -> this.addLayer("Rect Light", "RectLight", Icons.BLOCK, 0xFFA78BFA));
+        manager.action(Icons.RECT_LIGHT, UIKeys.MMOTION_ADD_RECT_LIGHT, () -> this.addLayer("Rect Light", "RectLight", Icons.RECT_LIGHT, 0xFFA78BFA));
         manager.action(Icons.CAMERA, UIKeys.MMOTION_ADD_CAMERA, () -> this.addLayer("Camera", "Camera", Icons.CAMERA, 0xFF60A5FA));
 
         this.getContext().setContextMenu(manager.create());
@@ -3202,7 +3202,7 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         manager.action(Icons.STRUCTURE, UIKeys.MMOTION_ADD_STRUCTURE, () -> this.openAddStructureDialog(parent));
         manager.action(Icons.SPARKLES, UIKeys.MMOTION_ADD_POINT_LIGHT, () -> this.addChildLayer(parent, "Point Light", "PointLight", Icons.SPARKLES, 0xFFFBBF24));
         manager.action(Icons.SUN, UIKeys.MMOTION_ADD_SPOT_LIGHT, () -> this.addChildLayer(parent, "Spot Light", "SpotLight", Icons.SUN, 0xFFFB923C));
-        manager.action(Icons.BLOCK, UIKeys.MMOTION_ADD_RECT_LIGHT, () -> this.addChildLayer(parent, "Rect Light", "RectLight", Icons.BLOCK, 0xFFA78BFA));
+        manager.action(Icons.RECT_LIGHT, UIKeys.MMOTION_ADD_RECT_LIGHT, () -> this.addChildLayer(parent, "Rect Light", "RectLight", Icons.RECT_LIGHT, 0xFFA78BFA));
         manager.action(Icons.CAMERA, UIKeys.MMOTION_ADD_CAMERA, () -> this.addChildLayer(parent, "Camera", "Camera", Icons.CAMERA, 0xFF60A5FA));
 
         this.getContext().setContextMenu(manager.create());

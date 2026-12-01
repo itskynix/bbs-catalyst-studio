@@ -40,7 +40,7 @@ public final class WorldTimelineAddonRegistry
 
         if (MtrCompatHelper.isMtrLoaded())
         {
-            registerAddon(new AddonDescriptor(ADDON_MTR, UIKeys.WORLD_TIMELINE_MENU_ADDON_MTR, Icons.POSE));
+            registerAddon(new AddonDescriptor(ADDON_MTR, UIKeys.WORLD_TIMELINE_MENU_ADDON_MTR, Icons.MTR_TRAIN));
 
             registerOperation(new OperationEntry(
                 "mtr:dispatch_train",
@@ -48,7 +48,7 @@ public final class WorldTimelineAddonRegistry
                 CATEGORY_TRANSIT,
                 WorldEventBlock.TYPE_DISPATCH_TRAIN,
                 UIKeys.WORLD_TIMELINE_CONTEXT_DISPATCH_TRAIN,
-                Icons.FORWARD,
+                Icons.DISPATCH_TRAIN,
                 WorldEventBlock.COLOR_DISPATCH_TRAIN,
                 (startTick, duration, layer) -> WorldEventBlock.createDispatchTrain(UIKeys.WORLD_TIMELINE_CONTEXT_DISPATCH_TRAIN.get(), startTick, duration, layer)
             ));
@@ -59,7 +59,7 @@ public final class WorldTimelineAddonRegistry
                 CATEGORY_FLIGHT,
                 WorldEventBlock.TYPE_FLIGHT_OPERATION,
                 UIKeys.WORLD_TIMELINE_CONTEXT_FLIGHT_OPERATION,
-                Icons.PLANE,
+                Icons.FLIGHT_OPERATION,
                 WorldEventBlock.COLOR_FLIGHT_OPERATION,
                 (startTick, duration, layer) -> WorldEventBlock.createFlightOperation(UIKeys.WORLD_TIMELINE_CONTEXT_FLIGHT_OPERATION.get(), startTick, duration, layer)
             ));
@@ -70,7 +70,7 @@ public final class WorldTimelineAddonRegistry
                 CATEGORY_STATION,
                 WorldEventBlock.TYPE_STATION_DOORS,
                 UIKeys.WORLD_TIMELINE_CONTEXT_STATION_DOORS,
-                Icons.TIME,
+                Icons.STATION_DOORS,
                 WorldEventBlock.COLOR_STATION_DOORS,
                 (startTick, duration, layer) -> WorldEventBlock.createStationDoors(UIKeys.WORLD_TIMELINE_CONTEXT_STATION_DOORS.get(), startTick, duration, layer)
             ));
