@@ -35,6 +35,7 @@ public class ActorEyeClip extends EntityClip
     public final ValueBoolean outScreenEffects = new ValueBoolean("out_screen_effects", true);
     public final ValueBoolean outCursor = new ValueBoolean("out_cursor", true);
     public final ValueBoolean outCameraShake = new ValueBoolean("out_camera_shake", true);
+    public final ValueFloat hudScale = new ValueFloat("hud_scale", 1F, 0.25F, 2F);
 
     public final ValueBoolean headLook = new ValueBoolean("head_look", true);
     public final ValueBoolean hardcoreLook = new ValueBoolean("hardcore_look", false);
@@ -68,6 +69,7 @@ public class ActorEyeClip extends EntityClip
         this.add(this.outScreenEffects);
         this.add(this.outCursor);
         this.add(this.outCameraShake);
+        this.add(this.hudScale);
         this.add(this.headLook);
         this.add(this.hardcoreLook);
         this.add(this.blockOutline);

@@ -1520,7 +1520,7 @@ public final class RecapScene implements ICameraController
                 }
             }
 
-            com.mojang.blaze3d.systems.RenderSystem.setProjectionMatrix(mc.gameRenderer.getBasicProjectionMatrix(70D), com.mojang.blaze3d.systems.VertexSorter.BY_DISTANCE);
+            com.mojang.blaze3d.systems.RenderSystem.setProjectionMatrix(mchorse.bbs_mod.film.eye.ActorEyeHands.handProjection(), com.mojang.blaze3d.systems.VertexSorter.BY_DISTANCE);
 
             net.minecraft.client.util.math.MatrixStack matrices = new net.minecraft.client.util.math.MatrixStack();
             mchorse.bbs_mod.camera.data.Point offset = clip.handOffset.get();

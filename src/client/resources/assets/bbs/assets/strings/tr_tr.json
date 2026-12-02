@@ -796,6 +796,8 @@
     "bbs.clips.actor_eye.out_cursor_tooltip": "Açık envanterin imleci ve taşıdığı eşya, karakterin imleç kanallarından okunur.",
     "bbs.clips.actor_eye.out_camera_shake": "Kamera sarsıntısı",
     "bbs.clips.actor_eye.out_camera_shake_tooltip": "Karakter hasar alınca görüntü oyundaki gibi sarsılır. Karakterin kendi kamera sarsıntısı anahtarı da açık olmalı.",
+    "bbs.clips.actor_eye.hud_scale": "Gösterge boyutu",
+    "bbs.clips.actor_eye.hud_scale_tooltip": "Oyun göstergeleri, eşya çubuğu ve nişangahın boyutu. Oyunun arayüz boyutuna göre çalışır: 1 aynı boyutta bırakır, 0.5 yarı yarıya küçültür.",
     "bbs.clips.actor_eye.camera": "Kamera",
     "bbs.clips.actor_eye.head_look": "Başıyla bak",
     "bbs.clips.actor_eye.head_look_tooltip": "Açıkken kamera aktörün başıyla birlikte döner. Kapalıyken gövdenin baktığı yöne düz bakar.",

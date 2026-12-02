@@ -796,6 +796,8 @@
 	"bbs.clips.actor_eye.out_cursor_tooltip": "The cursor of an open inventory and the item it carries, read from the replay's cursor channels.",
 	"bbs.clips.actor_eye.out_camera_shake": "Camera Shake",
 	"bbs.clips.actor_eye.out_camera_shake_tooltip": "The view jolts when the replay is hurt, as in the game; the replay's own Camera Shake switch must be on too.",
+	"bbs.clips.actor_eye.hud_scale": "HUD Size",
+	"bbs.clips.actor_eye.hud_scale_tooltip": "Size of the HUD, hotbar and crosshair relative to the game's GUI Scale; 1 keeps the game's size, 0.5 makes it half as big.",
 	"bbs.clips.actor_eye.camera": "Camera",
 	"bbs.clips.actor_eye.head_look": "Head Look",
 	"bbs.clips.actor_eye.head_look_tooltip": "On, the camera turns with the actor's head; off, it looks level, the way its body faces.",

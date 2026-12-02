@@ -466,6 +466,13 @@ public class BBSModClient implements ClientModInitializer
     @Override
     public void onInitializeClient()
     {
+        mchorse.bbs_mod.film.replays.ReplayPov.modelSupport = (id) ->
+        {
+            mchorse.bbs_mod.cubic.ModelInstance instance = getModels() == null ? null : getModels().getModel(id);
+
+            return instance != null && instance.hasFirstPersonArms();
+        };
+
         ResourceManagerHelper.get(ResourceType.CLIENT_RESOURCES).registerReloadListener(new SimpleSynchronousResourceReloadListener()
         {
             @Override

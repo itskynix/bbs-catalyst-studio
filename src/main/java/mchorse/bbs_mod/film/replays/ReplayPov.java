@@ -99,8 +99,15 @@ public class ReplayPov extends ValueGroup
 
         String model = form.model.get();
 
-        return model.startsWith("player/") || model.startsWith("emoticons/");
+        if (model.startsWith("player/") || model.startsWith("emoticons/"))
+        {
+            return true;
+        }
+
+        return modelSupport != null && modelSupport.test(model);
     }
+
+    public static java.util.function.Predicate<String> modelSupport;
 
     public List<KeyframeChannel<?>> getChannels()
     {

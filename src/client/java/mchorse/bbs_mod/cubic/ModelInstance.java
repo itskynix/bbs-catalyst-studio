@@ -388,12 +388,113 @@ public class ModelInstance implements IModelInstance
 
     public ArmorSlot getFpMain()
     {
-        return this.config.getFpMain();
+        ArmorSlot slot = this.config.getFpMain();
+
+        return slot != null ? slot : this.fallbackFp(true);
     }
 
     public ArmorSlot getFpOffhand()
     {
-        return this.config.getFpOffhand();
+        ArmorSlot slot = this.config.getFpOffhand();
+
+        return slot != null ? slot : this.fallbackFp(false);
+    }
+
+    private transient ArmorSlot fallbackFpMain;
+    private transient ArmorSlot fallbackFpOffhand;
+    private transient boolean fallbackFpChecked;
+
+    private ArmorSlot fallbackFp(boolean main)
+    {
+        if (!this.fallbackFpChecked)
+        {
+            this.fallbackFpChecked = true;
+
+            String right = this.findArmGroup(true);
+            String left = this.findArmGroup(false);
+
+            if (right != null)
+            {
+                this.fallbackFpMain = defaultFp(right, 1F);
+            }
+
+            if (left != null)
+            {
+                this.fallbackFpOffhand = defaultFp(left, -1F);
+            }
+        }
+
+        return main ? this.fallbackFpMain : this.fallbackFpOffhand;
+    }
+
+    private String findArmGroup(boolean right)
+    {
+        if (this.model == null)
+        {
+            return null;
+        }
+
+        String side = right ? "right" : "left";
+        String[] names = {side + "arm", "arm" + side, side.charAt(0) + "arm", "arm" + side.charAt(0)};
+
+        for (String name : names)
+        {
+            for (ModelGroup group : this.model.getAllGroups())
+            {
+                if (normalize(group.id).equals(name))
+                {
+                    return group.id;
+                }
+            }
+        }
+
+        List<ArmorSlot> items = right ? this.getItemsMain() : this.getItemsOff();
+        String found = null;
+
+        if (!items.isEmpty())
+        {
+            for (ModelGroup group : this.model.getAllGroups())
+            {
+                if (!group.id.equals(items.get(0).group))
+                {
+                    continue;
+                }
+
+                for (ModelGroup g = group.parent; g != null; g = g.parent)
+                {
+                    if (normalize(g.id).contains("arm"))
+                    {
+                        found = g.id;
+                    }
+                }
+
+                break;
+            }
+        }
+
+        return found;
+    }
+
+    private static String normalize(String id)
+    {
+        return id.toLowerCase(java.util.Locale.ROOT).replace("_", "").replace(" ", "").replace("-", "").replace(".", "");
+    }
+
+    private static ArmorSlot defaultFp(String group, float side)
+    {
+        ArmorSlot slot = new ArmorSlot();
+
+        slot.group = group;
+        slot.transform.translate.set(side * 0.13875F, 1.525F, 0F);
+        slot.transform.rotate.set(180F, 0F, side * -5.729F);
+        slot.transform.toRad();
+
+        return slot;
+    }
+
+    public boolean hasFirstPersonArms()
+    {
+        return this.getFpMain() != null || this.getFpOffhand() != null;
     }
 
     public void setup()

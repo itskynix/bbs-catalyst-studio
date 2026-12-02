@@ -21,6 +21,15 @@ public final class ActorEyeHands
     private ActorEyeHands()
     {}
 
+    private static final float HAND_DEPTH = 0.125F;
+
+    public static Matrix4f handProjection()
+    {
+        Matrix4f basic = MinecraftClient.getInstance().gameRenderer.getBasicProjectionMatrix(70D);
+
+        return new Matrix4f().scale(1F, 1F, HAND_DEPTH).mul(basic);
+    }
+
     public static boolean render(Camera camera, float tickDelta)
     {
         ActorEyeState.Report report = ActorEyeState.current(camera.getPos());
@@ -51,7 +60,7 @@ public final class ActorEyeHands
         VertexConsumerProvider.Immediate consumers = mc.getBufferBuilders().getEntityVertexConsumers();
         int light = mc.world == null ? LightmapTextureManager.MAX_LIGHT_COORDINATE : WorldRenderer.getLightmapCoordinates(mc.world, BlockPos.ofFloored(camera.getPos()));
 
-        RenderSystem.setProjectionMatrix(mc.gameRenderer.getBasicProjectionMatrix(70D), VertexSorter.BY_DISTANCE);
+        RenderSystem.setProjectionMatrix(handProjection(), VertexSorter.BY_DISTANCE);
 
         try
         {

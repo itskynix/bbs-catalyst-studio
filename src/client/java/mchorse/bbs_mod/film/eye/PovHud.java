@@ -80,9 +80,9 @@ public final class PovHud
 
         MinecraftClient mc = MinecraftClient.getInstance();
         Framebuffer fb = mc.getFramebuffer();
-        int scale = scaleFor(mc, fb.textureWidth, fb.textureHeight);
-        int w = (int) Math.ceil(fb.textureWidth / (double) scale);
-        int h = (int) Math.ceil(fb.textureHeight / (double) scale);
+        double scale = Math.max(0.25D, scaleFor(mc, fb.textureWidth, fb.textureHeight) * (double) clip.hudScale.get());
+        int w = (int) Math.ceil(fb.textureWidth / scale);
+        int h = (int) Math.ceil(fb.textureHeight / scale);
         Matrix4f projection = new Matrix4f(RenderSystem.getProjectionMatrix());
         VertexSorter sorting = RenderSystem.getVertexSorting();
         DrawContext drawContext = new DrawContext(mc, mc.getBufferBuilders().getEntityVertexConsumers());

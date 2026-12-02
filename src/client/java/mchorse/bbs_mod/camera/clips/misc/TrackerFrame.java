@@ -51,7 +51,12 @@ public class TrackerFrame
 
         if (!map.has(group))
         {
-            return null;
+            group = findLoose(map, group);
+
+            if (group == null)
+            {
+                return null;
+            }
         }
 
         Matrix4f formTransform = FilmMatrices.getMatrixForRenderWithRotation(entity, cx, cy, cz, transition);
@@ -65,6 +70,31 @@ public class TrackerFrame
         formTransform.mul(map.get(group).matrix());
 
         return new TrackerFrame(cx, cy, cz, formTransform);
+    }
+
+    private static String findLoose(MatrixCache map, String group)
+    {
+        if (group == null || group.isEmpty())
+        {
+            return null;
+        }
+
+        String wanted = loose(group);
+
+        for (String key : map.keySet())
+        {
+            if (loose(key).equals(wanted))
+            {
+                return key;
+            }
+        }
+
+        return null;
+    }
+
+    private static String loose(String id)
+    {
+        return id.toLowerCase(java.util.Locale.ROOT).replace("_", "").replace(" ", "").replace("-", "");
     }
 
     private TrackerFrame(double cx, double cy, double cz, Matrix4f boneTransform)

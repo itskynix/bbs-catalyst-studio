@@ -33,8 +33,16 @@ public class ActorEyeClientClip extends ActorEyeClip
     private static final double THIRD_PERSON_DISTANCE = 4D;
     private static final float HARDCORE_TURN = 50F;
 
+    private static final double STAND_EYE = 1.62D;
+    private static final double SNEAK_DROP = 0.35D;
+    private static final double MAX_EYE_STEP = 2D;
+
     private final Position damped = new Position();
     private float dampedTime = Float.NaN;
+
+    private double eyeHeight;
+    private float eyeTime = Float.NaN;
+    private long eyeNanos;
 
     @Override
     protected void applyClip(ClipContext context, Position position)
@@ -99,6 +107,10 @@ public class ActorEyeClientClip extends ActorEyeClip
             {
                 y -= 0.25D;
             }
+            else if (entity.isSneaking())
+            {
+                y -= SNEAK_DROP * entity.getEyeHeight() / STAND_EYE;
+            }
 
             z = Lerps.lerp(entity.getPrevZ(), entity.getZ(), context.transition) + offset.z;
             yaw = (headLook ? Lerps.lerp(entity.getPrevHeadYaw(), entity.getHeadYaw(), context.transition) + 180F : body) + (float) angle.y;
@@ -156,6 +168,10 @@ public class ActorEyeClientClip extends ActorEyeClip
         {
             fov *= 1.0F - pullProgress * 0.15F;
         }
+
+        double feet = Lerps.lerp(entity.getPrevY(), entity.getY(), context.transition);
+
+        y = feet + this.smoothEye(filmTick, y - feet);
 
         this.damp(filmTick, x, y, z, yaw, pitch, roll);
 
@@ -240,6 +256,31 @@ public class ActorEyeClientClip extends ActorEyeClip
         }
 
         return 0.0F;
+    }
+
+    private double smoothEye(float time, double target)
+    {
+        long now = System.nanoTime();
+        float dt = time - this.eyeTime;
+
+        if (Float.isNaN(this.eyeTime) || dt < 0F || dt > 4F || Math.abs(target - this.eyeHeight) > MAX_EYE_STEP)
+        {
+            this.eyeHeight = target;
+        }
+        else
+        {
+            if (dt == 0F)
+            {
+                dt = Math.min(4F, (now - this.eyeNanos) / 50_000_000F);
+            }
+
+            this.eyeHeight += (target - this.eyeHeight) * (1D - Math.pow(0.5D, dt));
+        }
+
+        this.eyeTime = time;
+        this.eyeNanos = now;
+
+        return this.eyeHeight;
     }
 
     private void damp(float time, double x, double y, double z, float yaw, float pitch, float roll)

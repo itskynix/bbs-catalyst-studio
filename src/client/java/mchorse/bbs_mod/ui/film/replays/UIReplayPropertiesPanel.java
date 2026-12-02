@@ -536,6 +536,17 @@ public class UIReplayPropertiesPanel extends UIElement
         }
     }
 
+    @Override
+    public void render(mchorse.bbs_mod.ui.framework.UIContext context)
+    {
+        if (this.replay != null)
+        {
+            this.showPovSection(this.replay);
+        }
+
+        super.render(context);
+    }
+
     private void showPovSection(Replay replay)
     {
         boolean shown = ReplayPov.supports(replay);

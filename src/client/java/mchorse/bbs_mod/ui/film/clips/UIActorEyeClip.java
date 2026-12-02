@@ -45,6 +45,7 @@ public class UIActorEyeClip extends UIClip<ActorEyeClientClip>
     public UIToggle outScreenEffects;
     public UIToggle outCursor;
     public UIToggle outCameraShake;
+    public UITrackpad hudScale;
     public UIToggle headLook;
     public UIToggle hardcoreLook;
     public UIToggle blockOutline;
@@ -120,6 +121,9 @@ public class UIActorEyeClip extends UIClip<ActorEyeClientClip>
         this.outCursor.tooltip(key("out_cursor_tooltip"));
         this.outCameraShake = this.toggle(key("out_camera_shake"), this.clip.outCameraShake);
         this.outCameraShake.tooltip(key("out_camera_shake_tooltip"));
+        this.hudScale = this.trackpad(this.clip.hudScale);
+        this.hudScale.limit(0.25D, 2D).values(0.05D, 0.01D, 0.25D);
+        this.hudScale.tooltip(key("hud_scale_tooltip"));
 
         this.headLook = this.toggle(key("head_look"), this.clip.headLook);
         this.headLook.tooltip(key("head_look_tooltip"));
@@ -186,7 +190,7 @@ public class UIActorEyeClip extends UIClip<ActorEyeClientClip>
         {
             this.panels.add(this.section(key("replay_source"), this.selector, this.bone));
         }
-        this.panels.add(this.section(key("output"), this.hands, this.outHud, this.outCrosshair, this.outPovActions, this.outScreenEffects, this.outCursor, this.outCameraShake));
+        this.panels.add(this.section(key("output"), this.hands, this.outHud, this.outCrosshair, this.outPovActions, this.outScreenEffects, this.outCursor, this.outCameraShake, UI.label(key("hud_scale")), this.hudScale));
         this.panels.add(this.section(key("camera"), this.headLook, this.hardcoreLook, this.blockOutline, this.perspective, this.fov));
         this.panels.add(this.offset);
         this.panels.add(this.angle);

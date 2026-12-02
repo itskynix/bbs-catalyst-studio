@@ -442,7 +442,7 @@ public class UICentralHubScreen extends UIElement
 
         this.renderWatermark(context, card.icon(), rect, grow);
         this.renderColumnText(context, card, rect, grow);
-        renderBadges(context, card.panel(), x + rect[4] + w - 6 - badgesWidth(context, card), y + 6, primary);
+        renderBadges(context, card.panel(), x + (MinecraftTheme.on() ? 0 : rect[4]) + w - 6 - badgesWidth(context, card), y + 6, primary);
 
         if (isLocked(card.panel()))
         {
