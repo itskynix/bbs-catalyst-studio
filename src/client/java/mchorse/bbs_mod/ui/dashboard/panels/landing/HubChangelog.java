@@ -25,8 +25,7 @@ public class HubChangelog
 
     private static final Link[] SLIDES = {
         Link.assets("textures/banners/bg1.png"),
-        Link.assets("textures/banners/bg2.png"),
-        Link.assets("textures/banners/bg3.png")
+        Link.assets("textures/banners/bg2.png")
     };
 
     private static final float SLIDE_SECONDS = 5F;

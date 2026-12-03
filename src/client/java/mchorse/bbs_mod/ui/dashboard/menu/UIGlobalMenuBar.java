@@ -182,7 +182,7 @@ public class UIGlobalMenuBar extends UIElement
         {
             boolean current = this.panel != null && this.panel.getClass() == target;
 
-            menu.action(current ? Icons.CHECKMARK : UICentralHubScreen.iconOf(target), UICentralHubScreen.nameOf(target), () -> this.dashboard.openHubTarget(target));
+            menu.action(current ? Icons.CHECKMARK : UICentralHubScreen.isDisabled(target) ? Icons.LOCKED : UICentralHubScreen.iconOf(target), UICentralHubScreen.nameOf(target), () -> this.dashboard.openHubTarget(target));
         }
     }
 

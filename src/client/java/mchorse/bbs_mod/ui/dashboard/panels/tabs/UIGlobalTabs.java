@@ -184,7 +184,7 @@ public class UIGlobalTabs implements IUITabs
     {
         UIDashboardPanel panel = this.dashboard.getPanel(target);
 
-        if (panel == null)
+        if (panel == null || mchorse.bbs_mod.ui.dashboard.panels.landing.UICentralHubScreen.isLocked(target))
         {
             return;
         }

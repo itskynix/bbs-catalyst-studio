@@ -261,7 +261,7 @@ public class UIDashboard extends UIBaseMenu
     {
         if (mchorse.bbs_mod.ui.dashboard.panels.landing.UICentralHubScreen.isLocked(target))
         {
-            this.context.notifyError(mchorse.bbs_mod.l10n.L10n.lang("bbs.hub.locked.world_required"));
+            this.context.notifyError(UICentralHubScreen.lockReason(target));
 
             return;
         }
@@ -445,7 +445,7 @@ public class UIDashboard extends UIBaseMenu
         {
             if (this.context != null)
             {
-                this.context.notifyError(mchorse.bbs_mod.l10n.L10n.lang("bbs.hub.locked.world_required"));
+                this.context.notifyError(UICentralHubScreen.lockReason(panel.getClass()));
             }
 
             if (this.panels.panel != null)

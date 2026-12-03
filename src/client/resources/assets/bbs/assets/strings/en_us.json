@@ -1836,6 +1836,7 @@
 	"bbs.ui.hub.scope.recent": "Recent",
 	"bbs.ui.hub.scope.all": "All",
 	"bbs.hub.locked.world_required": "You need to be in a world to reach the Film Studio and Model Blocks.",
+	"bbs.hub.locked.disabled": "mMotion Studio is temporarily unavailable. It will return in a later update.",
 	"bbs.credits.link": "Credits",
 	"bbs.credits.license.mit": "MIT License",
 	"bbs.ui.forms.light.title": "Light",

@@ -151,9 +151,19 @@ public class UICentralHubScreen extends UIElement
             || panel == mchorse.bbs_mod.ui.model_blocks.UIModelBlockPanel.class;
     }
 
+    public static boolean isDisabled(Class<? extends UIDashboardPanel> panel)
+    {
+        return panel == UIMMotionPanel.class;
+    }
+
     public static boolean isLocked(Class<? extends UIDashboardPanel> panel)
     {
-        return requiresWorld(panel) && MinecraftClient.getInstance().world == null;
+        return isDisabled(panel) || requiresWorld(panel) && MinecraftClient.getInstance().world == null;
+    }
+
+    public static IKey lockReason(Class<? extends UIDashboardPanel> panel)
+    {
+        return L10n.lang(isDisabled(panel) ? "bbs.hub.locked.disabled" : "bbs.hub.locked.world_required");
     }
 
     public static boolean isWorkspace(Class<? extends UIDashboardPanel> panel)
@@ -191,7 +201,7 @@ public class UICentralHubScreen extends UIElement
 
     private HubChangelog changelog;
     private final int[] creditsRect = new int[4];
-    private boolean lockedHover;
+    private Class<? extends UIDashboardPanel> lockedHover;
     private boolean changelogChecked;
 
     public UICentralHubScreen(Consumer<Class<? extends UIDashboardPanel>> picker)
@@ -240,7 +250,7 @@ public class UICentralHubScreen extends UIElement
             {
                 if (isLocked(CARDS.get(i).panel()))
                 {
-                    context.notifyError(L10n.lang("bbs.hub.locked.world_required"));
+                    context.notifyError(lockReason(CARDS.get(i).panel()));
 
                     return true;
                 }
@@ -291,12 +301,14 @@ public class UICentralHubScreen extends UIElement
         this.creditsRect[2] = creditsX + creditsW + 4;
         this.creditsRect[3] = creditsY + 12;
 
-        if (this.lockedHover)
+        if (this.lockedHover != null)
         {
-            this.lockedHover = false;
+            IKey reason = lockReason(this.lockedHover);
+
+            this.lockedHover = null;
 
             FontRenderer lockFont = context.batcher.getFont();
-            List<String> lines = lockFont.wrap(L10n.lang("bbs.hub.locked.world_required").get(), 220);
+            List<String> lines = lockFont.wrap(reason.get(), 220);
             int tw = 0;
 
             for (String line : lines)
@@ -457,7 +469,7 @@ public class UICentralHubScreen extends UIElement
 
             if (contains(rect, context.mouseX, context.mouseY))
             {
-                this.lockedHover = true;
+                this.lockedHover = card.panel();
             }
         }
     }
