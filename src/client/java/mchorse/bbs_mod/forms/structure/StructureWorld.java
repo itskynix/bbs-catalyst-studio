@@ -2,9 +2,9 @@ package mchorse.bbs_mod.forms.structure;
 
 import com.mojang.logging.LogUtils;
 //? if >=1.21 {
-/*import net.minecraft.component.type.MapIdComponent;
+import net.minecraft.component.type.MapIdComponent;
 import net.minecraft.recipe.BrewingRecipeRegistry;
-*///?}
+//?}
 import net.minecraft.block.BlockState;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.client.MinecraftClient;
@@ -195,7 +195,7 @@ public class StructureWorld extends World
     }
 
     //? if >=1.21 {
-    /*@Nullable
+    @Nullable
     @Override
     public MapState getMapState(MapIdComponent id)
     {
@@ -218,8 +218,8 @@ public class StructureWorld extends World
     {
         return this.delegate.getBrewingRecipeRegistry();
     }
-    *///?} else {
-    @Nullable
+    //?} else {
+    /*@Nullable
     @Override
     public MapState getMapState(String id)
     {
@@ -236,7 +236,7 @@ public class StructureWorld extends World
     {
         return 0;
     }
-    //?}
+    *///?}
 
     @Override
     public void updateListeners(BlockPos pos, BlockState oldState, BlockState newState, int flags)
@@ -264,7 +264,7 @@ public class StructureWorld extends World
     }
 
     @Override
-    public void emitGameEvent(/*$ ge*/GameEvent/**/ event, Vec3d emitterPos, GameEvent.Emitter emitter)
+    public void emitGameEvent(/*$ ge*/RegistryEntry<GameEvent>/**/ event, Vec3d emitterPos, GameEvent.Emitter emitter)
     {
     }
 

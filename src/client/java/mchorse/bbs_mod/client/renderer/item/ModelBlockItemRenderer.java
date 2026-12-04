@@ -71,7 +71,7 @@ public class ModelBlockItemRenderer implements BuiltinItemRendererRegistry.Dynam
 
                 RenderSystem.enableDepthTest();
                 FormUtilsClient.render(form, new FormRenderingContext()
-                    .set(FormRenderType.fromModelMode(mode), item.formEntity, matrices, light, overlay, MinecraftClient.getInstance()./*$ gtd*/getTickDelta()/**/)
+                    .set(FormRenderType.fromModelMode(mode), item.formEntity, matrices, light, overlay, MinecraftClient.getInstance()./*$ gtd*/getRenderTickCounter().getTickDelta(true)/**/)
                     .camera(MinecraftClient.getInstance().gameRenderer.getCamera()));
                 RenderSystem.disableDepthTest();
 
@@ -104,10 +104,10 @@ public class ModelBlockItemRenderer implements BuiltinItemRendererRegistry.Dynam
         }
 
         //? if >=1.21 {
-        /*entity.readNbt(nbt, VersionCompat.lookup(null));
-        *///?} else {
-        entity.readNbt(nbt);
-        //?}
+        entity.readNbt(nbt, VersionCompat.lookup(null));
+        //?} else {
+        /*entity.readNbt(nbt);
+        *///?}
 
         return item;
     }

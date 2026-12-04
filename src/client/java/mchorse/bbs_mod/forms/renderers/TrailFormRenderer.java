@@ -203,28 +203,28 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
                     float u1 = trail.tick / length;
                     float u2 = last.tick / length;
 
-                    builder.vertex(m, (float) x1, (float) y1, (float) z1).texture(u1, 0F)/*$ nx*/.next()/**/;
-                    builder.vertex(m, (float) x2, (float) y2, (float) z2).texture(u1, 1F)/*$ nx*/.next()/**/;
-                    builder.vertex(m, (float) x3, (float) y3, (float) z3).texture(u2, 1F)/*$ nx*/.next()/**/;
-                    builder.vertex(m, (float) x4, (float) y4, (float) z4).texture(u2, 0F)/*$ nx*/.next()/**/;
-                    builder.vertex(m, (float) x4, (float) y4, (float) z4).texture(u2, 0F)/*$ nx*/.next()/**/;
-                    builder.vertex(m, (float) x3, (float) y3, (float) z3).texture(u2, 1F)/*$ nx*/.next()/**/;
-                    builder.vertex(m, (float) x2, (float) y2, (float) z2).texture(u1, 1F)/*$ nx*/.next()/**/;
-                    builder.vertex(m, (float) x1, (float) y1, (float) z1).texture(u1, 0F)/*$ nx*/.next()/**/;
+                    builder.vertex(m, (float) x1, (float) y1, (float) z1).texture(u1, 0F)/*$ nx*//*-*//**/;
+                    builder.vertex(m, (float) x2, (float) y2, (float) z2).texture(u1, 1F)/*$ nx*//*-*//**/;
+                    builder.vertex(m, (float) x3, (float) y3, (float) z3).texture(u2, 1F)/*$ nx*//*-*//**/;
+                    builder.vertex(m, (float) x4, (float) y4, (float) z4).texture(u2, 0F)/*$ nx*//*-*//**/;
+                    builder.vertex(m, (float) x4, (float) y4, (float) z4).texture(u2, 0F)/*$ nx*//*-*//**/;
+                    builder.vertex(m, (float) x3, (float) y3, (float) z3).texture(u2, 1F)/*$ nx*//*-*//**/;
+                    builder.vertex(m, (float) x2, (float) y2, (float) z2).texture(u1, 1F)/*$ nx*//*-*//**/;
+                    builder.vertex(m, (float) x1, (float) y1, (float) z1).texture(u1, 0F)/*$ nx*//*-*//**/;
                 }
                 else
                 {
                     float u1 = (current - trail.tick) / length;
                     float u2 = (current - last.tick) / length;
 
-                    builder.vertex(m, (float) x1, (float) y1, (float) z1).texture(u1, 0F)/*$ nx*/.next()/**/;
-                    builder.vertex(m, (float) x2, (float) y2, (float) z2).texture(u1, 1F)/*$ nx*/.next()/**/;
-                    builder.vertex(m, (float) x3, (float) y3, (float) z3).texture(u2, 1F)/*$ nx*/.next()/**/;
-                    builder.vertex(m, (float) x4, (float) y4, (float) z4).texture(u2, 0F)/*$ nx*/.next()/**/;
-                    builder.vertex(m, (float) x4, (float) y4, (float) z4).texture(u2, 0F)/*$ nx*/.next()/**/;
-                    builder.vertex(m, (float) x3, (float) y3, (float) z3).texture(u2, 1F)/*$ nx*/.next()/**/;
-                    builder.vertex(m, (float) x2, (float) y2, (float) z2).texture(u1, 1F)/*$ nx*/.next()/**/;
-                    builder.vertex(m, (float) x1, (float) y1, (float) z1).texture(u1, 0F)/*$ nx*/.next()/**/;
+                    builder.vertex(m, (float) x1, (float) y1, (float) z1).texture(u1, 0F)/*$ nx*//*-*//**/;
+                    builder.vertex(m, (float) x2, (float) y2, (float) z2).texture(u1, 1F)/*$ nx*//*-*//**/;
+                    builder.vertex(m, (float) x3, (float) y3, (float) z3).texture(u2, 1F)/*$ nx*//*-*//**/;
+                    builder.vertex(m, (float) x4, (float) y4, (float) z4).texture(u2, 0F)/*$ nx*//*-*//**/;
+                    builder.vertex(m, (float) x4, (float) y4, (float) z4).texture(u2, 0F)/*$ nx*//*-*//**/;
+                    builder.vertex(m, (float) x3, (float) y3, (float) z3).texture(u2, 1F)/*$ nx*//*-*//**/;
+                    builder.vertex(m, (float) x2, (float) y2, (float) z2).texture(u1, 1F)/*$ nx*//*-*//**/;
+                    builder.vertex(m, (float) x1, (float) y1, (float) z1).texture(u1, 0F)/*$ nx*//*-*//**/;
                 }
             }
             else

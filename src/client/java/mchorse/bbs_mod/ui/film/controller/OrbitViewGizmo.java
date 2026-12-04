@@ -286,13 +286,13 @@ public class OrbitViewGizmo
         BufferBuilder builder;
 
         builder = Bufs.begin(VertexFormat.DrawMode.TRIANGLE_FAN, VertexFormats.POSITION_COLOR);
-        builder.vertex(matrix, x, y, 0F).color(color)/*$ nx*/.next()/**/;
+        builder.vertex(matrix, x, y, 0F).color(color)/*$ nx*//*-*//**/;
 
         for (int i = 0; i <= SEGMENTS; i++)
         {
             double a = i / (double) SEGMENTS * Math.PI * 2D;
 
-            builder.vertex(matrix, (float) (x - Math.cos(a) * radius), (float) (y + Math.sin(a) * radius), 0F).color(color)/*$ nx*/.next()/**/;
+            builder.vertex(matrix, (float) (x - Math.cos(a) * radius), (float) (y + Math.sin(a) * radius), 0F).color(color)/*$ nx*//*-*//**/;
         }
 
         this.draw(batcher, builder);
@@ -318,12 +318,12 @@ public class OrbitViewGizmo
             float ox2 = (float) (x - Math.cos(a2) * outer);
             float oy2 = (float) (y + Math.sin(a2) * outer);
 
-            builder.vertex(matrix, ix2, iy2, 0F).color(color)/*$ nx*/.next()/**/;
-            builder.vertex(matrix, ix1, iy1, 0F).color(color)/*$ nx*/.next()/**/;
-            builder.vertex(matrix, ox1, oy1, 0F).color(color)/*$ nx*/.next()/**/;
-            builder.vertex(matrix, ix2, iy2, 0F).color(color)/*$ nx*/.next()/**/;
-            builder.vertex(matrix, ox1, oy1, 0F).color(color)/*$ nx*/.next()/**/;
-            builder.vertex(matrix, ox2, oy2, 0F).color(color)/*$ nx*/.next()/**/;
+            builder.vertex(matrix, ix2, iy2, 0F).color(color)/*$ nx*//*-*//**/;
+            builder.vertex(matrix, ix1, iy1, 0F).color(color)/*$ nx*//*-*//**/;
+            builder.vertex(matrix, ox1, oy1, 0F).color(color)/*$ nx*//*-*//**/;
+            builder.vertex(matrix, ix2, iy2, 0F).color(color)/*$ nx*//*-*//**/;
+            builder.vertex(matrix, ox1, oy1, 0F).color(color)/*$ nx*//*-*//**/;
+            builder.vertex(matrix, ox2, oy2, 0F).color(color)/*$ nx*//*-*//**/;
         }
 
         this.draw(batcher, builder);
@@ -347,10 +347,10 @@ public class OrbitViewGizmo
         BufferBuilder builder;
 
         builder = Bufs.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
-        builder.vertex(matrix, x1 - nx, y1 - ny, 0F).color(color)/*$ nx*/.next()/**/;
-        builder.vertex(matrix, x1 + nx, y1 + ny, 0F).color(color)/*$ nx*/.next()/**/;
-        builder.vertex(matrix, x2 + nx, y2 + ny, 0F).color(color)/*$ nx*/.next()/**/;
-        builder.vertex(matrix, x2 - nx, y2 - ny, 0F).color(color)/*$ nx*/.next()/**/;
+        builder.vertex(matrix, x1 - nx, y1 - ny, 0F).color(color)/*$ nx*//*-*//**/;
+        builder.vertex(matrix, x1 + nx, y1 + ny, 0F).color(color)/*$ nx*//*-*//**/;
+        builder.vertex(matrix, x2 + nx, y2 + ny, 0F).color(color)/*$ nx*//*-*//**/;
+        builder.vertex(matrix, x2 - nx, y2 - ny, 0F).color(color)/*$ nx*//*-*//**/;
 
         this.draw(batcher, builder);
     }

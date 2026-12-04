@@ -79,7 +79,7 @@ public class BackdropCanvas
 
     public void vertex(float x, float y, int color)
     {
-        this.builder.vertex(this.matrix, x, y, 0F).color(color)/*$ nx*/.next()/**/;
+        this.builder.vertex(this.matrix, x, y, 0F).color(color)/*$ nx*//*-*//**/;
         this.vertices += 1;
     }
 

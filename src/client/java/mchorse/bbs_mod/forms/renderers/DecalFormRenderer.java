@@ -381,7 +381,7 @@ public class DecalFormRenderer extends FormRenderer<DecalForm>
 
     private void vertex(BufferBuilder builder, Matrix4f matrix, Matrix3f normal, float x, float y, float z, float u, float v, Color color, int light, float nz)
     {
-        VertexUtils.normal(builder.vertex(matrix, x, y, z).color(color.r, color.g, color.b, color.a).texture(u, v).overlay(OverlayTexture.DEFAULT_UV).light(light), normal, 0F, 0F, nz).next();
+        VertexUtils.normal(builder.vertex(matrix, x, y, z).color(color.r, color.g, color.b, color.a).texture(u, v).overlay(OverlayTexture.DEFAULT_UV).light(light), normal, 0F, 0F, nz)/*$ nx*//*-*//**/;
     }
 
     private void uploadTranslucent(BufferBuilder builder, Texture texture, Matrix4f matrix)

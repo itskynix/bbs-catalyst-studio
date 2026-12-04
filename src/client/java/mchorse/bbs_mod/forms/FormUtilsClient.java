@@ -51,11 +51,11 @@ import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.TexturedRenderLayers;
 //? if >=1.21 {
-/*import net.minecraft.client.render.chunk.BlockBufferAllocatorStorage;
+import net.minecraft.client.render.chunk.BlockBufferAllocatorStorage;
 import net.minecraft.client.util.BufferAllocator;
-*///?} else {
-import net.minecraft.client.render.chunk.BlockBufferBuilderStorage;
-//?}
+//?} else {
+/*import net.minecraft.client.render.chunk.BlockBufferBuilderStorage;
+*///?}
 import net.minecraft.client.render.model.ModelLoader;
 import net.minecraft.util.Util;
 import org.slf4j.Logger;
@@ -82,10 +82,10 @@ public class FormUtilsClient
     private static CustomVertexConsumerProvider createProvider()
     {
         //? if >=1.21 {
-        /*BlockBufferAllocatorStorage storage = new BlockBufferAllocatorStorage();
-        *///?} else {
-        BlockBufferBuilderStorage storage = new BlockBufferBuilderStorage();
-        //?}
+        BlockBufferAllocatorStorage storage = new BlockBufferAllocatorStorage();
+        //?} else {
+        /*BlockBufferBuilderStorage storage = new BlockBufferBuilderStorage();
+        *///?}
         SortedMap sortedMap = Util.make(new Object2ObjectLinkedOpenHashMap(), map -> {
             map.put(TexturedRenderLayers.getEntitySolid(), storage.get(RenderLayer.getSolid()));
             map.put(TexturedRenderLayers.getEntityCutout(), storage.get(RenderLayer.getCutout()));
@@ -101,16 +101,16 @@ public class FormUtilsClient
             assignBufferBuilder(map, TexturedRenderLayers.getSign());
             assignBufferBuilder(map, TexturedRenderLayers.getHangingSign());
             //? if >=1.21 {
-            /*map.put(TexturedRenderLayers.getChest(), new BufferAllocator(786432));
-            *///?} else {
-            map.put(TexturedRenderLayers.getChest(), new BufferBuilder(786432));
-            //?}
+            map.put(TexturedRenderLayers.getChest(), new BufferAllocator(786432));
+            //?} else {
+            /*map.put(TexturedRenderLayers.getChest(), new BufferBuilder(786432));
+            *///?}
             //? if <1.21
-            assignBufferBuilder(map, RenderLayer.getArmorGlint());
+            /*assignBufferBuilder(map, RenderLayer.getArmorGlint());*/
             assignBufferBuilder(map, RenderLayer.getArmorEntityGlint());
             assignBufferBuilder(map, RenderLayer.getGlint());
             //? if <1.21
-            assignBufferBuilder(map, RenderLayer.getDirectGlint());
+            /*assignBufferBuilder(map, RenderLayer.getDirectGlint());*/
             assignBufferBuilder(map, RenderLayer.getGlintTranslucent());
             assignBufferBuilder(map, RenderLayer.getEntityGlint());
             assignBufferBuilder(map, RenderLayer.getDirectEntityGlint());
@@ -120,10 +120,10 @@ public class FormUtilsClient
         });
 
         //? if >=1.21 {
-        /*return new CustomVertexConsumerProvider(new BufferAllocator(1536), sortedMap);
-        *///?} else {
-        return new CustomVertexConsumerProvider(new BufferBuilder(1536), sortedMap);
-        //?}
+        return new CustomVertexConsumerProvider(new BufferAllocator(1536), sortedMap);
+        //?} else {
+        /*return new CustomVertexConsumerProvider(new BufferBuilder(1536), sortedMap);
+        *///?}
     }
 
     public static void setup()
@@ -180,16 +180,16 @@ public class FormUtilsClient
     }
 
     //? if >=1.21 {
-    /*private static void assignBufferBuilder(Object2ObjectLinkedOpenHashMap<RenderLayer, BufferAllocator> builderStorage, RenderLayer layer)
+    private static void assignBufferBuilder(Object2ObjectLinkedOpenHashMap<RenderLayer, BufferAllocator> builderStorage, RenderLayer layer)
     {
         builderStorage.put(layer, new BufferAllocator(layer.getExpectedBufferSize()));
     }
-    *///?} else {
-    private static void assignBufferBuilder(Object2ObjectLinkedOpenHashMap<RenderLayer, BufferBuilder> builderStorage, RenderLayer layer)
+    //?} else {
+    /*private static void assignBufferBuilder(Object2ObjectLinkedOpenHashMap<RenderLayer, BufferBuilder> builderStorage, RenderLayer layer)
     {
         builderStorage.put(layer, new BufferBuilder(layer.getExpectedBufferSize()));
     }
-    //?}
+    *///?}
 
     public static CustomVertexConsumerProvider getProvider()
     {

@@ -10,9 +10,9 @@ import java.util.List;
 public interface CustomUniformsAccessor
 {
     //? if <1.21 {
-    @Accessor(value = "uniforms", remap = false)
+    /*@Accessor(value = "uniforms", remap = false)
     public List bbs$uniforms();
-    //?}
+    *///?}
 
     @Accessor(value = "uniformOrder", remap = false)
     public List bbs$uniformOrder();

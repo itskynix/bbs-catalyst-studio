@@ -992,8 +992,8 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
 
         private static void cameraLine(BufferBuilder bld, Matrix4f m, float x1, float y1, float z1, float x2, float y2, float z2, float r, float g, float b, float a)
         {
-            bld.vertex(m, x1, y1, z1).color(r, g, b, a)/*$ nx*/.next()/**/;
-            bld.vertex(m, x2, y2, z2).color(r, g, b, a)/*$ nx*/.next()/**/;
+            bld.vertex(m, x1, y1, z1).color(r, g, b, a)/*$ nx*//*-*//**/;
+            bld.vertex(m, x2, y2, z2).color(r, g, b, a)/*$ nx*//*-*//**/;
         }
 
         private void renderCameraBody(MatrixStack stack, MotionLayer layer, boolean selected)
@@ -1055,9 +1055,9 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
                 double a0 = Math.PI * 2.0 * i / seg;
                 double a1 = Math.PI * 2.0 * (i + 1) / seg;
 
-                bld.vertex(m, 0F, 0F, 0F).color(r, g, b, alpha)/*$ nx*/.next()/**/;
-                bld.vertex(m, (float) Math.cos(a0) * radius, -length, (float) Math.sin(a0) * radius).color(r, g, b, 0F)/*$ nx*/.next()/**/;
-                bld.vertex(m, (float) Math.cos(a1) * radius, -length, (float) Math.sin(a1) * radius).color(r, g, b, 0F)/*$ nx*/.next()/**/;
+                bld.vertex(m, 0F, 0F, 0F).color(r, g, b, alpha)/*$ nx*//*-*//**/;
+                bld.vertex(m, (float) Math.cos(a0) * radius, -length, (float) Math.sin(a0) * radius).color(r, g, b, 0F)/*$ nx*//*-*//**/;
+                bld.vertex(m, (float) Math.cos(a1) * radius, -length, (float) Math.sin(a1) * radius).color(r, g, b, 0F)/*$ nx*//*-*//**/;
             }
         }
 
@@ -1125,9 +1125,9 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
                     float c1 = (float) Math.cos(a1) * rad;
                     float s1 = (float) Math.sin(a1) * rad;
 
-                    bld.vertex(m, 0F, 0F, 0F).color(cr, cg, cb, k * 0.7F)/*$ nx*/.next()/**/;
-                    bld.vertex(m, right.x * c0 + up.x * s0, right.y * c0 + up.y * s0, right.z * c0 + up.z * s0).color(cr, cg, cb, 0F)/*$ nx*/.next()/**/;
-                    bld.vertex(m, right.x * c1 + up.x * s1, right.y * c1 + up.y * s1, right.z * c1 + up.z * s1).color(cr, cg, cb, 0F)/*$ nx*/.next()/**/;
+                    bld.vertex(m, 0F, 0F, 0F).color(cr, cg, cb, k * 0.7F)/*$ nx*//*-*//**/;
+                    bld.vertex(m, right.x * c0 + up.x * s0, right.y * c0 + up.y * s0, right.z * c0 + up.z * s0).color(cr, cg, cb, 0F)/*$ nx*//*-*//**/;
+                    bld.vertex(m, right.x * c1 + up.x * s1, right.y * c1 + up.y * s1, right.z * c1 + up.z * s1).color(cr, cg, cb, 0F)/*$ nx*//*-*//**/;
                 }
             }
 
@@ -1476,22 +1476,22 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             }
 
             //? if >=1.21 {
-            /*@Override
+            @Override
             public net.minecraft.client.render.VertexConsumer vertex(float x, float y, float z)
             {
                 if (this.delegate != null) this.delegate.vertex(x, y, z);
 
                 return this;
             }
-            *///?} else {
-            @Override
+            //?} else {
+            /*@Override
             public net.minecraft.client.render.VertexConsumer vertex(double x, double y, double z)
             {
                 if (this.delegate != null) this.delegate.vertex(x, y, z);
 
                 return this;
             }
-            //?}
+            *///?}
 
             @Override
             public net.minecraft.client.render.VertexConsumer color(int red, int green, int blue, int alpha)
@@ -1526,7 +1526,7 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             }
 
             //? if <1.21 {
-            @Override
+            /*@Override
             public void next()
             {
                 if (this.delegate != null) this.delegate.next();
@@ -1541,7 +1541,7 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
             public void unfixColor()
             {
             }
-            //?}
+            *///?}
         }
 
         private static final class IdProvider implements VertexConsumerProvider
@@ -1853,12 +1853,12 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
 
                 bld = Bufs.begin(VertexFormat.DrawMode.DEBUG_LINES, VertexFormats.POSITION_COLOR);
                 float rayLen = 0.6F * li;
-                bld.vertex(stack.peek().getPositionMatrix(), 0F, 0F, 0F).color(lr, lg, lb, 0.9F)/*$ nx*/.next()/**/;
-                bld.vertex(stack.peek().getPositionMatrix(), 0F, -rayLen, 0F).color(lr, lg, lb, 0.1F)/*$ nx*/.next()/**/;
-                bld.vertex(stack.peek().getPositionMatrix(), -half, -half, -half).color(lr, lg, lb, 0.7F)/*$ nx*/.next()/**/;
-                bld.vertex(stack.peek().getPositionMatrix(), -half * 1.8F, -rayLen, -half * 1.8F).color(lr, lg, lb, 0.1F)/*$ nx*/.next()/**/;
-                bld.vertex(stack.peek().getPositionMatrix(), half, -half, half).color(lr, lg, lb, 0.7F)/*$ nx*/.next()/**/;
-                bld.vertex(stack.peek().getPositionMatrix(), half * 1.8F, -rayLen, half * 1.8F).color(lr, lg, lb, 0.1F)/*$ nx*/.next()/**/;
+                bld.vertex(stack.peek().getPositionMatrix(), 0F, 0F, 0F).color(lr, lg, lb, 0.9F)/*$ nx*//*-*//**/;
+                bld.vertex(stack.peek().getPositionMatrix(), 0F, -rayLen, 0F).color(lr, lg, lb, 0.1F)/*$ nx*//*-*//**/;
+                bld.vertex(stack.peek().getPositionMatrix(), -half, -half, -half).color(lr, lg, lb, 0.7F)/*$ nx*//*-*//**/;
+                bld.vertex(stack.peek().getPositionMatrix(), -half * 1.8F, -rayLen, -half * 1.8F).color(lr, lg, lb, 0.1F)/*$ nx*//*-*//**/;
+                bld.vertex(stack.peek().getPositionMatrix(), half, -half, half).color(lr, lg, lb, 0.7F)/*$ nx*//*-*//**/;
+                bld.vertex(stack.peek().getPositionMatrix(), half * 1.8F, -rayLen, half * 1.8F).color(lr, lg, lb, 0.1F)/*$ nx*//*-*//**/;
                 Bufs.draw(bld);
             }
             else

@@ -1089,13 +1089,13 @@ public class UIOobeMenu extends UIBaseMenu
         int edge = middle & 0xFFFFFF;
         int segments = 40;
 
-        builder.vertex(matrix, x + this.ox, y, 0F).color(middle)/*$ nx*/.next()/**/;
+        builder.vertex(matrix, x + this.ox, y, 0F).color(middle)/*$ nx*//*$ nx*//*-*//**/;
 
         for (int i = 0; i <= segments; i++)
         {
             double a = Math.PI * 2D * i / segments;
 
-            builder.vertex(matrix, (float) (x + this.ox + Math.cos(a) * r), (float) (y + Math.sin(a) * r), 0F).color(edge)/*$ nx*/.next()/**/;
+            builder.vertex(matrix, (float) (x + this.ox + Math.cos(a) * r), (float) (y + Math.sin(a) * r), 0F).color(edge)/*$ nx*//*$ nx*//*-*//**/;
         }
 
         Bufs.draw(builder);
@@ -1132,8 +1132,8 @@ public class UIOobeMenu extends UIBaseMenu
                 float cos = (float) Math.cos(angle);
                 float sin = (float) Math.sin(angle);
 
-                builder.vertex(matrix, corner[0] + cos * r, corner[1] + sin * r, 0F).color(color)/*$ nx*/.next()/**/;
-                builder.vertex(matrix, corner[0] + cos * (r + spread), corner[1] + sin * (r + spread), 0F).color(edge)/*$ nx*/.next()/**/;
+                builder.vertex(matrix, corner[0] + cos * r, corner[1] + sin * r, 0F).color(color)/*$ nx*//*$ nx*//*-*//**/;
+                builder.vertex(matrix, corner[0] + cos * (r + spread), corner[1] + sin * (r + spread), 0F).color(edge)/*$ nx*//*$ nx*//*-*//**/;
             }
         }
 

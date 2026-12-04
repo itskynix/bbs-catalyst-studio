@@ -257,7 +257,7 @@ public class UIScreen extends Screen implements IFileDropListener
         {
             super.render(context, mouseX, mouseY, delta);
 
-            this.menu.context.setTransition(this.client./*$ gtd*/getTickDelta()/**/);
+            this.menu.context.setTransition(this.client./*$ gtd*/getRenderTickCounter().getTickDelta(true)/**/);
             this.menu.renderMenu(this.context, mouseX, mouseY);
             this.menu.context.render.executeRunnables();
         }

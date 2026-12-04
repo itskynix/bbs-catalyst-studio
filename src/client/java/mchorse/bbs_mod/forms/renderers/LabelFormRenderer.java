@@ -53,12 +53,12 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
     {
         Matrix4f matrix4f = stack.peek().getPositionMatrix();
 
-        builder.vertex(matrix4f, x1, y1, z1).color(r, g, b, a).texture(0F, 0F)/*$ nx*/.next()/**/;
-        builder.vertex(matrix4f, x2, y2, z2).color(r, g, b, a).texture(0F, 0F)/*$ nx*/.next()/**/;
-        builder.vertex(matrix4f, x3, y3, z3).color(r, g, b, a).texture(0F, 0F)/*$ nx*/.next()/**/;
-        builder.vertex(matrix4f, x1, y1, z1).color(r, g, b, a).texture(0F, 0F)/*$ nx*/.next()/**/;
-        builder.vertex(matrix4f, x3, y3, z3).color(r, g, b, a).texture(0F, 0F)/*$ nx*/.next()/**/;
-        builder.vertex(matrix4f, x4, y4, z4).color(r, g, b, a).texture(0F, 0F)/*$ nx*/.next()/**/;
+        builder.vertex(matrix4f, x1, y1, z1).color(r, g, b, a).texture(0F, 0F)/*$ nx*//*-*//**/;
+        builder.vertex(matrix4f, x2, y2, z2).color(r, g, b, a).texture(0F, 0F)/*$ nx*//*-*//**/;
+        builder.vertex(matrix4f, x3, y3, z3).color(r, g, b, a).texture(0F, 0F)/*$ nx*//*-*//**/;
+        builder.vertex(matrix4f, x1, y1, z1).color(r, g, b, a).texture(0F, 0F)/*$ nx*//*-*//**/;
+        builder.vertex(matrix4f, x3, y3, z3).color(r, g, b, a).texture(0F, 0F)/*$ nx*//*-*//**/;
+        builder.vertex(matrix4f, x4, y4, z4).color(r, g, b, a).texture(0F, 0F)/*$ nx*//*-*//**/;
     }
 
     private static final float LAYER_STEP = 0.2F;
@@ -952,7 +952,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
                 float z = mesh.faces[c + 2] == 0F ? FRONT_BIAS : mesh.faces[c + 2] * depth;
 
-                builder.vertex(matrix, dx + mesh.faces[c], dy + mesh.faces[c + 1], z).color(r, g, b, alpha)/*$ nx*/.next()/**/;
+                builder.vertex(matrix, dx + mesh.faces[c], dy + mesh.faces[c + 1], z).color(r, g, b, alpha)/*$ nx*//*-*//**/;
             }
         }
     }
@@ -991,7 +991,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
         BufferBuilder builder;
 
-        builder = Bufs.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats./*$ pct*/POSITION_COLOR_TEXTURE/**/);
+        builder = Bufs.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats./*$ pct*/POSITION_TEXTURE_COLOR/**/);
 
         fillQuad(
             this.slicePlane == null ? builder : new SliceClipVertexConsumer(builder, this.slicePlane, 3), context.stack,

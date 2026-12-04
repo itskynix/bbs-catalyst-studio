@@ -68,7 +68,9 @@ public class ExtraFormSection extends FormSection
         item.stack.set(new ItemStack(Items.STICK));
 
         extra.addForm(anchor);
-        extra.addForm(new PortalForm());
+        //? if <1.21 {
+        /*extra.addForm(new PortalForm());
+        *///?}
         extra.addForm(billboard);
         extra.addForm(label);
         extra.addForm(extruded);

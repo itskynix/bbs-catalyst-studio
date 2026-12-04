@@ -14,7 +14,7 @@ public class CapturedRenderingStateClusterMixin
     private void irlite$captureGbufferMatrices(CallbackInfo ci)
     {
         CapturedRenderingState state = CapturedRenderingState.INSTANCE;
-        FramePipeline.onGbufferMatricesCaptured(state.getGbufferModelView(), state.getGbufferProjection());
+        FramePipeline.onGbufferMatricesCaptured(new org.joml.Matrix4f(state.getGbufferModelView()), new org.joml.Matrix4f(state.getGbufferProjection()));
     }
 }
 

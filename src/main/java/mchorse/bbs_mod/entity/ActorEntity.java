@@ -104,7 +104,7 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider
     }
 
     //? if >=1.21 {
-    /*@Override
+    @Override
     protected EntityDimensions getBaseDimensions(EntityPose pose)
     {
         if (this.form == null || !this.form.hitbox.get())
@@ -122,8 +122,8 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider
 
         return EntityDimensions.changing(width, height).withEyeHeight(this.form.hitboxEyeHeight.get());
     }
-    *///?} else {
-    @Override
+    //?} else {
+    /*@Override
     public EntityDimensions getDimensions(EntityPose pose)
     {
         if (this.form == null || !this.form.hitbox.get())
@@ -152,7 +152,7 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider
 
         return this.form.hitboxEyeHeight.get();
     }
-    //?}
+    *///?}
 
     @Override
     public boolean shouldRender(double distance)

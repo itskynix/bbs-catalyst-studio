@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.recap;
 
+import mchorse.bbs_mod.utils.Bufs;
 import com.mojang.blaze3d.systems.RenderSystem;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.camera.clips.CameraClip;
@@ -221,14 +222,14 @@ public final class RecapPathPreview
     private static void drawLines(MatrixStack stack, Vec3d camera, List<Way> ways)
     {
         Matrix4f matrix = stack.peek().getPositionMatrix();
-        BufferBuilder builder = Tessellator.getInstance().getBuffer();
+        BufferBuilder builder;
 
         RenderSystem.setShader(GameRenderer::getPositionColorProgram);
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableDepthTest();
         RenderSystem.disableCull();
-        builder.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+        builder = Bufs.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
 
         for (Way way : ways)
         {
@@ -255,7 +256,7 @@ public final class RecapPathPreview
             }
         }
 
-        BufferRenderer.drawWithGlobalProgram(builder.end());
+        Bufs.draw(builder);
         RenderSystem.enableCull();
         RenderSystem.enableDepthTest();
     }
@@ -314,7 +315,7 @@ public final class RecapPathPreview
 
     private static void vertex(BufferBuilder builder, Matrix4f matrix, Vec3d at, int color, int alpha)
     {
-        builder.vertex(matrix, (float) at.x, (float) at.y, (float) at.z).color(color >> 16 & 255, color >> 8 & 255, color & 255, alpha).next();
+        builder.vertex(matrix, (float) at.x, (float) at.y, (float) at.z).color(color >> 16 & 255, color >> 8 & 255, color & 255, alpha)/*$ nx*//*-*//**/;
     }
 
     private static void drawLabels(MatrixStack stack, Vec3d camera, List<Way> ways)

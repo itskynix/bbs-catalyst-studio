@@ -35,18 +35,18 @@ public class RecolorVertexConsumer implements VertexConsumer
     }
 
     //? if >=1.21 {
-    /*@Override
+    @Override
     public VertexConsumer vertex(float x, float y, float z)
     {
         return this.consumer.vertex(x, y, z);
     }
-    *///?} else {
-    @Override
+    //?} else {
+    /*@Override
     public VertexConsumer vertex(double x, double y, double z)
     {
         return this.consumer.vertex(x, y, z);
     }
-    //?}
+    *///?}
 
     @Override
     public VertexConsumer color(int red, int green, int blue, int alpha)
@@ -84,7 +84,7 @@ public class RecolorVertexConsumer implements VertexConsumer
     }
 
     //? if <1.21 {
-    @Override
+    /*@Override
     public void next()
     {
         this.consumer.next();
@@ -101,5 +101,5 @@ public class RecolorVertexConsumer implements VertexConsumer
     {
         this.consumer.unfixColor();
     }
-    //?}
+    *///?}
 }

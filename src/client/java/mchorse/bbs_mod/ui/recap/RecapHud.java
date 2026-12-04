@@ -73,8 +73,10 @@ public final class RecapHud
 
         try
         {
-            access.bbs$setScaledWidth(w);
+            //? if <1.21 {
+            /*access.bbs$setScaledWidth(w);
             access.bbs$setScaledHeight(h);
+            *///?}
 
             renderPieces(mc, draw, access, w, h, tickDelta);
             draw.draw();
@@ -158,7 +160,11 @@ public final class RecapHud
         {
             matrices.push();
             matrices.translate(0F, sh - 48, 0F);
-            hud.getChatHud().render(draw, hud.getTicks(), -1, -1);
+            //? if >=1.21 {
+            hud.getChatHud().render(draw, hud.getTicks(), -1, -1, false);
+            //?} else {
+            /*hud.getChatHud().render(draw, hud.getTicks(), -1, -1);
+            *///?}
             matrices.pop();
         }
     }

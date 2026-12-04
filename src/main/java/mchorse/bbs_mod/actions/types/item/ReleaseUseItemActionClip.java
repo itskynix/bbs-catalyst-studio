@@ -74,10 +74,10 @@ public class ReleaseUseItemActionClip extends ItemActionClip
         if (actor instanceof PlayerEntity playerActor)
         {
             //? if >=1.21 {
-            /*playerActor.useRiptide(20, 0F, stack);
-            *///?} else {
-            playerActor.useRiptide(20);
-            //?}
+            playerActor.useRiptide(20, 0F, stack);
+            //?} else {
+            /*playerActor.useRiptide(20);
+            *///?}
         }
         else if (actor != null)
         {

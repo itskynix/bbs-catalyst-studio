@@ -43,10 +43,10 @@ public class FlowLines
         float nx = -dy / length * thickness / 2F;
         float ny = dx / length * thickness / 2F;
 
-        this.builder.vertex(this.matrix, x1 + nx, y1 + ny, 0).color(color)/*$ nx*/.next()/**/;
-        this.builder.vertex(this.matrix, x1 - nx, y1 - ny, 0).color(color)/*$ nx*/.next()/**/;
-        this.builder.vertex(this.matrix, x2 - nx, y2 - ny, 0).color(color)/*$ nx*/.next()/**/;
-        this.builder.vertex(this.matrix, x2 + nx, y2 + ny, 0).color(color)/*$ nx*/.next()/**/;
+        this.builder.vertex(this.matrix, x1 + nx, y1 + ny, 0).color(color)/*$ nx*//*-*//**/;
+        this.builder.vertex(this.matrix, x1 - nx, y1 - ny, 0).color(color)/*$ nx*//*-*//**/;
+        this.builder.vertex(this.matrix, x2 - nx, y2 - ny, 0).color(color)/*$ nx*//*-*//**/;
+        this.builder.vertex(this.matrix, x2 + nx, y2 + ny, 0).color(color)/*$ nx*//*-*//**/;
     }
 
     public static float[] curve(float x1, float y1, float x2, float y2)

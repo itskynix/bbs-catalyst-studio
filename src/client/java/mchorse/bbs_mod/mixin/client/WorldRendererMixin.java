@@ -42,18 +42,18 @@ public class WorldRendererMixin
     }
 
     //? if >=1.21
-    /*@ModifyConstant(method = "renderSky(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FLnet/minecraft/client/render/Camera;ZLjava/lang/Runnable;)V", constant = @Constant(floatValue = -90F))*/
+    @ModifyConstant(method = "renderSky(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FLnet/minecraft/client/render/Camera;ZLjava/lang/Runnable;)V", constant = @Constant(floatValue = -90F))
     //? if <1.21
-    @ModifyConstant(method = "renderSky(Lnet/minecraft/client/util/math/MatrixStack;Lorg/joml/Matrix4f;FLnet/minecraft/client/render/Camera;ZLjava/lang/Runnable;)V", constant = @Constant(floatValue = -90F))
+    /*@ModifyConstant(method = "renderSky(Lnet/minecraft/client/util/math/MatrixStack;Lorg/joml/Matrix4f;FLnet/minecraft/client/render/Camera;ZLjava/lang/Runnable;)V", constant = @Constant(floatValue = -90F))*/
     private float rotateSunHorizontally(float rotation)
     {
         return rotation + BBSRendering.getSunHorizontalRotation();
     }
 
     //? if >=1.21
-    /*@Inject(method = "renderSky(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FLnet/minecraft/client/render/Camera;ZLjava/lang/Runnable;)V", at = @At("HEAD"), cancellable = true)*/
+    @Inject(method = "renderSky(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FLnet/minecraft/client/render/Camera;ZLjava/lang/Runnable;)V", at = @At("HEAD"), cancellable = true)
     //? if <1.21
-    @Inject(method = "renderSky(Lnet/minecraft/client/util/math/MatrixStack;Lorg/joml/Matrix4f;FLnet/minecraft/client/render/Camera;ZLjava/lang/Runnable;)V", at = @At("HEAD"), cancellable = true)
+    /*@Inject(method = "renderSky(Lnet/minecraft/client/util/math/MatrixStack;Lorg/joml/Matrix4f;FLnet/minecraft/client/render/Camera;ZLjava/lang/Runnable;)V", at = @At("HEAD"), cancellable = true)*/
     public void onRenderSky(CallbackInfo info)
     {
         if (mchorse.bbs_mod.forms.renderers.utils.FakeSpaceSky.isActive())
@@ -94,7 +94,7 @@ public class WorldRendererMixin
     }
 
     //? if <1.21 {
-    @Inject(method = "renderClouds(Lnet/minecraft/client/util/math/MatrixStack;Lorg/joml/Matrix4f;FDDD)V", at = @At("HEAD"), cancellable = true)
+    /*@Inject(method = "renderClouds(Lnet/minecraft/client/util/math/MatrixStack;Lorg/joml/Matrix4f;FDDD)V", at = @At("HEAD"), cancellable = true)
     public void onRenderClouds(CallbackInfo info)
     {
         if (BBSRendering.isGreenScreen() || mchorse.bbs_mod.forms.renderers.utils.FakeSpaceSky.isActive() || mchorse.bbs_mod.recap.RecapScene.hidesSky())
@@ -111,20 +111,20 @@ public class WorldRendererMixin
             info.cancel();
         }
     }
-    //?}
+    *///?}
 
     //? if >=1.21 {
-    /*@Inject(method = "renderLayer", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "renderLayer", at = @At("HEAD"), cancellable = true)
     public void onRenderLayer(RenderLayer renderLayer, double cameraX, double cameraY, double cameraZ, Matrix4f viewMatrix, Matrix4f positionMatrix, CallbackInfo info)
     {
         MatrixStack matrices = new MatrixStack();
 
         matrices.peek().getPositionMatrix().set(viewMatrix);
-    *///?} else {
-    @Inject(method = "renderLayer", at = @At("HEAD"), cancellable = true)
+    //?} else {
+    /*@Inject(method = "renderLayer", at = @At("HEAD"), cancellable = true)
     public void onRenderLayer(RenderLayer renderLayer, MatrixStack matrices, double cameraX, double cameraY, double cameraZ, Matrix4f positionMatrix, CallbackInfo info)
     {
-    //?}
+    *///?}
         /* Iris' shadow pass re-runs renderLayer into the shadow map early in the frame — its
          * translucent layer must not fire the flush, or the queue deactivates before the main
          * pass has even rendered the forms. */
@@ -142,7 +142,7 @@ public class WorldRendererMixin
     }
 
     //? if >=1.21 {
-    /*@Inject(method = "renderLayer", at = @At("TAIL"))
+    @Inject(method = "renderLayer", at = @At("TAIL"))
     public void onRenderChunkLayer(RenderLayer layer, double x, double y, double z, Matrix4f viewMatrix, Matrix4f positionMatrix, CallbackInfo info)
     {
         if (layer == RenderLayer.getSolid())
@@ -154,8 +154,8 @@ public class WorldRendererMixin
             BBSRendering.onRenderChunkLayer(stack);
         }
     }
-    *///?} else {
-    @Inject(method = "renderLayer", at = @At("TAIL"))
+    //?} else {
+    /*@Inject(method = "renderLayer", at = @At("TAIL"))
     public void onRenderChunkLayer(RenderLayer layer, MatrixStack stack, double x, double y, double z, Matrix4f positionMatrix, CallbackInfo info)
     {
         if (layer == RenderLayer.getSolid())
@@ -163,7 +163,7 @@ public class WorldRendererMixin
             BBSRendering.onRenderChunkLayer(stack);
         }
     }
-    //?}
+    *///?}
 
     /** Recap Studio leaving out the entities or the players a recap hides, with their shadows and names. */
     @Inject(method = "renderEntity", at = @At("HEAD"), cancellable = true, require = 0)

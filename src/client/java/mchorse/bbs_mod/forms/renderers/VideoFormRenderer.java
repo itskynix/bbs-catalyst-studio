@@ -219,13 +219,13 @@ public class VideoFormRenderer extends BillboardFormRenderer<VideoForm>
             float bl = color.b * factor;
             float h = halfThickness;
 
-            this.vertex(format, builder, matrix, a.x, a.y, -h, r, g, bl, color.a, ua, va, overlay, light, normal, nx, ny, 0F)/*$ nx*/.next()/**/;
-            this.vertex(format, builder, matrix, b.x, b.y, -h, r, g, bl, color.a, ub, vb, overlay, light, normal, nx, ny, 0F)/*$ nx*/.next()/**/;
-            this.vertex(format, builder, matrix, b.x, b.y, h, r, g, bl, color.a, ub, vb, overlay, light, normal, nx, ny, 0F)/*$ nx*/.next()/**/;
+            this.vertex(format, builder, matrix, a.x, a.y, -h, r, g, bl, color.a, ua, va, overlay, light, normal, nx, ny, 0F)/*$ nx*//*-*//**/;
+            this.vertex(format, builder, matrix, b.x, b.y, -h, r, g, bl, color.a, ub, vb, overlay, light, normal, nx, ny, 0F)/*$ nx*//*-*//**/;
+            this.vertex(format, builder, matrix, b.x, b.y, h, r, g, bl, color.a, ub, vb, overlay, light, normal, nx, ny, 0F)/*$ nx*//*-*//**/;
 
-            this.vertex(format, builder, matrix, a.x, a.y, -h, r, g, bl, color.a, ua, va, overlay, light, normal, nx, ny, 0F)/*$ nx*/.next()/**/;
-            this.vertex(format, builder, matrix, b.x, b.y, h, r, g, bl, color.a, ub, vb, overlay, light, normal, nx, ny, 0F)/*$ nx*/.next()/**/;
-            this.vertex(format, builder, matrix, a.x, a.y, h, r, g, bl, color.a, ua, va, overlay, light, normal, nx, ny, 0F)/*$ nx*/.next()/**/;
+            this.vertex(format, builder, matrix, a.x, a.y, -h, r, g, bl, color.a, ua, va, overlay, light, normal, nx, ny, 0F)/*$ nx*//*-*//**/;
+            this.vertex(format, builder, matrix, b.x, b.y, h, r, g, bl, color.a, ub, vb, overlay, light, normal, nx, ny, 0F)/*$ nx*//*-*//**/;
+            this.vertex(format, builder, matrix, a.x, a.y, h, r, g, bl, color.a, ua, va, overlay, light, normal, nx, ny, 0F)/*$ nx*//*-*//**/;
         }
     }
 

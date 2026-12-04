@@ -40,7 +40,7 @@ public class ShatterVertexConsumer implements VertexConsumer
     }
 
     //? if >=1.21 {
-    /*@Override
+    @Override
     public VertexConsumer vertex(float x, float y, float z)
     {
         this.flush();
@@ -52,8 +52,8 @@ public class ShatterVertexConsumer implements VertexConsumer
 
         return this;
     }
-    *///?} else {
-    @Override
+    //?} else {
+    /*@Override
     public VertexConsumer vertex(double x, double y, double z)
     {
         this.x = x;
@@ -62,7 +62,7 @@ public class ShatterVertexConsumer implements VertexConsumer
 
         return this;
     }
-    //?}
+    *///?}
 
     @Override
     public VertexConsumer color(int red, int green, int blue, int alpha)
@@ -110,14 +110,14 @@ public class ShatterVertexConsumer implements VertexConsumer
         this.nz = z;
 
         //? if >=1.21 {
-        /*this.flush();
-        *///?}
+        this.flush();
+        //?}
 
         return this;
     }
 
     //? if >=1.21 {
-    /*private boolean pending;
+    private boolean pending;
 
     private void flush()
     {
@@ -128,7 +128,7 @@ public class ShatterVertexConsumer implements VertexConsumer
             this.finish();
         }
     }
-    *///?}
+    //?}
 
     private void finish()
     {
@@ -164,7 +164,7 @@ public class ShatterVertexConsumer implements VertexConsumer
     private final float[] normals = new float[4 * 3];
 
     //? if <1.21 {
-    @Override
+    /*@Override
     public void next()
     {
         this.finish();
@@ -181,7 +181,7 @@ public class ShatterVertexConsumer implements VertexConsumer
     {
         this.target.unfixColor();
     }
-    //?}
+    *///?}
 
     /* Cutting */
 
@@ -265,6 +265,6 @@ public class ShatterVertexConsumer implements VertexConsumer
         this.target.light(Math.round(this.at(11, s, t)), Math.round(this.at(12, s, t)));
         this.target.normal(n.x, n.y, n.z);
         //? if <1.21
-        this.target.next();
+        /*this.target.next();*/
     }
 }

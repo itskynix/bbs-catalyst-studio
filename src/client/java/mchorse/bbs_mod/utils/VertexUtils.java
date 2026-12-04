@@ -12,10 +12,10 @@ public class VertexUtils
     public static VertexConsumer normal(VertexConsumer consumer, MatrixStack.Entry entry, float x, float y, float z)
     {
         //? if >=1.21 {
-        /*return consumer.normal(entry, x, y, z);
-        *///?} else {
-        return consumer.normal(entry.getNormalMatrix(), x, y, z);
-        //?}
+        return consumer.normal(entry, x, y, z);
+        //?} else {
+        /*return consumer.normal(entry.getNormalMatrix(), x, y, z);
+        *///?}
     }
 
     public static VertexConsumer normal(VertexConsumer consumer, Matrix3f matrix, float x, float y, float z)

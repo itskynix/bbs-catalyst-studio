@@ -259,7 +259,7 @@ public class FilmEditorController extends BaseFilmController
                     this.renderOnion(replay, pose.getKeyframes().indexOf(segment.b), 1, pose, onionSkin.postColor.get(), onionSkin.postFrames.get(), context, isPlaying, entity);
                     BBSProfiler.end(BBSProfiler.Timer.ONION);
 
-                    float tick = this.replayTime(replay, this.getTick(), this.getTransition(entity, context./*$ wtd*/tickDelta()/**/));
+                    float tick = this.replayTime(replay, this.getTick(), this.getTransition(entity, context./*$ wtd*/tickCounter().getTickDelta(true)/**/));
                     float step = this.getTimeWarp().isActive() ? Math.max(0F, scene - this.replayTime(replay, this.getTick() - 1, 0F)) : 1F;
 
                     replay.keyframes.apply(isPlaying ? scene : tick, step, entity, null);
@@ -329,7 +329,7 @@ public class FilmEditorController extends BaseFilmController
         String aBone2 = replay.axesPreview.get() && !recording ? replay.axesPreviewBone.get() : null;
 
         return super.getFilmControllerContext(context, replay, entity)
-            .transition(this.getTransition(entity, context./*$ wtd*/tickDelta()/**/))
+            .transition(this.getTransition(entity, context./*$ wtd*/tickCounter().getTickDelta(true)/**/))
             .gizmoTarget(target)
             .gizmoView(context.matrixStack().peek().getPositionMatrix())
             .gizmoViewportHeight(this.controller.panel.preview.getViewport().h)

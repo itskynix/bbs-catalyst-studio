@@ -3,9 +3,9 @@ package mchorse.bbs_mod.mixin.client;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import net.minecraft.client.gl.PostEffectProcessor;
 //? if >=1.21
-/*import net.minecraft.entity.player.BlockBreakingInfo;*/
+import net.minecraft.entity.player.BlockBreakingInfo;
 //? if <1.21
-import net.minecraft.client.render.BlockBreakingInfo;
+/*import net.minecraft.client.render.BlockBreakingInfo;*/
 import net.minecraft.client.render.BuiltChunkStorage;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.WorldRenderer;

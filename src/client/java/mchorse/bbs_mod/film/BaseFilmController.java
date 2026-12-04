@@ -730,7 +730,7 @@ public abstract class BaseFilmController
                 continue;
             }
 
-            float renderTick = this.replayTime(replay, this.getTick(), this.getTransition(entity, context./*$ wtd*/tickDelta()/**/));
+            float renderTick = this.replayTime(replay, this.getTick(), this.getTransition(entity, context./*$ wtd*/tickCounter().getTickDelta(true)/**/));
 
             this.applyMtrSync(replay, renderTick, entity, true);
 
@@ -804,7 +804,7 @@ public abstract class BaseFilmController
     {
         FilmControllerContext filmContext = getFilmControllerContext(context, replay, entity);
 
-        filmContext.transition = getTransition(entity, context./*$ wtd*/tickDelta()/**/);
+        filmContext.transition = getTransition(entity, context./*$ wtd*/tickCounter().getTickDelta(true)/**/);
 
         FilmEntityRenderer.renderEntity(filmContext);
 
@@ -821,7 +821,7 @@ public abstract class BaseFilmController
         }
 
         FormIllusionValues illusions = form.illusions;
-        float now = this.replayTime(replay, this.getTick(), this.getTransition(entity, context./*$ wtd*/tickDelta()/**/));
+        float now = this.replayTime(replay, this.getTick(), this.getTransition(entity, context./*$ wtd*/tickCounter().getTickDelta(true)/**/));
 
         double x = entity.getX();
         double y = entity.getY();

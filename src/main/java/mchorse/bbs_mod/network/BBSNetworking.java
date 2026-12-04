@@ -5,7 +5,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
 //? if >=1.21 {
-/*import io.netty.buffer.Unpooled;
+import io.netty.buffer.Unpooled;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.RegistryByteBuf;
@@ -14,9 +14,9 @@ import net.minecraft.network.packet.CustomPayload;
 
 import java.util.HashSet;
 import java.util.Set;
-*///?} else {
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-//?}
+//?} else {
+/*import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+*///?}
 
 /**
  * Raw {@link PacketByteBuf} channels over the Fabric networking API. Since 1.20.5 every channel
@@ -31,7 +31,7 @@ public class BBSNetworking
     }
 
     //? if >=1.21 {
-    /*public record Payload(CustomPayload.Id<Payload> type, byte[] data) implements CustomPayload
+    public record Payload(CustomPayload.Id<Payload> type, byte[] data) implements CustomPayload
     {
         @Override
         public Id<? extends CustomPayload> getId()
@@ -70,17 +70,17 @@ public class BBSNetworking
 
     private static final Set<Identifier> registeredS2C = new HashSet<>();
     private static final Set<Identifier> registeredC2S = new HashSet<>();
-    *///?}
+    //?}
 
     /** Declares a server -> client channel and returns its id. */
     public static Identifier s2c(Identifier id)
     {
         //? if >=1.21 {
-        /*if (registeredS2C.add(id))
+        if (registeredS2C.add(id))
         {
             PayloadTypeRegistry.playS2C().register(new CustomPayload.Id<>(id), Payload.codec(id));
         }
-        *///?}
+        //?}
 
         return id;
     }
@@ -88,11 +88,11 @@ public class BBSNetworking
     public static Identifier c2s(Identifier id)
     {
         //? if >=1.21 {
-        /*if (registeredC2S.add(id))
+        if (registeredC2S.add(id))
         {
             PayloadTypeRegistry.playC2S().register(new CustomPayload.Id<>(id), Payload.codec(id));
         }
-        *///?}
+        //?}
 
         return id;
     }
@@ -100,28 +100,28 @@ public class BBSNetworking
     public static void registerServerReceiver(Identifier id, ServerReceiver receiver)
     {
         //? if >=1.21 {
-        /*ServerPlayNetworking.registerGlobalReceiver(new CustomPayload.Id<Payload>(id), (payload, context) ->
+        ServerPlayNetworking.registerGlobalReceiver(new CustomPayload.Id<Payload>(id), (payload, context) ->
         {
             receiver.receive(context.server(), context.player(), payload.toBuffer());
         });
-        *///?} else {
-        ServerPlayNetworking.registerGlobalReceiver(id, (server, player, handler, buf, responder) -> receiver.receive(server, player, buf));
-        //?}
+        //?} else {
+        /*ServerPlayNetworking.registerGlobalReceiver(id, (server, player, handler, buf, responder) -> receiver.receive(server, player, buf));
+        *///?}
     }
 
     //? if >=1.21 {
-    /*public static Payload payload(Identifier id, PacketByteBuf buf)
+    public static Payload payload(Identifier id, PacketByteBuf buf)
     {
         return Payload.of(id, buf);
     }
-    *///?}
+    //?}
 
     public static void send(ServerPlayerEntity player, Identifier id, PacketByteBuf buf)
     {
         //? if >=1.21 {
-        /*ServerPlayNetworking.send(player, Payload.of(id, buf));
-        *///?} else {
-        ServerPlayNetworking.send(player, id, buf);
-        //?}
+        ServerPlayNetworking.send(player, Payload.of(id, buf));
+        //?} else {
+        /*ServerPlayNetworking.send(player, id, buf);
+        *///?}
     }
 }

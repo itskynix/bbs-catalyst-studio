@@ -192,7 +192,7 @@ public class FakeSpaceFormRenderer extends FormRenderer<FakeSpaceForm>
         MinecraftClient mc = MinecraftClient.getInstance();
         MatrixStack stack = context.matrixStack();
         Vec3d camera = context.camera().getPos();
-        float delta = context./*$ wtd*/tickDelta()/**/;
+        float delta = context./*$ wtd*/tickCounter().getTickDelta(true)/**/;
         float seconds = mc.world == null ? 0F : (mc.world.getTime() % 72000L + delta) / 20F;
         FakeSpaceFormRenderer newest = null;
         long newestSeen = Long.MIN_VALUE;
@@ -554,7 +554,7 @@ public class FakeSpaceFormRenderer extends FormRenderer<FakeSpaceForm>
                 {
                     if (textured)
                     {
-                        builder.vertex(m, points[k][0], points[k][1], points[k][2]).texture(uvs[k][0], uvs[k][1]).color(colors[k][0], colors[k][1], colors[k][2], 1F)/*$ nx*/.next()/**/;
+                        builder.vertex(m, points[k][0], points[k][1], points[k][2]).texture(uvs[k][0], uvs[k][1]).color(colors[k][0], colors[k][1], colors[k][2], 1F)/*$ nx*//*-*//**/;
                     }
                     else
                     {
@@ -669,11 +669,11 @@ public class FakeSpaceFormRenderer extends FormRenderer<FakeSpaceForm>
 
                     if (texture != null)
                     {
-                        builder.vertex(m, p[0], p[1], p[2]).texture(p[3], 0.5F).color(color.r * lit, color.g * lit, color.b * lit, p[4])/*$ nx*/.next()/**/;
+                        builder.vertex(m, p[0], p[1], p[2]).texture(p[3], 0.5F).color(color.r * lit, color.g * lit, color.b * lit, p[4])/*$ nx*//*-*//**/;
                     }
                     else
                     {
-                        builder.vertex(m, p[0], p[1], p[2]).color(color.r * lit, color.g * lit, color.b * lit, p[4])/*$ nx*/.next()/**/;
+                        builder.vertex(m, p[0], p[1], p[2]).color(color.r * lit, color.g * lit, color.b * lit, p[4])/*$ nx*//*-*//**/;
                     }
                 }
             }
@@ -909,12 +909,12 @@ public class FakeSpaceFormRenderer extends FormRenderer<FakeSpaceForm>
 
     private static void vertex(BufferBuilder builder, Matrix4f m, float[] point, float[] color, float alpha)
     {
-        builder.vertex(m, point[0], point[1], point[2]).color(color[0], color[1], color[2], alpha)/*$ nx*/.next()/**/;
+        builder.vertex(m, point[0], point[1], point[2]).color(color[0], color[1], color[2], alpha)/*$ nx*//*-*//**/;
     }
 
     private static void vertex(BufferBuilder builder, Matrix4f m, float x, float y, float z, float r, float g, float b, float alpha)
     {
-        builder.vertex(m, x, y, z).color(r, g, b, alpha)/*$ nx*/.next()/**/;
+        builder.vertex(m, x, y, z).color(r, g, b, alpha)/*$ nx*//*-*//**/;
     }
 
     private static void quad(BufferBuilder builder, Matrix4f m, float x1, float y1, float z1, float x2, float y2, float z2, float x3, float y3, float z3, float x4, float y4, float z4, float r, float g, float b, float fromAlpha, float toAlpha)

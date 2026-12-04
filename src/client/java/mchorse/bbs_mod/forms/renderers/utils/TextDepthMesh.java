@@ -9,7 +9,7 @@ import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gl.SimpleFramebuffer;
 import net.minecraft.client.render.BufferBuilder;
 //? if >=1.21
-/*import net.minecraft.client.util.BufferAllocator;*/
+import net.minecraft.client.util.BufferAllocator;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.texture.NativeImage;
@@ -235,11 +235,11 @@ public class TextDepthMesh
             RenderSystem.defaultBlendFunc();
 
             //? if >=1.21 {
-            /*BufferAllocator allocator = new BufferAllocator(2048);
+            BufferAllocator allocator = new BufferAllocator(2048);
             VertexConsumerProvider.Immediate provider = VertexConsumerProvider.immediate(allocator);
-            *///?} else {
-            VertexConsumerProvider.Immediate provider = VertexConsumerProvider.immediate(new BufferBuilder(2048));
-            //?}
+            //?} else {
+            /*VertexConsumerProvider.Immediate provider = VertexConsumerProvider.immediate(new BufferBuilder(2048));
+            *///?}
 
             renderer.draw(
                 text, margin, margin, 0xFFFFFFFF, false, new Matrix4f(), provider,
@@ -247,7 +247,7 @@ public class TextDepthMesh
             );
             provider.draw();
             //? if >=1.21
-            /*allocator.close();*/
+            allocator.close();
 
             NativeImage image = new NativeImage(pw, ph, false);
 

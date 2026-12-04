@@ -310,11 +310,11 @@ public class TextFx
         b = Math.min(1F, b);
         a = Math.max(0F, Math.min(1F, a));
 
-        builder.vertex(m, x1, y1, z1).color(r, g, b, a)/*$ nx*/.next()/**/;
-        builder.vertex(m, x2, y2, z2).color(r, g, b, a)/*$ nx*/.next()/**/;
-        builder.vertex(m, x3, y3, z3).color(r, g, b, a)/*$ nx*/.next()/**/;
-        builder.vertex(m, x1, y1, z1).color(r, g, b, a)/*$ nx*/.next()/**/;
-        builder.vertex(m, x3, y3, z3).color(r, g, b, a)/*$ nx*/.next()/**/;
-        builder.vertex(m, x4, y4, z4).color(r, g, b, a)/*$ nx*/.next()/**/;
+        builder.vertex(m, x1, y1, z1).color(r, g, b, a)/*$ nx*//*-*//**/;
+        builder.vertex(m, x2, y2, z2).color(r, g, b, a)/*$ nx*//*-*//**/;
+        builder.vertex(m, x3, y3, z3).color(r, g, b, a)/*$ nx*//*-*//**/;
+        builder.vertex(m, x1, y1, z1).color(r, g, b, a)/*$ nx*//*-*//**/;
+        builder.vertex(m, x3, y3, z3).color(r, g, b, a)/*$ nx*//*-*//**/;
+        builder.vertex(m, x4, y4, z4).color(r, g, b, a)/*$ nx*//*-*//**/;
     }
 }

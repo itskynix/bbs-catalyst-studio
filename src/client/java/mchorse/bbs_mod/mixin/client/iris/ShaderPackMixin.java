@@ -16,18 +16,18 @@ public class ShaderPackMixin
     @Shadow(remap = false) private ShaderProperties shaderProperties;
 
     //? if >=1.21 {
-    /*@Inject(
+    @Inject(
         method = "<init>(Ljava/nio/file/Path;Ljava/util/Map;Lcom/google/common/collect/ImmutableList;Z)V",
         at = @At(value = "FIELD", target = "Lnet/irisshaders/iris/shaderpack/ShaderPack;shaderProperties:Lnet/irisshaders/iris/shaderpack/properties/ShaderProperties;", opcode = Opcodes.PUTFIELD, shift = At.Shift.AFTER),
         remap = false
     )
-    *///?} else {
-    @Inject(
+    //?} else {
+    /*@Inject(
         method = "<init>(Ljava/nio/file/Path;Ljava/util/Map;Lcom/google/common/collect/ImmutableList;)V",
         at = @At(value = "INVOKE", target = "Ljava/util/HashMap;<init>()V", shift = At.Shift.AFTER),
         remap = false
     )
-    //?}
+    *///?}
     private void afterActiveFeaturesInit(CallbackInfo ci)
     {
         IrisUtils.setShaderProperties(shaderProperties);

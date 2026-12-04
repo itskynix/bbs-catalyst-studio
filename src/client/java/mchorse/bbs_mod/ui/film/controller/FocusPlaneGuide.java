@@ -129,12 +129,12 @@ public final class FocusPlaneGuide
 
             Vector3f side = new Vector3f(b).sub(a).cross(forward).normalize(thickness / 2F);
 
-            builder.vertex(matrix, a.x - side.x, a.y - side.y, a.z - side.z).color(R, G, B, 1F)/*$ nx*/.next()/**/;
-            builder.vertex(matrix, b.x - side.x, b.y - side.y, b.z - side.z).color(R, G, B, 1F)/*$ nx*/.next()/**/;
-            builder.vertex(matrix, b.x + side.x, b.y + side.y, b.z + side.z).color(R, G, B, 1F)/*$ nx*/.next()/**/;
-            builder.vertex(matrix, a.x - side.x, a.y - side.y, a.z - side.z).color(R, G, B, 1F)/*$ nx*/.next()/**/;
-            builder.vertex(matrix, b.x + side.x, b.y + side.y, b.z + side.z).color(R, G, B, 1F)/*$ nx*/.next()/**/;
-            builder.vertex(matrix, a.x + side.x, a.y + side.y, a.z + side.z).color(R, G, B, 1F)/*$ nx*/.next()/**/;
+            builder.vertex(matrix, a.x - side.x, a.y - side.y, a.z - side.z).color(R, G, B, 1F)/*$ nx*//*-*//**/;
+            builder.vertex(matrix, b.x - side.x, b.y - side.y, b.z - side.z).color(R, G, B, 1F)/*$ nx*//*-*//**/;
+            builder.vertex(matrix, b.x + side.x, b.y + side.y, b.z + side.z).color(R, G, B, 1F)/*$ nx*//*-*//**/;
+            builder.vertex(matrix, a.x - side.x, a.y - side.y, a.z - side.z).color(R, G, B, 1F)/*$ nx*//*-*//**/;
+            builder.vertex(matrix, b.x + side.x, b.y + side.y, b.z + side.z).color(R, G, B, 1F)/*$ nx*//*-*//**/;
+            builder.vertex(matrix, a.x + side.x, a.y + side.y, a.z + side.z).color(R, G, B, 1F)/*$ nx*//*-*//**/;
         }
 
         Bufs.draw(builder);
@@ -146,6 +146,6 @@ public final class FocusPlaneGuide
 
     private static void vertex(BufferBuilder builder, Matrix4f matrix, Vector3f p)
     {
-        builder.vertex(matrix, p.x, p.y, p.z).color(R, G, B, FILL_ALPHA)/*$ nx*/.next()/**/;
+        builder.vertex(matrix, p.x, p.y, p.z).color(R, G, B, FILL_ALPHA)/*$ nx*//*-*//**/;
     }
 }

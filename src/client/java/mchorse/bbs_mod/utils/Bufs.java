@@ -6,9 +6,9 @@ import net.minecraft.client.render.BufferRenderer;
 import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexFormat;
 //? if >=1.21 {
-/*import net.minecraft.client.render.BuiltBuffer;
+import net.minecraft.client.render.BuiltBuffer;
 import net.minecraft.client.util.BufferAllocator;
-*///?}
+//?}
 
 /**
  * Starts a buffer. Up to 1.20.4 the tessellator owns one builder that is begun in place; since
@@ -20,60 +20,60 @@ public class Bufs
     public static BufferBuilder begin(VertexFormat.DrawMode mode, VertexFormat format)
     {
         //? if >=1.21 {
-        /*return Tessellator.getInstance().begin(mode, format);
-        *///?} else {
-        BufferBuilder builder = Tessellator.getInstance().getBuffer();
+        return Tessellator.getInstance().begin(mode, format);
+        //?} else {
+        /*BufferBuilder builder = Tessellator.getInstance().getBuffer();
 
         builder.begin(mode, format);
 
         return builder;
-        //?}
+        *///?}
     }
 
     public static void draw(BufferBuilder builder)
     {
         //? if >=1.21 {
-        /*BuiltBuffer built = builder.endNullable();
+        BuiltBuffer built = builder.endNullable();
 
         if (built != null)
         {
             BufferRenderer.drawWithGlobalProgram(built);
         }
-        *///?} else {
-        BufferRenderer.drawWithGlobalProgram(builder.end());
-        //?}
+        //?} else {
+        /*BufferRenderer.drawWithGlobalProgram(builder.end());
+        *///?}
     }
 
     public static void upload(VertexBuffer buffer, BufferBuilder builder)
     {
         //? if >=1.21 {
-        /*BuiltBuffer built = builder.endNullable();
+        BuiltBuffer built = builder.endNullable();
 
         if (built != null)
         {
             buffer.upload(built);
         }
-        *///?} else {
-        buffer.upload(builder.end());
-        //?}
+        //?} else {
+        /*buffer.upload(builder.end());
+        *///?}
     }
 
     public static class Owned implements AutoCloseable
     {
         private final BufferBuilder builder;
         //? if >=1.21
-        /*private final BufferAllocator allocator;*/
+        private final BufferAllocator allocator;
 
         public Owned(int size, VertexFormat.DrawMode mode, VertexFormat format)
         {
             //? if >=1.21 {
-            /*this.allocator = new BufferAllocator(size);
+            this.allocator = new BufferAllocator(size);
             this.builder = new BufferBuilder(this.allocator, mode, format);
-            *///?} else {
-            this.builder = new BufferBuilder(size);
+            //?} else {
+            /*this.builder = new BufferBuilder(size);
 
             this.builder.begin(mode, format);
-            //?}
+            *///?}
         }
 
         public BufferBuilder builder()
@@ -85,7 +85,7 @@ public class Bufs
         public void close()
         {
             //? if >=1.21
-            /*this.allocator.close();*/
+            this.allocator.close();
         }
     }
 }

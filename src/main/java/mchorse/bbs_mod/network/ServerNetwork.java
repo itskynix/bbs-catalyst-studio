@@ -1187,10 +1187,10 @@ public class ServerNetwork
     public static void sendHandshake(MinecraftServer server, PacketSender packetSender)
     {
         //? if >=1.21 {
-        /*packetSender.sendPacket(BBSNetworking.payload(CLIENT_HANDSHAKE, createHandshakeBuf(server)));
-        *///?} else {
-        packetSender.sendPacket(ServerNetwork.CLIENT_HANDSHAKE, createHandshakeBuf(server));
-        //?}
+        packetSender.sendPacket(BBSNetworking.payload(CLIENT_HANDSHAKE, createHandshakeBuf(server)));
+        //?} else {
+        /*packetSender.sendPacket(ServerNetwork.CLIENT_HANDSHAKE, createHandshakeBuf(server));
+        *///?}
     }
 
     public static void sendHandshake(MinecraftServer server, ServerPlayerEntity player)

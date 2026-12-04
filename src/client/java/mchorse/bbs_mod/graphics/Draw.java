@@ -71,25 +71,25 @@ public class Draw
     {
         Matrix4f matrix4f = stack.peek().getPositionMatrix();
 
-        builder.vertex(matrix4f, x2, y2, z2).texture(u1, v2).color(r, g, b, a).normal(nx, ny, nz)/*$ nx*/.next()/**/;
-        builder.vertex(matrix4f, x1, y1, z1).texture(u2, v2).color(r, g, b, a).normal(nx, ny, nz)/*$ nx*/.next()/**/;
-        builder.vertex(matrix4f, x4, y4, z4).texture(u2, v1).color(r, g, b, a).normal(nx, ny, nz)/*$ nx*/.next()/**/;
+        builder.vertex(matrix4f, x2, y2, z2).texture(u1, v2).color(r, g, b, a).normal(nx, ny, nz)/*$ nx*//*-*//**/;
+        builder.vertex(matrix4f, x1, y1, z1).texture(u2, v2).color(r, g, b, a).normal(nx, ny, nz)/*$ nx*//*-*//**/;
+        builder.vertex(matrix4f, x4, y4, z4).texture(u2, v1).color(r, g, b, a).normal(nx, ny, nz)/*$ nx*//*-*//**/;
 
-        builder.vertex(matrix4f, x2, y2, z2).texture(u1, v2).color(r, g, b, a).normal(nx, ny, nz)/*$ nx*/.next()/**/;
-        builder.vertex(matrix4f, x4, y4, z4).texture(u2, v1).color(r, g, b, a).normal(nx, ny, nz)/*$ nx*/.next()/**/;
-        builder.vertex(matrix4f, x3, y3, z3).texture(u1, v1).color(r, g, b, a).normal(nx, ny, nz)/*$ nx*/.next()/**/;
+        builder.vertex(matrix4f, x2, y2, z2).texture(u1, v2).color(r, g, b, a).normal(nx, ny, nz)/*$ nx*//*-*//**/;
+        builder.vertex(matrix4f, x4, y4, z4).texture(u2, v1).color(r, g, b, a).normal(nx, ny, nz)/*$ nx*//*-*//**/;
+        builder.vertex(matrix4f, x3, y3, z3).texture(u1, v1).color(r, g, b, a).normal(nx, ny, nz)/*$ nx*//*-*//**/;
     }
 
     public static void fillQuad(BufferBuilder builder, MatrixStack stack, float x1, float y1, float z1, float x2, float y2, float z2, float x3, float y3, float z3, float x4, float y4, float z4, float r, float g, float b, float a)
     {
         Matrix4f matrix4f = stack.peek().getPositionMatrix();
 
-        builder.vertex(matrix4f, x1, y1, z1).color(r, g, b, a)/*$ nx*/.next()/**/;
-        builder.vertex(matrix4f, x2, y2, z2).color(r, g, b, a)/*$ nx*/.next()/**/;
-        builder.vertex(matrix4f, x3, y3, z3).color(r, g, b, a)/*$ nx*/.next()/**/;
-        builder.vertex(matrix4f, x1, y1, z1).color(r, g, b, a)/*$ nx*/.next()/**/;
-        builder.vertex(matrix4f, x3, y3, z3).color(r, g, b, a)/*$ nx*/.next()/**/;
-        builder.vertex(matrix4f, x4, y4, z4).color(r, g, b, a)/*$ nx*/.next()/**/;
+        builder.vertex(matrix4f, x1, y1, z1).color(r, g, b, a)/*$ nx*//*-*//**/;
+        builder.vertex(matrix4f, x2, y2, z2).color(r, g, b, a)/*$ nx*//*-*//**/;
+        builder.vertex(matrix4f, x3, y3, z3).color(r, g, b, a)/*$ nx*//*-*//**/;
+        builder.vertex(matrix4f, x1, y1, z1).color(r, g, b, a)/*$ nx*//*-*//**/;
+        builder.vertex(matrix4f, x3, y3, z3).color(r, g, b, a)/*$ nx*//*-*//**/;
+        builder.vertex(matrix4f, x4, y4, z4).color(r, g, b, a)/*$ nx*//*-*//**/;
     }
 
     public static void fillBoxTo(BufferBuilder builder, MatrixStack stack, float x1, float y1, float z1, float x2, float y2, float z2, float thickness, float r, float g, float b, float a)
@@ -252,13 +252,13 @@ public class Draw
                 float x22 = (float) (r22 * cosU2);
                 float z22 = (float) (r22 * sinU2);
 
-                builder.vertex(mat, x11, y1 * width1, z11).color(r, g, b, 1F)/*$ nx*/.next()/**/;
-                builder.vertex(mat, x12, y2 * width1, z12).color(r, g, b, 1F)/*$ nx*/.next()/**/;
-                builder.vertex(mat, x22, y2 * width2, z22).color(r, g, b, 1F)/*$ nx*/.next()/**/;
+                builder.vertex(mat, x11, y1 * width1, z11).color(r, g, b, 1F)/*$ nx*//*-*//**/;
+                builder.vertex(mat, x12, y2 * width1, z12).color(r, g, b, 1F)/*$ nx*//*-*//**/;
+                builder.vertex(mat, x22, y2 * width2, z22).color(r, g, b, 1F)/*$ nx*//*-*//**/;
 
-                builder.vertex(mat, x11, y1 * width1, z11).color(r, g, b, 1F)/*$ nx*/.next()/**/;
-                builder.vertex(mat, x22, y2 * width2, z22).color(r, g, b, 1F)/*$ nx*/.next()/**/;
-                builder.vertex(mat, x21, y1 * width2, z21).color(r, g, b, 1F)/*$ nx*/.next()/**/;
+                builder.vertex(mat, x11, y1 * width1, z11).color(r, g, b, 1F)/*$ nx*//*-*//**/;
+                builder.vertex(mat, x22, y2 * width2, z22).color(r, g, b, 1F)/*$ nx*//*-*//**/;
+                builder.vertex(mat, x21, y1 * width2, z21).color(r, g, b, 1F)/*$ nx*//*-*//**/;
             }
         }
 
@@ -292,13 +292,13 @@ public class Draw
                 float x3 = (float) Math.cos(2 * Math.PI * (j + 1) * constS) * (float) Math.sin(Math.PI * i * constR);
                 float z3 = (float) Math.sin(2 * Math.PI * (j + 1) * constS) * (float) Math.sin(Math.PI * i * constR);
                 
-                builder.vertex(mat, x0 * radius, y0 * radius, z0 * radius).color(r, g, b, a)/*$ nx*/.next()/**/;
-                builder.vertex(mat, x1 * radius, y1 * radius, z1 * radius).color(r, g, b, a)/*$ nx*/.next()/**/;
-                builder.vertex(mat, x2 * radius, y2 * radius, z2 * radius).color(r, g, b, a)/*$ nx*/.next()/**/;
+                builder.vertex(mat, x0 * radius, y0 * radius, z0 * radius).color(r, g, b, a)/*$ nx*//*-*//**/;
+                builder.vertex(mat, x1 * radius, y1 * radius, z1 * radius).color(r, g, b, a)/*$ nx*//*-*//**/;
+                builder.vertex(mat, x2 * radius, y2 * radius, z2 * radius).color(r, g, b, a)/*$ nx*//*-*//**/;
                 
-                builder.vertex(mat, x0 * radius, y0 * radius, z0 * radius).color(r, g, b, a)/*$ nx*/.next()/**/;
-                builder.vertex(mat, x2 * radius, y2 * radius, z2 * radius).color(r, g, b, a)/*$ nx*/.next()/**/;
-                builder.vertex(mat, x3 * radius, y3 * radius, z3 * radius).color(r, g, b, a)/*$ nx*/.next()/**/;
+                builder.vertex(mat, x0 * radius, y0 * radius, z0 * radius).color(r, g, b, a)/*$ nx*//*-*//**/;
+                builder.vertex(mat, x2 * radius, y2 * radius, z2 * radius).color(r, g, b, a)/*$ nx*//*-*//**/;
+                builder.vertex(mat, x3 * radius, y3 * radius, z3 * radius).color(r, g, b, a)/*$ nx*//*-*//**/;
             }
         }
     }

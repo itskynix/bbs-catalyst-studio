@@ -17,9 +17,9 @@ import org.lwjgl.opengl.GL11;
 
 import java.util.Map;
 //? if >=1.21 {
-/*import java.util.SequencedMap;
+import java.util.SequencedMap;
 import net.minecraft.client.util.BufferAllocator;
-*///?}
+//?}
 import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -60,16 +60,16 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
     }
 
     //? if >=1.21 {
-    /*public CustomVertexConsumerProvider(BufferAllocator fallback, SequencedMap<RenderLayer, BufferAllocator> layers)
+    public CustomVertexConsumerProvider(BufferAllocator fallback, SequencedMap<RenderLayer, BufferAllocator> layers)
     {
         super(fallback, layers);
     }
-    *///?} else {
-    public CustomVertexConsumerProvider(BufferBuilder fallback, Map<RenderLayer, BufferBuilder> layers)
+    //?} else {
+    /*public CustomVertexConsumerProvider(BufferBuilder fallback, Map<RenderLayer, BufferBuilder> layers)
     {
         super(fallback, layers);
     }
-    //?}
+    *///?}
 
     public Function<VertexConsumer, VertexConsumer> getSubstitute()
     {
@@ -134,7 +134,7 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
         }
 
         //? if >=1.21 {
-        /*boolean current = Objects.equals(this.currentLayer, layer);
+        boolean current = Objects.equals(this.currentLayer, layer);
         BufferBuilder builder = this.pending.remove(layer);
 
         if (builder == null)
@@ -167,8 +167,8 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
         {
             this.currentLayer = null;
         }
-        *///?} else {
-        BufferBuilder builder = this.layerBuffers.getOrDefault(layer, this.fallbackBuffer);
+        //?} else {
+        /*BufferBuilder builder = this.layerBuffers.getOrDefault(layer, this.fallbackBuffer);
         boolean current = Objects.equals(this.currentLayer, layer.asOptional());
 
         if (!current && builder == this.fallbackBuffer)
@@ -204,7 +204,7 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
         {
             this.currentLayer = java.util.Optional.empty();
         }
-        //?}
+        *///?}
     }
 
     private static boolean isDeferrableTranslucent(RenderLayer layer)

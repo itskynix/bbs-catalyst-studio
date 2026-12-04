@@ -87,9 +87,9 @@ public final class NavigationWandController
         UseBlockCallback.EVENT.register((player, world, hand, hitResult) -> isHolding(player, hand) ? ActionResult.FAIL : ActionResult.PASS);
 
         //? if >=1.21
-        /*ItemTooltipCallback.EVENT.register((stack, context, type, lines) ->*/
+        ItemTooltipCallback.EVENT.register((stack, context, type, lines) ->
         //? if <1.21
-        ItemTooltipCallback.EVENT.register((stack, context, lines) ->
+        /*ItemTooltipCallback.EVENT.register((stack, context, lines) ->*/
         {
             if (stack.isOf(BBSMod.NAVIGATION_WAND_ITEM))
             {
@@ -350,7 +350,7 @@ public final class NavigationWandController
             return blockHit.getBlockPos();
         }
 
-        float tickDelta = mc./*$ gtd*/getTickDelta()/**/;
+        float tickDelta = mc./*$ gtd*/getRenderTickCounter().getTickDelta(true)/**/;
         Vec3d eye = mc.player.getCameraPosVec(tickDelta);
         Vec3d look = mc.player.getRotationVec(tickDelta);
         double reach = mc.interactionManager == null ? 4.5 : ClientCompat.getReach(mc);

@@ -213,7 +213,7 @@ public abstract class UIModelRenderer extends UIElement
             return;
         }
 
-        float dt = MinecraftClient.getInstance()./*$ gfd*/getLastFrameDuration()/**/;
+        float dt = MinecraftClient.getInstance()./*$ gfd*/getRenderTickCounter().getLastFrameDuration()/**/;
         float factor = MathUtils.clamp(1F - (float) Math.pow(Math.min(smoothness, 0.99F), dt), 0F, 1F);
 
         this.camera.rotation.x = Lerps.lerp(this.camera.rotation.x, this.targetRotation.x, factor);
@@ -387,13 +387,13 @@ public abstract class UIModelRenderer extends UIElement
         {
             if (x == 0)
             {
-                builder.vertex(matrix4f, x - 5, 0, -5).color(0F, 0F, 1F, 1F)/*$ nx*/.next()/**/;
-                builder.vertex(matrix4f, x - 5, 0, 5).color(0F, 0F, 1F, 1F)/*$ nx*/.next()/**/;
+                builder.vertex(matrix4f, x - 5, 0, -5).color(0F, 0F, 1F, 1F)/*$ nx*//*-*//**/;
+                builder.vertex(matrix4f, x - 5, 0, 5).color(0F, 0F, 1F, 1F)/*$ nx*//*-*//**/;
             }
             else
             {
-                builder.vertex(matrix4f, x - 5, 0, -5).color(0.25F, 0.25F, 0.25F, 1F)/*$ nx*/.next()/**/;
-                builder.vertex(matrix4f, x - 5, 0, 5).color(0.25F, 0.25F, 0.25F, 1F)/*$ nx*/.next()/**/;
+                builder.vertex(matrix4f, x - 5, 0, -5).color(0.25F, 0.25F, 0.25F, 1F)/*$ nx*//*-*//**/;
+                builder.vertex(matrix4f, x - 5, 0, 5).color(0.25F, 0.25F, 0.25F, 1F)/*$ nx*//*-*//**/;
             }
         }
 
@@ -401,13 +401,13 @@ public abstract class UIModelRenderer extends UIElement
         {
             if (x == 0)
             {
-                builder.vertex(matrix4f, -5, 0, x - 5).color(1F, 0F, 0F, 1F)/*$ nx*/.next()/**/;
-                builder.vertex(matrix4f, 5, 0, x - 5).color(1F, 0F, 0F, 1F)/*$ nx*/.next()/**/;
+                builder.vertex(matrix4f, -5, 0, x - 5).color(1F, 0F, 0F, 1F)/*$ nx*//*-*//**/;
+                builder.vertex(matrix4f, 5, 0, x - 5).color(1F, 0F, 0F, 1F)/*$ nx*//*-*//**/;
             }
             else
             {
-                builder.vertex(matrix4f, -5, 0, x - 5).color(0.25F, 0.25F, 0.25F, 1F)/*$ nx*/.next()/**/;
-                builder.vertex(matrix4f, 5, 0, x - 5).color(0.25F, 0.25F, 0.25F, 1F)/*$ nx*/.next()/**/;
+                builder.vertex(matrix4f, -5, 0, x - 5).color(0.25F, 0.25F, 0.25F, 1F)/*$ nx*//*-*//**/;
+                builder.vertex(matrix4f, 5, 0, x - 5).color(0.25F, 0.25F, 0.25F, 1F)/*$ nx*//*-*//**/;
             }
         }
 

@@ -649,14 +649,14 @@ public class BBSRendering
         ModelSetupQueue.drain();
 
         BBSModClient.getVideos().startFrame();
-        BBSModClient.getFilms().startRenderFrame(mc./*$ gtd*/getTickDelta()/**/);
-        mchorse.bbs_mod.recap.RecapRecorder.onRenderFrame(mc, mc./*$ gtd*/getTickDelta()/**/);
+        BBSModClient.getFilms().startRenderFrame(mc./*$ gtd*/getRenderTickCounter().getTickDelta(true)/**/);
+        mchorse.bbs_mod.recap.RecapRecorder.onRenderFrame(mc, mc./*$ gtd*/getRenderTickCounter().getTickDelta(true)/**/);
 
         UIBaseMenu menu = UIScreen.getCurrentMenu();
 
         if (menu != null)
         {
-            menu.startRenderFrame(mc./*$ gtd*/getTickDelta()/**/);
+            menu.startRenderFrame(mc./*$ gtd*/getRenderTickCounter().getTickDelta(true)/**/);
         }
 
         mchorse.bbs_mod.forms.renderers.AudioFormRenderer.reapOrphans();
@@ -926,19 +926,19 @@ public class BBSRendering
         MinecraftClient mc = MinecraftClient.getInstance();
 
         //? if >=1.21 {
-        /*worldRenderContext.prepare(
+        worldRenderContext.prepare(
             mc.worldRenderer, mc.getRenderTickCounter(), false,
             mc.gameRenderer.getCamera(), mc.gameRenderer, mc.gameRenderer.getLightmapTextureManager(),
             RenderSystem.getProjectionMatrix(), new Matrix4f(stack.peek().getPositionMatrix()), mc.getBufferBuilders().getEntityVertexConsumers(), null, false, mc.world
         );
         worldRenderContext.setMatrixStack(stack);
-        *///?} else {
-        worldRenderContext.prepare(
+        //?} else {
+        /*worldRenderContext.prepare(
             mc.worldRenderer, stack, mc.getTickDelta(), mc.getRenderTime(), false,
             mc.gameRenderer.getCamera(), mc.gameRenderer, mc.gameRenderer.getLightmapTextureManager(),
             RenderSystem.getProjectionMatrix(), mc.getBufferBuilders().getEntityVertexConsumers(), null, false, mc.world
         );
-        //?}
+        *///?}
 
         if (isIrisShadersEnabled())
         {

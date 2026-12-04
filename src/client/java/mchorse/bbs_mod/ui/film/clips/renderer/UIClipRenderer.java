@@ -142,13 +142,13 @@ public class UIClipRenderer <T extends Clip> implements IUIClipRenderer<T>
                 Vector2f point = this.calculateEnvelopePoint(vector, (int) keyframe.getTick(), keyframe.getValue().floatValue(), duration, x1, y1, x2, y2);
                 Vector2f prevPoint = this.calculateEnvelopePoint(previous, (int) prevKeyframe.getTick(), prevKeyframe.getValue().floatValue(), duration, x1, y1, x2, y2);
 
-                builder.vertex(matrix, prevPoint.x, y2, 0F).color(c)/*$ nx*/.next()/**/;
-                builder.vertex(matrix, point.x, point.y, 0F).color(c)/*$ nx*/.next()/**/;
-                builder.vertex(matrix, prevPoint.x, prevPoint.y, 0F).color(c)/*$ nx*/.next()/**/;
+                builder.vertex(matrix, prevPoint.x, y2, 0F).color(c)/*$ nx*//*-*//**/;
+                builder.vertex(matrix, point.x, point.y, 0F).color(c)/*$ nx*//*-*//**/;
+                builder.vertex(matrix, prevPoint.x, prevPoint.y, 0F).color(c)/*$ nx*//*-*//**/;
 
-                builder.vertex(matrix, point.x, y2, 0F).color(c)/*$ nx*/.next()/**/;
-                builder.vertex(matrix, point.x, point.y, 0F).color(c)/*$ nx*/.next()/**/;
-                builder.vertex(matrix, prevPoint.x, y2, 0F).color(c)/*$ nx*/.next()/**/;
+                builder.vertex(matrix, point.x, y2, 0F).color(c)/*$ nx*//*-*//**/;
+                builder.vertex(matrix, point.x, point.y, 0F).color(c)/*$ nx*//*-*//**/;
+                builder.vertex(matrix, prevPoint.x, y2, 0F).color(c)/*$ nx*//*-*//**/;
             }
 
             prevKeyframe = keyframe;
@@ -158,13 +158,13 @@ public class UIClipRenderer <T extends Clip> implements IUIClipRenderer<T>
         {
             Vector2f point = this.calculateEnvelopePoint(vector, (int) prevKeyframe.getTick(), prevKeyframe.getValue().floatValue(), duration, x1, y1, x2, y2);
 
-            builder.vertex(matrix, point.x, y2, 0F).color(c)/*$ nx*/.next()/**/;
-            builder.vertex(matrix, x2, point.y, 0F).color(c)/*$ nx*/.next()/**/;
-            builder.vertex(matrix, point.x, point.y, 0F).color(c)/*$ nx*/.next()/**/;
+            builder.vertex(matrix, point.x, y2, 0F).color(c)/*$ nx*//*-*//**/;
+            builder.vertex(matrix, x2, point.y, 0F).color(c)/*$ nx*//*-*//**/;
+            builder.vertex(matrix, point.x, point.y, 0F).color(c)/*$ nx*//*-*//**/;
 
-            builder.vertex(matrix, x2, y2, 0F).color(c)/*$ nx*/.next()/**/;
-            builder.vertex(matrix, x2, point.y, 0F).color(c)/*$ nx*/.next()/**/;
-            builder.vertex(matrix, point.x, y2, 0F).color(c)/*$ nx*/.next()/**/;
+            builder.vertex(matrix, x2, y2, 0F).color(c)/*$ nx*//*-*//**/;
+            builder.vertex(matrix, x2, point.y, 0F).color(c)/*$ nx*//*-*//**/;
+            builder.vertex(matrix, point.x, y2, 0F).color(c)/*$ nx*//*-*//**/;
         }
     }
 
@@ -190,13 +190,13 @@ public class UIClipRenderer <T extends Clip> implements IUIClipRenderer<T>
             float x = x1 + width * f;
             float y = y1 + height * (1 - MathUtils.clamp(envelope.factor(duration, duration * f), 0F, 1F));
 
-            builder.vertex(matrix, prevX, prevY, 0F).color(c)/*$ nx*/.next()/**/;
-            builder.vertex(matrix, prevX, y2, 0F).color(c)/*$ nx*/.next()/**/;
-            builder.vertex(matrix, x, y2, 0F).color(c)/*$ nx*/.next()/**/;
+            builder.vertex(matrix, prevX, prevY, 0F).color(c)/*$ nx*//*-*//**/;
+            builder.vertex(matrix, prevX, y2, 0F).color(c)/*$ nx*//*-*//**/;
+            builder.vertex(matrix, x, y2, 0F).color(c)/*$ nx*//*-*//**/;
 
-            builder.vertex(matrix, prevX, prevY, 0F).color(c)/*$ nx*/.next()/**/;
-            builder.vertex(matrix, x, y2, 0F).color(c)/*$ nx*/.next()/**/;
-            builder.vertex(matrix, x, y, 0F).color(c)/*$ nx*/.next()/**/;
+            builder.vertex(matrix, prevX, prevY, 0F).color(c)/*$ nx*//*-*//**/;
+            builder.vertex(matrix, x, y2, 0F).color(c)/*$ nx*//*-*//**/;
+            builder.vertex(matrix, x, y, 0F).color(c)/*$ nx*//*-*//**/;
 
             prevX = x;
             prevY = y;

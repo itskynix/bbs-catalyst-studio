@@ -95,7 +95,7 @@ public class BillboardFormRenderer <T extends BillboardForm> extends FormRendere
 
         VertexFormat format = shading ? VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL : VertexFormats.POSITION_TEXTURE_LIGHT_COLOR;
         Supplier<ShaderProgram> shader = this.getShader(context,
-            shading ? GameRenderer::getRenderTypeEntityTranslucentProgram : /*$ ptl*/GameRenderer::getPositionTexLightmapColorProgram/**/,
+            shading ? GameRenderer::getRenderTypeEntityTranslucentProgram : /*$ ptl*/BBSShaders::getBillboardFlat/**/,
             shading ? BBSShaders::getPickerBillboardProgram : BBSShaders::getPickerBillboardNoShadingProgram
         );
 
@@ -323,21 +323,21 @@ public class BillboardFormRenderer <T extends BillboardForm> extends FormRendere
     {
         float h = this.getHalfThickness();
 
-        this.fill(format, builder, matrix, quad.p3.x, quad.p3.y, color, uvQuad.p3.x, uvQuad.p3.y, overlay, light, normal, h, 1F)/*$ nx*/.next()/**/;
-        this.fill(format, builder, matrix, quad.p2.x, quad.p2.y, color, uvQuad.p2.x, uvQuad.p2.y, overlay, light, normal, h, 1F)/*$ nx*/.next()/**/;
-        this.fill(format, builder, matrix, quad.p1.x, quad.p1.y, color, uvQuad.p1.x, uvQuad.p1.y, overlay, light, normal, h, 1F)/*$ nx*/.next()/**/;
+        this.fill(format, builder, matrix, quad.p3.x, quad.p3.y, color, uvQuad.p3.x, uvQuad.p3.y, overlay, light, normal, h, 1F)/*$ nx*//*-*//**/;
+        this.fill(format, builder, matrix, quad.p2.x, quad.p2.y, color, uvQuad.p2.x, uvQuad.p2.y, overlay, light, normal, h, 1F)/*$ nx*//*-*//**/;
+        this.fill(format, builder, matrix, quad.p1.x, quad.p1.y, color, uvQuad.p1.x, uvQuad.p1.y, overlay, light, normal, h, 1F)/*$ nx*//*-*//**/;
 
-        this.fill(format, builder, matrix, quad.p3.x, quad.p3.y, color, uvQuad.p3.x, uvQuad.p3.y, overlay, light, normal, h, 1F)/*$ nx*/.next()/**/;
-        this.fill(format, builder, matrix, quad.p4.x, quad.p4.y, color, uvQuad.p4.x, uvQuad.p4.y, overlay, light, normal, h, 1F)/*$ nx*/.next()/**/;
-        this.fill(format, builder, matrix, quad.p2.x, quad.p2.y, color, uvQuad.p2.x, uvQuad.p2.y, overlay, light, normal, h, 1F)/*$ nx*/.next()/**/;
+        this.fill(format, builder, matrix, quad.p3.x, quad.p3.y, color, uvQuad.p3.x, uvQuad.p3.y, overlay, light, normal, h, 1F)/*$ nx*//*-*//**/;
+        this.fill(format, builder, matrix, quad.p4.x, quad.p4.y, color, uvQuad.p4.x, uvQuad.p4.y, overlay, light, normal, h, 1F)/*$ nx*//*-*//**/;
+        this.fill(format, builder, matrix, quad.p2.x, quad.p2.y, color, uvQuad.p2.x, uvQuad.p2.y, overlay, light, normal, h, 1F)/*$ nx*//*-*//**/;
 
-        this.fill(format, builder, matrix, quad.p1.x, quad.p1.y, color, uvQuad.p1.x, uvQuad.p1.y, overlay, light, normal, -h, -1F)/*$ nx*/.next()/**/;
-        this.fill(format, builder, matrix, quad.p2.x, quad.p2.y, color, uvQuad.p2.x, uvQuad.p2.y, overlay, light, normal, -h, -1F)/*$ nx*/.next()/**/;
-        this.fill(format, builder, matrix, quad.p3.x, quad.p3.y, color, uvQuad.p3.x, uvQuad.p3.y, overlay, light, normal, -h, -1F)/*$ nx*/.next()/**/;
+        this.fill(format, builder, matrix, quad.p1.x, quad.p1.y, color, uvQuad.p1.x, uvQuad.p1.y, overlay, light, normal, -h, -1F)/*$ nx*//*-*//**/;
+        this.fill(format, builder, matrix, quad.p2.x, quad.p2.y, color, uvQuad.p2.x, uvQuad.p2.y, overlay, light, normal, -h, -1F)/*$ nx*//*-*//**/;
+        this.fill(format, builder, matrix, quad.p3.x, quad.p3.y, color, uvQuad.p3.x, uvQuad.p3.y, overlay, light, normal, -h, -1F)/*$ nx*//*-*//**/;
 
-        this.fill(format, builder, matrix, quad.p2.x, quad.p2.y, color, uvQuad.p2.x, uvQuad.p2.y, overlay, light, normal, -h, -1F)/*$ nx*/.next()/**/;
-        this.fill(format, builder, matrix, quad.p4.x, quad.p4.y, color, uvQuad.p4.x, uvQuad.p4.y, overlay, light, normal, -h, -1F)/*$ nx*/.next()/**/;
-        this.fill(format, builder, matrix, quad.p3.x, quad.p3.y, color, uvQuad.p3.x, uvQuad.p3.y, overlay, light, normal, -h, -1F)/*$ nx*/.next()/**/;
+        this.fill(format, builder, matrix, quad.p2.x, quad.p2.y, color, uvQuad.p2.x, uvQuad.p2.y, overlay, light, normal, -h, -1F)/*$ nx*//*-*//**/;
+        this.fill(format, builder, matrix, quad.p4.x, quad.p4.y, color, uvQuad.p4.x, uvQuad.p4.y, overlay, light, normal, -h, -1F)/*$ nx*//*-*//**/;
+        this.fill(format, builder, matrix, quad.p3.x, quad.p3.y, color, uvQuad.p3.x, uvQuad.p3.y, overlay, light, normal, -h, -1F)/*$ nx*//*-*//**/;
 
         if (h > 0F)
         {
@@ -433,12 +433,12 @@ public class BillboardFormRenderer <T extends BillboardForm> extends FormRendere
     {
         if (format == VertexFormats.POSITION_TEXTURE_LIGHT_COLOR)
         {
-            builder.vertex(matrix, p.x, p.y, p.z).texture(u, v).light(light).color(color.r, color.g, color.b, color.a)/*$ nx*/.next()/**/;
+            builder.vertex(matrix, p.x, p.y, p.z).texture(u, v).light(light).color(color.r, color.g, color.b, color.a)/*$ nx*//*-*//**/;
 
             return;
         }
 
-        VertexUtils.normal(builder.vertex(matrix, p.x, p.y, p.z).color(color.r, color.g, color.b, color.a).texture(u, v).overlay(overlay).light(light), normal, facing.x * side, facing.y * side, facing.z * side)/*$ nx*/.next()/**/;
+        VertexUtils.normal(builder.vertex(matrix, p.x, p.y, p.z).color(color.r, color.g, color.b, color.a).texture(u, v).overlay(overlay).light(light), normal, facing.x * side, facing.y * side, facing.z * side)/*$ nx*//*-*//**/;
     }
 
     private VertexConsumer fill(VertexFormat format, VertexConsumer consumer, Matrix4f matrix, float x, float y, Color color, float u, float v, int overlay, int light, Matrix3f normal, float z, float nz)

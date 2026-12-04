@@ -145,7 +145,7 @@ public class ModelBlockEntity extends BlockEntity
     }
 
     //? if >=1.21 {
-    /*@Override
+    @Override
     public NbtCompound toInitialChunkDataNbt(RegistryWrapper.WrapperLookup registryLookup)
     {
         return createNbt(registryLookup);
@@ -155,8 +155,8 @@ public class ModelBlockEntity extends BlockEntity
     protected void writeNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registryLookup)
     {
         super.writeNbt(nbt, registryLookup);
-    *///?} else {
-    @Override
+    //?} else {
+    /*@Override
     public NbtCompound toInitialChunkDataNbt()
     {
         return createNbt();
@@ -166,7 +166,7 @@ public class ModelBlockEntity extends BlockEntity
     protected void writeNbt(NbtCompound nbt)
     {
         super.writeNbt(nbt);
-    //?}
+    *///?}
 
         MapType data = this.properties.toData();
 
@@ -174,16 +174,16 @@ public class ModelBlockEntity extends BlockEntity
     }
 
     //? if >=1.21 {
-    /*@Override
+    @Override
     public void readNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registryLookup)
     {
         super.readNbt(nbt, registryLookup);
-    *///?} else {
-    @Override
+    //?} else {
+    /*@Override
     public void readNbt(NbtCompound nbt)
     {
         super.readNbt(nbt);
-    //?}
+    *///?}
 
         BaseType baseType = DataStorageUtils.readFromNbtCompound(nbt, "Properties");
 

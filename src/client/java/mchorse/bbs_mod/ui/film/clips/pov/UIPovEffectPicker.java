@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.film.clips.pov;
 
+import mchorse.bbs_mod.utils.ClientCompat;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -115,7 +116,7 @@ public class UIPovEffectPicker extends UIPovGridPicker<Identifier>
             int iy = y + (h - 24) / 2;
 
             context.batcher.getContext().drawGuiTexture(Ids.of("minecraft", "hud/effect_background"), ix, iy, 24, 24);
-            context.batcher.getContext().drawSprite(ix + 3, iy + 3, 0, 18, 18, MinecraftClient.getInstance().getStatusEffectSpriteManager().getSprite(effect));
+            context.batcher.getContext().drawSprite(ix + 3, iy + 3, 0, 18, 18, ClientCompat.effectSprite(MinecraftClient.getInstance(), effect));
         }
 
         int tx = x + 32;

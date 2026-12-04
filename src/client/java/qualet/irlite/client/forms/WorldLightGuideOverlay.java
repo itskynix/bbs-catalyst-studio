@@ -1,5 +1,6 @@
 package qualet.irlite.client.forms;
 
+import mchorse.bbs_mod.utils.ModelViewStack;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.systems.VertexSorter;
 import mchorse.bbs_mod.client.BBSRendering;
@@ -69,9 +70,8 @@ public final class WorldLightGuideOverlay
         int oldDstRgb = GL11.glGetInteger(GL14.GL_BLEND_DST_RGB);
         int oldSrcAlpha = GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA);
         int oldDstAlpha = GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA);
-        var modelView = RenderSystem.getModelViewStack();
 
-        modelView.push();
+        ModelViewStack.push();
         try
         {
             MinecraftClient.getInstance().getFramebuffer().beginWrite(true);
@@ -79,7 +79,7 @@ public final class WorldLightGuideOverlay
 
             for (Guide guide : pending)
             {
-                modelView.peek().getPositionMatrix().set(guide.modelView());
+                ModelViewStack.top().set(guide.modelView());
                 RenderSystem.applyModelViewMatrix();
                 RenderSystem.setProjectionMatrix(guide.projection(), VertexSorter.BY_Z);
                 MatrixStack stack = new MatrixStack();
@@ -98,11 +98,11 @@ public final class WorldLightGuideOverlay
         finally
         {
             pending.clear();
-            modelView.pop();
-            modelView.push();
-            modelView.peek().getPositionMatrix().set(oldModelView);
+            ModelViewStack.pop();
+            ModelViewStack.push();
+            ModelViewStack.top().set(oldModelView);
             RenderSystem.applyModelViewMatrix();
-            modelView.pop();
+            ModelViewStack.pop();
             RenderSystem.setProjectionMatrix(oldProjection, oldSorting);
             RenderSystem.setShader(() -> oldShader);
             RenderSystem.setShaderColor(oldColor[0], oldColor[1], oldColor[2], oldColor[3]);

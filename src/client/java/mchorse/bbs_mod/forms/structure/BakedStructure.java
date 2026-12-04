@@ -10,7 +10,7 @@ import net.minecraft.block.BlockState;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.BufferBuilder;
 //? if >=1.21
-/*import net.minecraft.client.util.BufferAllocator;*/
+import net.minecraft.client.util.BufferAllocator;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.RenderLayers;
@@ -51,10 +51,10 @@ public class BakedStructure
     private static final Direction[] DIRECTIONS = Direction.values();
 
     //? if >=1.21 {
-    /*private static BufferAllocator scratchAllocator;
-    *///?} else {
-    private static BufferBuilder scratch;
-    //?}
+    private static BufferAllocator scratchAllocator;
+    //?} else {
+    /*private static BufferBuilder scratch;
+    *///?}
 
     private final List<BakedLayer> layers = new ArrayList<>();
 
@@ -311,14 +311,14 @@ public class BakedStructure
     private static BufferBuilder beginBuffer(VertexFormat.DrawMode mode, VertexFormat format)
     {
         //? if >=1.21 {
-        /*if (scratchAllocator == null)
+        if (scratchAllocator == null)
         {
             scratchAllocator = new BufferAllocator(786432);
         }
 
         return new BufferBuilder(scratchAllocator, mode, format);
-        *///?} else {
-        if (scratch == null)
+        //?} else {
+        /*if (scratch == null)
         {
             scratch = new BufferBuilder(786432);
         }
@@ -326,7 +326,7 @@ public class BakedStructure
         scratch.begin(mode, format);
 
         return scratch;
-        //?}
+        *///?}
     }
 
     private static BakedBuffer endAndNormalize(BufferBuilder builder)
@@ -339,18 +339,18 @@ public class BakedStructure
         }
 
         //? if >=1.21 {
-        /*var parameters = built.getDrawParameters();
+        var parameters = built.getDrawParameters();
         int count = parameters.vertexCount();
         ByteBuffer copy = normalize(built.getBuffer(), parameters.format(), count);
 
         built.close();
-        *///?} else {
-        var parameters = built.getParameters();
+        //?} else {
+        /*var parameters = built.getParameters();
         int count = parameters.vertexCount();
         ByteBuffer copy = normalize(built.getVertexBuffer(), parameters.format(), count);
 
         built.release();
-        //?}
+        *///?}
 
         return new BakedBuffer(copy, count);
     }
@@ -369,13 +369,13 @@ public class BakedStructure
         }
 
         //? if >=1.21 {
-        /*int posOffset = format.getOffset(VertexFormatElement.POSITION);
+        int posOffset = format.getOffset(VertexFormatElement.POSITION);
         int colorOffset = format.getOffset(VertexFormatElement.COLOR);
         int uvOffset = format.getOffset(VertexFormatElement.UV_0);
         int lightOffset = format.getOffset(VertexFormatElement.UV_2);
         int normalOffset = format.getOffset(VertexFormatElement.NORMAL);
-        *///?} else {
-        int posOffset = -1;
+        //?} else {
+        /*int posOffset = -1;
         int colorOffset = -1;
         int uvOffset = -1;
         int lightOffset = -1;
@@ -392,7 +392,7 @@ public class BakedStructure
 
             offset += element.getByteLength();
         }
-        //?}
+        *///?}
 
         if (posOffset < 0 || colorOffset < 0 || uvOffset < 0 || lightOffset < 0 || normalOffset < 0)
         {
@@ -423,7 +423,7 @@ public class BakedStructure
             .overlay(overlay)
             .light(blockLight, skyLight)
             .normal(nx, ny, nz)
-            /*$ nx*/.next()/**/;
+            /*$ nx*//*-*//**/;
     }
 
 }

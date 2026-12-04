@@ -107,21 +107,21 @@ public class UIMorphPodiumRenderer extends UIModelRenderer
             float x1_2 = (float) (Math.cos(a2) * r1);
             float z1_2 = (float) (Math.sin(a2) * r1);
 
-            builder.vertex(matrix4f, x1_1, 0, z1_1).color(r, g, b, 0.70F)/*$ nx*/.next()/**/;
-            builder.vertex(matrix4f, x1_2, 0, z1_2).color(r, g, b, 0.70F)/*$ nx*/.next()/**/;
+            builder.vertex(matrix4f, x1_1, 0, z1_1).color(r, g, b, 0.70F)/*$ nx*//*-*//**/;
+            builder.vertex(matrix4f, x1_2, 0, z1_2).color(r, g, b, 0.70F)/*$ nx*//*-*//**/;
 
             float x2_1 = (float) (Math.cos(a1) * r2);
             float z2_1 = (float) (Math.sin(a1) * r2);
             float x2_2 = (float) (Math.cos(a2) * r2);
             float z2_2 = (float) (Math.sin(a2) * r2);
 
-            builder.vertex(matrix4f, x2_1, 0, z2_1).color(r, g, b, 0.28F)/*$ nx*/.next()/**/;
-            builder.vertex(matrix4f, x2_2, 0, z2_2).color(r, g, b, 0.28F)/*$ nx*/.next()/**/;
+            builder.vertex(matrix4f, x2_1, 0, z2_1).color(r, g, b, 0.28F)/*$ nx*//*-*//**/;
+            builder.vertex(matrix4f, x2_2, 0, z2_2).color(r, g, b, 0.28F)/*$ nx*//*-*//**/;
 
             if (i % 4 == 0)
             {
-                builder.vertex(matrix4f, x1_1, 0, z1_1).color(r, g, b, 0.50F)/*$ nx*/.next()/**/;
-                builder.vertex(matrix4f, x2_1, 0, z2_1).color(r, g, b, 0.15F)/*$ nx*/.next()/**/;
+                builder.vertex(matrix4f, x1_1, 0, z1_1).color(r, g, b, 0.50F)/*$ nx*//*-*//**/;
+                builder.vertex(matrix4f, x2_1, 0, z2_1).color(r, g, b, 0.15F)/*$ nx*//*-*//**/;
             }
         }
 

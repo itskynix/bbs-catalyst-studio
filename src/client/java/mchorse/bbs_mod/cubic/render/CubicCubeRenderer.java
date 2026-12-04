@@ -590,7 +590,7 @@ public class CubicCubeRenderer implements ICubicRenderer
             builder.light(lu, lv);
         }
 
-        builder.normal(normal.x, normal.y, normal.z)/*$ nx*/.next()/**/;
+        builder.normal(normal.x, normal.y, normal.z)/*$ nx*//*-*//**/;
     }
 
     private void renderQuadSubdivided(MatrixStack stack, ModelGroup group, ModelQuad quad)

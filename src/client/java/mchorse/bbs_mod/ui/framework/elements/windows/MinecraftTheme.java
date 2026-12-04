@@ -12,10 +12,10 @@ import net.minecraft.util.Identifier;
 public final class MinecraftTheme
 {
     //? if >=1.21 {
-    /*private static final Identifier DIRT = Ids.of("minecraft", "textures/block/dirt.png");
-    *///?} else {
-    private static final Identifier DIRT = Ids.of("minecraft", "textures/gui/options_background.png");
-    //?}
+    private static final Identifier DIRT = Ids.of("minecraft", "textures/block/dirt.png");
+    //?} else {
+    /*private static final Identifier DIRT = Ids.of("minecraft", "textures/gui/options_background.png");
+    *///?}
 
     //? if >=1.20.4 {
     private static final Identifier BUTTON = Ids.of("minecraft", "widget/button");

@@ -68,7 +68,7 @@ public class PostProcessFormRenderer extends FormRenderer<PostProcessForm>
             return;
         }
 
-        float transition = mc./*$ gtd*/getTickDelta()/**/;
+        float transition = mc./*$ gtd*/getRenderTickCounter().getTickDelta(true)/**/;
         List<Map<String, IEntity>> scenes = new ArrayList<>();
 
         for (BaseFilmController controller : BBSModClient.getFilms().getControllers())

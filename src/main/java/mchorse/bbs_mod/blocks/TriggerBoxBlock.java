@@ -74,18 +74,18 @@ public class TriggerBoxBlock extends Block implements BlockEntityProvider
     }
 
     //? if >=1.21 {
-    /*@Override
+    @Override
     public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, BlockHitResult hit)
     {
         return this.use(world, pos, player);
     }
-    *///?} else {
-    @Override
+    //?} else {
+    /*@Override
     public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit)
     {
         return hand == Hand.MAIN_HAND ? this.use(world, pos, player) : ActionResult.PASS;
     }
-    //?}
+    *///?}
 
     private ActionResult use(World world, BlockPos pos, PlayerEntity player)
     {

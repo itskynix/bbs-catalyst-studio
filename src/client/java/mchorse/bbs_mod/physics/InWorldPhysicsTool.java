@@ -63,7 +63,7 @@ public final class InWorldPhysicsTool
     public static void register()
     {
         ClientTickEvents.END_CLIENT_TICK.register((mc) -> tick());
-        net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.START.register((context) -> frame(context./*$ wtd*/tickDelta()/**/));
+        net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.START.register((context) -> frame(context./*$ wtd*/tickCounter().getTickDelta(true)/**/));
         ModelBlockEntity.CLIENT_HELD = (pos) -> holding && pos.equals(heldModel);
     }
 
@@ -456,7 +456,7 @@ public final class InWorldPhysicsTool
             return;
         }
 
-        float delta = context./*$ wtd*/tickDelta()/**/;
+        float delta = context./*$ wtd*/tickCounter().getTickDelta(true)/**/;
         Vec3d camera = context.camera().getPos();
         Vec3d look = mc.player.getRotationVec(delta);
         Vec3d up = new Vec3d(0D, 1D, 0D);
@@ -530,7 +530,7 @@ public final class InWorldPhysicsTool
 
         for (Vec3d p : corners)
         {
-            builder.vertex(matrix, (float) (p.x - camera.x), (float) (p.y - camera.y), (float) (p.z - camera.z)).color(r, g, bl, alpha)/*$ nx*/.next()/**/;
+            builder.vertex(matrix, (float) (p.x - camera.x), (float) (p.y - camera.y), (float) (p.z - camera.z)).color(r, g, bl, alpha)/*$ nx*//*-*//**/;
         }
     }
 

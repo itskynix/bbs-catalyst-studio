@@ -1,7 +1,7 @@
 package mchorse.bbs_mod.fonts;
 
 //? if <1.21 {
-import it.unimi.dsi.fastutil.ints.IntSet;
+/*import it.unimi.dsi.fastutil.ints.IntSet;
 import net.minecraft.client.font.Font;
 import net.minecraft.client.font.Glyph;
 import net.minecraft.client.font.GlyphRenderer;
@@ -296,4 +296,4 @@ public class OutlineBoundsFont implements Font
         }
     }
 }
-//?}
+*///?}

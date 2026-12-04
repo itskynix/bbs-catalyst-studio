@@ -187,11 +187,11 @@ public class RecapParticles
         }
 
         byte[] payload = null;
-        PacketByteBuf buf = new PacketByteBuf(Unpooled.buffer());
+        PacketByteBuf buf = buffer(Unpooled.buffer());
 
         try
         {
-            effect.write(buf);
+            write(effect, buf);
 
             if (buf.readableBytes() > 0)
             {
@@ -536,7 +536,7 @@ public class RecapParticles
         }
 
         byte[] payload = this.payloads[at];
-        PacketByteBuf buf = new PacketByteBuf(payload == null ? Unpooled.buffer(0) : Unpooled.wrappedBuffer(payload));
+        PacketByteBuf buf = buffer(payload == null ? Unpooled.buffer(0) : Unpooled.wrappedBuffer(payload));
 
         try
         {
@@ -550,9 +550,34 @@ public class RecapParticles
         }
     }
 
+    private static PacketByteBuf buffer(io.netty.buffer.ByteBuf raw)
+    {
+        //? if >=1.21 {
+        MinecraftClient mc = MinecraftClient.getInstance();
+
+        return new net.minecraft.network.RegistryByteBuf(raw, mc.world != null ? mc.world.getRegistryManager() : net.minecraft.registry.DynamicRegistryManager.of(Registries.REGISTRIES));
+        //?} else {
+        /*return new PacketByteBuf(raw);
+        *///?}
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T extends ParticleEffect> void write(T effect, PacketByteBuf buf)
+    {
+        //? if >=1.21 {
+        ((ParticleType<T>) effect.getType()).getPacketCodec().encode((net.minecraft.network.RegistryByteBuf) buf, effect);
+        //?} else {
+        /*effect.write(buf);
+        *///?}
+    }
+
     private static <T extends ParticleEffect> ParticleEffect read(ParticleType<T> type, PacketByteBuf buf)
     {
-        return type.getParametersFactory().read(type, buf);
+        //? if >=1.21 {
+        return type.getPacketCodec().decode((net.minecraft.network.RegistryByteBuf) buf);
+        //?} else {
+        /*return type.getParametersFactory().read(type, buf);
+        *///?}
     }
 
     public boolean write(File file)

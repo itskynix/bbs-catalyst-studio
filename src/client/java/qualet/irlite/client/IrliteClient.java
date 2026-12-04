@@ -1,5 +1,6 @@
 package qualet.irlite.client;
 
+import mchorse.bbs_mod.utils.Ids;
 import mchorse.bbs_mod.l10n.L10n;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
@@ -67,7 +68,7 @@ public class IrliteClient implements ClientModInitializer {
 
         ShadowEngine.install(new IRLiteBbsCasterSource(), IrliteShadowConfig.INSTANCE);
         ResourceManagerHelper.get(ResourceType.CLIENT_RESOURCES).registerReloadListener(new SimpleSynchronousResourceReloadListener() {
-            @Override public Identifier getFabricId() { return new Identifier("irlite", "shadow_silhouettes"); }
+            @Override public Identifier getFabricId() { return Ids.of("irlite", "shadow_silhouettes"); }
             @Override public void reload(ResourceManager manager) { ShadowResourceVersions.reloaded(); }
         });
 

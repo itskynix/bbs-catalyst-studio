@@ -21,7 +21,7 @@ import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.render.BufferBuilder;
 //? if >=1.21
-/*import net.minecraft.client.util.BufferAllocator;*/
+import net.minecraft.client.util.BufferAllocator;
 import net.minecraft.client.render.BufferRenderer;
 import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.Tessellator;
@@ -71,7 +71,7 @@ public class Batcher2D
 
     private static BufferBuilder sharedBatchBuilder;
     //? if >=1.21
-    /*private static BufferAllocator sharedBatchAllocator;*/
+    private static BufferAllocator sharedBatchAllocator;
     private static Batcher2D activeBatchOwner;
     private boolean batching;
     private boolean batchStarted;
@@ -139,11 +139,11 @@ public class Batcher2D
             }
 
             //? if <1.21 {
-            if (sharedBatchBuilder != null && sharedBatchBuilder.isBuilding())
+            /*if (sharedBatchBuilder != null && sharedBatchBuilder.isBuilding())
             {
                 sharedBatchBuilder.clear();
             }
-            //?}
+            *///?}
         }
     }
 
@@ -263,20 +263,20 @@ public class Batcher2D
                 }
 
                 //? if >=1.21 {
-                /*if (sharedBatchAllocator == null)
+                if (sharedBatchAllocator == null)
                 {
                     sharedBatchAllocator = new BufferAllocator(262144);
                 }
 
                 sharedBatchBuilder = new BufferBuilder(sharedBatchAllocator, VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
-                *///?} else {
-                if (sharedBatchBuilder == null)
+                //?} else {
+                /*if (sharedBatchBuilder == null)
                 {
                     sharedBatchBuilder = new BufferBuilder(262144);
                 }
 
                 sharedBatchBuilder.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
-                //?}
+                *///?}
                 activeBatchOwner = this;
                 this.batchStarted = true;
             }
@@ -309,12 +309,12 @@ public class Batcher2D
 
         builder = Bufs.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
 
-        builder.vertex(matrix4f, x1, y1, 0F).color(topLeft)/*$ nx*/.next()/**/;
-        builder.vertex(matrix4f, x1, y2, 0F).color(topLeft)/*$ nx*/.next()/**/;
-        builder.vertex(matrix4f, x2, y1, 0F).color(topLeft)/*$ nx*/.next()/**/;
-        builder.vertex(matrix4f, x2, y1, 0F).color(bottomRight)/*$ nx*/.next()/**/;
-        builder.vertex(matrix4f, x1, y2, 0F).color(bottomRight)/*$ nx*/.next()/**/;
-        builder.vertex(matrix4f, x2, y2, 0F).color(bottomRight)/*$ nx*/.next()/**/;
+        builder.vertex(matrix4f, x1, y1, 0F).color(topLeft)/*$ nx*//*-*//**/;
+        builder.vertex(matrix4f, x1, y2, 0F).color(topLeft)/*$ nx*//*-*//**/;
+        builder.vertex(matrix4f, x2, y1, 0F).color(topLeft)/*$ nx*//*-*//**/;
+        builder.vertex(matrix4f, x2, y1, 0F).color(bottomRight)/*$ nx*//*-*//**/;
+        builder.vertex(matrix4f, x1, y2, 0F).color(bottomRight)/*$ nx*//*-*//**/;
+        builder.vertex(matrix4f, x2, y2, 0F).color(bottomRight)/*$ nx*//*-*//**/;
 
         RenderSystem.enableBlend();
         RenderSystem.setShader(GameRenderer::getPositionColorProgram);
@@ -326,10 +326,10 @@ public class Batcher2D
 
     public void fillRect(BufferBuilder builder, Matrix4f matrix4f, float x, float y, float w, float h, int color1, int color2, int color3, int color4)
     {
-        builder.vertex(matrix4f, x, y, 0).color(color1)/*$ nx*/.next()/**/;
-        builder.vertex(matrix4f, x, y + h, 0).color(color3)/*$ nx*/.next()/**/;
-        builder.vertex(matrix4f, x + w, y + h, 0).color(color4)/*$ nx*/.next()/**/;
-        builder.vertex(matrix4f, x + w, y, 0).color(color2)/*$ nx*/.next()/**/;
+        builder.vertex(matrix4f, x, y, 0).color(color1)/*$ nx*//*-*//**/;
+        builder.vertex(matrix4f, x, y + h, 0).color(color3)/*$ nx*//*-*//**/;
+        builder.vertex(matrix4f, x + w, y + h, 0).color(color4)/*$ nx*//*-*//**/;
+        builder.vertex(matrix4f, x + w, y, 0).color(color2)/*$ nx*//*-*//**/;
     }
 
     public void surfaceBox(int x1, int y1, int x2, int y2, int fill, boolean shadow, boolean border)
@@ -379,30 +379,30 @@ public class Batcher2D
 
         builder = Bufs.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
 
-        builder.vertex(matrix4f, left + offset, top + offset, 0).color(opaque)/*$ nx*/.next()/**/;
-        builder.vertex(matrix4f,left + offset, bottom - offset, 0).color(opaque)/*$ nx*/.next()/**/;
-        builder.vertex(matrix4f, right - offset, bottom - offset, 0).color(opaque)/*$ nx*/.next()/**/;
-        builder.vertex(matrix4f, right - offset, top + offset, 0).color(opaque)/*$ nx*/.next()/**/;
+        builder.vertex(matrix4f, left + offset, top + offset, 0).color(opaque)/*$ nx*//*-*//**/;
+        builder.vertex(matrix4f,left + offset, bottom - offset, 0).color(opaque)/*$ nx*//*-*//**/;
+        builder.vertex(matrix4f, right - offset, bottom - offset, 0).color(opaque)/*$ nx*//*-*//**/;
+        builder.vertex(matrix4f, right - offset, top + offset, 0).color(opaque)/*$ nx*//*-*//**/;
 
-        builder.vertex(matrix4f, left, top, 0).color(shadow)/*$ nx*/.next()/**/;
-        builder.vertex(matrix4f,left + offset, top + offset, 0).color(opaque)/*$ nx*/.next()/**/;
-        builder.vertex(matrix4f, right - offset, top + offset, 0).color(opaque)/*$ nx*/.next()/**/;
-        builder.vertex(matrix4f, right, top, 0).color(shadow)/*$ nx*/.next()/**/;
+        builder.vertex(matrix4f, left, top, 0).color(shadow)/*$ nx*//*-*//**/;
+        builder.vertex(matrix4f,left + offset, top + offset, 0).color(opaque)/*$ nx*//*-*//**/;
+        builder.vertex(matrix4f, right - offset, top + offset, 0).color(opaque)/*$ nx*//*-*//**/;
+        builder.vertex(matrix4f, right, top, 0).color(shadow)/*$ nx*//*-*//**/;
 
-        builder.vertex(matrix4f, left + offset, bottom - offset, 0).color(opaque)/*$ nx*/.next()/**/;
-        builder.vertex(matrix4f,left, bottom, 0).color(shadow)/*$ nx*/.next()/**/;
-        builder.vertex(matrix4f, right, bottom, 0).color(shadow)/*$ nx*/.next()/**/;
-        builder.vertex(matrix4f, right - offset, bottom - offset, 0).color(opaque)/*$ nx*/.next()/**/;
+        builder.vertex(matrix4f, left + offset, bottom - offset, 0).color(opaque)/*$ nx*//*-*//**/;
+        builder.vertex(matrix4f,left, bottom, 0).color(shadow)/*$ nx*//*-*//**/;
+        builder.vertex(matrix4f, right, bottom, 0).color(shadow)/*$ nx*//*-*//**/;
+        builder.vertex(matrix4f, right - offset, bottom - offset, 0).color(opaque)/*$ nx*//*-*//**/;
 
-        builder.vertex(matrix4f, left, top, 0).color(shadow)/*$ nx*/.next()/**/;
-        builder.vertex(matrix4f, left, bottom, 0).color(shadow)/*$ nx*/.next()/**/;
-        builder.vertex(matrix4f, left + offset, bottom - offset, 0).color(opaque)/*$ nx*/.next()/**/;
-        builder.vertex(matrix4f,left + offset, top + offset, 0).color(opaque)/*$ nx*/.next()/**/;
+        builder.vertex(matrix4f, left, top, 0).color(shadow)/*$ nx*//*-*//**/;
+        builder.vertex(matrix4f, left, bottom, 0).color(shadow)/*$ nx*//*-*//**/;
+        builder.vertex(matrix4f, left + offset, bottom - offset, 0).color(opaque)/*$ nx*//*-*//**/;
+        builder.vertex(matrix4f,left + offset, top + offset, 0).color(opaque)/*$ nx*//*-*//**/;
 
-        builder.vertex(matrix4f, right - offset, top + offset, 0).color(opaque)/*$ nx*/.next()/**/;
-        builder.vertex(matrix4f, right - offset, bottom - offset, 0).color(opaque)/*$ nx*/.next()/**/;
-        builder.vertex(matrix4f, right, bottom, 0).color(shadow)/*$ nx*/.next()/**/;
-        builder.vertex(matrix4f,right, top, 0).color(shadow)/*$ nx*/.next()/**/;
+        builder.vertex(matrix4f, right - offset, top + offset, 0).color(opaque)/*$ nx*//*-*//**/;
+        builder.vertex(matrix4f, right - offset, bottom - offset, 0).color(opaque)/*$ nx*//*-*//**/;
+        builder.vertex(matrix4f, right, bottom, 0).color(shadow)/*$ nx*//*-*//**/;
+        builder.vertex(matrix4f,right, top, 0).color(shadow)/*$ nx*//*-*//**/;
 
         RenderSystem.enableBlend();
         RenderSystem.setShader(GameRenderer::getPositionColorProgram);
@@ -468,13 +468,13 @@ public class Batcher2D
         BufferBuilder builder;
 
         builder = Bufs.begin(VertexFormat.DrawMode.TRIANGLE_FAN, VertexFormats.POSITION_COLOR);
-        builder.vertex(matrix4f, x, y, 0F).color(opaque)/*$ nx*/.next()/**/;
+        builder.vertex(matrix4f, x, y, 0F).color(opaque)/*$ nx*//*-*//**/;
 
         for (int i = 0; i <= segments; i ++)
         {
             double a = i / (double) segments * Math.PI * 2 - Math.PI / 2;
 
-            builder.vertex(matrix4f, (float) (x - Math.cos(a) * radius), (float) (y + Math.sin(a) * radius), 0F).color(shadow)/*$ nx*/.next()/**/;
+            builder.vertex(matrix4f, (float) (x - Math.cos(a) * radius), (float) (y + Math.sin(a) * radius), 0F).color(shadow)/*$ nx*//*-*//**/;
         }
     }
 
@@ -497,13 +497,13 @@ public class Batcher2D
         RenderSystem.setShader(GameRenderer::getPositionColorProgram);
 
         builder = Bufs.begin(VertexFormat.DrawMode.TRIANGLE_FAN, VertexFormats.POSITION_COLOR);
-        builder.vertex(matrix4f, x, y, 0F).color(opaque)/*$ nx*/.next()/**/;
+        builder.vertex(matrix4f, x, y, 0F).color(opaque)/*$ nx*//*-*//**/;
 
         for (int i = 0; i <= segments; i ++)
         {
             double a = i / (double) segments * Math.PI * 2 - Math.PI / 2;
 
-            builder.vertex(matrix4f, (int) (x - Math.cos(a) * offset), (int) (y + Math.sin(a) * offset), 0F).color(opaque)/*$ nx*/.next()/**/;
+            builder.vertex(matrix4f, (int) (x - Math.cos(a) * offset), (int) (y + Math.sin(a) * offset), 0F).color(opaque)/*$ nx*//*-*//**/;
         }
 
         BBSProfiler.count(BBSProfiler.Section.UI_DRAW_CALLS);
@@ -516,12 +516,12 @@ public class Batcher2D
             double alpha1 = i / (double) segments * Math.PI * 2 - Math.PI / 2;
             double alpha2 = (i + 1) / (double) segments * Math.PI * 2 - Math.PI / 2;
 
-            builder.vertex(matrix4f, (float) (x - Math.cos(alpha2) * offset), (float) (y + Math.sin(alpha2) * offset), 0F).color(opaque)/*$ nx*/.next()/**/;
-            builder.vertex(matrix4f, (float) (x - Math.cos(alpha1) * offset), (float) (y + Math.sin(alpha1) * offset), 0F).color(opaque)/*$ nx*/.next()/**/;
-            builder.vertex(matrix4f, (float) (x - Math.cos(alpha1) * radius), (float) (y + Math.sin(alpha1) * radius), 0F).color(shadow)/*$ nx*/.next()/**/;
-            builder.vertex(matrix4f, (float) (x - Math.cos(alpha2) * offset), (float) (y + Math.sin(alpha2) * offset), 0F).color(opaque)/*$ nx*/.next()/**/;
-            builder.vertex(matrix4f, (float) (x - Math.cos(alpha1) * radius), (float) (y + Math.sin(alpha1) * radius), 0F).color(shadow)/*$ nx*/.next()/**/;
-            builder.vertex(matrix4f, (float) (x - Math.cos(alpha2) * radius), (float) (y + Math.sin(alpha2) * radius), 0F).color(shadow)/*$ nx*/.next()/**/;
+            builder.vertex(matrix4f, (float) (x - Math.cos(alpha2) * offset), (float) (y + Math.sin(alpha2) * offset), 0F).color(opaque)/*$ nx*//*-*//**/;
+            builder.vertex(matrix4f, (float) (x - Math.cos(alpha1) * offset), (float) (y + Math.sin(alpha1) * offset), 0F).color(opaque)/*$ nx*//*-*//**/;
+            builder.vertex(matrix4f, (float) (x - Math.cos(alpha1) * radius), (float) (y + Math.sin(alpha1) * radius), 0F).color(shadow)/*$ nx*//*-*//**/;
+            builder.vertex(matrix4f, (float) (x - Math.cos(alpha2) * offset), (float) (y + Math.sin(alpha2) * offset), 0F).color(opaque)/*$ nx*//*-*//**/;
+            builder.vertex(matrix4f, (float) (x - Math.cos(alpha1) * radius), (float) (y + Math.sin(alpha1) * radius), 0F).color(shadow)/*$ nx*//*-*//**/;
+            builder.vertex(matrix4f, (float) (x - Math.cos(alpha2) * radius), (float) (y + Math.sin(alpha2) * radius), 0F).color(shadow)/*$ nx*//*-*//**/;
         }
 
         BBSProfiler.count(BBSProfiler.Section.UI_DRAW_CALLS);
@@ -729,12 +729,12 @@ public class Batcher2D
 
     private void fillTexturedBox(BufferBuilder builder, Matrix4f matrix, int color, float x, float y, float w, float h, float u1, float v1, float u2, float v2, int textureW, int textureH)
     {
-        builder.vertex(matrix, x, y + h, 0F).texture(u1 / (float) textureW, v2 / (float) textureH).color(color)/*$ nx*/.next()/**/;
-        builder.vertex(matrix, x + w, y + h, 0F).texture(u2 / (float) textureW, v2 / (float) textureH).color(color)/*$ nx*/.next()/**/;
-        builder.vertex(matrix, x + w, y, 0F).texture(u2 / (float) textureW, v1 / (float) textureH).color(color)/*$ nx*/.next()/**/;
-        builder.vertex(matrix, x, y + h, 0F).texture(u1 / (float) textureW, v2 / (float) textureH).color(color)/*$ nx*/.next()/**/;
-        builder.vertex(matrix, x + w, y, 0F).texture(u2 / (float) textureW, v1 / (float) textureH).color(color)/*$ nx*/.next()/**/;
-        builder.vertex(matrix, x, y, 0F).texture(u1 / (float) textureW, v1 / (float) textureH).color(color)/*$ nx*/.next()/**/;
+        builder.vertex(matrix, x, y + h, 0F).texture(u1 / (float) textureW, v2 / (float) textureH).color(color)/*$ nx*//*-*//**/;
+        builder.vertex(matrix, x + w, y + h, 0F).texture(u2 / (float) textureW, v2 / (float) textureH).color(color)/*$ nx*//*-*//**/;
+        builder.vertex(matrix, x + w, y, 0F).texture(u2 / (float) textureW, v1 / (float) textureH).color(color)/*$ nx*//*-*//**/;
+        builder.vertex(matrix, x, y + h, 0F).texture(u1 / (float) textureW, v2 / (float) textureH).color(color)/*$ nx*//*-*//**/;
+        builder.vertex(matrix, x + w, y, 0F).texture(u2 / (float) textureW, v1 / (float) textureH).color(color)/*$ nx*//*-*//**/;
+        builder.vertex(matrix, x, y, 0F).texture(u1 / (float) textureW, v1 / (float) textureH).color(color)/*$ nx*//*-*//**/;
     }
 
     public void texturedArea(Texture texture, int color, float x, float y, float w, float h, float u, float v, float tileW, float tileH, int tw, int th)

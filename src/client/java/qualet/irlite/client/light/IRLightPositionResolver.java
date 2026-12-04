@@ -1,5 +1,6 @@
 package qualet.irlite.client.light;
 
+import mchorse.bbs_mod.utils.InverseViewRotation;
 import com.mojang.blaze3d.systems.RenderSystem;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import net.minecraft.client.MinecraftClient;
@@ -19,7 +20,7 @@ public final class IRLightPositionResolver
 
     public static Vector3d resolve(FormRenderingContext context, Matrix4f matrix)
     {
-        matrix.set((Matrix3fc) RenderSystem.getInverseViewRotationMatrix());
+        matrix.set((Matrix3fc) InverseViewRotation.get());
         matrix.mul(context.stack.peek().getPositionMatrix());
 
         net.minecraft.util.math.Vec3d cam = MinecraftClient.getInstance().gameRenderer.getCamera().getPos();

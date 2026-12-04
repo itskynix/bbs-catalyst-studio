@@ -29,7 +29,7 @@ public class SliceClipVertexConsumer implements VertexConsumer
     }
 
     //? if >=1.21 {
-    /*@Override
+    @Override
     public VertexConsumer vertex(float x, float y, float z)
     {
         this.flush();
@@ -51,8 +51,8 @@ public class SliceClipVertexConsumer implements VertexConsumer
             this.finish();
         }
     }
-    *///?} else {
-    @Override
+    //?} else {
+    /*@Override
     public VertexConsumer vertex(double x, double y, double z)
     {
         this.current[0] = (float) x;
@@ -79,7 +79,7 @@ public class SliceClipVertexConsumer implements VertexConsumer
     {
         this.target.unfixColor();
     }
-    //?}
+    *///?}
 
     @Override
     public VertexConsumer color(int red, int green, int blue, int alpha)
@@ -233,6 +233,6 @@ public class SliceClipVertexConsumer implements VertexConsumer
         this.target.light(Math.round(points[o + 11]), Math.round(points[o + 12]));
         this.target.normal(points[o + 13], points[o + 14], points[o + 15]);
         //? if <1.21
-        this.target.next();
+        /*this.target.next();*/
     }
 }

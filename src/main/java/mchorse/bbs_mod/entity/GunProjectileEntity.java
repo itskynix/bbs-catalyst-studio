@@ -93,14 +93,14 @@ public class GunProjectileEntity extends ProjectileEntity implements IEntityForm
     }
 
     //? if >=1.21 {
-    /*@Override
+    @Override
     protected void initDataTracker(DataTracker.Builder builder)
     {}
-    *///?} else {
-    @Override
+    //?} else {
+    /*@Override
     protected void initDataTracker()
     {}
-    //?}
+    *///?}
 
     public GunProperties getProperties()
     {
@@ -337,10 +337,10 @@ public class GunProjectileEntity extends ProjectileEntity implements IEntityForm
 
         int fireTicks = entity.getFireTicks();
         //? if >=1.21 {
-        /*boolean deflectsArrows = entity.getType().isIn(EntityTypeTags.DEFLECTS_PROJECTILES);
-        *///?} else if >=1.20.4 {
-        boolean deflectsArrows = entity.getType().isIn(EntityTypeTags.DEFLECTS_ARROWS);
-        //?} else {
+        boolean deflectsArrows = entity.getType().isIn(EntityTypeTags.DEFLECTS_PROJECTILES);
+        //?} else if >=1.20.4 {
+        /*boolean deflectsArrows = entity.getType().isIn(EntityTypeTags.DEFLECTS_ARROWS);
+        *///?} else {
         /*boolean deflectsArrows = false;
         *///?}
 
@@ -367,14 +367,14 @@ public class GunProjectileEntity extends ProjectileEntity implements IEntityForm
                 if (owner instanceof LivingEntity)
                 {
                     //? if >=1.21 {
-                    /*if (this.getWorld() instanceof ServerWorld serverWorld)
+                    if (this.getWorld() instanceof ServerWorld serverWorld)
                     {
                         EnchantmentHelper.onTargetDamaged(serverWorld, livingEntity, source);
                     }
-                    *///?} else {
-                    EnchantmentHelper.onUserDamaged(livingEntity, owner);
+                    //?} else {
+                    /*EnchantmentHelper.onUserDamaged(livingEntity, owner);
                     EnchantmentHelper.onTargetDamaged((LivingEntity)owner, livingEntity);
-                    //?}
+                    *///?}
                 }
 
                 this.onHit(livingEntity);

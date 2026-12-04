@@ -33,13 +33,13 @@ public class MobStandIn
     private void equip(EquipmentSlot slot, ItemStack stack)
     {
         //? if >=1.21 {
-        /*if (this.entity instanceof LivingEntity living)
+        if (this.entity instanceof LivingEntity living)
         {
             living.equipStack(slot, stack);
         }
-        *///?} else {
-        this.entity.equipStack(slot, stack);
-        //?}
+        //?} else {
+        /*this.entity.equipStack(slot, stack);
+        *///?}
     }
 
     private String lastId = "";

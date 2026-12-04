@@ -199,10 +199,10 @@ public class Waveform
             float x0 = x + first + i;
             float x1 = x0 + 1.0F;
 
-            builder.vertex(matrix, x0, center - 0.5F, 0F).color(zeroCrossColor)/*$ nx*/.next()/**/;
-            builder.vertex(matrix, x0, center + 0.5F, 0F).color(zeroCrossColor)/*$ nx*/.next()/**/;
-            builder.vertex(matrix, x1, center + 0.5F, 0F).color(zeroCrossColor)/*$ nx*/.next()/**/;
-            builder.vertex(matrix, x1, center - 0.5F, 0F).color(zeroCrossColor)/*$ nx*/.next()/**/;
+            builder.vertex(matrix, x0, center - 0.5F, 0F).color(zeroCrossColor)/*$ nx*//*-*//**/;
+            builder.vertex(matrix, x0, center + 0.5F, 0F).color(zeroCrossColor)/*$ nx*//*-*//**/;
+            builder.vertex(matrix, x1, center + 0.5F, 0F).color(zeroCrossColor)/*$ nx*//*-*//**/;
+            builder.vertex(matrix, x1, center - 0.5F, 0F).color(zeroCrossColor)/*$ nx*//*-*//**/;
         }
 
         for (int i = 0; i < count - 1; i++)
@@ -223,10 +223,10 @@ public class Waveform
             int c0 = Colors.setA(cols[i], 0.38F);
             int c1 = Colors.setA(cols[i + 1], 0.38F);
 
-            builder.vertex(matrix, x0, y0Top, 0F).color(c0)/*$ nx*/.next()/**/;
-            builder.vertex(matrix, x0, y0Bot, 0F).color(c0)/*$ nx*/.next()/**/;
-            builder.vertex(matrix, x1, y1Bot, 0F).color(c1)/*$ nx*/.next()/**/;
-            builder.vertex(matrix, x1, y1Top, 0F).color(c1)/*$ nx*/.next()/**/;
+            builder.vertex(matrix, x0, y0Top, 0F).color(c0)/*$ nx*//*-*//**/;
+            builder.vertex(matrix, x0, y0Bot, 0F).color(c0)/*$ nx*//*-*//**/;
+            builder.vertex(matrix, x1, y1Bot, 0F).color(c1)/*$ nx*//*-*//**/;
+            builder.vertex(matrix, x1, y1Top, 0F).color(c1)/*$ nx*//*-*//**/;
         }
 
         for (int i = 0; i < count - 1; i++)
@@ -247,10 +247,10 @@ public class Waveform
             int c0 = Colors.setA(cols[i], 0.75F);
             int c1 = Colors.setA(cols[i + 1], 0.75F);
 
-            builder.vertex(matrix, x0, y0Top, 0F).color(c0)/*$ nx*/.next()/**/;
-            builder.vertex(matrix, x0, y0Bot, 0F).color(c0)/*$ nx*/.next()/**/;
-            builder.vertex(matrix, x1, y1Bot, 0F).color(c1)/*$ nx*/.next()/**/;
-            builder.vertex(matrix, x1, y1Top, 0F).color(c1)/*$ nx*/.next()/**/;
+            builder.vertex(matrix, x0, y0Top, 0F).color(c0)/*$ nx*//*-*//**/;
+            builder.vertex(matrix, x0, y0Bot, 0F).color(c0)/*$ nx*//*-*//**/;
+            builder.vertex(matrix, x1, y1Bot, 0F).color(c1)/*$ nx*//*-*//**/;
+            builder.vertex(matrix, x1, y1Top, 0F).color(c1)/*$ nx*//*-*//**/;
         }
 
         float strokeHalf = 0.65F;
@@ -272,15 +272,15 @@ public class Waveform
             int c0 = Colors.setA(cols[i], 1.0F);
             int c1 = Colors.setA(cols[i + 1], 1.0F);
 
-            builder.vertex(matrix, x0, y0Top - strokeHalf, 0F).color(c0)/*$ nx*/.next()/**/;
-            builder.vertex(matrix, x0, y0Top + strokeHalf, 0F).color(c0)/*$ nx*/.next()/**/;
-            builder.vertex(matrix, x1, y1Top + strokeHalf, 0F).color(c1)/*$ nx*/.next()/**/;
-            builder.vertex(matrix, x1, y1Top - strokeHalf, 0F).color(c1)/*$ nx*/.next()/**/;
+            builder.vertex(matrix, x0, y0Top - strokeHalf, 0F).color(c0)/*$ nx*//*-*//**/;
+            builder.vertex(matrix, x0, y0Top + strokeHalf, 0F).color(c0)/*$ nx*//*-*//**/;
+            builder.vertex(matrix, x1, y1Top + strokeHalf, 0F).color(c1)/*$ nx*//*-*//**/;
+            builder.vertex(matrix, x1, y1Top - strokeHalf, 0F).color(c1)/*$ nx*//*-*//**/;
 
-            builder.vertex(matrix, x0, y0Bot - strokeHalf, 0F).color(c0)/*$ nx*/.next()/**/;
-            builder.vertex(matrix, x0, y0Bot + strokeHalf, 0F).color(c0)/*$ nx*/.next()/**/;
-            builder.vertex(matrix, x1, y1Bot + strokeHalf, 0F).color(c1)/*$ nx*/.next()/**/;
-            builder.vertex(matrix, x1, y1Bot - strokeHalf, 0F).color(c1)/*$ nx*/.next()/**/;
+            builder.vertex(matrix, x0, y0Bot - strokeHalf, 0F).color(c0)/*$ nx*//*-*//**/;
+            builder.vertex(matrix, x0, y0Bot + strokeHalf, 0F).color(c0)/*$ nx*//*-*//**/;
+            builder.vertex(matrix, x1, y1Bot + strokeHalf, 0F).color(c1)/*$ nx*//*-*//**/;
+            builder.vertex(matrix, x1, y1Bot - strokeHalf, 0F).color(c1)/*$ nx*//*-*//**/;
         }
 
         Bufs.draw(builder);

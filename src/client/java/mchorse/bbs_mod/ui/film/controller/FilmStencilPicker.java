@@ -323,7 +323,7 @@ public class FilmStencilPicker
 
                 FilmEntityRenderer.renderEntity(FilmControllerContext.instance
                     .setup(this.controller.getEntities(), replayEntity, replay, renderContext)
-                    .transition(isPlaying ? renderContext./*$ wtd*/tickDelta()/**/ : 0)
+                    .transition(isPlaying ? renderContext./*$ wtd*/tickCounter().getTickDelta(true)/**/ : 0)
                     .stencil(this.stencilMap)
                     .relative(replay.relative.get()));
             }
@@ -346,7 +346,7 @@ public class FilmStencilPicker
 
                 FilmControllerContext filmContext = FilmControllerContext.instance
                     .setup(this.controller.getEntities(), replayEntity, replay, renderContext)
-                    .transition(isPlaying ? renderContext./*$ wtd*/tickDelta()/**/ : 0)
+                    .transition(isPlaying ? renderContext./*$ wtd*/tickCounter().getTickDelta(true)/**/ : 0)
                     .stencil(this.stencilMap)
                     .relative(replay.relative.get());
 
@@ -376,7 +376,7 @@ public class FilmStencilPicker
 
             FilmEntityRenderer.renderEntity(FilmControllerContext.instance
                 .setup(this.controller.getEntities(), entity, replay, renderContext)
-                .transition(isPlaying ? renderContext./*$ wtd*/tickDelta()/**/ : 0)
+                .transition(isPlaying ? renderContext./*$ wtd*/tickCounter().getTickDelta(true)/**/ : 0)
                 .stencil(this.stencilMap)
                 .relative(replay.relative.get())
                 .gizmoTarget(this.controller.getEditTarget())

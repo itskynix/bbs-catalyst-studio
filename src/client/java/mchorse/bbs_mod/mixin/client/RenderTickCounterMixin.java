@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 //? if >=1.21 {
-/*@Mixin(RenderTickCounter.Dynamic.class)
+@Mixin(RenderTickCounter.Dynamic.class)
 public class RenderTickCounterMixin
 {
     @Shadow
@@ -100,8 +100,8 @@ public class RenderTickCounterMixin
         }
     }
 }
-*///?} else {
-@Mixin(RenderTickCounter.class)
+//?} else {
+/*@Mixin(RenderTickCounter.class)
 public class RenderTickCounterMixin
 {
     @Shadow
@@ -189,4 +189,4 @@ public class RenderTickCounterMixin
         }
     }
 }
-//?}
+*///?}

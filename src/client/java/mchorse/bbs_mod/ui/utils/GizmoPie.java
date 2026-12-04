@@ -129,17 +129,17 @@ public class GizmoPie
             float x2 = (float) Math.cos(a2) * radius;
             float z2 = (float) Math.sin(a2) * radius;
 
-            builder.vertex(mat, 0, 0, 0).color(r, g, b, a)/*$ nx*/.next()/**/;
+            builder.vertex(mat, 0, 0, 0).color(r, g, b, a)/*$ nx*//*-*//**/;
 
             if (sweepDeg > 0)
             {
-                builder.vertex(mat, x1, 0, z1).color(r, g, b, a)/*$ nx*/.next()/**/;
-                builder.vertex(mat, x2, 0, z2).color(r, g, b, a)/*$ nx*/.next()/**/;
+                builder.vertex(mat, x1, 0, z1).color(r, g, b, a)/*$ nx*//*-*//**/;
+                builder.vertex(mat, x2, 0, z2).color(r, g, b, a)/*$ nx*//*-*//**/;
             }
             else
             {
-                builder.vertex(mat, x2, 0, z2).color(r, g, b, a)/*$ nx*/.next()/**/;
-                builder.vertex(mat, x1, 0, z1).color(r, g, b, a)/*$ nx*/.next()/**/;
+                builder.vertex(mat, x2, 0, z2).color(r, g, b, a)/*$ nx*//*-*//**/;
+                builder.vertex(mat, x1, 0, z1).color(r, g, b, a)/*$ nx*//*-*//**/;
             }
         }
 
@@ -157,22 +157,22 @@ public class GizmoPie
 
         Vector3f p1 = new Vector3f(-sz, 0, sx).normalize().mul(lineThickness);
 
-        builder.vertex(mat, p1.x, 0, p1.z).color(r, g, b, 1F)/*$ nx*/.next()/**/;
-        builder.vertex(mat, -p1.x, 0, -p1.z).color(r, g, b, 1F)/*$ nx*/.next()/**/;
-        builder.vertex(mat, sx - p1.x, 0, sz - p1.z).color(r, g, b, 1F)/*$ nx*/.next()/**/;
+        builder.vertex(mat, p1.x, 0, p1.z).color(r, g, b, 1F)/*$ nx*//*-*//**/;
+        builder.vertex(mat, -p1.x, 0, -p1.z).color(r, g, b, 1F)/*$ nx*//*-*//**/;
+        builder.vertex(mat, sx - p1.x, 0, sz - p1.z).color(r, g, b, 1F)/*$ nx*//*-*//**/;
 
-        builder.vertex(mat, p1.x, 0, p1.z).color(r, g, b, 1F)/*$ nx*/.next()/**/;
-        builder.vertex(mat, sx - p1.x, 0, sz - p1.z).color(r, g, b, 1F)/*$ nx*/.next()/**/;
-        builder.vertex(mat, sx + p1.x, 0, sz + p1.z).color(r, g, b, 1F)/*$ nx*/.next()/**/;
+        builder.vertex(mat, p1.x, 0, p1.z).color(r, g, b, 1F)/*$ nx*//*-*//**/;
+        builder.vertex(mat, sx - p1.x, 0, sz - p1.z).color(r, g, b, 1F)/*$ nx*//*-*//**/;
+        builder.vertex(mat, sx + p1.x, 0, sz + p1.z).color(r, g, b, 1F)/*$ nx*//*-*//**/;
 
         Vector3f p2 = new Vector3f(-ez, 0, ex).normalize().mul(lineThickness);
-        builder.vertex(mat, p2.x, 0, p2.z).color(r, g, b, 1F)/*$ nx*/.next()/**/;
-        builder.vertex(mat, -p2.x, 0, -p2.z).color(r, g, b, 1F)/*$ nx*/.next()/**/;
-        builder.vertex(mat, ex - p2.x, 0, ez - p2.z).color(r, g, b, 1F)/*$ nx*/.next()/**/;
+        builder.vertex(mat, p2.x, 0, p2.z).color(r, g, b, 1F)/*$ nx*//*-*//**/;
+        builder.vertex(mat, -p2.x, 0, -p2.z).color(r, g, b, 1F)/*$ nx*//*-*//**/;
+        builder.vertex(mat, ex - p2.x, 0, ez - p2.z).color(r, g, b, 1F)/*$ nx*//*-*//**/;
 
-        builder.vertex(mat, p2.x, 0, p2.z).color(r, g, b, 1F)/*$ nx*/.next()/**/;
-        builder.vertex(mat, ex - p2.x, 0, ez - p2.z).color(r, g, b, 1F)/*$ nx*/.next()/**/;
-        builder.vertex(mat, ex + p2.x, 0, ez + p2.z).color(r, g, b, 1F)/*$ nx*/.next()/**/;
+        builder.vertex(mat, p2.x, 0, p2.z).color(r, g, b, 1F)/*$ nx*//*-*//**/;
+        builder.vertex(mat, ex - p2.x, 0, ez - p2.z).color(r, g, b, 1F)/*$ nx*//*-*//**/;
+        builder.vertex(mat, ex + p2.x, 0, ez + p2.z).color(r, g, b, 1F)/*$ nx*//*-*//**/;
 
         Bufs.draw(builder);
 

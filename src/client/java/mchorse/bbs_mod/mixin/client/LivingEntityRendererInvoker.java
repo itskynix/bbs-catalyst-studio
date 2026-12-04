@@ -17,10 +17,10 @@ public interface LivingEntityRendererInvoker
 
     @Invoker("setupTransforms")
     //? if >=1.21 {
-    /*public void bbs$setupTransforms(LivingEntity entity, MatrixStack matrices, float animationProgress, float bodyYaw, float tickDelta, float scale);
-    *///?} else {
-    public void bbs$setupTransforms(LivingEntity entity, MatrixStack matrices, float animationProgress, float bodyYaw, float tickDelta);
-    //?}
+    public void bbs$setupTransforms(LivingEntity entity, MatrixStack matrices, float animationProgress, float bodyYaw, float tickDelta, float scale);
+    //?} else {
+    /*public void bbs$setupTransforms(LivingEntity entity, MatrixStack matrices, float animationProgress, float bodyYaw, float tickDelta);
+    *///?}
 
     @Invoker("scale")
     public void bbs$scale(LivingEntity entity, MatrixStack matrices, float tickDelta);

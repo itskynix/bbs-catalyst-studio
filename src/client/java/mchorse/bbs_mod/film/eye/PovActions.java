@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.film.eye;
 
+import mchorse.bbs_mod.utils.ClientCompat;
 import com.mojang.blaze3d.systems.RenderSystem;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.film.pov.PovBossBarClip;
@@ -396,7 +397,7 @@ public final class PovActions
             RenderSystem.setShaderColor(1F, 1F, 1F, active.factor);
             batcher.drawGuiTexture(Ids.of("minecraft", entry.ambient.get() ? "hud/effect_background_ambient" : "hud/effect_background"), x, y, 24, 24);
 
-            Sprite sprite = mc.getStatusEffectSpriteManager().getSprite(effect);
+            Sprite sprite = ClientCompat.effectSprite(mc, effect);
 
             RenderSystem.setShaderColor(1F, 1F, 1F, Math.max(0F, Math.min(1F, alpha)));
             context.drawSprite(x + 3, y + 3, 0, 18, 18, sprite);

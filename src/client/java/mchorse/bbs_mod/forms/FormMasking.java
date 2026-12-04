@@ -443,7 +443,7 @@ public class FormMasking
             {
                 Vector3f c = corners[quad[index]];
 
-                builder.vertex(matrix, c.x, c.y, c.z).color(r, g, blue, 1F)/*$ nx*/.next()/**/;
+                builder.vertex(matrix, c.x, c.y, c.z).color(r, g, blue, 1F)/*$ nx*//*-*//**/;
             }
         }
     }
@@ -463,7 +463,7 @@ public class FormMasking
             {
                 Vector3f p = outline.get(index);
 
-                builder.vertex(matrix, p.x, p.y, p.z).color(1F, 1F, 1F, 1F)/*$ nx*/.next()/**/;
+                builder.vertex(matrix, p.x, p.y, p.z).color(1F, 1F, 1F, 1F)/*$ nx*//*-*//**/;
             }
         }
 

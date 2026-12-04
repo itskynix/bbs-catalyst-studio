@@ -27,10 +27,10 @@ public class LivingEntityMixin
         Entity attacker = source.getAttacker();
 
         //? if >=1.21 {
-        /*boolean direct = source.isDirect();
-        *///?} else {
-        boolean direct = !source.isIndirect();
-        //?}
+        boolean direct = source.isDirect();
+        //?} else {
+        /*boolean direct = !source.isIndirect();
+        *///?}
 
         if (direct && attacker != null && attacker.getClass() == ServerPlayerEntity.class)
         {

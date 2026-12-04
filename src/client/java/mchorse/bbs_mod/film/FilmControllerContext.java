@@ -69,7 +69,7 @@ public class FilmControllerContext
         this.camera = context.camera();
         this.stack = context.matrixStack();
         this.consumers = context.consumers();
-        this.transition = context./*$ wtd*/tickDelta()/**/;
+        this.transition = context./*$ wtd*/tickCounter().getTickDelta(true)/**/;
 
         return this;
     }

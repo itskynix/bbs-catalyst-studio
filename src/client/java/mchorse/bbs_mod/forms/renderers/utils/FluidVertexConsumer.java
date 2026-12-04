@@ -24,7 +24,7 @@ public class FluidVertexConsumer implements VertexConsumer
     }
 
     //? if >=1.21 {
-    /*@Override
+    @Override
     public VertexConsumer vertex(float x, float y, float z)
     {
         this.position.transformPosition((float) x, (float) y, (float) z, this.temporary);
@@ -32,8 +32,8 @@ public class FluidVertexConsumer implements VertexConsumer
 
         return this;
     }
-    *///?} else {
-    @Override
+    //?} else {
+    /*@Override
     public VertexConsumer vertex(double x, double y, double z)
     {
         this.position.transformPosition((float) x, (float) y, (float) z, this.temporary);
@@ -41,7 +41,7 @@ public class FluidVertexConsumer implements VertexConsumer
 
         return this;
     }
-    //?}
+    *///?}
 
     @Override
     public VertexConsumer color(int red, int green, int blue, int alpha)
@@ -84,7 +84,7 @@ public class FluidVertexConsumer implements VertexConsumer
     }
 
     //? if <1.21 {
-    @Override
+    /*@Override
     public void next()
     {
         this.consumer.next();
@@ -101,5 +101,5 @@ public class FluidVertexConsumer implements VertexConsumer
     {
         this.consumer.unfixColor();
     }
-    //?}
+    *///?}
 }

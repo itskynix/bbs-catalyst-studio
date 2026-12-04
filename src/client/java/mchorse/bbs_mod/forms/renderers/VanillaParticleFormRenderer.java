@@ -5,7 +5,7 @@ import mchorse.bbs_mod.utils.InverseViewRotation;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.brigadier.StringReader;
 //? if >=1.21
-/*import net.minecraft.command.argument.ParticleEffectArgumentType;*/
+import net.minecraft.command.argument.ParticleEffectArgumentType;
 import mchorse.bbs_mod.forms.ITickable;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.VanillaParticleForm;
@@ -244,7 +244,7 @@ public class VanillaParticleFormRenderer extends FormRenderer<VanillaParticleFor
     }
 
     //? if >=1.21 {
-    /*private static String legacyArguments(String id, String arguments)
+    private static String legacyArguments(String id, String arguments)
     {
         if (arguments.isEmpty() || arguments.startsWith("{"))
         {
@@ -276,7 +276,7 @@ public class VanillaParticleFormRenderer extends FormRenderer<VanillaParticleFor
             return "";
         }
     }
-    *///?}
+    //?}
 
     private ParticleEffect getEffect()
     {
@@ -288,12 +288,12 @@ public class VanillaParticleFormRenderer extends FormRenderer<VanillaParticleFor
             if (type != null)
             {
                 //? if >=1.21 {
-                /*String id = Registries.PARTICLE_TYPE.getId(type).toString();
+                String id = Registries.PARTICLE_TYPE.getId(type).toString();
 
                 return ParticleEffectArgumentType.readParameters(new StringReader(id + legacyArguments(id, settings.arguments.trim())), VersionCompat.lookup(MinecraftClient.getInstance().world));
-                *///?} else {
-                return type.getParametersFactory().read(type, new StringReader(" " + settings.arguments));
-                //?}
+                //?} else {
+                /*return type.getParametersFactory().read(type, new StringReader(" " + settings.arguments));
+                *///?}
             }
         }
         catch (Exception e)

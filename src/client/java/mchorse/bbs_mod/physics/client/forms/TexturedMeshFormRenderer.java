@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.physics.client.forms;
 
+import mchorse.bbs_mod.utils.VertexUtils;
+import mchorse.bbs_mod.utils.Bufs;
 import com.mojang.blaze3d.systems.RenderSystem;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
@@ -111,7 +113,7 @@ public abstract class TexturedMeshFormRenderer<T extends Form & ITexturedForm> e
 
         VertexFormat format = shading ? VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL : VertexFormats.POSITION_TEXTURE_LIGHT_COLOR;
         Supplier<ShaderProgram> shader = this.getShader(context,
-            shading ? GameRenderer::getRenderTypeEntityTranslucentProgram : GameRenderer::getPositionTexLightmapColorProgram,
+            shading ? GameRenderer::getRenderTypeEntityTranslucentProgram : /*$ ptl*/BBSShaders::getBillboardFlat/**/,
             shading ? BBSShaders::getPickerBillboardProgram : BBSShaders::getPickerBillboardNoShadingProgram
         );
 
@@ -145,7 +147,7 @@ public abstract class TexturedMeshFormRenderer<T extends Form & ITexturedForm> e
         this.u2 = 1F - crop.z / texture.width;
         this.v2 = 1F - crop.w / texture.height;
 
-        BufferBuilder builder = Tessellator.getInstance().getBuffer();
+        BufferBuilder builder;
         Color color = new Color().set(overlayColor, true);
         Matrix4f matrix = matrices.peek().getPositionMatrix();
         Matrix3f normal = matrices.peek().getNormalMatrix();
@@ -167,7 +169,7 @@ public abstract class TexturedMeshFormRenderer<T extends Form & ITexturedForm> e
 
         texture.bind();
         texture.setFilterMipmap(linear, mipmap);
-        builder.begin(VertexFormat.DrawMode.TRIANGLES, format);
+        builder = Bufs.begin(VertexFormat.DrawMode.TRIANGLES, format);
 
         MeshTarget target = new MeshTarget(format, builder, matrix, normal, color, overlay, light);
 
@@ -183,7 +185,7 @@ public abstract class TexturedMeshFormRenderer<T extends Form & ITexturedForm> e
             VertexBuffer buffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
 
             buffer.bind();
-            buffer.upload(builder.end());
+            Bufs.upload(buffer, builder);
             VertexBuffer.unbind();
 
             Matrix4f modelView = new Matrix4f(RenderSystem.getModelViewMatrix());
@@ -201,7 +203,7 @@ public abstract class TexturedMeshFormRenderer<T extends Form & ITexturedForm> e
         }
         else
         {
-            BufferRenderer.drawWithGlobalProgram(builder.end());
+            Bufs.draw(builder);
         }
 
         texture.setFilterMipmap(false, false);
@@ -225,20 +227,18 @@ public abstract class TexturedMeshFormRenderer<T extends Form & ITexturedForm> e
                 .texture(tu, tv)
                 .light(target.light)
                 .color(target.color.r, target.color.g, target.color.b, target.color.a)
-                .next();
+                /*$ nx*//*-*//**/;
 
             return;
         }
 
         this.normalAt(i, side, target.normal);
 
-        target.builder.vertex(target.matrix, x, y, z)
+        VertexUtils.normal(target.builder.vertex(target.matrix, x, y, z)
             .color(target.color.r, target.color.g, target.color.b, target.color.a)
             .texture(tu, tv)
             .overlay(target.overlay)
-            .light(target.light)
-            .normal(target.normalMatrix, target.normal.x, target.normal.y, target.normal.z)
-            .next();
+            .light(target.light), target.normalMatrix, target.normal.x, target.normal.y, target.normal.z)/*$ nx*//*-*//**/;
     }
 
     protected static final class MeshTarget

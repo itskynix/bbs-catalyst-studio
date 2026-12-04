@@ -37,7 +37,7 @@ public class PlayerEntityMixin
     }
 
     //? if >=1.21 {
-    /*@Inject(method = "getBaseDimensions", at = @At("RETURN"), cancellable = true)
+    @Inject(method = "getBaseDimensions", at = @At("RETURN"), cancellable = true)
     public void onGetDimensions(CallbackInfoReturnable<EntityDimensions> info)
     {
         if (this instanceof IMorphProvider provider)
@@ -56,8 +56,8 @@ public class PlayerEntityMixin
             }
         }
     }
-    *///?} else {
-    @Inject(method = "getDimensions", at = @At("RETURN"), cancellable = true)
+    //?} else {
+    /*@Inject(method = "getDimensions", at = @At("RETURN"), cancellable = true)
     public void onGetDimensions(CallbackInfoReturnable<EntityDimensions> info)
     {
         if (this instanceof IMorphProvider provider)
@@ -103,5 +103,5 @@ public class PlayerEntityMixin
             }
         }
     }
-    //?}
+    *///?}
 }

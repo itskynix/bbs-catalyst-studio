@@ -21,14 +21,14 @@ import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.item.ArmorItem;
 import net.minecraft.item.ArmorMaterial;
 //? if >=1.21 {
-/*import net.minecraft.component.DataComponentTypes;
+import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.DyedColorComponent;
 import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.registry.tag.ItemTags;
 import net.minecraft.util.math.ColorHelper;
-*///?} else {
-import net.minecraft.item.DyeableArmorItem;
-//?}
+//?} else {
+/*import net.minecraft.item.DyeableArmorItem;
+*///?}
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
@@ -108,14 +108,14 @@ public class ArmorRenderer
                 part.xScale = part.yScale = part.zScale = 1F;
 
                 //? if >=1.21 {
-                /*int dye = itemStack.isIn(ItemTags.DYEABLE) ? ColorHelper.Argb.fullAlpha(DyedColorComponent.getColor(itemStack, -6265536)) : -1;
+                int dye = itemStack.isIn(ItemTags.DYEABLE) ? ColorHelper.Argb.fullAlpha(DyedColorComponent.getColor(itemStack, -6265536)) : -1;
 
                 for (ArmorMaterial.Layer layer : armorItem.getMaterial().value().layers())
                 {
                     this.renderArmorParts(part, matrices, vertexConsumers, light, layer.getTexture(innerModel), layer.isDyeable() ? dye : -1);
                 }
-                *///?} else {
-                if (armorItem instanceof DyeableArmorItem dyeableArmorItem)
+                //?} else {
+                /*if (armorItem instanceof DyeableArmorItem dyeableArmorItem)
                 {
                     int color = dyeableArmorItem.getColor(itemStack);
                     float r = (float)(color >> 16 & 255) / 255.0F;
@@ -129,7 +129,7 @@ public class ArmorRenderer
                 {
                     this.renderArmorParts(part, matrices, vertexConsumers, light, armorItem, innerModel, 1F, 1F, 1F, null);
                 }
-                //?}
+                *///?}
 
                 /* A stub in a preview may have no world of its own; the trims live in the world's
                  * registries, so the client's stands in, and without any world there are no trims. */
@@ -138,10 +138,10 @@ public class ArmorRenderer
                 if (world != null)
                 {
                     //? if >=1.21 {
-                    /*java.util.Optional.ofNullable(itemStack.get(DataComponentTypes.TRIM)).ifPresent((trim) ->
-                    *///?} else if >=1.20.4 {
-                    ArmorTrim.getTrim(world.getRegistryManager(), itemStack, true).ifPresent((trim) ->
-                    //?} else {
+                    java.util.Optional.ofNullable(itemStack.get(DataComponentTypes.TRIM)).ifPresent((trim) ->
+                    //?} else if >=1.20.4 {
+                    /*ArmorTrim.getTrim(world.getRegistryManager(), itemStack, true).ifPresent((trim) ->
+                    *///?} else {
                     /*ArmorTrim.getTrim(world.getRegistryManager(), itemStack).ifPresent((trim) ->
                     *///?}
                     {
@@ -238,22 +238,22 @@ public class ArmorRenderer
     }
 
     //? if >=1.21 {
-    /*private void renderArmorParts(ModelPart part, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, Identifier texture, int color)
+    private void renderArmorParts(ModelPart part, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, Identifier texture, int color)
     {
         VertexConsumer vertexConsumer = vertexConsumers.getBuffer(RenderLayer.getArmorCutoutNoCull(texture));
 
         part.render(matrices, vertexConsumer, light, OverlayTexture.DEFAULT_UV, color);
     }
-    *///?} else {
-    private void renderArmorParts(ModelPart part, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, ArmorItem item, boolean secondTextureLayer, float red, float green, float blue, String overlay)
+    //?} else {
+    /*private void renderArmorParts(ModelPart part, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, ArmorItem item, boolean secondTextureLayer, float red, float green, float blue, String overlay)
     {
         VertexConsumer vertexConsumer = vertexConsumers.getBuffer(RenderLayer.getArmorCutoutNoCull(this.getArmorTexture(item, secondTextureLayer, overlay)));
 
         ModelRender.part(part, matrices, vertexConsumer, light, OverlayTexture.DEFAULT_UV, red, green, blue, 1F);
     }
-    //?}
+    *///?}
 
-    private void renderTrim(ModelPart part, /*$ amt*/ArmorMaterial/**/ material, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, ArmorTrim trim, boolean leggings)
+    private void renderTrim(ModelPart part, /*$ amt*/RegistryEntry<ArmorMaterial>/**/ material, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, ArmorTrim trim, boolean leggings)
     {
         Sprite sprite = this.armorTrimsAtlas.getSprite(leggings ? trim.getLeggingsModelId(material) : trim.getGenericModelId(material));
         //? if >=1.20.4 {
@@ -281,12 +281,12 @@ public class ArmorRenderer
     }
 
     //? if <1.21 {
-    private Identifier getArmorTexture(ArmorItem item, boolean secondLayer, String overlay)
+    /*private Identifier getArmorTexture(ArmorItem item, boolean secondLayer, String overlay)
     {
         String materialName = item.getMaterial().getName();
         String id = "textures/models/armor/" + materialName + "_layer_" + (secondLayer ? 2 : 1) + (overlay == null ? "" : "_" + overlay) + ".png";
 
         return ARMOR_TEXTURE_CACHE.computeIfAbsent(id, Identifier::new);
     }
-    //?}
+    *///?}
 }

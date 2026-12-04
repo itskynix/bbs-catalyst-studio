@@ -91,18 +91,18 @@ public class ModelVAORenderer
         }
 
         //? if <1.21 {
-        if (shader.viewRotationMat != null)
+        /*if (shader.viewRotationMat != null)
         {
             shader.viewRotationMat.set(RenderSystem.getInverseViewRotationMatrix());
         }
-        //?} else {
-        /*GlUniform viewRotation = shader.getUniform("IViewRotMat");
+        *///?} else {
+        GlUniform viewRotation = shader.getUniform("IViewRotMat");
 
         if (viewRotation != null)
         {
             viewRotation.set(InverseViewRotation.get());
         }
-        *///?}
+        //?}
 
         if (shader.fogStart != null)
         {

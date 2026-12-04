@@ -78,7 +78,7 @@ public class WorldFilmController extends BaseFilmController
             return;
         }
 
-        this.context.setup(tick, context./*$ wtd*/tickDelta()/**/);
+        this.context.setup(tick, context./*$ wtd*/tickCounter().getTickDelta(true)/**/);
 
         for (Clip clip : clips)
         {

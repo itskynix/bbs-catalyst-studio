@@ -289,7 +289,7 @@ public class InterfaceBlur
 
     private static PostEffectPass pass(MinecraftClient mc, String program, Framebuffer input, Framebuffer output) throws Exception
     {
-        PostEffectPass pass = new PostEffectPass(mc.getResourceManager(), program, input, output/*$ pel*//*-*//**/);
+        PostEffectPass pass = new PostEffectPass(mc.getResourceManager(), program, input, output/*$ pel*/, false/**/);
 
         pass.setProjectionMatrix(new Matrix4f().setOrtho(0F, output.textureWidth, 0F, output.textureHeight, 0.1F, 1000F));
 

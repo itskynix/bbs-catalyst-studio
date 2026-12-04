@@ -1,5 +1,7 @@
 package org.qualet.irl.light.shadow;
 
+import mchorse.bbs_mod.utils.ModelViewStack;
+import mchorse.bbs_mod.utils.Bufs;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.systems.VertexSorter;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
@@ -264,9 +266,8 @@ public final class ShadowRenderer
     static void establishLightMatrices(Matrix4f view, Matrix4f proj)
     {
         RenderSystem.setProjectionMatrix(proj, VertexSorter.BY_DISTANCE);
-        MatrixStack mv = RenderSystem.getModelViewStack();
-        mv.loadIdentity();
-        mv.multiplyPositionMatrix(view);
+        ModelViewStack.loadIdentity();
+        ModelViewStack.multiply(view);
         RenderSystem.applyModelViewMatrix();
     }
 
@@ -379,8 +380,8 @@ public final class ShadowRenderer
     private static VertexBuffer buildBlockVbo(List<BlockShadowEntry> blocks)
     {
         Tessellator tess = Tessellator.getInstance();
-        BufferBuilder buf = tess.getBuffer();
-        buf.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION);
+        BufferBuilder buf;
+        buf = Bufs.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION);
 
         QuadBoxConsumer consumer = new QuadBoxConsumer(buf);
         consumer.originX = currentOriginX;
@@ -401,7 +402,7 @@ public final class ShadowRenderer
 
         VertexBuffer vb = new VertexBuffer(VertexBuffer.Usage.STATIC);
         vb.bind();
-        vb.upload(buf.end());
+        Bufs.upload(vb, buf);
         VertexBuffer.unbind();
         return vb;
     }
@@ -556,8 +557,8 @@ public final class ShadowRenderer
     private static VertexBuffer buildCutoutLayerVbo(List<BlockShadowEntry> blocks, ClientWorld world, BlockRenderManager brm, RenderLayer layer)
     {
         Tessellator tess = Tessellator.getInstance();
-        BufferBuilder buf = tess.getBuffer();
-        buf.begin(layer.getDrawMode(), layer.getVertexFormat());
+        BufferBuilder buf;
+        buf = Bufs.begin(layer.getDrawMode(), layer.getVertexFormat());
 
         resetScratch();
         MatrixStack stack = scratch;
@@ -602,7 +603,7 @@ public final class ShadowRenderer
             stack.pop();
         }
 
-        BufferBuilder.BuiltBuffer built = buf.endNullable();
+        var built = buf.endNullable();
         if (built == null)
         {
             return null;
@@ -665,30 +666,30 @@ public final class ShadowRenderer
             float y2 = (float) (oy - originY + maxY);
             float z2 = (float) (oz - originZ + maxZ);
 
-            buf.vertex(x1, y1, z1).next();
-            buf.vertex(x1, y1, z2).next();
-            buf.vertex(x1, y2, z2).next();
-            buf.vertex(x1, y2, z1).next();
-            buf.vertex(x2, y1, z2).next();
-            buf.vertex(x2, y1, z1).next();
-            buf.vertex(x2, y2, z1).next();
-            buf.vertex(x2, y2, z2).next();
-            buf.vertex(x1, y1, z2).next();
-            buf.vertex(x1, y1, z1).next();
-            buf.vertex(x2, y1, z1).next();
-            buf.vertex(x2, y1, z2).next();
-            buf.vertex(x1, y2, z1).next();
-            buf.vertex(x1, y2, z2).next();
-            buf.vertex(x2, y2, z2).next();
-            buf.vertex(x2, y2, z1).next();
-            buf.vertex(x2, y1, z1).next();
-            buf.vertex(x1, y1, z1).next();
-            buf.vertex(x1, y2, z1).next();
-            buf.vertex(x2, y2, z1).next();
-            buf.vertex(x1, y1, z2).next();
-            buf.vertex(x2, y1, z2).next();
-            buf.vertex(x2, y2, z2).next();
-            buf.vertex(x1, y2, z2).next();
+            buf.vertex(x1, y1, z1)/*$ nx*//*-*//**/;
+            buf.vertex(x1, y1, z2)/*$ nx*//*-*//**/;
+            buf.vertex(x1, y2, z2)/*$ nx*//*-*//**/;
+            buf.vertex(x1, y2, z1)/*$ nx*//*-*//**/;
+            buf.vertex(x2, y1, z2)/*$ nx*//*-*//**/;
+            buf.vertex(x2, y1, z1)/*$ nx*//*-*//**/;
+            buf.vertex(x2, y2, z1)/*$ nx*//*-*//**/;
+            buf.vertex(x2, y2, z2)/*$ nx*//*-*//**/;
+            buf.vertex(x1, y1, z2)/*$ nx*//*-*//**/;
+            buf.vertex(x1, y1, z1)/*$ nx*//*-*//**/;
+            buf.vertex(x2, y1, z1)/*$ nx*//*-*//**/;
+            buf.vertex(x2, y1, z2)/*$ nx*//*-*//**/;
+            buf.vertex(x1, y2, z1)/*$ nx*//*-*//**/;
+            buf.vertex(x1, y2, z2)/*$ nx*//*-*//**/;
+            buf.vertex(x2, y2, z2)/*$ nx*//*-*//**/;
+            buf.vertex(x2, y2, z1)/*$ nx*//*-*//**/;
+            buf.vertex(x2, y1, z1)/*$ nx*//*-*//**/;
+            buf.vertex(x1, y1, z1)/*$ nx*//*-*//**/;
+            buf.vertex(x1, y2, z1)/*$ nx*//*-*//**/;
+            buf.vertex(x2, y2, z1)/*$ nx*//*-*//**/;
+            buf.vertex(x1, y1, z2)/*$ nx*//*-*//**/;
+            buf.vertex(x2, y1, z2)/*$ nx*//*-*//**/;
+            buf.vertex(x2, y2, z2)/*$ nx*//*-*//**/;
+            buf.vertex(x1, y2, z2)/*$ nx*//*-*//**/;
         }
     }
 
@@ -699,8 +700,7 @@ public final class ShadowRenderer
             return;
         }
 
-        MatrixStack mvStack = RenderSystem.getModelViewStack();
-        mvStack.pop();
+        ModelViewStack.pop();
         RenderSystem.applyModelViewMatrix();
         RenderSystem.setProjectionMatrix(savedProj, savedSorter);
 
@@ -777,10 +777,9 @@ public final class ShadowRenderer
         RenderSystem.setProjectionMatrix(proj, VertexSorter.BY_DISTANCE);
         currentProj.set(proj);
 
-        MatrixStack mvStack = RenderSystem.getModelViewStack();
-        mvStack.push();
-        mvStack.loadIdentity();
-        mvStack.multiplyPositionMatrix(currentView);
+        ModelViewStack.push();
+        ModelViewStack.loadIdentity();
+        ModelViewStack.multiply(currentView);
         RenderSystem.applyModelViewMatrix();
     }
 

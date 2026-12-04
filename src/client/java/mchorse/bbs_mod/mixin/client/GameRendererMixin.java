@@ -14,7 +14,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.GameRenderer;
 //? if >=1.21
-/*import net.minecraft.client.render.RenderTickCounter;*/
+import net.minecraft.client.render.RenderTickCounter;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.RotationAxis;
 import org.objectweb.asm.Opcodes;
@@ -75,12 +75,12 @@ public abstract class GameRendererMixin
     }
 
     //? if >=1.21 {
-    /*@Inject(method = "renderHand", at = @At("HEAD"), cancellable = true)
-    public void onRenderHand(net.minecraft.client.render.Camera camera, float tickDelta, Matrix4f positionMatrix, CallbackInfo info)
-    *///?} else {
     @Inject(method = "renderHand", at = @At("HEAD"), cancellable = true)
+    public void onRenderHand(net.minecraft.client.render.Camera camera, float tickDelta, Matrix4f positionMatrix, CallbackInfo info)
+    //?} else {
+    /*@Inject(method = "renderHand", at = @At("HEAD"), cancellable = true)
     public void onRenderHand(MatrixStack matrices, net.minecraft.client.render.Camera camera, float tickDelta, CallbackInfo info)
-    //?}
+    *///?}
     {
         if (mchorse.bbs_mod.recap.RecapScene.renderPovHands(camera, tickDelta))
         {
@@ -118,7 +118,7 @@ public abstract class GameRendererMixin
     }
 
     @Inject(method = "render", at = @At("HEAD"))
-    private void bbs$beginPovFrame(/*$ hudp*/float tickDelta, long startTime, boolean tick/**/, CallbackInfo info)
+    private void bbs$beginPovFrame(/*$ hudp*/RenderTickCounter tickCounter, boolean tick/**/, CallbackInfo info)
     {
         mchorse.bbs_mod.film.eye.ActorEyeState.beginFrame();
     }
@@ -152,7 +152,7 @@ public abstract class GameRendererMixin
     }
 
     //? if >=1.21 {
-    /*@ModifyArg(
+    @ModifyArg(
         method = "renderWorld",
         at = @At(
             value = "INVOKE",
@@ -160,8 +160,8 @@ public abstract class GameRendererMixin
         ),
         index = 2
     )
-    *///?} else {
-    @ModifyArg(
+    //?} else {
+    /*@ModifyArg(
         method = "renderWorld",
         at = @At(
             value = "INVOKE",
@@ -169,14 +169,14 @@ public abstract class GameRendererMixin
         ),
         index = 2
     )
-    //?}
+    *///?}
     private Matrix4f onSetupFrustumProjection(Matrix4f projection)
     {
         return BBSRendering.getOrthoProjection((GameRenderer) (Object) this, projection, 20F);
     }
 
     //? if >=1.21 {
-    /*@ModifyArg(
+    @ModifyArg(
         method = "renderWorld",
         at = @At(
             value = "INVOKE",
@@ -184,8 +184,8 @@ public abstract class GameRendererMixin
         ),
         index = 6
     )
-    *///?} else {
-    @ModifyArg(
+    //?} else {
+    /*@ModifyArg(
         method = "renderWorld",
         at = @At(
             value = "INVOKE",
@@ -193,7 +193,7 @@ public abstract class GameRendererMixin
         ),
         index = 7
     )
-    //?}
+    *///?}
     private Matrix4f onRenderProjection(Matrix4f projection)
     {
         Matrix4f ortho = BBSRendering.getOrthoProjection((GameRenderer) (Object) this, projection, 0F);
@@ -213,7 +213,7 @@ public abstract class GameRendererMixin
     }
 
     @Inject(method = "render", at = @At(value = "FIELD", target = "Lnet/minecraft/client/option/GameOptions;hudHidden:Z", opcode = Opcodes.GETFIELD, ordinal = 0))
-    private void onBeforeHudRendering(/*$ hudp*/float tickDelta, long startTime, boolean tick/**/, CallbackInfo info)
+    private void onBeforeHudRendering(/*$ hudp*/RenderTickCounter tickCounter, boolean tick/**/, CallbackInfo info)
     {
         if (MinecraftClient.getInstance().options.hudHidden)
         {

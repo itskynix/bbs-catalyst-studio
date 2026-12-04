@@ -32,9 +32,9 @@ import mchorse.bbs_mod.utils.joml.Matrices;
 import mchorse.bbs_mod.utils.pose.Transform;
 import net.minecraft.client.MinecraftClient;
 //? if >=1.21
-/*import net.minecraft.entity.player.BlockBreakingInfo;*/
+import net.minecraft.entity.player.BlockBreakingInfo;
 //? if <1.21
-import net.minecraft.client.render.BlockBreakingInfo;
+/*import net.minecraft.client.render.BlockBreakingInfo;*/
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.OverlayVertexConsumer;
 import net.minecraft.client.render.VertexConsumer;
@@ -355,16 +355,16 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
 
         MatrixStack.Entry entry = matrices.peek();
         //? if >=1.21 {
-        /*VertexConsumer consumer = new OverlayVertexConsumer(
+        VertexConsumer consumer = new OverlayVertexConsumer(
             mc.getBufferBuilders().getEffectVertexConsumers().getBuffer(ModelLoader.BLOCK_DESTRUCTION_RENDER_LAYERS.get(stage)),
             entry, 1F
         );
-        *///?} else {
-        VertexConsumer consumer = new OverlayVertexConsumer(
+        //?} else {
+        /*VertexConsumer consumer = new OverlayVertexConsumer(
             mc.getBufferBuilders().getEffectVertexConsumers().getBuffer(ModelLoader.BLOCK_DESTRUCTION_RENDER_LAYERS.get(stage)),
             entry.getPositionMatrix(), entry.getNormalMatrix(), 1F
         );
-        //?}
+        *///?}
 
         Box box = entity.getShape().getBoundingBox();
         int light = WorldRenderer.getLightmapCoordinates(entity.getWorld(), entity.getPos());
@@ -388,7 +388,7 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
                 .texture(0F, 0F)
                 .overlay(OverlayTexture.DEFAULT_UV)
                 .light(light), entry, nx, ny, nz)
-                /*$ nx*/.next()/**/;
+                /*$ nx*//*-*//**/;
         }
     }
 

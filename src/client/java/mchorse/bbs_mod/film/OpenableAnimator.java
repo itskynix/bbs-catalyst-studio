@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.film;
 
+import mchorse.bbs_mod.utils.ClientCompat;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.entities.IEntity;
@@ -293,7 +294,7 @@ public final class OpenableAnimator
     private static Drag regrab(MinecraftClient mc, Target target, Form settings)
     {
         net.minecraft.util.math.Vec3d eye = mc.player.getCameraPosVec(1F);
-        double reach = mc.interactionManager.getReachDistance();
+        double reach = ClientCompat.getReach(mc);
         net.minecraft.util.math.Vec3d end = eye.add(mc.player.getRotationVec(1F).multiply(reach));
         double blockDistance = mc.crosshairTarget != null && mc.crosshairTarget.getType() == HitResult.Type.BLOCK ? mc.crosshairTarget.getPos().squaredDistanceTo(eye) : Double.MAX_VALUE;
         Replay best = null;

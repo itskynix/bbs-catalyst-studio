@@ -139,20 +139,20 @@ public class ModelBlock extends Block implements BlockEntityProvider, Waterlogga
     }
 
     //? if >=1.21 {
-    /*@Override
+    @Override
     public boolean canPathfindThrough(BlockState state, NavigationType type)
     {
         return true;
     }
-    *///?} else {
-    @Override
+    //?} else {
+    /*@Override
     public boolean canPathfindThrough(BlockState state, BlockView world, BlockPos pos, NavigationType type)
     {
         ModelBlockEntity model = getModelBlockEntity(world, pos);
 
         return model == null || !model.getProperties().getBody().isSolid();
     }
-    //?}
+    *///?}
 
     @Override
     public BlockSoundGroup getSoundGroup(BlockState state)
@@ -248,7 +248,7 @@ public class ModelBlock extends Block implements BlockEntityProvider, Waterlogga
     }
 
     //? if >=1.21 {
-    /*@Override
+    @Override
     public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, BlockHitResult hit)
     {
         if (player instanceof ServerPlayerEntity serverPlayer)
@@ -258,8 +258,8 @@ public class ModelBlock extends Block implements BlockEntityProvider, Waterlogga
 
         return ActionResult.SUCCESS;
     }
-    *///?} else {
-    @Override
+    //?} else {
+    /*@Override
     public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit)
     {
         if (hand == Hand.MAIN_HAND)
@@ -274,7 +274,7 @@ public class ModelBlock extends Block implements BlockEntityProvider, Waterlogga
 
         return super.onUse(state, world, pos, player, hand, hit);
     }
-    //?}
+    *///?}
 
     /* Waterloggable implementation */
 

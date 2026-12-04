@@ -307,7 +307,7 @@ public class TriggerBoxBlockEntity extends BlockEntity
     }
 
     //? if >=1.21 {
-    /*@Override
+    @Override
     public NbtCompound toInitialChunkDataNbt(RegistryWrapper.WrapperLookup registryLookup)
     {
         return createNbt(registryLookup);
@@ -317,8 +317,8 @@ public class TriggerBoxBlockEntity extends BlockEntity
     protected void writeNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registryLookup)
     {
         super.writeNbt(nbt, registryLookup);
-    *///?} else {
-    @Override
+    //?} else {
+    /*@Override
     public NbtCompound toInitialChunkDataNbt()
     {
         return createNbt();
@@ -328,22 +328,22 @@ public class TriggerBoxBlockEntity extends BlockEntity
     protected void writeNbt(NbtCompound nbt)
     {
         super.writeNbt(nbt);
-    //?}
+    *///?}
 
         DataStorageUtils.writeToNbtCompound(nbt, "TriggerBox", this.toData());
     }
 
     //? if >=1.21 {
-    /*@Override
+    @Override
     public void readNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registryLookup)
     {
         super.readNbt(nbt, registryLookup);
-    *///?} else {
-    @Override
+    //?} else {
+    /*@Override
     public void readNbt(NbtCompound nbt)
     {
         super.readNbt(nbt);
-    //?}
+    *///?}
 
         BaseType data = DataStorageUtils.readFromNbtCompound(nbt, "TriggerBox");
 

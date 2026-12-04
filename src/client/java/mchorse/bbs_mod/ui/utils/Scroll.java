@@ -569,7 +569,7 @@ public class Scroll
 
         if (smoothing > 0F && (this.smoothScrolling == null || this.smoothScrolling.getAsBoolean()))
         {
-            float delta = MinecraftClient.getInstance()./*$ gfd*/getLastFrameDuration()/**/;
+            float delta = MinecraftClient.getInstance()./*$ gfd*/getRenderTickCounter().getLastFrameDuration()/**/;
 
             this.scroll = Lerps.lerp(this.scroll, this.targetScroll, Math.min(1F, delta / (2.5F * smoothing)));
         }

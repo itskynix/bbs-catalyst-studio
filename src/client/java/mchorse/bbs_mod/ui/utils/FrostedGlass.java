@@ -123,7 +123,7 @@ public final class FrostedGlass
 
     private static void vertex(BufferBuilder builder, Matrix4f matrix, float x, float y, int color)
     {
-        builder.vertex(matrix, x, y, 0F).texture(x, y).color(color)/*$ nx*/.next()/**/;
+        builder.vertex(matrix, x, y, 0F).texture(x, y).color(color)/*$ nx*//*-*//**/;
     }
 
     private static void set(ShaderProgram program, String name, float a, float b)

@@ -13,7 +13,11 @@ public class FlowGlobals extends PersistentState
 {
     private static final String ID = "bbs_flow_variables";
 
-    private static final Type<FlowGlobals> TYPE = new Type<>(FlowGlobals::new, FlowGlobals::read, DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
+    //? if >=1.21 {
+    private static final Type<FlowGlobals> TYPE = new Type<>(FlowGlobals::new, (nbt, lookup) -> read(nbt), DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
+    //?} else {
+    /*private static final Type<FlowGlobals> TYPE = new Type<>(FlowGlobals::new, FlowGlobals::read, DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
+    *///?}
 
     private final Map<String, String> global = new HashMap<>();
     private final Map<String, String> entity = new HashMap<>();
@@ -62,7 +66,11 @@ public class FlowGlobals extends PersistentState
     }
 
     @Override
-    public NbtCompound writeNbt(NbtCompound nbt)
+    //? if >=1.21 {
+    public NbtCompound writeNbt(NbtCompound nbt, net.minecraft.registry.RegistryWrapper.WrapperLookup lookup)
+    //?} else {
+    /*public NbtCompound writeNbt(NbtCompound nbt)
+    *///?}
     {
         NbtCompound global = new NbtCompound();
         NbtCompound entity = new NbtCompound();

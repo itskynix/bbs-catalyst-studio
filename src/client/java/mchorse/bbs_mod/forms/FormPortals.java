@@ -939,7 +939,7 @@ public class FormPortals
     private static void place(List<Window> pass)
     {
         Vec3d camera = context.camera() == null ? Vec3d.ZERO : context.camera().getPos();
-        Matrix4f toWorld = new Matrix4f().translation((float) camera.x, (float) camera.y, (float) camera.z).mul(new Matrix4f(context.matrixStack().peek().getPositionMatrix()).invert());
+        Matrix4f toWorld = new Matrix4f().translation((float) camera.x, (float) camera.y, (float) camera.z).mul(new Matrix4f(mchorse.bbs_mod.utils.WorldViewCompat.view(context)).invert());
 
         for (Window window : pass)
         {
@@ -1295,10 +1295,10 @@ public class FormPortals
             Matrix4f identity = new Matrix4f();
             BufferBuilder builder = Bufs.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE);
 
-            builder.vertex(identity, x1, y1, 0F).texture(0F, 0F)/*$ nx*/.next()/**/;
-            builder.vertex(identity, x2, y1, 0F).texture(u, 0F)/*$ nx*/.next()/**/;
-            builder.vertex(identity, x2, y2, 0F).texture(u, v)/*$ nx*/.next()/**/;
-            builder.vertex(identity, x1, y2, 0F).texture(0F, v)/*$ nx*/.next()/**/;
+            builder.vertex(identity, x1, y1, 0F).texture(0F, 0F)/*$ nx*//*-*//**/;
+            builder.vertex(identity, x2, y1, 0F).texture(u, 0F)/*$ nx*//*-*//**/;
+            builder.vertex(identity, x2, y2, 0F).texture(u, v)/*$ nx*//*-*//**/;
+            builder.vertex(identity, x1, y2, 0F).texture(0F, v)/*$ nx*//*-*//**/;
 
             RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
             RenderSystem.setShaderTexture(0, buffer.getColorAttachment());
@@ -1470,7 +1470,7 @@ public class FormPortals
         {
             Vec3d camera = context.camera().getPos();
             MatrixStack stack = context.matrixStack();
-            float tickDelta = context./*$ wtd*/tickDelta()/**/;
+            float tickDelta = context./*$ wtd*/tickCounter().getTickDelta(true)/**/;
             double lift = player.getHeight() / 2D;
             double x = MathHelper.lerp(tickDelta, player.prevX, player.getX());
             double y = MathHelper.lerp(tickDelta, player.prevY, player.getY());
@@ -1547,7 +1547,7 @@ public class FormPortals
         {
             Vec3d camera = context.camera().getPos();
             MatrixStack stack = context.matrixStack();
-            float tickDelta = context./*$ wtd*/tickDelta()/**/;
+            float tickDelta = context./*$ wtd*/tickCounter().getTickDelta(true)/**/;
             Matrix4f toLocal = new Matrix4f(source).invert().mul(view);
             EntityRenderDispatcher dispatcher = mc.getEntityRenderDispatcher();
             VertexConsumerProvider.Immediate provider = mc.getBufferBuilders().getEntityVertexConsumers();
@@ -1675,7 +1675,7 @@ public class FormPortals
         {
             MatrixStack stack = context.matrixStack();
             Vec3d camera = context.camera().getPos();
-            float tickDelta = context./*$ wtd*/tickDelta()/**/;
+            float tickDelta = context./*$ wtd*/tickCounter().getTickDelta(true)/**/;
             LightmapTextureManager lightmap = mc.gameRenderer.getLightmapTextureManager();
             Camera billboards = billboardCamera(view, move);
 
@@ -1686,7 +1686,7 @@ public class FormPortals
             }
 
             //? if >=1.21 {
-            /*ModelViewStack.push();
+            ModelViewStack.push();
             ModelViewStack.multiply(stack.peek().getPositionMatrix());
             RenderSystem.applyModelViewMatrix();
 
@@ -1700,9 +1700,9 @@ public class FormPortals
 
                 RenderSystem.applyModelViewMatrix();
             }
-            *///?} else {
-            mc.particleManager.renderParticles(stack, mc.getBufferBuilders().getEntityVertexConsumers(), lightmap, billboards, tickDelta);
-            //?}
+            //?} else {
+            /*mc.particleManager.renderParticles(stack, mc.getBufferBuilders().getEntityVertexConsumers(), lightmap, billboards, tickDelta);
+            *///?}
 
             /* Under a shader pack the buffer source is Iris's own and holds what was written to it until
              * it is drawn: drawn here, in the window and with the pass's matrices */
@@ -1821,7 +1821,7 @@ public class FormPortals
 
                         try
                         {
-                            renderer.render(block, context./*$ wtd*/tickDelta()/**/, stack, provider, WorldRenderer.getLightmapCoordinates(world, pos), OverlayTexture.DEFAULT_UV);
+                            renderer.render(block, context./*$ wtd*/tickCounter().getTickDelta(true)/**/, stack, provider, WorldRenderer.getLightmapCoordinates(world, pos), OverlayTexture.DEFAULT_UV);
                         }
                         finally
                         {
@@ -1871,7 +1871,9 @@ public class FormPortals
                 {
                     float reach = Math.min(mc.options.getClampedViewDistance(), TERRAIN_CHUNKS) * 16F + 14F;
 
-                    SodiumPortalBridge.drawTerrain(view, modelView, source, passProjection, context.camera().getPos(), reach);
+                    //? if <1.21 {
+                    /*SodiumPortalBridge.drawTerrain(view, modelView, source, passProjection, context.camera().getPos(), reach);
+                    *///?}
                 }
 
                 RenderSystem.activeTexture(GL13.GL_TEXTURE0);
@@ -1964,7 +1966,7 @@ public class FormPortals
             if (shader.modelViewMat != null) shader.modelViewMat.set(modelView);
             if (shader.projectionMat != null) shader.projectionMat.set(passProjection);
             //? if <1.21
-            if (shader.viewRotationMat != null) shader.viewRotationMat.set(RenderSystem.getInverseViewRotationMatrix());
+            /*if (shader.viewRotationMat != null) shader.viewRotationMat.set(RenderSystem.getInverseViewRotationMatrix());*/
             if (shader.colorModulator != null) shader.colorModulator.set(RenderSystem.getShaderColor());
             if (shader.glintAlpha != null) shader.glintAlpha.set(RenderSystem.getShaderGlintAlpha());
             if (shader.fogStart != null) shader.fogStart.set(RenderSystem.getShaderFogStart());
@@ -2166,8 +2168,8 @@ public class FormPortals
         g = Math.min(1F, g);
         b = Math.min(1F, b);
 
-        builder.vertex(matrix, x1, y1, z1).color(r, g, b, a)/*$ nx*/.next()/**/;
-        builder.vertex(matrix, x2, y2, z2).color(r, g, b, a)/*$ nx*/.next()/**/;
-        builder.vertex(matrix, x3, y3, z3).color(r, g, b, a)/*$ nx*/.next()/**/;
+        builder.vertex(matrix, x1, y1, z1).color(r, g, b, a)/*$ nx*//*-*//**/;
+        builder.vertex(matrix, x2, y2, z2).color(r, g, b, a)/*$ nx*//*-*//**/;
+        builder.vertex(matrix, x3, y3, z3).color(r, g, b, a)/*$ nx*//*-*//**/;
     }
 }

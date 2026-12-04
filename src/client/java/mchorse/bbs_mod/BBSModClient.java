@@ -992,15 +992,15 @@ public class BBSModClient implements ClientModInitializer
         HudRenderCallback.EVENT.register((drawContext, tickCounter) ->
         {
             //? if >=1.21
-            /*float tickDelta = tickCounter.getTickDelta(true);*/
+            float tickDelta = tickCounter.getTickDelta(true);
             //? if <1.21
-            float tickDelta = tickCounter;
+            /*float tickDelta = tickCounter;*/
 
             BBSRendering.renderHud(drawContext, tickDelta);
 
             if (gunZoom != null)
             {
-                gunZoom.update(keyZoom.isPressed(), MinecraftClient.getInstance()./*$ gfd*/getLastFrameDuration()/**/);
+                gunZoom.update(keyZoom.isPressed(), MinecraftClient.getInstance()./*$ gfd*/getRenderTickCounter().getLastFrameDuration()/**/);
 
                 if (gunZoom.canBeRemoved())
                 {

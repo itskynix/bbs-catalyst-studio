@@ -83,7 +83,7 @@ public final class NavigationWandRenderer
             return;
         }
 
-        float tickDelta = context./*$ wtd*/tickDelta()/**/;
+        float tickDelta = context./*$ wtd*/tickCounter().getTickDelta(true)/**/;
         Vec3d camera = context.camera().getPos();
         Box box = NavigationSelection.getBox();
         boolean boxMode = NavigationWandController.getMode() == NavigationWandController.Mode.BOX;

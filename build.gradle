@@ -145,6 +145,7 @@ processResources {
 
 tasks.withType(JavaCompile).configureEach {
 	it.options.release = (project.findProperty('java_version') ?: '17').toInteger()
+	it.options.compilerArgs += ['-Xmaxerrs', '10000']
 }
 
 test {

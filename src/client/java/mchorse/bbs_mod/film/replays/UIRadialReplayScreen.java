@@ -499,10 +499,10 @@ public class UIRadialReplayScreen extends Screen
 
         RenderSystem.setShader(GameRenderer::getPositionColorProgram);
         buffer = Bufs.begin(VertexFormat.DrawMode.TRIANGLE_STRIP, VertexFormats.POSITION_COLOR);
-        buffer.vertex(matrix, x0, y0, 0F).color(color)/*$ nx*/.next()/**/;
-        buffer.vertex(matrix, x0, y1, 0F).color(color)/*$ nx*/.next()/**/;
-        buffer.vertex(matrix, x1, y0, 0F).color(color)/*$ nx*/.next()/**/;
-        buffer.vertex(matrix, x1, y1, 0F).color(color)/*$ nx*/.next()/**/;
+        buffer.vertex(matrix, x0, y0, 0F).color(color)/*$ nx*//*-*//**/;
+        buffer.vertex(matrix, x0, y1, 0F).color(color)/*$ nx*//*-*//**/;
+        buffer.vertex(matrix, x1, y0, 0F).color(color)/*$ nx*//*-*//**/;
+        buffer.vertex(matrix, x1, y1, 0F).color(color)/*$ nx*//*-*//**/;
         Bufs.draw(buffer);
     }
 
@@ -519,8 +519,8 @@ public class UIRadialReplayScreen extends Screen
             float sin = (float) Math.sin(a);
             float cos = (float) Math.cos(a);
 
-            buffer.vertex(matrix, cx + sin * r0, cy - cos * r0, 0F).color(color)/*$ nx*/.next()/**/;
-            buffer.vertex(matrix, cx + sin * r1, cy - cos * r1, 0F).color(color)/*$ nx*/.next()/**/;
+            buffer.vertex(matrix, cx + sin * r0, cy - cos * r0, 0F).color(color)/*$ nx*//*-*//**/;
+            buffer.vertex(matrix, cx + sin * r1, cy - cos * r1, 0F).color(color)/*$ nx*//*-*//**/;
         }
 
         Bufs.draw(buffer);

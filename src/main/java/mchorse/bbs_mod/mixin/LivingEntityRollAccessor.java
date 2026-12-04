@@ -8,8 +8,8 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 public interface LivingEntityRollAccessor
 {
     //? if >=1.21
-    /*@Accessor("fallFlyingTicks")*/
+    @Accessor("fallFlyingTicks")
     //? if <1.21
-    @Accessor("roll")
+    /*@Accessor("roll")*/
     public void bbs$setRoll(int roll);
 }

@@ -254,11 +254,11 @@ public class HeightFogFormRenderer extends FormRenderer<HeightFogForm>
 
     private static void quad(BufferBuilder b, Matrix4f m, float x1, float y1, float z1, float x2, float y2, float z2, float x3, float y3, float z3, float x4, float y4, float z4, Color c, float a)
     {
-        b.vertex(m, x1, y1, z1).color(c.r, c.g, c.b, a)/*$ nx*/.next()/**/;
-        b.vertex(m, x2, y2, z2).color(c.r, c.g, c.b, a)/*$ nx*/.next()/**/;
-        b.vertex(m, x3, y3, z3).color(c.r, c.g, c.b, a)/*$ nx*/.next()/**/;
-        b.vertex(m, x1, y1, z1).color(c.r, c.g, c.b, a)/*$ nx*/.next()/**/;
-        b.vertex(m, x3, y3, z3).color(c.r, c.g, c.b, a)/*$ nx*/.next()/**/;
-        b.vertex(m, x4, y4, z4).color(c.r, c.g, c.b, a)/*$ nx*/.next()/**/;
+        b.vertex(m, x1, y1, z1).color(c.r, c.g, c.b, a)/*$ nx*//*-*//**/;
+        b.vertex(m, x2, y2, z2).color(c.r, c.g, c.b, a)/*$ nx*//*-*//**/;
+        b.vertex(m, x3, y3, z3).color(c.r, c.g, c.b, a)/*$ nx*//*-*//**/;
+        b.vertex(m, x1, y1, z1).color(c.r, c.g, c.b, a)/*$ nx*//*-*//**/;
+        b.vertex(m, x3, y3, z3).color(c.r, c.g, c.b, a)/*$ nx*//*-*//**/;
+        b.vertex(m, x4, y4, z4).color(c.r, c.g, c.b, a)/*$ nx*//*-*//**/;
     }
 }

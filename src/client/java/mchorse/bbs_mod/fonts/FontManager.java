@@ -11,12 +11,12 @@ import net.minecraft.client.font.Font;
 import net.minecraft.client.font.FontStorage;
 import net.minecraft.client.font.TextRenderer;
 //? if >=1.21 {
-/*import net.minecraft.client.font.FontFilterType;
+import net.minecraft.client.font.FontFilterType;
 import net.minecraft.client.font.FreeTypeUtil;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.util.freetype.FT_Face;
 import org.lwjgl.util.freetype.FreeType;
-*///?}
+//?}
 import net.minecraft.client.font.TrueTypeFont;
 import net.minecraft.util.Identifier;
 import org.lwjgl.stb.STBTTFontinfo;
@@ -289,7 +289,7 @@ public class FontManager implements IWatchDogListener
 
             FontMetrics metrics = FontMetrics.read(info, key.size);
             //? if >=1.21 {
-            /*info.free();
+            info.free();
             info = null;
 
             FT_Face face;
@@ -308,19 +308,19 @@ public class FontManager implements IWatchDogListener
             }
 
             TrueTypeFont ttf = new TrueTypeFont(buffer, face, key.size, key.oversample, 0F, 0F, "");
-            *///?} else {
-            TrueTypeFont ttf = new TrueTypeFont(buffer, info, key.size, key.oversample, 0F, 0F, "");
-            //?}
+            //?} else {
+            /*TrueTypeFont ttf = new TrueTypeFont(buffer, info, key.size, key.oversample, 0F, 0F, "");
+            *///?}
 
             adopted = true;
 
             FontStorage storage = new FontStorage(MinecraftClient.getInstance().getTextureManager(), this.getStorageId(key));
 
             //? if >=1.21 {
-            /*storage.setFonts(Collections.singletonList(new Font.FontFilterPair(ttf, FontFilterType.FilterMap.NO_FILTER)), Collections.emptySet());
-            *///?} else {
-            storage.setFonts(Collections.singletonList(cff ? (Font) ttf : (Font) new OutlineBoundsFont(ttf, info, key.size, key.oversample)));
-            //?}
+            storage.setFonts(Collections.singletonList(new Font.FontFilterPair(ttf, FontFilterType.FilterMap.NO_FILTER)), Collections.emptySet());
+            //?} else {
+            /*storage.setFonts(Collections.singletonList(cff ? (Font) ttf : (Font) new OutlineBoundsFont(ttf, info, key.size, key.oversample)));
+            *///?}
 
             FontRenderer font = new FontRenderer();
 

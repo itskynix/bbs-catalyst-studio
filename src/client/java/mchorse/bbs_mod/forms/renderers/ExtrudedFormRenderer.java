@@ -89,7 +89,7 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
         VertexFormat format = shading ? VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL : VertexFormats.POSITION_TEXTURE_LIGHT_COLOR;
         Supplier<ShaderProgram> normal = shading && !BBSRendering.isIrisShadersEnabled()
             ? BBSShaders::getModel
-            : (shading ? GameRenderer::getRenderTypeEntityTranslucentProgram : /*$ ptl*/GameRenderer::getPositionTexLightmapColorProgram/**/);
+            : (shading ? GameRenderer::getRenderTypeEntityTranslucentProgram : /*$ ptl*/BBSShaders::getBillboardFlat/**/);
         Supplier<ShaderProgram> shader = this.getShader(context,
             normal,
             shading ? BBSShaders::getPickerBillboardProgram : BBSShaders::getPickerBillboardNoShadingProgram
@@ -336,7 +336,7 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
                 .texture(t[i * 2], t[i * 2 + 1])
                 .overlay(overlay)
                 .light(light), normalMatrix, direction.x, direction.y, direction.z)
-                /*$ nx*/.next()/**/;
+                /*$ nx*//*-*//**/;
         }
     }
 
