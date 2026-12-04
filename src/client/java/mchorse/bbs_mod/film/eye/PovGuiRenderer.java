@@ -810,7 +810,11 @@ public final class PovGuiRenderer
             }
         }
 
-        context.drawTexture(Ids.of("minecraft", "textures/gui/container/creative_inventory/tab_" + tab.getTexture()), x0, y0, 0, 0, 195, 136);
+        //? if >=1.21 {
+        context.drawTexture(tab.getTexture(), x0, y0, 0, 0, 195, 136);
+        //?} else {
+        /*context.drawTexture(Ids.of("minecraft", "textures/gui/container/creative_inventory/tab_" + tab.getTexture()), x0, y0, 0, 0, 195, 136);
+        *///?}
 
         if (tab.getType() == ItemGroup.Type.INVENTORY)
         {
