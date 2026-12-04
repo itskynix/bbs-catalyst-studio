@@ -44,6 +44,11 @@ public abstract class VideoExportSession
         return this.profile;
     }
 
+    protected boolean exportsAudio()
+    {
+        return this.profile != null ? this.profile.isExportAudio() : BBSSettings.videoExportAudio.get();
+    }
+
     public void setProfile(mchorse.bbs_mod.camera.export.VideoExportProfile profile)
     {
         this.profile = profile;
@@ -340,7 +345,10 @@ public abstract class VideoExportSession
             File audio = new File(folder, this.movieName + ".wav");
             Wave filmAudio = readWave(deferred);
 
-            if (BBSSettings.videoExportSplitAudioTracks.get() && this.muxSplitTracks(folder, capture, filmAudio, recordedFrames))
+            boolean hasFilmAudio = filmAudio != null || !capture.getExternalTracks().isEmpty();
+            boolean hasMinecraftAudio = !capture.getSounds().isEmpty();
+
+            if (BBSSettings.videoExportSplitAudioTracks.get() && hasFilmAudio && hasMinecraftAudio && this.muxSplitTracks(folder, capture, filmAudio, recordedFrames))
             {
                 if (deferred != null)
                 {
@@ -445,14 +453,16 @@ public abstract class VideoExportSession
 
     private File findRecordedVideo(File folder)
     {
-        File[] files = folder.listFiles();
+        File base = new File(folder, this.movieName);
+        File parent = base.getParentFile();
+        File[] files = parent == null ? null : parent.listFiles();
 
         if (files == null)
         {
             return null;
         }
 
-        String prefix = this.movieName + ".";
+        String prefix = base.getName() + ".";
         long notBefore = this.recordingStartedAtMs - 10_000L;
         File found = null;
 
@@ -486,7 +496,7 @@ public abstract class VideoExportSession
     {
         rest = rest.toLowerCase();
 
-        return rest.equals("wav") || rest.equals("log") || rest.endsWith(".log") || rest.startsWith("tmp.");
+        return rest.equals("wav") || rest.equals("log") || rest.endsWith(".log") || rest.startsWith("tmp.") || rest.startsWith("mux.");
     }
 
     private void reset()

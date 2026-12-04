@@ -70,7 +70,7 @@ public class RecapVideoExport extends VideoExportSession
             this.endTick = Math.max(this.startTick + 1, this.endTick);
         }
 
-        if (BBSSettings.videoExportAudio.get())
+        if (this.exportsAudio())
         {
             List<AudioClip> audio = record.clips.getClips(AudioClip.class);
 

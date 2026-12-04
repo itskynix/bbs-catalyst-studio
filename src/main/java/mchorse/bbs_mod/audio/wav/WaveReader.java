@@ -110,13 +110,24 @@ public class WaveReader extends BinaryReader
                             ByteArrayInputStream bytes = new ByteArrayInputStream(listData);
                             WaveList list = new WaveList(this.readFourString(bytes));
 
-                            while (bytes.available() > 0)
+                            while (bytes.available() >= 8)
                             {
                                 String id = this.readFourString(bytes);
                                 int size = this.readInt(bytes);
+
+                                if (size < 0 || size > bytes.available())
+                                {
+                                    break;
+                                }
+
                                 byte[] stringData = new byte[size];
 
                                 bytes.read(stringData);
+
+                                if ((size & 1) == 1 && bytes.available() > 0)
+                                {
+                                    bytes.skip(1);
+                                }
 
                                 String string = new String(stringData);
 

@@ -713,6 +713,7 @@ public class BBSModClient implements ClientModInitializer
         keyTeleport = this.createKey("teleport", GLFW.GLFW_KEY_Y);
         VehicleRide.doorKey = this.createKey("vehicle_door", GLFW.GLFW_KEY_G);
         VehicleRide.init();
+        mchorse.bbs_mod.film.ActorSounds.init();
         keyZoom = this.createKeyMouse("zoom", 2);
 
         StructureWand.register();

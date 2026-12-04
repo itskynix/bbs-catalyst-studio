@@ -4928,7 +4928,7 @@
 	"bbs.ui.deliver.audio_bitrate_320": "320 kbps (Studio Master)",
 	"bbs.ui.deliver.minecraft_sounds": "Capture In-Game Minecraft Sounds",
 	"bbs.ui.deliver.split_audio_tracks": "Split Audio Into Separate Tracks",
-	"bbs.ui.deliver.split_audio_tracks_tooltip": "Writes two audio tracks into the video. Track 1 holds the timeline sounds, track 2 holds the Minecraft sounds. Editors like Premiere, DaVinci Resolve or CapCut open each track as its own audio layer.",
+	"bbs.ui.deliver.split_audio_tracks_tooltip": "Writes two audio tracks into the video. Track 1 holds the timeline sounds, track 2 holds the Minecraft sounds. Editors like Premiere, DaVinci Resolve or CapCut open each track as its own audio layer. When the timeline has no sounds, only the Minecraft sounds are written as a single track.",
 	"bbs.ui.deliver.mute_while_render": "Mute Film Audio While Rendering",
 	"bbs.ui.deliver.mute_while_render_tooltip": "Film audio clips are silent on the speakers during the render; the exported audio track is unchanged",
 	"bbs.ui.deliver.open_folder": "Open Videos Folder",

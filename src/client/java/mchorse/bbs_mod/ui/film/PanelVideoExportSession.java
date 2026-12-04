@@ -95,7 +95,7 @@ public class PanelVideoExportSession extends VideoExportSession
 
         try
         {
-            if (BBSSettings.videoExportAudio.get())
+            if (this.exportsAudio())
             {
                 Clips camera = this.editor.getData().camera;
                 List<AudioClip> audioClips = camera.getClips(AudioClip.class);
