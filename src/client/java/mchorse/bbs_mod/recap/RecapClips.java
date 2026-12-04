@@ -3,6 +3,7 @@ package mchorse.bbs_mod.recap;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.camera.clips.CameraClip;
 import mchorse.bbs_mod.camera.clips.ClipFactoryData;
+import mchorse.bbs_mod.camera.clips.misc.KeyedToolClip;
 import mchorse.bbs_mod.camera.clips.modifiers.EntityClip;
 import mchorse.bbs_mod.camera.clips.modifiers.ThirdPersonClip;
 import mchorse.bbs_mod.camera.data.Position;
@@ -14,6 +15,8 @@ import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.ClipContext;
 import mchorse.bbs_mod.utils.clips.ClipFactory;
 import mchorse.bbs_mod.utils.clips.Clips;
+import mchorse.bbs_mod.utils.clips.TimeWarpMap;
+import mchorse.bbs_mod.utils.clips.TimeWarping;
 import mchorse.bbs_mod.utils.factory.MapFactory;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
@@ -28,8 +31,6 @@ public final class RecapClips
     public static final String[] TOOLS = {"tracker", "shake", "recap_speed", "recap_timelapse", "recap_day_time", "recap_freeze", "audio"};
 
     private static ClipFactory factory;
-    private static Clips cachedClips;
-    private static RecapTimeMap cachedTimeMap = RecapTimeMap.IDENTITY;
 
     private RecapClips()
     {}
@@ -118,31 +119,9 @@ public final class RecapClips
         return clip.enabled.get() && tick >= clip.tick.get() && tick < clip.tick.get() + clip.duration.get();
     }
 
-    public static synchronized RecapTimeMap timeMap(Clips clips)
+    public static TimeWarpMap timeMap(Clips clips)
     {
-        if (clips == null)
-        {
-            return RecapTimeMap.IDENTITY;
-        }
-
-        long stamp = RecapTimeMap.stampOf(clips);
-
-        if (stamp == 0L)
-        {
-            return RecapTimeMap.IDENTITY;
-        }
-
-        if (clips == cachedClips && cachedTimeMap.matches(stamp))
-        {
-            return cachedTimeMap;
-        }
-
-        RecapTimeMap compiled = RecapTimeMap.compile(clips);
-
-        cachedClips = clips;
-        cachedTimeMap = compiled;
-
-        return compiled;
+        return clips == null ? TimeWarpMap.IDENTITY : clips.getTimeWarp();
     }
 
     public static float rateAt(Clips clips, int tick)
@@ -208,90 +187,11 @@ public final class RecapClips
         return any ? (long) Math.floor(day) : null;
     }
 
-    public abstract static class ToolClip extends CameraClip
+    public abstract static class ToolClip extends KeyedToolClip
+    {}
+
+    public static class SpeedClip extends mchorse.bbs_mod.camera.clips.misc.SpeedClip
     {
-        @Override
-        protected void applyClip(ClipContext context, Position position)
-        {}
-
-        public KeyframeChannel<Double> keys()
-        {
-            return null;
-        }
-
-        @Override
-        protected void breakDownClip(Clip original, int offset)
-        {
-            super.breakDownClip(original, offset);
-
-            KeyframeChannel<Double> keys = this.keys();
-
-            if (keys != null)
-            {
-                keys.moveX(-offset);
-            }
-        }
-
-        protected double keyed(float rel, double fallback, double min, double max)
-        {
-            KeyframeChannel<Double> keys = this.keys();
-            double value = keys == null || keys.isEmpty() ? fallback : keys.interpolate(rel, fallback);
-
-            return Math.max(min, Math.min(max, value));
-        }
-
-        long keysStamp()
-        {
-            KeyframeChannel<Double> keys = this.keys();
-
-            if (keys == null || keys.isEmpty())
-            {
-                return 0L;
-            }
-
-            long hash = 1125899906842597L;
-
-            for (Keyframe<Double> key : keys.getKeyframes())
-            {
-                Double value = key.getValue();
-
-                hash = 31L * hash + Float.floatToRawIntBits(key.getTick());
-                hash = 31L * hash + Double.doubleToRawLongBits(value == null ? 0D : value);
-                hash = 31L * hash + System.identityHashCode(key.getInterpolation().getInterp());
-                hash = 31L * hash + Float.floatToRawIntBits(key.lx);
-                hash = 31L * hash + Float.floatToRawIntBits(key.ly);
-                hash = 31L * hash + Float.floatToRawIntBits(key.rx);
-                hash = 31L * hash + Float.floatToRawIntBits(key.ry);
-            }
-
-            return hash == 0L ? 1L : hash;
-        }
-    }
-
-    public static class SpeedClip extends ToolClip
-    {
-        public final ValueFloat speed = new ValueFloat("speed", 1F, 0F, 16F);
-        public final ValueInt fade = new ValueInt("fade", 0, 0, 40);
-        public final KeyframeChannel<Double> speedKeys = new KeyframeChannel<>("speed_keys", KeyframeFactories.DOUBLE);
-
-        public SpeedClip()
-        {
-            this.add(this.speed);
-            this.add(this.fade);
-            this.add(this.speedKeys);
-        }
-
-        @Override
-        public KeyframeChannel<Double> keys()
-        {
-            return this.speedKeys;
-        }
-
-        public float speedAt(float rel)
-        {
-            return (float) this.keyed(rel, this.speed.get(), 0D, 16D);
-        }
-
         @Override
         protected Clip create()
         {
@@ -389,8 +289,38 @@ public final class RecapClips
         }
     }
 
-    public static class FreezeClip extends ToolClip
+    public static class FreezeClip extends ToolClip implements TimeWarping
     {
+        @Override
+        public float warpRate(float relative)
+        {
+            return 0F;
+        }
+
+        @Override
+        public int warpFade()
+        {
+            return this.fade.get();
+        }
+
+        @Override
+        public boolean warpKeyed()
+        {
+            return false;
+        }
+
+        @Override
+        public boolean warpFreeze()
+        {
+            return true;
+        }
+
+        @Override
+        public long warpStamp()
+        {
+            return this.fade.get();
+        }
+
         public final ValueInt fade = new ValueInt("fade", 0, 0, 40);
 
         public FreezeClip()

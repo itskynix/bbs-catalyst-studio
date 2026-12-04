@@ -50,6 +50,12 @@ import java.util.List;
 
 public class Recorder extends WorldFilmController
 {
+    @Override
+    protected boolean usesTimeWarp()
+    {
+        return false;
+    }
+
     private static final Logger LOGGER = LogUtils.getLogger();
 
     public ReplayKeyframes keyframes = new ReplayKeyframes("keyframes");

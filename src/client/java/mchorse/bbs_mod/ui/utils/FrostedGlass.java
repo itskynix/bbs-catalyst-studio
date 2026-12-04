@@ -18,6 +18,7 @@ import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import org.joml.Vector4f;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
 
@@ -26,6 +27,12 @@ public final class FrostedGlass
     private static final float FOCUS = 96F;
 
     private static final Framebuffer[] LEVELS = new Framebuffer[3];
+
+    private static final int MARGIN = 64;
+    private static final int ALIGN = 1 << 3;
+
+    private static final int[] REGION = new int[4];
+    private static final Vector4f CORNER = new Vector4f();
 
     private static int width;
     private static int height;
@@ -65,12 +72,13 @@ public final class FrostedGlass
 
         batcher.flush();
 
-        if (!capture(main))
+        Matrix4f matrix = batcher.getContext().getMatrices().peek().getPositionMatrix();
+
+        if (!region(matrix, x1, y1, x2, y2, main) || !capture(main))
         {
             return false;
         }
 
-        Matrix4f matrix = batcher.getContext().getMatrices().peek().getPositionMatrix();
         Vector3f pointer = new Matrix4f(matrix).invert().transformPosition(new Vector3f(pointerX, pointerY, 0F));
 
         set(program, "Rect", x1, y1, x2, y2);
@@ -156,11 +164,17 @@ public final class FrostedGlass
 
             Framebuffer source = main;
 
-            for (Framebuffer target : LEVELS)
+            for (int i = 0; i < LEVELS.length; i++)
             {
+                Framebuffer target = LEVELS[i];
+
                 GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, source.fbo);
                 GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, target.fbo);
-                GL30.glBlitFramebuffer(0, 0, source.textureWidth, source.textureHeight, 0, 0, target.textureWidth, target.textureHeight, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_LINEAR);
+                GL30.glBlitFramebuffer(
+                    REGION[0] >> i, REGION[1] >> i, edge(REGION[2], main.textureWidth, source.textureWidth, i), edge(REGION[3], main.textureHeight, source.textureHeight, i),
+                    REGION[0] >> (i + 1), REGION[1] >> (i + 1), edge(REGION[2], main.textureWidth, target.textureWidth, i + 1), edge(REGION[3], main.textureHeight, target.textureHeight, i + 1),
+                    GL11.GL_COLOR_BUFFER_BIT, GL11.GL_LINEAR
+                );
 
                 source = target;
             }
@@ -183,6 +197,75 @@ public final class FrostedGlass
                 GlStateManager._enableScissorTest();
             }
         }
+    }
+
+    private static boolean region(Matrix4f matrix, float x1, float y1, float x2, float y2, Framebuffer main)
+    {
+        Matrix4f clip = new Matrix4f(RenderSystem.getProjectionMatrix()).mul(RenderSystem.getModelViewMatrix()).mul(matrix);
+        float minX = Float.POSITIVE_INFINITY;
+        float minY = Float.POSITIVE_INFINITY;
+        float maxX = Float.NEGATIVE_INFINITY;
+        float maxY = Float.NEGATIVE_INFINITY;
+
+        for (int i = 0; i < 4; i++)
+        {
+            CORNER.set(i % 2 == 0 ? x1 : x2, i < 2 ? y1 : y2, 0F, 1F);
+            clip.transform(CORNER);
+
+            if (CORNER.w == 0F)
+            {
+                return fullRegion(main);
+            }
+
+            float px = (CORNER.x / CORNER.w * 0.5F + 0.5F) * main.textureWidth;
+            float py = (CORNER.y / CORNER.w * 0.5F + 0.5F) * main.textureHeight;
+
+            minX = Math.min(minX, px);
+            minY = Math.min(minY, py);
+            maxX = Math.max(maxX, px);
+            maxY = Math.max(maxY, py);
+        }
+
+        if (!Float.isFinite(minX) || !Float.isFinite(minY) || !Float.isFinite(maxX) || !Float.isFinite(maxY))
+        {
+            return fullRegion(main);
+        }
+
+        REGION[0] = snapDown(minX - MARGIN, main.textureWidth);
+        REGION[1] = snapDown(minY - MARGIN, main.textureHeight);
+        REGION[2] = snapUp(maxX + MARGIN, main.textureWidth);
+        REGION[3] = snapUp(maxY + MARGIN, main.textureHeight);
+
+        return REGION[2] > REGION[0] && REGION[3] > REGION[1];
+    }
+
+    private static boolean fullRegion(Framebuffer main)
+    {
+        REGION[0] = 0;
+        REGION[1] = 0;
+        REGION[2] = main.textureWidth;
+        REGION[3] = main.textureHeight;
+
+        return true;
+    }
+
+    private static int snapDown(float value, int size)
+    {
+        int snapped = (int) Math.floor(value / ALIGN) * ALIGN;
+
+        return Math.max(0, Math.min(size, snapped));
+    }
+
+    private static int snapUp(float value, int size)
+    {
+        int snapped = (int) Math.ceil(value / ALIGN) * ALIGN;
+
+        return Math.max(0, Math.min(size, snapped));
+    }
+
+    private static int edge(int value, int mainSize, int levelSize, int level)
+    {
+        return value >= mainSize ? levelSize : Math.min(levelSize, value >> level);
     }
 
     private static void rebuild(Framebuffer main)

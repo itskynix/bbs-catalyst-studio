@@ -195,6 +195,7 @@ public class BBSSettings {
 	public static ValueBoolean editorRestartOnSeek;
 	public static ValueBoolean editorHorizontalClipEditor;
 	public static ValueBoolean editorMinutesBackup;
+	public static ValueInt editorBackupDays;
 	public static ValueBoolean editorResizablePanels;
 	public static ValueInt editorTrackWidth;
 	public static ValueKeyframeStyle keyframeDefaultStyle;
@@ -242,6 +243,7 @@ public class BBSSettings {
 	public static ValueBoolean interfaceHighlights;
 	public static ValueBoolean interfaceGlow;
 	public static ValueInt uiTheme;
+	public static ValueInt hubBackdrop;
 	private static ValueBoolean legacyFrutigerAero;
 	public static ValueBoolean studioMusicEnabled;
 	public static ValueFloat studioMusicVolume;
@@ -420,6 +422,15 @@ public class BBSSettings {
 	public static final int THEME_MINECRAFT = 4;
 
 	private static final int MINECRAFT_SURFACE = 0x2c2a28;
+
+	public static final int BACKDROP_SPOTLIGHTS = 0;
+	public static final int BACKDROP_AURORA = 1;
+	public static final int BACKDROP_HORIZON = 2;
+
+	public static int hubBackdrop()
+	{
+		return hubBackdrop == null ? BACKDROP_SPOTLIGHTS : hubBackdrop.get();
+	}
 
 	public static int uiTheme()
 	{
@@ -681,6 +692,11 @@ public class BBSSettings {
 			IKey.raw("Classic"),
 			IKey.raw("Minecraft")
 		);
+		hubBackdrop = builder.getInt("hub_backdrop", BACKDROP_SPOTLIGHTS, 0, 2).modes(
+			IKey.raw("Studio Spotlights"),
+			IKey.raw("Aurora"),
+			IKey.raw("Cinematic Horizon")
+		);
 		legacyFrutigerAero = builder.getBoolean("frutiger_aero", false);
 		legacyFrutigerAero.invisible();
 		studioMusicEnabled = builder.getBoolean("studio_music", true);
@@ -825,6 +841,8 @@ public class BBSSettings {
 		editorResizablePanels = builder.getBoolean("resizable_panels", true);
 		editorPeriodicSave = builder.getInt("periodic_save", 60, 0, 3600);
 		editorMinutesBackup = builder.getBoolean("minutes_backup", true);
+		editorMinutesBackup.invisible();
+		editorBackupDays = builder.getInt("backup_days", 30, 1, 365);
 		editorKeepFrameOnExit = builder.getBoolean("keep_frame_on_exit", false);
 		editorClipAutoName = builder.getBoolean("clip_auto_name", true);
 

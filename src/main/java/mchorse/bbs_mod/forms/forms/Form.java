@@ -94,6 +94,7 @@ public abstract class Form extends ValueGroup
     public final ValueFloat openableAngle = new ValueFloat("openable_angle", 90F, 15F, 135F);
     public final ValueBoolean holdOpenAngle = new ValueBoolean("hold_open_angle", false);
     public final ValueFloat openableThreshold = new ValueFloat("openable_threshold", 0.5F, 0.1F, 0.9F);
+    public final ValueBoolean autoOpen = new ValueBoolean("auto_open", false);
 
     public final ValueBoolean locomotionSmoothing = new ValueBoolean("locomotion_smoothing", false);
     public final ValueFloat locomotionTime = new ValueFloat("locomotion_time", 0.3F, 0.05F, 2F);
@@ -219,7 +220,8 @@ public abstract class Form extends ValueGroup
 
         this.add(this.hotkey);
 
-        for (BaseValue value : new BaseValue[] {this.interactiveOpenables, this.openableAngle, this.openableThreshold, this.holdOpenAngle, this.locomotionSmoothing, this.locomotionTime,
+        for (BaseValue value : new BaseValue[] {this.interactiveOpenables, this.openableAngle, this.openableThreshold, this.holdOpenAngle,
+            this.autoOpen, this.locomotionSmoothing, this.locomotionTime,
             this.hasAi, this.aiIdleMin, this.aiIdleMax, this.aiSpeed, this.aiSeed, this.aiAvoidance, this.orientToMovement, this.useControllerDesiredRotation, this.rotationRate})
         {
             value.invisible();

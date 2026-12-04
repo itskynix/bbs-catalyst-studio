@@ -4,6 +4,7 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.network.ClientNetwork;
+import mchorse.bbs_mod.utils.manager.BackupInfo;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -124,6 +125,31 @@ public class FilmRepository implements IRepository<Film>
             }
 
             callback.accept(backups);
+        });
+    }
+
+    @Override
+    public void requestBackupList(String id, Consumer<List<BackupInfo>> callback)
+    {
+        MapType request = new MapType();
+
+        request.putString("id", id);
+
+        ClientNetwork.sendManagerData(RepositoryOperation.BACKUP_LIST, request, (data) -> callback.accept(BackupInfo.fromList(data)));
+    }
+
+    @Override
+    public void createBackup(String id, MapType data, String label, Consumer<Boolean> callback)
+    {
+        MapType request = new MapType();
+
+        request.putString("id", id);
+        request.put("data", data);
+        request.putString("label", label == null ? "" : label);
+
+        ClientNetwork.sendManagerData(RepositoryOperation.BACKUP_CREATE, request, (result) ->
+        {
+            callback.accept(result.isNumeric() && result.asNumeric().boolValue());
         });
     }
 

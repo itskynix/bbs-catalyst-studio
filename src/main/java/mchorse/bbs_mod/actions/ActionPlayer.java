@@ -30,6 +30,7 @@ import net.minecraft.util.math.Vec3d;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
+import mchorse.bbs_mod.utils.clips.TimeWarpMap;
 import java.util.List;
 import java.util.Map;
 
@@ -55,6 +56,8 @@ public class ActionPlayer
     private int duration;
 
     private Map<String, LivingEntity> actors = new HashMap<>();
+
+    private final Map<String, Integer> sceneTicks = new HashMap<>();
 
     private Form cachedForm;
 
@@ -321,9 +324,26 @@ public class ActionPlayer
         }
     }
 
+    private TimeWarpMap timeWarp()
+    {
+        return this.type == PlayerType.RECORDING || this.film == null ? TimeWarpMap.IDENTITY : this.film.camera.getTimeWarp();
+    }
+
     public void apply(LivingEntity actor, Replay replay, float tick, boolean ticking)
     {
-        tick = replay.getTick((int) tick);
+        TimeWarpMap warp = this.timeWarp();
+        float before;
+
+        if (warp.isActive())
+        {
+            before = replay.getTime(warp.sourceTime(tick - 1F));
+            tick = replay.getTime(warp.sourceTime(tick));
+        }
+        else
+        {
+            tick = replay.getTick((int) tick);
+            before = tick - 1F;
+        }
 
         double x = replay.keyframes.x.interpolateDouble(tick);
         double y = replay.keyframes.y.interpolateDouble(tick);
@@ -378,9 +398,9 @@ public class ActionPlayer
             actor.equipStack(EquipmentSlot.FEET, replay.keyframes.armorFeet.interpolate(tick, ItemStack.EMPTY));
         }
 
-        double vx = x - replay.keyframes.x.interpolateDouble(tick - 1F);
-        double vy = y - replay.keyframes.y.interpolateDouble(tick - 1F);
-        double vz = z - replay.keyframes.z.interpolateDouble(tick - 1F);
+        double vx = x - replay.keyframes.x.interpolateDouble(before);
+        double vy = y - replay.keyframes.y.interpolateDouble(before);
+        double vz = z - replay.keyframes.z.interpolateDouble(before);
 
         if (vy == 0D && !grounded)
         {
@@ -450,6 +470,7 @@ public class ActionPlayer
     {
         SuperFakePlayer fakePlayer = SuperFakePlayer.get(this.world);
         List<Replay> list = this.film.replays.getList();
+        TimeWarpMap warp = this.timeWarp();
 
         for (int i = 0; i < list.size(); i++)
         {
@@ -467,7 +488,27 @@ public class ActionPlayer
 
             LivingEntity actor = this.actors.get(replay.getId());
 
-            replay.applyActions(actor, fakePlayer, this.film, replay.getTick(this.tick));
+            if (!warp.isActive())
+            {
+                replay.applyActions(actor, fakePlayer, this.film, replay.getTick(this.tick));
+
+                continue;
+            }
+
+            int now = (int) Math.floor(replay.getTime(warp.sourceTime(this.tick)));
+            Integer last = this.sceneTicks.put(replay.getId(), now);
+
+            if (last != null && now > last && now - last <= SEEK_WALK_LIMIT)
+            {
+                for (int tick = last + 1; tick <= now; tick++)
+                {
+                    replay.applyActions(actor, fakePlayer, this.film, tick);
+                }
+            }
+            else if (last == null || now != last)
+            {
+                replay.applyActions(actor, fakePlayer, this.film, now);
+            }
         }
 
         fakePlayer.flushLids();

@@ -431,7 +431,7 @@ public final class RecapScene implements ICameraController
 
     public static boolean placesCamera(Clip clip)
     {
-        return !(clip instanceof FxClip || clip instanceof RecapClips.ToolClip || clip instanceof AudioClip
+        return !(clip instanceof FxClip || clip instanceof mchorse.bbs_mod.camera.clips.misc.KeyedToolClip || clip instanceof AudioClip
             || clip instanceof ShakeClip || clip instanceof FovPunchClip);
     }
 

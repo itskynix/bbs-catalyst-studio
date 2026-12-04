@@ -20,7 +20,7 @@ public class BlockForm extends Form implements ILatticeForm
     public final FormFxValues fx = new FormFxValues(this);
     public final FormLatticeValues latticeValues = new FormLatticeValues(this);
 
-    public final ValueFloat openness = new ValueFloat("openness", 0F, 0F, 1F);
+    public final ValueFloat openness = new ValueFloat("openness", 0F, -1F, 1F);
     public final ValueFloat openAngle = new ValueFloat("open_angle", 90F, 15F, 135F);
     public final ValueBoolean openablePair = new ValueBoolean("openable_pair", false);
 

@@ -44,7 +44,7 @@ public record FilmPlayerPose(boolean sneaking, EntityPose pose)
                     continue;
                 }
 
-                int tick = replay.getTick(controller.getTick());
+                float tick = controller.replayTime(replay, controller.getTick(), 0F);
                 boolean sneaking = EntityState.isOn(replay.keyframes.state(EntityState.SNEAKING).interpolate(tick));
                 boolean swimming = EntityState.isOn(replay.keyframes.state(EntityState.SWIMMING).interpolate(tick));
                 boolean gliding = EntityState.isOn(replay.keyframes.state(EntityState.GLIDING).interpolate(tick));

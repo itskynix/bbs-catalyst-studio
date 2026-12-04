@@ -382,7 +382,7 @@ public class UIReplaysEditorUtils
             replayTransform.syncFromReplay(
                 panel.replayEditor.getReplay(),
                 panel.getController().getCurrentEntity(),
-                panel.getKeyframeCursor(transition)
+                panel.getReplayCursor(transition)
             );
 
             return replayTransform;
@@ -426,7 +426,7 @@ public class UIReplaysEditorUtils
         replayTransform.syncFromReplay(
             panel.replayEditor.getReplay(),
             panel.getController().getCurrentEntity(),
-            panel.getKeyframeCursor(transition)
+            panel.getReplayCursor(transition)
         );
         replayTransform.hotkeyDrag(() -> buildFilmGizmoDrag(
             panel,
@@ -652,7 +652,7 @@ public class UIReplaysEditorUtils
 
         if (form != null)
         {
-            replay.properties.applyProperties(form, replay.getTick(panel.getCursor()) + panel.getRunner().getTransition(transition));
+            replay.properties.applyProperties(form, mchorse.bbs_mod.film.SceneTime.of(replay, panel.getCursor(), panel.getRunner().getTransition(transition)));
         }
     }
 

@@ -173,6 +173,7 @@ public class UIReplayList extends UIList<ReplayListEntry>
 
                 menu.action(Icons.ALL_DIRECTIONS, UIKeys.SCENE_REPLAYS_CONTEXT_PROCESS, this::processReplays);
                 menu.action(Icons.CROWD_GLANCE, UIKeys.SCENE_REPLAYS_CONTEXT_TOGGLE_CROWD_GLANCE, this::toggleCrowdGlance);
+                menu.action(Icons.INTERACTIVE_OPENABLES, UIKeys.SCENE_REPLAYS_CONTEXT_OPEN_DOORS, this::openDoorsOnPath);
                 menu.action(Icons.TIME, UIKeys.SCENE_REPLAYS_CONTEXT_OFFSET_TIME, this::offsetTimeReplays);
                 menu.action(Icons.MATERIAL, UIKeys.SCENE_REPLAYS_SELECT_SAME_MODEL, this::selectSameModel);
                 menu.action(Icons.DUPE, UIKeys.SCENE_REPLAYS_DUPLICATE_TOTAL, this::openDuplicateTotalOverlay);
@@ -1246,7 +1247,7 @@ public class UIReplayList extends UIList<ReplayListEntry>
         UINumberOverlayPanel offsetPanel = new UINumberOverlayPanel(UIKeys.SCENE_REPLAYS_CONTEXT_PASTE_KEYFRAMES_TITLE, UIKeys.SCENE_REPLAYS_CONTEXT_PASTE_KEYFRAMES_DESCRIPTION, (n) ->
         {
             UIContext context = this.getContext();
-            float tick = this.panel.getKeyframeCursor(context == null ? 0F : context.getTransition());
+            float tick = this.panel.getReplayCursor(context == null ? 0F : context.getTransition());
 
             for (Replay replay : selectedReplays)
             {
@@ -1677,6 +1678,21 @@ public class UIReplayList extends UIList<ReplayListEntry>
     {
         this.panel.getController().createEntities();
         this.panel.replayEditor.updateChannelsList();
+    }
+
+    private void openDoorsOnPath()
+    {
+        UIContext context = this.getContext();
+        int opened = mchorse.bbs_mod.film.OpenableAuto.openAlongPaths(this.panel, this.getSelectedReplays());
+
+        if (opened > 0)
+        {
+            context.notifySuccess(UIKeys.SCENE_REPLAYS_OPEN_DOORS_DONE.format(opened));
+        }
+        else
+        {
+            context.notifyInfo(UIKeys.SCENE_REPLAYS_OPEN_DOORS_NONE);
+        }
     }
 
     private void toggleCrowdGlance()

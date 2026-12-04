@@ -3,6 +3,7 @@ package mchorse.bbs_mod.utils.repos;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.utils.manager.FolderManager;
+import mchorse.bbs_mod.utils.manager.BackupInfo;
 import mchorse.bbs_mod.utils.manager.BaseManager;
 import java.util.List;
 
@@ -74,6 +75,19 @@ public class FolderManagerRepository <T extends ValueGroup> implements IReposito
     {
         callback.accept(this.manager instanceof BaseManager<?> manager
             ? manager.getBackupKeys(id) : List.of());
+    }
+
+    @Override
+    public void requestBackupList(String id, Consumer<List<BackupInfo>> callback)
+    {
+        callback.accept(this.manager instanceof BaseManager<?> manager
+            ? manager.getBackups(id) : List.of());
+    }
+
+    @Override
+    public void createBackup(String id, MapType data, String label, Consumer<Boolean> callback)
+    {
+        callback.accept(this.manager instanceof BaseManager<?> manager && manager.backUpManually(id, data, label));
     }
 
     @Override

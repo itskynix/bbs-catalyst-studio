@@ -77,21 +77,39 @@ public class FilmEditorController extends BaseFilmController
     }
 
     @Override
-    protected void applyReplay(Replay replay, int ticks, IEntity entity)
+    protected boolean usesTimeWarp()
     {
+        return !this.controller.isRecording() && !this.controller.panel.recorder.isRecording();
+    }
+
+    @Override
+    protected void applyReplay(Replay replay, float time, IEntity entity)
+    {
+        int ticks = (int) Math.floor(time);
         List<String> groups = this.controller.getRecordingGroups();
         boolean isPlaying = this.controller.isPlaying();
         boolean isActor = !(entity instanceof MCEntity);
 
         if (entity != this.controller.getControlled() || (this.controller.isRecording() && this.controller.getRecordingCountdown() <= 0 && groups != null))
         {
-            replay.keyframes.apply(ticks, entity, entity == this.controller.getControlled() ? groups : null);
-            this.applyMtrSync(replay, ticks, entity, false);
-            ReplayLookAt.apply(replay, this.film, ticks, entity);
-            mchorse.bbs_mod.nav.AiDriver.apply(replay, this.film, ticks, entity);
-            mchorse.bbs_mod.film.LocomotionSmoother.apply(replay, ticks, entity);
+            replay.keyframes.apply(time, this.sceneStep, entity, entity == this.controller.getControlled() ? groups : null);
+            this.applyMtrSync(replay, time, entity, false);
+            boolean warped = this.getTimeWarp().isActive();
+
+            ReplayLookAt.apply(replay, this.film, ticks, entity, warped);
+
+            if (warped)
+            {
+                mchorse.bbs_mod.nav.AiDriver.apply(replay, this.film, time, entity);
+            }
+            else
+            {
+                mchorse.bbs_mod.nav.AiDriver.apply(replay, this.film, ticks, entity);
+            }
+
+            mchorse.bbs_mod.film.LocomotionSmoother.apply(replay, time, this.getTimeWarp().isActive() ? 17F : 1F, entity);
             ReplayCrowdGlanceDriver.apply(replay, this.film, ticks, entity);
-            replay.applyClientActions(ticks, entity, this.film);
+            this.applyActions(replay, time, entity);
         }
 
         if (entity == this.controller.getControlled() && this.controller.isRecording() && this.controller.panel.getRunner().isRunning())
@@ -160,7 +178,7 @@ public class FilmEditorController extends BaseFilmController
 
                 if (entity != null && entity != this.controller.getControlled() && this.canUpdate(i, replay, entity, UpdateMode.PROPERTIES))
                 {
-                    float tick = replay.getTick(this.getTick()) + this.getTransition(entity, transition);
+                    float tick = this.replayTime(replay, this.getTick(), this.getTransition(entity, transition));
 
                     replay.keyframes.apply(tick, entity);
                     this.applyMtrSync(replay, tick, entity, true);
@@ -211,7 +229,8 @@ public class FilmEditorController extends BaseFilmController
         }
 
         boolean isPlaying = this.controller.isPlaying();
-        int ticks = replay.getTick(this.getTick());
+        float scene = this.replayTime(replay, this.getTick(), 0F);
+        int ticks = (int) Math.floor(scene);
         ValueOnionSkin onionSkin = this.controller.getOnionSkin();
         BaseValue value = replay.properties.get(onionSkin.group.get());
 
@@ -240,8 +259,10 @@ public class FilmEditorController extends BaseFilmController
                     this.renderOnion(replay, pose.getKeyframes().indexOf(segment.b), 1, pose, onionSkin.postColor.get(), onionSkin.postFrames.get(), context, isPlaying, entity);
                     BBSProfiler.end(BBSProfiler.Timer.ONION);
 
-                    float tick = ticks + this.getTransition(entity, context./*$ wtd*/tickDelta()/**/);
-                    replay.keyframes.apply(isPlaying ? ticks : tick, entity);
+                    float tick = this.replayTime(replay, this.getTick(), this.getTransition(entity, context./*$ wtd*/tickDelta()/**/));
+                    float step = this.getTimeWarp().isActive() ? Math.max(0F, scene - this.replayTime(replay, this.getTick() - 1, 0F)) : 1F;
+
+                    replay.keyframes.apply(isPlaying ? scene : tick, step, entity, null);
                     this.applyMtrSync(replay, tick, entity, true);
                     Form form = entity.getForm();
                     replay.properties.applyProperties(form, tick);

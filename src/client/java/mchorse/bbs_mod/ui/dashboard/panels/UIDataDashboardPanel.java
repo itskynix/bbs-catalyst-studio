@@ -237,8 +237,16 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
             }
 
             this.fill((T) data);
+
+            if (data == null)
+            {
+                this.onLoadFailed(id);
+            }
         });
     }
+
+    protected void onLoadFailed(String id)
+    {}
 
     private String loadingId;
     private long loadingSince;

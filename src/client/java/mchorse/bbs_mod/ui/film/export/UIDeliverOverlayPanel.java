@@ -567,16 +567,23 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
         this.filenameTextbox = new UITextbox((t) -> {});
         this.filenameTextbox.setText(defaultName);
 
-        File movieFolder = BBSRendering.getVideoFolder();
-        this.outputFolderTextbox = new UITextbox((t) -> {});
-        this.outputFolderTextbox.setText(movieFolder.getAbsolutePath());
+        String defaultFolder = BBSRendering.getDefaultVideoFolder().getAbsolutePath();
+        String customFolder = BBSSettings.videoExportPath.get();
+
+        this.outputFolderTextbox = new UITextbox((t) ->
+        {
+            File folder = BBSRendering.resolveVideoFolder(t);
+
+            BBSSettings.videoExportPath.set(folder == null || folder.getAbsolutePath().equals(defaultFolder) ? "" : t.trim());
+        });
+        this.outputFolderTextbox.setText(customFolder == null || customFolder.trim().isEmpty() ? defaultFolder : customFolder);
 
         this.browseFolderButton = new UIButton(key("open_folder"), (b) ->
         {
-            String custom = this.outputFolderTextbox.getText();
-            File target = custom != null && !custom.trim().isEmpty() ? new File(custom.replace("\"", "").trim()) : BBSRendering.getVideoFolder();
-            if (!target.exists()) target.mkdirs();
-            UIUtils.openFolder(target);
+            if (this.checkOutputFolder())
+            {
+                UIUtils.openFolder(BBSRendering.getVideoFolder());
+            }
         });
 
         UIElement fileCol = UI.column(
@@ -877,8 +884,25 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
         }
     }
 
+    private boolean checkOutputFolder()
+    {
+        if (BBSRendering.isVideoFolderUsable(this.outputFolderTextbox.getText()))
+        {
+            return true;
+        }
+
+        this.getContext().notifyError(key("output_folder_invalid"));
+
+        return false;
+    }
+
     private void addCurrentToQueue()
     {
+        if (!this.checkOutputFolder())
+        {
+            return;
+        }
+
         this.syncUIToProfile();
 
         if (!this.currentProfile.isExportVideo() && !this.currentProfile.isExportAudio())
@@ -939,7 +963,7 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
             filename = base.replaceAll("[^a-zA-Z0-9._-]", "_") + "_" + StringUtils.createTimestampFilename();
         }
 
-        File folder = new File(this.outputFolderTextbox.getText().replace("\"", "").trim());
+        File folder = BBSRendering.getVideoFolder();
         RenderJob job = new RenderJob(filmId, filename, this.currentProfile, folder, filename, duration);
         RenderQueue.addJob(job);
         this.jobList.updateList();
@@ -1182,6 +1206,11 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
 
     private void startImmediateRender()
     {
+        if (!this.checkOutputFolder())
+        {
+            return;
+        }
+
         this.syncUIToProfile();
 
         if (!this.currentProfile.isExportVideo() && !this.currentProfile.isExportAudio())
@@ -1208,8 +1237,7 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
                 ? (comp != null ? comp.name.replaceAll("[^a-zA-Z0-9._-]", "_") : "catalyst") + "_" + StringUtils.createTimestampFilename()
                 : rawFilename;
 
-            File folder = new File(this.outputFolderTextbox.getText().replace("\"", "").trim());
-            if (!folder.exists()) folder.mkdirs();
+            File folder = BBSRendering.getVideoFolder();
             File targetOut = new File(folder, this.currentProfile.getFormat().getOutputPattern(finalFilename));
 
             String compFilmId = comp != null ? "catalyst:" + comp.name : "Catalyst";

@@ -603,6 +603,12 @@ public class BBSModClient implements ClientModInitializer
 
         BBSSettings.taskbarSide.modes(UIDashboardPanels.getSideLabels());
 
+        BBSSettings.hubBackdrop.modes(
+            UIKeys.HUB_BACKDROP_SPOTLIGHTS,
+            UIKeys.HUB_BACKDROP_AURORA,
+            UIKeys.HUB_BACKDROP_HORIZON
+        );
+
         BBSSettings.keystrokeMode.modes(
             UIKeys.ENGINE_KEYSTROKES_POSITION_AUTO,
             UIKeys.ENGINE_KEYSTROKES_POSITION_BOTTOM_LEFT,
@@ -713,6 +719,7 @@ public class BBSModClient implements ClientModInitializer
         mchorse.bbs_mod.nav.NavigationWandController.register();
         mchorse.bbs_mod.physics.InWorldPhysicsTool.register();
         mchorse.bbs_mod.film.OpenableAnimator.register();
+        mchorse.bbs_mod.film.OpenableAuto.register();
         mchorse.bbs_mod.film.LocomotionSmoother.register();
         mchorse.bbs_mod.nav.ModelBlockAi.register();
 

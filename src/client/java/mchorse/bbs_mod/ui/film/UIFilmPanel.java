@@ -160,6 +160,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     public UIIcon duplicateFilm;
 
     public UIIcon unpackTutorial;
+    public UIIcon backupIcon;
 
     private static final java.util.Map<String, net.minecraft.util.math.BlockPos> TUTORIAL_ORIGINS = new java.util.HashMap<>();
 
@@ -298,6 +299,10 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.unpackTutorial.tooltip(UIKeys.FILM_TUTORIAL_UNPACK_TOOLTIP);
         this.unpackTutorial.setVisible(false);
         this.actions().action(this.unpackTutorial);
+
+        this.backupIcon = new UIIcon(Icons.BOOKMARK, (b) -> this.takeBackup());
+        this.backupIcon.tooltip(UIKeys.FILM_BACKUPS_TAKE);
+        this.actions().common(this.backupIcon);
         mchorse.bbs_mod.api.client.events.FilmEditEvents.CHANGED.register((film, values, cause) -> this.onTutorialEdited(film));
 
         this.openOverlay.setVisible(false);
@@ -1009,7 +1014,35 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     {
         super.fillFileMenu(menu);
 
+        if (this.getData() != null)
+        {
+            menu.action(Icons.BOOKMARK, UIKeys.FILM_BACKUPS_TAKE, this::takeBackup);
+            menu.action(Icons.REFRESH, UIKeys.FILM_BACKUPS_TITLE, this::openBackups);
+        }
+
         menu.action(this.dock.isLocked() ? Icons.LOCKED : Icons.UNLOCKED, this.dock.isLocked() ? UIKeys.FILM_LAYOUT_UNLOCK : UIKeys.FILM_LAYOUT_LOCK, this::toggleLayoutLock);
+    }
+
+    public void takeBackup()
+    {
+        if (this.getData() != null)
+        {
+            FilmBackups.take(this, this.getData().getId(), null);
+        }
+    }
+
+    public void openBackups()
+    {
+        if (this.getData() != null)
+        {
+            UIOverlay.addOverlay(this.getContext(), new UIFilmBackupsOverlayPanel(this, this.overlay instanceof UIFilmOverlayPanel films ? films : null, this.getData().getId()), 0.6F, 0.6F);
+        }
+    }
+
+    @Override
+    protected void onLoadFailed(String id)
+    {
+        FilmBackups.recover(this, id);
     }
 
     @Override
@@ -3704,7 +3737,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
             if (this.replayEditor.keyframeEditor != null)
             {
-                this.replayEditor.keyframeEditor.view.getXAxis().shiftIntoMiddle(this.getCursor());
+                this.replayEditor.keyframeEditor.view.getXAxis().shiftIntoMiddle(this.getSceneWarp().sourceTime(this.getCursor()));
             }
 
             if (this.worldEditor != null)
@@ -3721,6 +3754,16 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             this.runner.setPlaying(false);
             this.lastRunning = false;
         }
+    }
+
+    public mchorse.bbs_mod.utils.clips.TimeWarpMap getSceneWarp()
+    {
+        return this.data == null || this.isRecording() ? mchorse.bbs_mod.utils.clips.TimeWarpMap.IDENTITY : this.data.camera.getTimeWarp();
+    }
+
+    public float getReplayCursor(float transition)
+    {
+        return this.getSceneWarp().sourceTime(this.getKeyframeCursor(transition));
     }
 
     public boolean isRecording()

@@ -161,7 +161,8 @@ final class SceneBuilder
         IEntity entity = member.entity;
         Form root = entity.getForm();
 
-        if (!FormTreeWalk.any(root, (form) -> PhysicsForms.isSimulated(form) || FormCollisions.has(form)))
+        if (!FormTreeWalk.any(root, (form) -> PhysicsForms.isSimulated(form) || FormCollisions.has(form)
+            || form instanceof mchorse.bbs_mod.forms.forms.DoorForm door && door.collision.get()))
         {
             return null;
         }
@@ -255,6 +256,7 @@ final class SceneBuilder
         List<Found> balloons = new ArrayList<>(0);
         List<Found> chains = new ArrayList<>(0);
         List<Found> structures = new ArrayList<>(0);
+        List<Found> doors = new ArrayList<>(0);
 
         FormTreeWalk.walk(root, (form, path, anchor) ->
         {
@@ -269,6 +271,10 @@ final class SceneBuilder
             else if (form instanceof ClothForm)
             {
                 cloths.add(new Found(form, path));
+            }
+            else if (form instanceof mchorse.bbs_mod.forms.forms.DoorForm)
+            {
+                doors.add(new Found(form, path));
             }
             else if (form instanceof BalloonForm)
             {
@@ -295,6 +301,11 @@ final class SceneBuilder
         for (Found found : structures)
         {
             add(rigs, StructureRig.build(this.world, (StructureForm) found.form(), found.path(), matrices, actorWorld, this.scene));
+        }
+
+        for (Found found : doors)
+        {
+            add(rigs, DoorRig.build(this.world, (mchorse.bbs_mod.forms.forms.DoorForm) found.form(), found.path(), matrices));
         }
 
         for (Found found : balloons)

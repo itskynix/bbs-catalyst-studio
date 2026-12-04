@@ -6,6 +6,8 @@ import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.ChestBlock;
 import net.minecraft.block.DoorBlock;
+import net.minecraft.block.FenceGateBlock;
+import net.minecraft.block.TrapdoorBlock;
 import net.minecraft.block.enums.ChestType;
 import net.minecraft.block.enums.DoubleBlockHalf;
 import net.minecraft.network.packet.s2c.play.BlockUpdateS2CPacket;
@@ -22,6 +24,13 @@ public final class OpenableTakeover
 
     private OpenableTakeover()
     {}
+
+    private static boolean openable(BlockState state)
+    {
+        Block block = state.getBlock();
+
+        return block instanceof DoorBlock || block instanceof TrapdoorBlock || block instanceof FenceGateBlock || block instanceof ChestBlock;
+    }
 
     public static void receive(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
     {
@@ -48,16 +57,24 @@ public final class OpenableTakeover
             }
 
             ServerWorld world = player.getServerWorld();
+            boolean trusted = PermissionUtils.arePanelsAllowed(server, player);
             java.util.Set<BlockPos> all = new java.util.LinkedHashSet<>();
 
             for (BlockPos pos : positions)
             {
-                if (pos.getSquaredDistance(player.getPos()) > REACH * REACH)
+                if (!trusted && pos.getSquaredDistance(player.getPos()) > REACH * REACH)
                 {
                     continue;
                 }
 
                 BlockState state = world.getBlockState(pos);
+
+                if (!openable(state))
+                {
+                    player.networkHandler.sendPacket(new BlockUpdateS2CPacket(world, pos));
+
+                    continue;
+                }
 
                 all.add(pos);
 

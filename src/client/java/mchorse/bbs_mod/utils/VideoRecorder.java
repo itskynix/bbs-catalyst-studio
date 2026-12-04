@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import net.minecraft.client.MinecraftClient;
@@ -149,6 +150,11 @@ public class VideoRecorder
 
         try
         {
+            if (!BBSRendering.isVideoFolderUsable(BBSSettings.videoExportPath.get()))
+            {
+                sendChatMessage("§e" + L10n.lang("bbs.ui.deliver.output_folder_fallback").get() + " " + BBSRendering.getDefaultVideoFolder().getAbsolutePath());
+            }
+
             File movies = BBSRendering.getVideoFolder();
 
             if (movies != null && !movies.exists())

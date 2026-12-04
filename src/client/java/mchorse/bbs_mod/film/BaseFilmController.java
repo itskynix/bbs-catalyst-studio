@@ -58,6 +58,8 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import mchorse.bbs_mod.utils.clips.TimeWarpMap;
+import java.util.HashMap;
 
 public abstract class BaseFilmController
 {
@@ -69,6 +71,10 @@ public abstract class BaseFilmController
     public int exception = -1;
 
     private final AnchorResolver anchors = this::resolveAnchor;
+
+    private final Map<String, Integer> sceneTicks = new HashMap<>();
+
+    protected float sceneStep = 1F;
 
     private static final Matrix4f IDENTITY = new Matrix4f();
     private static final Vector3f TEMP_VECTOR = new Vector3f();
@@ -88,6 +94,59 @@ public abstract class BaseFilmController
         return this.entities;
     }
 
+    protected boolean usesTimeWarp()
+    {
+        return true;
+    }
+
+    public TimeWarpMap getTimeWarp()
+    {
+        return this.film == null || !this.usesTimeWarp() ? TimeWarpMap.IDENTITY : this.film.camera.getTimeWarp();
+    }
+
+    public float replayTime(Replay replay, int tick, float delta)
+    {
+        TimeWarpMap warp = this.getTimeWarp();
+
+        if (!warp.isActive())
+        {
+            return replay.getTick(tick) + delta;
+        }
+
+        return replay.getTime(warp.sourceTime(tick + delta));
+    }
+
+    private static int whole(float time)
+    {
+        return (int) Math.floor(time);
+    }
+
+    protected void applyActions(Replay replay, float time, IEntity entity)
+    {
+        int now = whole(time);
+
+        if (!this.getTimeWarp().isActive())
+        {
+            replay.applyClientActions(now, entity, this.film);
+
+            return;
+        }
+
+        Integer last = this.sceneTicks.get(replay.getId());
+
+        if (last != null && now > last && now - last <= 8)
+        {
+            for (int tick = last + 1; tick <= now; tick++)
+            {
+                replay.applyClientActions(tick, entity, this.film);
+            }
+        }
+        else if (last == null || now != last)
+        {
+            replay.applyClientActions(now, entity, this.film);
+        }
+    }
+
     public void togglePause()
     {
         this.paused = !this.paused;
@@ -96,6 +155,7 @@ public abstract class BaseFilmController
     public void createEntities()
     {
         this.entities.clear();
+        this.sceneTicks.clear();
 
         if (this.film == null)
         {
@@ -110,7 +170,7 @@ public abstract class BaseFilmController
             {
                 World world = MinecraftClient.getInstance().world;
                 IEntity entity = new StubEntity(world);
-                int ticks = replay.getTick(this.getTick());
+                float ticks = this.replayTime(replay, this.getTick(), 0F);
 
                 entity.setForm(FormUtils.copy(replay.form.get()));
                 replay.keyframes.apply(ticks, entity);
@@ -173,13 +233,32 @@ public abstract class BaseFilmController
 
             if (replay != null)
             {
-                int replayTicks = replay.getTick(ticks);
+                float time = this.replayTime(replay, ticks, 0F);
+                int replayTicks = whole(time);
+                Integer lastScene = this.sceneTicks.get(replay.getId());
+
+                if (this.getTimeWarp().isActive())
+                {
+                    float step = time - this.replayTime(replay, ticks - 1, 0F);
+
+                    this.sceneStep = step >= 0F ? step : 1F;
+                }
+                else
+                {
+                    this.sceneStep = 1F;
+                }
+                boolean fresh = !this.getTimeWarp().isActive() || lastScene == null || lastScene != replayTicks;
 
                 this.prepareMtrLimbDelta(replay, replayTicks, entity);
                 this.updateEntityAndForm(entity, replayTicks);
-                this.applyReplay(replay, replayTicks, entity);
+                this.applyReplay(replay, time, entity);
 
-                ItemUseEffects.tick(replay, entity, replayTicks);
+                if (fresh)
+                {
+                    ItemUseEffects.tick(replay, entity, replayTicks);
+                }
+
+                this.sceneTicks.put(replay.getId(), replayTicks);
 
                 Map<String, Integer> actors = this.getActors();
 
@@ -195,17 +274,17 @@ public abstract class BaseFilmController
                         {
                             boolean mtrSynced = this.isMtrSyncedAt(replay, replayTicks);
 
-                            float yaw = mtrSynced ? entity.getYaw() : replay.keyframes.yaw.interpolate(replayTicks).floatValue();
-                            float pitch = mtrSynced ? entity.getPitch() : replay.keyframes.pitch.interpolate(replayTicks).floatValue();
+                            float yaw = mtrSynced ? entity.getYaw() : replay.keyframes.yaw.interpolate(time).floatValue();
+                            float pitch = mtrSynced ? entity.getPitch() : replay.keyframes.pitch.interpolate(time).floatValue();
 
                             actor.setYaw(yaw);
-                            actor.setHeadYaw(mtrSynced ? entity.getHeadYaw() : replay.keyframes.headYaw.interpolate(replayTicks).floatValue());
-                            actor.setBodyYaw(mtrSynced ? entity.getBodyYaw() : replay.keyframes.bodyYaw.interpolate(replayTicks).floatValue());
+                            actor.setHeadYaw(mtrSynced ? entity.getHeadYaw() : replay.keyframes.headYaw.interpolate(time).floatValue());
+                            actor.setBodyYaw(mtrSynced ? entity.getBodyYaw() : replay.keyframes.bodyYaw.interpolate(time).floatValue());
                             actor.setPitch(pitch);
 
-                            double x = mtrSynced ? entity.getX() : replay.keyframes.x.interpolate(replayTicks);
-                            double y = mtrSynced ? entity.getY() : replay.keyframes.y.interpolate(replayTicks);
-                            double z = mtrSynced ? entity.getZ() : replay.keyframes.z.interpolate(replayTicks);
+                            double x = mtrSynced ? entity.getX() : replay.keyframes.x.interpolate(time);
+                            double y = mtrSynced ? entity.getY() : replay.keyframes.y.interpolate(time);
+                            double z = mtrSynced ? entity.getZ() : replay.keyframes.z.interpolate(time);
 
                             //? if >=1.20.4 {
                             actor.updateTrackedPositionAndAngles(x, y, z, yaw, pitch, 0);
@@ -216,16 +295,20 @@ public abstract class BaseFilmController
 
                             entity.setHurtTimer(actor.hurtTime);
 
-                            replay.applyClientActions(replayTicks, new MCEntity(anEntity), this.film);
+                            if (fresh)
+                            {
+                                replay.applyClientActions(replayTicks, new MCEntity(anEntity), this.film);
+                            }
                         }
                         else if (anEntity instanceof PlayerEntity player)
                         {
-                            double x = replay.keyframes.x.interpolate(replayTicks);
-                            double y = replay.keyframes.y.interpolate(replayTicks);
-                            double z = replay.keyframes.z.interpolate(replayTicks);
-                            double prevX = replay.keyframes.x.interpolate(replayTicks - 1);
-                            double prevY = replay.keyframes.y.interpolate(replayTicks - 1);
-                            double prevZ = replay.keyframes.z.interpolate(replayTicks - 1);
+                            float before = this.getTimeWarp().isActive() ? this.replayTime(replay, ticks - 1, 0F) : time - 1;
+                            double x = replay.keyframes.x.interpolate(time);
+                            double y = replay.keyframes.y.interpolate(time);
+                            double z = replay.keyframes.z.interpolate(time);
+                            double prevX = replay.keyframes.x.interpolate(before);
+                            double prevY = replay.keyframes.y.interpolate(before);
+                            double prevZ = replay.keyframes.z.interpolate(before);
 
                             player.setVelocity(x - prevX, y - prevY, z - prevZ);
                         }
@@ -255,7 +338,7 @@ public abstract class BaseFilmController
 
             if (replay != null)
             {
-                int replayTicks = replay.getTick(ticks);
+                float replayTicks = this.replayTime(replay, ticks, 0F);
 
                 Map<String, Integer> actors = this.getActors();
 
@@ -329,15 +412,28 @@ public abstract class BaseFilmController
         }
     }
 
-    protected void applyReplay(Replay replay, int ticks, IEntity entity)
+    protected void applyReplay(Replay replay, float time, IEntity entity)
     {
-        replay.keyframes.apply(ticks, entity);
-        this.applyMtrSync(replay, ticks, entity, false);
-        ReplayLookAt.apply(replay, this.film, ticks, entity);
-        mchorse.bbs_mod.nav.AiDriver.apply(replay, this.film, ticks, entity);
-        LocomotionSmoother.apply(replay, ticks, entity);
+        int ticks = whole(time);
+
+        replay.keyframes.apply(time, this.sceneStep, entity, null);
+        this.applyMtrSync(replay, time, entity, false);
+        boolean warped = this.getTimeWarp().isActive();
+
+        ReplayLookAt.apply(replay, this.film, ticks, entity, warped);
+
+        if (warped)
+        {
+            mchorse.bbs_mod.nav.AiDriver.apply(replay, this.film, time, entity);
+        }
+        else
+        {
+            mchorse.bbs_mod.nav.AiDriver.apply(replay, this.film, ticks, entity);
+        }
+
+        LocomotionSmoother.apply(replay, time, this.getTimeWarp().isActive() ? 17F : 1F, entity);
         ReplayCrowdGlanceDriver.apply(replay, this.film, ticks, entity);
-        replay.applyClientActions(ticks, entity, this.film);
+        this.applyActions(replay, time, entity);
     }
 
     protected boolean isMtrSyncedAt(Replay replay, float tick)
@@ -478,8 +574,7 @@ public abstract class BaseFilmController
             }
 
             float delta = this.getTransition(entity, transition);
-            int tick = replay.getTick(this.getTick());
-            float exactTick = tick + delta;
+            float exactTick = this.replayTime(replay, this.getTick(), delta);
             boolean mtrSynced = this.applyMtrSync(replay, exactTick, entity, true);
 
             Form form1 = entity.getForm();
@@ -635,7 +730,7 @@ public abstract class BaseFilmController
                 continue;
             }
 
-            float renderTick = replay.getTick(this.getTick()) + this.getTransition(entity, context./*$ wtd*/tickDelta()/**/);
+            float renderTick = this.replayTime(replay, this.getTick(), this.getTransition(entity, context./*$ wtd*/tickDelta()/**/));
 
             this.applyMtrSync(replay, renderTick, entity, true);
 
@@ -692,7 +787,7 @@ public abstract class BaseFilmController
 
             if (MinecraftClient.getInstance().world.getEntityById(entityId) instanceof ActorEntity actor)
             {
-                int recorded = replay.keyframes.damage.interpolate(replay.getTick(this.getTick())).intValue();
+                int recorded = replay.keyframes.damage.interpolate(whole(this.replayTime(replay, this.getTick(), 0F))).intValue();
 
                 entity.setHurtTimer(Math.max(recorded, actor.hurtTime));
 
@@ -726,8 +821,7 @@ public abstract class BaseFilmController
         }
 
         FormIllusionValues illusions = form.illusions;
-        int ticks = replay.getTick(this.getTick());
-        float transition = this.getTransition(entity, context./*$ wtd*/tickDelta()/**/);
+        float now = this.replayTime(replay, this.getTick(), this.getTransition(entity, context./*$ wtd*/tickDelta()/**/));
 
         double x = entity.getX();
         double y = entity.getY();
@@ -752,7 +846,7 @@ public abstract class BaseFilmController
             for (int n = 1; n <= illusions.count.get(); n++)
             {
                 float opacity = illusions.opacityOf(n);
-                float tick = ticks + transition - illusions.delay.get() * n;
+                float tick = now - illusions.delay.get() * n;
 
                 if (tick < 0F)
                 {
@@ -790,9 +884,9 @@ public abstract class BaseFilmController
 
             if (drew)
             {
-                replay.keyframes.apply(ticks + transition, entity);
-                this.applyMtrSync(replay, ticks + transition, entity, true);
-                replay.properties.applyProperties(form, ticks + transition);
+                replay.keyframes.apply(now, entity);
+                this.applyMtrSync(replay, now, entity, true);
+                replay.properties.applyProperties(form, now);
                 RenderFrame.invalidate();
 
                 entity.setPosition(x, y, z);

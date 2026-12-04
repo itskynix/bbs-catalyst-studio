@@ -12,6 +12,36 @@ public final class AiDriver
     private AiDriver()
     {}
 
+    public static void apply(Replay replay, Film film, float time, IEntity entity)
+    {
+        int ticks = (int) Math.floor(time);
+        float t = time - ticks;
+
+        if (replay == null || entity == null || replay.form.get() == null || !replay.form.get().hasAi.get())
+        {
+            return;
+        }
+
+        AiSimulation.Track track = AiSimulation.track(film, replay);
+
+        if (track == null)
+        {
+            return;
+        }
+
+        int i = Math.max(0, Math.min(track.length() - 1, ticks));
+        int j = Math.max(0, Math.min(track.length() - 1, ticks + 1));
+
+        entity.setPosition(track.x[i] + (track.x[j] - track.x[i]) * t, track.y[i] + (track.y[j] - track.y[i]) * t, track.z[i] + (track.z[j] - track.z[i]) * t);
+
+        float headYaw = track.headYaw[i] + (near(track.headYaw[j], track.headYaw[i]) - track.headYaw[i]) * t;
+
+        entity.setYaw(headYaw);
+        entity.setHeadYaw(headYaw);
+        entity.setBodyYaw(track.yaw[i] + (near(track.yaw[j], track.yaw[i]) - track.yaw[i]) * t);
+        entity.setPitch(track.pitch[i] + (track.pitch[j] - track.pitch[i]) * t);
+    }
+
     public static void apply(Replay replay, Film film, int ticks, IEntity entity)
     {
         if (replay == null || entity == null || replay.form.get() == null || !replay.form.get().hasAi.get())

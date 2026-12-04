@@ -26,6 +26,7 @@ public class Clips extends ValueGroup
     private IFactory<Clip, ClipFactoryData> factory;
 
     private int cachedDuration = -1;
+    private TimeWarpMap timeWarp = TimeWarpMap.IDENTITY;
 
     public Clips(String id, IFactory<Clip, ClipFactoryData> factory)
     {
@@ -37,6 +38,23 @@ public class Clips extends ValueGroup
     public IFactory<Clip, ClipFactoryData> getFactory()
     {
         return this.factory;
+    }
+
+    public TimeWarpMap getTimeWarp()
+    {
+        long stamp = TimeWarpMap.stampOf(this);
+
+        if (stamp == 0L)
+        {
+            return TimeWarpMap.IDENTITY;
+        }
+
+        if (!this.timeWarp.matches(stamp))
+        {
+            this.timeWarp = TimeWarpMap.compile(this);
+        }
+
+        return this.timeWarp;
     }
 
     public int findFreeLayer(Clip clip)

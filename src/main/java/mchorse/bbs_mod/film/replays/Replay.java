@@ -233,4 +233,18 @@ public class Replay extends ValueGroup
     {
         return this.looping.get() > 0 ? tick % this.looping.get() : tick;
     }
+
+    public float getTime(float time)
+    {
+        int loop = this.looping.get();
+
+        if (loop <= 0)
+        {
+            return time;
+        }
+
+        int whole = (int) Math.floor(time);
+
+        return whole % loop + (time - whole);
+    }
 }

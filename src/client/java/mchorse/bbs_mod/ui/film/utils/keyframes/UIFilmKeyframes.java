@@ -22,11 +22,15 @@ import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.function.Consumer;
+import java.util.function.Supplier;
+import mchorse.bbs_mod.utils.clips.TimeWarpMap;
 
 public class UIFilmKeyframes extends UIKeyframes
 {
     public IUIClipsDelegate editor;
     public boolean absolute;
+
+    private Supplier<TimeWarpMap> warp;
 
     private final UIMarkersController markers = new UIMarkersController(this::getFilmMarkers);
     private final DoubleClick<FilmMarker> doubleClick = new DoubleClick<>(true);
@@ -86,6 +90,30 @@ public class UIFilmKeyframes extends UIKeyframes
         return this;
     }
 
+    public UIFilmKeyframes sceneTime(Supplier<TimeWarpMap> warp)
+    {
+        this.warp = warp;
+
+        return this;
+    }
+
+    private TimeWarpMap warp()
+    {
+        TimeWarpMap map = this.warp == null ? null : this.warp.get();
+
+        return map == null ? TimeWarpMap.IDENTITY : map;
+    }
+
+    public float toKeyframes(float timeline)
+    {
+        return this.warp().sourceTime(timeline);
+    }
+
+    public float toTimeline(float keyframes)
+    {
+        return this.warp().timelineTime(keyframes);
+    }
+
     public long getClipOffset()
     {
         if (this.absolute)
@@ -110,7 +138,7 @@ public class UIFilmKeyframes extends UIKeyframes
 
         UIContext context = this.getContext();
 
-        return this.editor.getKeyframeCursor(context == null ? 0F : context.getTransition()) - this.getClipOffset();
+        return this.toKeyframes(this.editor.getKeyframeCursor(context == null ? 0F : context.getTransition())) - this.getClipOffset();
     }
 
     @Override
@@ -122,7 +150,7 @@ public class UIFilmKeyframes extends UIKeyframes
     @Override
     public float getPlayheadTick(UIContext context)
     {
-        return this.editor == null ? 0F : this.editor.getTimelineCursor(context.getTransition()) - this.getClipOffset();
+        return this.editor == null ? 0F : this.toKeyframes(this.editor.getTimelineCursor(context.getTransition())) - this.getClipOffset();
     }
 
     @Override
@@ -145,7 +173,7 @@ public class UIFilmKeyframes extends UIKeyframes
 
         if (keyframe != null)
         {
-            this.editor.setCursor(keyframe.getTick() + this.getClipOffset());
+            this.editor.setCursor(this.toTimeline(keyframe.getTick() + this.getClipOffset()));
         }
     }
 
@@ -163,7 +191,7 @@ public class UIFilmKeyframes extends UIKeyframes
             long offset = this.getClipOffset();
 
             this.editor.stopPlaybackOnScrub();
-            this.editor.setCursor(Math.max(0F, this.fromGraphCursor(context.mouseX) + offset));
+            this.editor.setCursor(Math.max(0F, this.toTimeline(this.fromGraphCursor(context.mouseX) + offset)));
         }
     }
 

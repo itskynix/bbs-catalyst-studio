@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.dashboard.panels.landing;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.dev.BuildInfo;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.values.core.ValueRecentData.Entry;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -47,7 +48,7 @@ public class UILandingScreen extends UIElement
     private static final int MUTED = Colors.setA(Colors.WHITE, 0.5F);
 
     private static final String BANNER_BRAND = "\u00a7lBlockbuster Catalyst Studio";
-    private static final String BANNER_VERSION = "1.0-1.20.4";
+    private static final String BANNER_VERSION = BuildInfo.get().modVersion + "-" + BuildInfo.get().mcVersion;
 
     public static final String WIKI_LINK = "https://github.com/itskynix/bbs-catalyst-studio/wiki";
 

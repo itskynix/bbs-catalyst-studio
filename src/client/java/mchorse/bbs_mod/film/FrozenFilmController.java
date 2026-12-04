@@ -49,7 +49,7 @@ public class FrozenFilmController extends BaseFilmController
     }
 
     @Override
-    protected void applyReplay(Replay replay, int ticks, IEntity entity)
+    protected void applyReplay(Replay replay, float ticks, IEntity entity)
     {
         super.applyReplay(replay, ticks, entity);
 
@@ -65,8 +65,7 @@ public class FrozenFilmController extends BaseFilmController
                 entity.setPrevBodyYaw(entity.getBodyYaw());
                 entity.setPrevPitch(entity.getPitch());
 
-                int nextTicks = ticks + 1;
-                replay.keyframes.apply(nextTicks, entity);
+                replay.keyframes.apply(this.replayTime(replay, this.getTick() + 1, 0F), entity);
             }
             else
             {

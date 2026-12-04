@@ -570,7 +570,7 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
         if (this.replay != null)
         {
             UIContext context = this.getContext();
-            float cursor = this.filmPanel.getKeyframeCursor(context == null ? 0F : context.getTransition());
+            float cursor = this.filmPanel.getReplayCursor(context == null ? 0F : context.getTransition());
 
             this.replay.keyframes.x.insert(cursor, x);
             this.replay.keyframes.y.insert(cursor, y);
@@ -691,7 +691,7 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
 
         if (!sheets.isEmpty() || filteredOutEverything)
         {
-            this.keyframeEditor = new UIKeyframeEditor((consumer) -> new UIFilmKeyframes(this.filmPanel.cameraEditor, consumer).absolute())
+            this.keyframeEditor = new UIKeyframeEditor((consumer) -> new UIFilmKeyframes(this.filmPanel.cameraEditor, consumer).absolute().sceneTime(this.filmPanel::getSceneWarp))
                 .target(this.filmPanel.editArea);
             this.keyframeEditor.relative(this).x(CATEGORY_BAR_WIDTH).y(0).w(1F, -CATEGORY_BAR_WIDTH).h(1F);
             this.keyframeEditor.setUndoId("replay_keyframe_editor");

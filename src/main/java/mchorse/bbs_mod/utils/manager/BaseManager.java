@@ -6,19 +6,13 @@ import mchorse.bbs_mod.data.migration.IDataMigration;
 import mchorse.bbs_mod.data.migration.SaveVersion;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
-import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.manager.storage.IDataStorage;
 import mchorse.bbs_mod.utils.manager.storage.JSONLikeStorage;
 import org.slf4j.Logger;
 
 import java.io.File;
-import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
-import java.text.SimpleDateFormat;
-import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Collections;
-import java.util.Date;
 import java.util.List;
 import java.util.function.Supplier;
 
@@ -28,6 +22,7 @@ public abstract class BaseManager <T extends ValueGroup> extends FolderManager<T
 
     protected IDataStorage storage = new JSONLikeStorage();
     protected boolean backUps;
+    private BackupStore backupStore;
 
     public BaseManager(Supplier<File> folder)
     {
@@ -117,43 +112,41 @@ public abstract class BaseManager <T extends ValueGroup> extends FolderManager<T
         return true;
     }
 
+    protected MapType summarize(MapType data)
+    {
+        return null;
+    }
+
+    private BackupStore backups()
+    {
+        if (this.backupStore == null)
+        {
+            this.backupStore = new BackupStore(this.getExtension(), this.storage, this::summarize);
+        }
+
+        return this.backupStore;
+    }
+
     public List<String> getBackupKeys(String id)
     {
-        if (!this.backUps)
+        return this.backUps ? this.backups().keys(id, this.getFile(id)) : List.of();
+    }
+
+    public List<BackupInfo> getBackups(String id)
+    {
+        return this.backUps ? this.backups().list(id, this.getFile(id)) : List.of();
+    }
+
+    public boolean backUpManually(String id, MapType data, String label)
+    {
+        if (!this.backUps || data == null)
         {
-            return List.of();
+            return false;
         }
 
-        File original = this.getFile(id);
+        SaveVersion.stamp(data);
 
-        if (original == null)
-        {
-            return List.of();
-        }
-
-        String name = original.getName().substring(0, original.getName().length() - this.getExtension().length());
-        File parent = original.getParentFile();
-
-        if (parent == null)
-        {
-            return List.of();
-        }
-
-        File folder = new File(parent, "_" + name);
-        File[] files = folder.listFiles((file) -> file.isFile()
-            && file.getName().startsWith(name + ".") && this.isData(file));
-
-        if (files == null)
-        {
-            return List.of();
-        }
-
-        String prefix = id.substring(0, id.length() - name.length()) + "_" + name + "/";
-
-        return Arrays.stream(files)
-            .map((file) -> prefix + file.getName().substring(0, file.getName().length() - this.getExtension().length()))
-            .sorted(Comparator.reverseOrder())
-            .toList();
+        return this.backups().backUpManually(this.getFile(id), data, label);
     }
 
     @Override
@@ -168,64 +161,27 @@ public abstract class BaseManager <T extends ValueGroup> extends FolderManager<T
 
         SaveVersion.stamp(data);
 
-        try
+        if (this.backUps)
         {
-            if (this.backUps)
-            {
-                File parent = file.getParentFile();
-
-                if (parent != null)
-                {
-                    String path = parent.getAbsolutePath();
-                    Date date = new Date();
-                    String backupFileName = new SimpleDateFormat("yyyy_MM_dd_HH").format(date);
-
-                    if (BBSSettings.editorMinutesBackup.get())
-                    {
-                        String minutes = new SimpleDateFormat("mm").format(date);
-                        int m = (int) Math.floor(Integer.parseInt(minutes) / 10F);
-
-                        backupFileName += "_" + m + "0";
-                    }
-
-                    String filename = StringUtils.fileName(id);
-                    File backupFile = new File(path, "_" + filename + "/" + filename + "." + backupFileName + this.getExtension());
-
-                    backupFile.getParentFile().mkdirs();
-
-                    if (file.exists())
-                    {
-                        Files.copy(file.toPath(), backupFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
-                    }
-                }
-            }
-        }
-        catch (Exception e)
-        {
-            LOGGER.error("Failed to back up \"" + id + "\" before saving!", e);
+            this.backups().backUp(file, BBSSettings.editorBackupDays == null ? 30 : BBSSettings.editorBackupDays.get());
         }
 
         try
         {
-            File parent = file.getParentFile();
-
-            if (parent != null && !parent.exists())
-            {
-                if (!parent.mkdirs() && !parent.exists())
-                {
-                    LOGGER.warn("Failed to create parent directories for \"" + id + "\" at " + parent.getAbsolutePath());
-                }
-            }
-
-            this.storage.save(file, data);
-
-            return true;
+            SafeWrite.write(this.storage, file, data);
         }
         catch (Exception e)
         {
-            LOGGER.error("Failed to save \"" + id + "\" to " + file + "!", e);
+            LOGGER.error("Failed to save \"" + id + "\" to " + file + "! The previous version was kept.", e);
+
+            return false;
         }
 
-        return false;
+        if (this.backUps)
+        {
+            this.backups().saved(file, data);
+        }
+
+        return true;
     }
 }

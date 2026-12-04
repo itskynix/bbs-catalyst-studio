@@ -109,6 +109,7 @@ public abstract class UIClip <T extends Clip> extends UIElement
 
     public static void setup()
     {
+        mchorse.bbs_mod.ui.recap.UIRecapToolClips.setup();
         register(IdleClip.class, UIIdleClip::new);
         register(DollyClip.class, UIDollyClip::new);
         register(PathClip.class, UIPathClip::new);

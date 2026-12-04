@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.BlockForm;
+import mchorse.bbs_mod.forms.forms.DoorForm;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -36,7 +37,7 @@ public final class OpenableAnimator
 
     private static Drag drag;
 
-    private record Target(mchorse.bbs_mod.film.Film film, IntSupplier tick, Runnable rebuild, java.util.function.Function<String, IEntity> entity) {}
+    record Target(mchorse.bbs_mod.film.Film film, IntSupplier tick, Runnable rebuild, java.util.function.Function<String, IEntity> entity) {}
 
     private static class Drag
     {
@@ -49,6 +50,7 @@ public final class OpenableAnimator
         int settle = -1;
         float from;
         float goal;
+        float sign = 1F;
     }
 
     private OpenableAnimator()
@@ -86,7 +88,7 @@ public final class OpenableAnimator
         return null;
     }
 
-    private static Target target()
+    static Target target()
     {
         Recorder recorder = BBSModClient.getFilms().getRecorder();
         UIDashboard dashboard = BBSModClient.getDashboardIfCreated();
@@ -190,7 +192,7 @@ public final class OpenableAnimator
         BlockPos pos = hit.getBlockPos();
         BlockState state = mc.world.getBlockState(pos);
 
-        if (OpenableModel.kindOf(state) == null)
+        if (!OpenableModel.isHandOpenable(state))
         {
             return false;
         }
@@ -207,7 +209,9 @@ public final class OpenableAnimator
         return drag != null;
     }
 
-    private static Drag takeOver(MinecraftClient mc, Target target, BlockPos pos, BlockState state, Form settings)
+    record Adopted(Replay replay, List<BlockPos> taken, boolean open) {}
+
+    static Adopted adopt(MinecraftClient mc, mchorse.bbs_mod.film.Film film, BlockPos pos, BlockState state, float angle)
     {
         BlockPos base = pos;
         BlockState baseState = state;
@@ -234,14 +238,14 @@ public final class OpenableAnimator
             taken.add(base.add(partner));
         }
 
-        BlockForm form = new BlockForm();
+        BlockForm form = OpenableModel.kindOf(baseState) == OpenableModel.Kind.CHEST ? new BlockForm() : new DoorForm();
 
         form.blockState.set(baseState.contains(Properties.OPEN) ? baseState.with(Properties.OPEN, false) : baseState);
-        form.openAngle.set(settings.openableAngle.get());
+        form.openAngle.set(angle);
         form.openablePair.set(taken.size() > 1);
         form.openness.set(open ? 1F : 0F);
 
-        Replay replay = target.film().replays.addReplay();
+        Replay replay = film.replays.addReplay();
 
         replay.label.set(form.getDisplayName());
         replay.form.set(form);
@@ -251,24 +255,36 @@ public final class OpenableAnimator
         replay.keyframes.y.insert(0, (double) base.getY());
         replay.keyframes.z.insert(0, base.getZ() + 0.5D);
 
-        Drag next = new Drag();
-
-        next.target = target;
-        next.replay = replay;
-        next.start = open ? 1F : 0F;
-        next.openness = next.start;
-        next.threshold = settings.openableThreshold.get();
-        next.hold = settings.holdOpenAngle.get();
-
-        key(next, 0, next.start);
-        key(next, target.tick().getAsInt(), next.start);
-
         for (BlockPos at : taken)
         {
             mc.world.setBlockState(at, Blocks.AIR.getDefaultState(), net.minecraft.block.Block.NOTIFY_LISTENERS);
         }
 
-        ClientNetwork.sendOpenableTakeover(taken);
+        return new Adopted(replay, taken, open);
+    }
+
+    private static Drag takeOver(MinecraftClient mc, Target target, BlockPos pos, BlockState state, Form settings)
+    {
+        Adopted adopted = adopt(mc, target.film(), pos, state, settings.openableAngle.get());
+
+        if (adopted == null)
+        {
+            return null;
+        }
+
+        Drag next = new Drag();
+
+        next.target = target;
+        next.replay = adopted.replay();
+        next.start = adopted.open() ? 1F : 0F;
+        next.openness = next.start;
+        next.threshold = adopted.replay().form.get() instanceof DoorForm door ? door.openThreshold.get() : settings.openableThreshold.get();
+        next.hold = adopted.replay().form.get() instanceof DoorForm door ? door.holdOpen.get() : settings.holdOpenAngle.get();
+
+        key(next, 0, next.start);
+        key(next, target.tick().getAsInt(), next.start);
+
+        ClientNetwork.sendOpenableTakeover(adopted.taken());
         target.rebuild().run();
 
         return next;
@@ -322,10 +338,11 @@ public final class OpenableAnimator
 
         next.target = target;
         next.replay = best;
-        next.start = bestForm.openness.get();
+        next.sign = bestForm.openness.get() < 0F ? -1F : 1F;
+        next.start = Math.abs(bestForm.openness.get());
         next.openness = next.start;
-        next.threshold = settings.openableThreshold.get();
-        next.hold = settings.holdOpenAngle.get();
+        next.threshold = bestForm instanceof DoorForm door ? door.openThreshold.get() : settings.openableThreshold.get();
+        next.hold = bestForm instanceof DoorForm door ? door.holdOpen.get() : settings.holdOpenAngle.get();
 
         key(next, target.tick().getAsInt(), next.start);
 
@@ -349,7 +366,7 @@ public final class OpenableAnimator
             return;
         }
 
-        int index = channel.insert(tick, openness);
+        int index = channel.insert(tick, openness * drag.sign);
         Keyframe keyframe = channel.get(index);
 
         if (keyframe != null)
@@ -361,7 +378,7 @@ public final class OpenableAnimator
 
         if (entity != null && entity.getForm() instanceof BlockForm shown)
         {
-            shown.openness.set(openness);
+            shown.openness.set(openness * drag.sign);
         }
     }
 
@@ -382,7 +399,7 @@ public final class OpenableAnimator
 
             if (entity != null && entity.getForm() instanceof BlockForm shown)
             {
-                shown.openness.set(current.openness);
+                shown.openness.set(current.openness * current.sign);
             }
         }
 

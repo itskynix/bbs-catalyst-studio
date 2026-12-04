@@ -46,6 +46,11 @@ public class ReplayLookAt
 
     public static void apply(Replay replay, Film film, int ticks, IEntity entity)
     {
+        apply(replay, film, ticks, entity, false);
+    }
+
+    public static void apply(Replay replay, Film film, int ticks, IEntity entity, boolean continuous)
+    {
         if (replay == null || entity == null)
         {
             return;
@@ -69,7 +74,7 @@ public class ReplayLookAt
 
         float[] before;
 
-        if (state.out != null && ticks == state.tick + 1)
+        if (state.out != null && (ticks == state.tick + 1 || continuous))
         {
             before = state.out;
         }

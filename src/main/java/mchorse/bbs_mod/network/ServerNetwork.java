@@ -13,6 +13,7 @@ import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ByteType;
+import mchorse.bbs_mod.utils.manager.BackupInfo;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.entity.GunProjectileEntity;
@@ -549,7 +550,7 @@ public class ServerNetwork
 
             RepositoryOperation op = operations[opOrdinal];
             FilmManager films = BBSMod.getFilms();
-            boolean reading = op == RepositoryOperation.LOAD || op == RepositoryOperation.KEYS || op == RepositoryOperation.BACKUPS;
+            boolean reading = op == RepositoryOperation.LOAD || op == RepositoryOperation.KEYS || op == RepositoryOperation.BACKUPS || op == RepositoryOperation.BACKUP_LIST;
 
             if (reading ? !canReadFilms(server, player) : !PermissionUtils.arePanelsAllowed(server, player))
             {
@@ -632,6 +633,25 @@ public class ServerNetwork
             else if (op == RepositoryOperation.BACKUPS)
             {
                 sendManagerData(player, callbackId, op, DataStorageUtils.stringListToData(films.getBackupKeys(data.getString("id"))));
+            }
+            else if (op == RepositoryOperation.BACKUP_LIST)
+            {
+                sendManagerData(player, callbackId, op, BackupInfo.toList(films.getBackups(data.getString("id"))));
+            }
+            else if (op == RepositoryOperation.BACKUP_CREATE)
+            {
+                String id = data.getString("id");
+                EditSessions.Lock held = EditSessions.holder(EditSessions.film(id));
+
+                if (held != null && !held.session.equals(EditSessions.session(player)))
+                {
+                    tellLocked(player, held);
+                    sendManagerData(player, callbackId, op, new ByteType(false));
+
+                    return;
+                }
+
+                sendManagerData(player, callbackId, op, new ByteType(films.backUpManually(id, data.getMap("data"), data.getString("label"))));
             }
             else if (op == RepositoryOperation.ADD_FOLDER)
             {

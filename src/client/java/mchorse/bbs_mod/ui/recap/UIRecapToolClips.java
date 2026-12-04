@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.ui.recap;
 
+import mchorse.bbs_mod.camera.clips.misc.KeyedToolClip;
+import mchorse.bbs_mod.camera.clips.misc.SpeedClip;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.recap.RecapClips;
@@ -32,12 +34,13 @@ public final class UIRecapToolClips
         registered = true;
 
         UIClip.register(RecapClips.SpeedClip.class, UISpeedClip::new);
+        UIClip.register(SpeedClip.class, UISpeedClip::new);
         UIClip.register(RecapClips.TimelapseClip.class, UITimelapseClip::new);
         UIClip.register(RecapClips.DayTimeClip.class, UIDayTimeClip::new);
         UIClip.register(RecapClips.FreezeClip.class, UIFreezeClip::new);
     }
 
-    public abstract static class UIKeyedToolClip<T extends RecapClips.ToolClip> extends UIClip<T>
+    public abstract static class UIKeyedToolClip<T extends KeyedToolClip> extends UIClip<T>
     {
         private static final String EMBED = "recap_tool_keys";
 
@@ -133,12 +136,12 @@ public final class UIRecapToolClips
         }
     }
 
-    public static class UISpeedClip extends UIKeyedToolClip<RecapClips.SpeedClip>
+    public static class UISpeedClip extends UIKeyedToolClip<SpeedClip>
     {
         public UITrackpad speed;
         public UITrackpad fade;
 
-        public UISpeedClip(RecapClips.SpeedClip clip, IUIClipsDelegate editor)
+        public UISpeedClip(SpeedClip clip, IUIClipsDelegate editor)
         {
             super(clip, editor);
         }
@@ -161,7 +164,7 @@ public final class UIRecapToolClips
             super.registerUI();
 
             this.speed = this.trackpad(this.clip.speed);
-            this.speed.limit(this.clip.speed).tooltip(UIRecapKeys.key("clip.speed_tooltip"));
+            this.speed.limit(this.clip.speed).tooltip(this.clip instanceof RecapClips.SpeedClip ? UIRecapKeys.key("clip.speed_tooltip") : UIKeys.CAMERA_PANELS_SPEED_TOOLTIP);
             this.fade = this.trackpad(this.clip.fade);
             this.fade.limit(this.clip.fade).integer().tooltip(UIRecapKeys.key("clip.fade_tooltip"));
         }

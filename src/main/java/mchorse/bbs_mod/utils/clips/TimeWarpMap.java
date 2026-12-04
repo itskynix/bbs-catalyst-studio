@@ -1,14 +1,11 @@
-package mchorse.bbs_mod.recap;
-
-import mchorse.bbs_mod.utils.clips.Clip;
-import mchorse.bbs_mod.utils.clips.Clips;
+package mchorse.bbs_mod.utils.clips;
 
 import java.util.Arrays;
 import java.util.List;
 
-public final class RecapTimeMap
+public final class TimeWarpMap
 {
-    public static final RecapTimeMap IDENTITY = new RecapTimeMap(new int[0], new double[0], new float[0], new float[0], 0L, false);
+    public static final TimeWarpMap IDENTITY = new TimeWarpMap(new int[0], new double[0], new float[0], new float[0], 0L, false);
 
     private final int[] knots;
     private final double[] sourceAt;
@@ -17,7 +14,7 @@ public final class RecapTimeMap
     private final long stamp;
     private final boolean active;
 
-    private RecapTimeMap(int[] knots, double[] sourceAt, float[] startRate, float[] endRate, long stamp, boolean active)
+    private TimeWarpMap(int[] knots, double[] sourceAt, float[] startRate, float[] endRate, long stamp, boolean active)
     {
         this.knots = knots;
         this.sourceAt = sourceAt;
@@ -39,31 +36,17 @@ public final class RecapTimeMap
 
         for (Clip clip : clips.get())
         {
-            if (!clip.enabled.get())
+            if (!clip.enabled.get() || !(clip instanceof TimeWarping warp))
             {
                 continue;
             }
 
-            if (clip instanceof RecapClips.SpeedClip speed)
-            {
-                any = true;
-                hash = mix(hash, 1L);
-                hash = mix(hash, clip.tick.get());
-                hash = mix(hash, clip.duration.get());
-                hash = mix(hash, clip.layer.get());
-                hash = mix(hash, Float.floatToRawIntBits(speed.speed.get()));
-                hash = mix(hash, speed.fade.get());
-                hash = mix(hash, speed.keysStamp());
-            }
-            else if (clip instanceof RecapClips.FreezeClip freeze)
-            {
-                any = true;
-                hash = mix(hash, 2L);
-                hash = mix(hash, clip.tick.get());
-                hash = mix(hash, clip.duration.get());
-                hash = mix(hash, clip.layer.get());
-                hash = mix(hash, freeze.fade.get());
-            }
+            any = true;
+            hash = mix(hash, warp.warpFreeze() ? 2L : 1L);
+            hash = mix(hash, clip.tick.get());
+            hash = mix(hash, clip.duration.get());
+            hash = mix(hash, clip.layer.get());
+            hash = mix(hash, warp.warpStamp());
         }
 
         return any ? (hash == 0L ? 1L : hash) : 0L;
@@ -87,7 +70,7 @@ public final class RecapTimeMap
         return this.active;
     }
 
-    public static RecapTimeMap compile(Clips clips)
+    public static TimeWarpMap compile(Clips clips)
     {
         long stamp = stampOf(clips);
 
@@ -101,7 +84,7 @@ public final class RecapTimeMap
 
         for (Clip clip : list)
         {
-            if (clip.enabled.get() && clip instanceof RecapClips.SpeedClip speed && !speed.speedKeys.isEmpty())
+            if (clip.enabled.get() && clip instanceof TimeWarping warp && !warp.warpFreeze() && warp.warpKeyed())
             {
                 keyed += Math.max(0, clip.duration.get());
             }
@@ -114,12 +97,7 @@ public final class RecapTimeMap
 
         for (Clip clip : list)
         {
-            if (!clip.enabled.get())
-            {
-                continue;
-            }
-
-            if (!(clip instanceof RecapClips.SpeedClip) && !(clip instanceof RecapClips.FreezeClip))
+            if (!clip.enabled.get() || !(clip instanceof TimeWarping warp))
             {
                 continue;
             }
@@ -133,13 +111,13 @@ public final class RecapTimeMap
                 continue;
             }
 
-            int fade = clip instanceof RecapClips.SpeedClip s ? s.fade.get() : ((RecapClips.FreezeClip) clip).fade.get();
-            int ramp = Math.max(0, Math.min(fade, duration / 2));
+            int ramp = Math.max(0, Math.min(warp.warpFade(), duration / 2));
+            boolean curve = !warp.warpFreeze() && warp.warpKeyed();
 
             raw[count++] = start;
             raw[count++] = end;
 
-            if (clip instanceof RecapClips.SpeedClip s && !s.speedKeys.isEmpty())
+            if (curve)
             {
                 for (int t = start + 1; t < end; t++)
                 {
@@ -147,7 +125,7 @@ public final class RecapTimeMap
                 }
             }
 
-            if (ramp > 0 && !(clip instanceof RecapClips.SpeedClip k && !k.speedKeys.isEmpty()))
+            if (ramp > 0 && !curve)
             {
                 raw[count++] = start + ramp;
                 raw[count++] = end - ramp;
@@ -156,7 +134,7 @@ public final class RecapTimeMap
 
         if (count <= 1)
         {
-            return new RecapTimeMap(new int[] {0}, new double[] {0D}, new float[] {1F}, new float[] {1F}, stamp, false);
+            return new TimeWarpMap(new int[] {0}, new double[] {0D}, new float[] {1F}, new float[] {1F}, stamp, false);
         }
 
         Arrays.sort(raw, 0, count);
@@ -204,7 +182,7 @@ public final class RecapTimeMap
             }
         }
 
-        return new RecapTimeMap(knots, sourceAt, startRate, endRate, stamp, true);
+        return new TimeWarpMap(knots, sourceAt, startRate, endRate, stamp, true);
     }
 
     private static double integrateInterval(int a, int b, float r0, float r1)
@@ -229,7 +207,7 @@ public final class RecapTimeMap
         {
             Clip clip = clips.get(i);
 
-            if (!clip.enabled.get())
+            if (!clip.enabled.get() || !(clip instanceof TimeWarping warp))
             {
                 continue;
             }
@@ -243,16 +221,15 @@ public final class RecapTimeMap
                 continue;
             }
 
-            if (clip instanceof RecapClips.FreezeClip freeze)
-            {
-                float weight = envelope(time, start, end, freeze.fade.get());
+            float weight = envelope(time, start, end, warp.warpFade());
 
+            if (warp.warpFreeze())
+            {
                 freezeFactor = Math.min(freezeFactor, 1F - weight);
             }
-            else if (clip instanceof RecapClips.SpeedClip speed && clip.layer.get() >= speedLayer)
+            else if (clip.layer.get() >= speedLayer)
             {
-                float target = speed.speedAt(time - start);
-                float weight = envelope(time, start, end, speed.fade.get());
+                float target = warp.warpRate(time - start);
 
                 speedLayer = clip.layer.get();
                 baseRate = 1F + (target - 1F) * weight;
@@ -313,12 +290,12 @@ public final class RecapTimeMap
 
     public float sourceTime(float time)
     {
-        if (time <= 0F)
+        if (!this.active || this.knots.length == 0)
         {
-            return 0F;
+            return time;
         }
 
-        if (!this.active || this.knots.length == 0)
+        if (time <= 0F)
         {
             return time;
         }
@@ -340,6 +317,43 @@ public final class RecapTimeMap
         double integral = span * (r0 * u + (r1 - r0) * (u * u * u - 0.5D * u * u * u * u));
 
         return (float) (base + integral);
+    }
+
+    public float timelineTime(float scene)
+    {
+        if (!this.active || this.knots.length == 0 || scene <= 0F)
+        {
+            return scene;
+        }
+
+        float low = 0F;
+        float high = Math.max(1F, scene);
+
+        for (int i = 0; i < 64 && this.sourceTime(high) < scene; i++)
+        {
+            high *= 2F;
+        }
+
+        if (this.sourceTime(high) < scene)
+        {
+            return high;
+        }
+
+        for (int i = 0; i < 48; i++)
+        {
+            float mid = (low + high) * 0.5F;
+
+            if (this.sourceTime(mid) < scene)
+            {
+                low = mid;
+            }
+            else
+            {
+                high = mid;
+            }
+        }
+
+        return high;
     }
 
     private int intervalOf(float time)

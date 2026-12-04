@@ -57,7 +57,10 @@ public class UIContext implements IViewportStack
     private char inputCharacter;
 
     private float transition;
+    private static final double NANOS_PER_TICK = 50_000_000D;
+
     private long tick;
+    private final long clockStart = System.nanoTime();
     private int cursorShape = GLFW.GLFW_ARROW_CURSOR;
 
     public UIViewportStack viewportStack = new UIViewportStack();
@@ -90,7 +93,7 @@ public class UIContext implements IViewportStack
 
     public float getTickTransition()
     {
-        return this.tick + this.transition;
+        return (float) ((System.nanoTime() - this.clockStart) / NANOS_PER_TICK);
     }
 
     public void setup(UIRenderingContext context)

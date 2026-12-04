@@ -39,7 +39,7 @@ public class UIPovModelEditor extends UIOverlayPanel
 
         this.viewport = new UIPovViewport(() -> this.replay,
             () -> filmPanel.getController().getEntities().get(this.replay.getId()),
-            () -> filmPanel.getKeyframeCursor(this.getContext() == null ? 0F : this.getContext().getTransition()));
+            () -> filmPanel.getReplayCursor(this.getContext() == null ? 0F : this.getContext().getTransition()));
         this.viewport.relative(this.content).x(0).y(0).w(1F, -SIDEBAR).h(1F);
 
         this.bones = new UIStringList((l) -> this.pick(l.get(0)))

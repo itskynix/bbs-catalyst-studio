@@ -47,7 +47,7 @@ public final class BuildInfo
                 if (json != null)
                 {
                     return new BuildInfo(
-                        string(json, "mod_version", "1.0"),
+                        string(json, "mod_version", "1.1"),
                         string(json, "mc_version", "1.20.4"),
                         string(json, "stage", "DEV").toUpperCase(),
                         string(json, "build_number", "dev"),
@@ -59,7 +59,7 @@ public final class BuildInfo
         catch (Throwable ignored)
         {}
 
-        return new BuildInfo("1.0", "1.20.4", "DEV", "dev", "nogit");
+        return new BuildInfo("1.1", "1.20.4", "DEV", "dev", "nogit");
     }
 
     private static String string(JsonObject json, String key, String fallback)

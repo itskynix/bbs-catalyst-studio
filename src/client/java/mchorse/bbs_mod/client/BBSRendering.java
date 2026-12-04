@@ -174,21 +174,64 @@ public class BBSRendering
 
     public static File getVideoFolder()
     {
-        File defaultExportDir = net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("bbs_videos").toFile();
-        String custom = BBSSettings.videoExportPath.get();
+        File custom = resolveVideoFolder(BBSSettings.videoExportPath.get());
 
-        if (custom != null && !custom.trim().isEmpty())
+        if (custom != null && prepareFolder(custom))
         {
-            File exportPath = new File(custom.replace("\"", "").trim());
-            if (exportPath.isDirectory())
-            {
-                return exportPath;
-            }
+            return custom;
         }
+
+        File defaultExportDir = getDefaultVideoFolder();
 
         defaultExportDir.mkdirs();
 
         return defaultExportDir;
+    }
+
+    public static File getDefaultVideoFolder()
+    {
+        return net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("bbs_videos").toFile();
+    }
+
+    public static File resolveVideoFolder(String path)
+    {
+        if (path == null)
+        {
+            return null;
+        }
+
+        String trimmed = path.replace("\"", "").trim();
+
+        return trimmed.isEmpty() ? null : new File(trimmed);
+    }
+
+    public static boolean isVideoFolderUsable(String path)
+    {
+        File folder = resolveVideoFolder(path);
+
+        return folder == null || prepareFolder(folder);
+    }
+
+    private static boolean prepareFolder(File folder)
+    {
+        if (folder.isDirectory())
+        {
+            return true;
+        }
+
+        if (folder.exists())
+        {
+            return false;
+        }
+
+        try
+        {
+            return folder.mkdirs() || folder.isDirectory();
+        }
+        catch (SecurityException e)
+        {
+            return false;
+        }
     }
 
     public static boolean canReplaceFramebuffer()

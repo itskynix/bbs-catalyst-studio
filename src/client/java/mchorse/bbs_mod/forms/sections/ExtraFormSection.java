@@ -73,6 +73,7 @@ public class ExtraFormSection extends FormSection
         extra.addForm(label);
         extra.addForm(extruded);
         extra.addForm(block);
+        extra.addForm(new mchorse.bbs_mod.forms.forms.DoorForm());
         extra.addForm(item);
         extra.addForm(structure);
         extra.addForm(vanillaParticle);

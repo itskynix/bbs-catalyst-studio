@@ -9,6 +9,7 @@
         "GameRendererMixin",
         "MouseMixin",
         "EntityLookMixin",
+        "EntityDoorCollisionMixin",
         "ChestBlockEntityAccessor",
         "ChestLidAnimatorAccessor",
         "MinecraftClientMixin",

@@ -2,6 +2,7 @@ package mchorse.bbs_mod.utils.repos;
 
 import mchorse.bbs_mod.data.IDataSerializable;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.utils.manager.BackupInfo;
 
 import java.io.File;
 import java.util.Collection;
@@ -30,6 +31,16 @@ public interface IRepository<T extends IDataSerializable>
     public default void requestBackups(String id, Consumer<Collection<String>> callback)
     {
         callback.accept(List.of());
+    }
+
+    public default void requestBackupList(String id, Consumer<List<BackupInfo>> callback)
+    {
+        callback.accept(List.of());
+    }
+
+    public default void createBackup(String id, MapType data, String label, Consumer<Boolean> callback)
+    {
+        callback.accept(false);
     }
 
     public File getFolder();

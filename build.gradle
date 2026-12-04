@@ -180,7 +180,7 @@ java {
 }
 
 jar {
-	from("LICENSE") {
+	from(rootProject.file("LICENSE.md")) {
 		rename { "${it}_${project.base.archivesName.get()}"}
 	}
 }

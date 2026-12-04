@@ -58,7 +58,7 @@ public class ActorEyeClientClip extends ActorEyeClip
         Replay replay = PovHands.findReplay(this.selector.get());
         ReplayPov pov = replay == null ? null : replay.pov;
         float filmTick = context.ticks + context.transition;
-        float replayTick = replay == null ? filmTick : replay.getTick(context.ticks) + context.transition;
+        float replayTick = replay == null ? filmTick : mchorse.bbs_mod.film.SceneTime.of(replay, context.ticks, context.transition);
         boolean recorded = entity instanceof mchorse.bbs_mod.recap.RecapActor;
 
         if (recorded && replay != null)

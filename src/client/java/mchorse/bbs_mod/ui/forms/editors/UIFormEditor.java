@@ -165,6 +165,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor, IBo
         register(ModelForm.class, UIModelForm::new);
         register(ParticleForm.class, UIParticleForm::new);
         register(BlockForm.class, UIBlockForm::new);
+        register(mchorse.bbs_mod.forms.forms.DoorForm.class, mchorse.bbs_mod.ui.forms.editors.forms.UIDoorForm::new);
         register(ItemForm.class, UIItemForm::new);
         register(AnchorForm.class, UIAnchorForm::new);
         register(PortalForm.class, UIPortalForm::new);

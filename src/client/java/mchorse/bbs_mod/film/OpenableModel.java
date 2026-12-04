@@ -51,17 +51,17 @@ public final class OpenableModel
 
     public static Kind kindOf(BlockState state)
     {
-        if (state.isIn(BlockTags.WOODEN_DOORS) && state.getBlock() instanceof DoorBlock)
+        if (state.getBlock() instanceof DoorBlock)
         {
             return Kind.DOOR;
         }
 
-        if (state.isIn(BlockTags.WOODEN_TRAPDOORS) && state.getBlock() instanceof TrapdoorBlock)
+        if (state.getBlock() instanceof TrapdoorBlock)
         {
             return Kind.TRAPDOOR;
         }
 
-        if (state.isIn(BlockTags.FENCE_GATES) && state.getBlock() instanceof FenceGateBlock)
+        if (state.getBlock() instanceof FenceGateBlock)
         {
             return Kind.GATE;
         }
@@ -72,6 +72,23 @@ public final class OpenableModel
         }
 
         return null;
+    }
+
+    public static boolean isHandOpenable(BlockState state)
+    {
+        Kind kind = kindOf(state);
+
+        if (kind == Kind.DOOR)
+        {
+            return state.isIn(BlockTags.WOODEN_DOORS);
+        }
+
+        if (kind == Kind.TRAPDOOR)
+        {
+            return state.isIn(BlockTags.WOODEN_TRAPDOORS);
+        }
+
+        return kind != null;
     }
 
     public static BlockPos partnerOffset(BlockState state)
@@ -119,7 +136,7 @@ public final class OpenableModel
         }
 
         BlockState closed = state.with(Properties.OPEN, false);
-        float radians = (float) Math.toRadians(Math.max(0F, Math.min(1F, openness)) * degrees);
+        float radians = (float) Math.toRadians(Math.max(-1F, Math.min(1F, openness)) * degrees);
         VertexConsumer consumer = consumers.getBuffer(RenderLayers.getEntityBlockLayer(closed, false));
 
         if (kind == Kind.GATE)
@@ -166,6 +183,32 @@ public final class OpenableModel
         return true;
     }
 
+    public static double[] swingSide(BlockState state)
+    {
+        Kind kind = kindOf(state);
+
+        if (kind == Kind.GATE)
+        {
+            boolean alongX = state.get(FenceGateBlock.FACING).getAxis() == Direction.Axis.Z;
+
+            return alongX ? new double[] {0D, -1D} : new double[] {1D, 0D};
+        }
+
+        if (kind != Kind.DOOR)
+        {
+            return null;
+        }
+
+        BlockState closed = state.with(Properties.OPEN, false);
+        Box c = closed.getOutlineShape(EmptyBlockView.INSTANCE, BlockPos.ORIGIN).getBoundingBox();
+        Box o = closed.with(Properties.OPEN, true).getOutlineShape(EmptyBlockView.INSTANCE, BlockPos.ORIGIN).getBoundingBox();
+        double dx = (o.minX + o.maxX) / 2D - (c.minX + c.maxX) / 2D;
+        double dz = (o.minZ + o.maxZ) / 2D - (c.minZ + c.maxZ) / 2D;
+        boolean thinX = c.maxX - c.minX < c.maxZ - c.minZ;
+
+        return thinX ? new double[] {Math.signum(dx), 0D} : new double[] {0D, Math.signum(dz)};
+    }
+
     private static void renderChest(BlockState state, float openness, MatrixStack stack, VertexConsumerProvider consumers, int light, int overlay)
     {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -197,7 +240,7 @@ public final class OpenableModel
         mc.getBlockEntityRenderDispatcher().renderEntity(chest, stack, consumers, light, overlay);
     }
 
-    private static float[] hinge(BlockState closed, Kind kind)
+    static float[] hinge(BlockState closed, Kind kind)
     {
         float[] cached = HINGES.get(closed);
 

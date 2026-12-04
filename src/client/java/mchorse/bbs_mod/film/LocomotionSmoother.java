@@ -23,7 +23,7 @@ public final class LocomotionSmoother
 
     private static class State
     {
-        int tick = Integer.MIN_VALUE;
+        double tick = Double.NaN;
         double lastX;
         double lastZ;
         double prevX;
@@ -44,17 +44,18 @@ public final class LocomotionSmoother
         ClientTickEvents.END_CLIENT_TICK.register((mc) -> tickPlayers(mc));
     }
 
-    private static boolean step(State state, int tick, double tx, double tz, boolean smooth, double time)
+    private static boolean step(State state, double tick, double limit, double tx, double tz, boolean smooth, double time)
     {
         if (state.tick == tick)
         {
             return true;
         }
 
-        boolean next = state.tick != Integer.MIN_VALUE && tick == state.tick + 1;
+        double dt = tick - state.tick;
+        boolean next = !Double.isNaN(state.tick) && dt > 0D && dt <= limit;
         double jump = Math.hypot(tx - state.lastX, tz - state.lastZ);
 
-        if (!next || jump > TELEPORT || !Double.isFinite(tx) || !Double.isFinite(tz))
+        if (!next || jump > TELEPORT * Math.max(1D, dt) || !Double.isFinite(tx) || !Double.isFinite(tz))
         {
             state.tick = tick;
             state.lastX = tx;
@@ -67,8 +68,9 @@ public final class LocomotionSmoother
             return false;
         }
 
-        double kx = (tx - state.lastX) / TICK;
-        double kz = (tz - state.lastZ) / TICK;
+        double step = TICK * dt;
+        double kx = (tx - state.lastX) / step;
+        double kz = (tz - state.lastZ) / step;
 
         state.tick = tick;
         state.lastX = tx;
@@ -93,17 +95,17 @@ public final class LocomotionSmoother
         double gx = tx + kx * time;
         double gz = tz + kz * time;
         double omega = 2D / time;
-        double x = omega * TICK;
+        double x = omega * step;
         double damp = 1D / (1D + x + 0.48D * x * x + 0.235D * x * x * x);
 
         double changeX = state.x - gx;
-        double tempX = (state.vx + omega * changeX) * TICK;
+        double tempX = (state.vx + omega * changeX) * step;
 
         state.vx = (state.vx - omega * tempX) * damp;
         state.x = gx + (changeX + tempX) * damp;
 
         double changeZ = state.z - gz;
-        double tempZ = (state.vz + omega * changeZ) * TICK;
+        double tempZ = (state.vz + omega * changeZ) * step;
 
         state.vz = (state.vz - omega * tempZ) * damp;
         state.z = gz + (changeZ + tempZ) * damp;
@@ -127,6 +129,11 @@ public final class LocomotionSmoother
 
     public static void apply(Replay replay, int ticks, IEntity entity)
     {
+        apply(replay, ticks, 1F, entity);
+    }
+
+    public static void apply(Replay replay, float ticks, float limit, IEntity entity)
+    {
         if (replay == null || entity == null)
         {
             return;
@@ -135,7 +142,7 @@ public final class LocomotionSmoother
         Form form = entity.getForm();
         boolean smooth = form != null && form.locomotionSmoothing.get();
         State state = ACTORS.computeIfAbsent(entity, (e) -> new State());
-        boolean stepped = step(state, ticks, entity.getX(), entity.getZ(), smooth, form == null ? 0.3D : form.locomotionTime.get());
+        boolean stepped = step(state, ticks, limit, entity.getX(), entity.getZ(), smooth, form == null ? 0.3D : form.locomotionTime.get());
 
         LocomotionState.get(entity).set(smooth ? state.vx : state.keyVx, smooth ? state.vz : state.keyVz, entity.getBodyYaw());
 
@@ -172,7 +179,7 @@ public final class LocomotionSmoother
                 continue;
             }
 
-            step(PLAYERS.computeIfAbsent(player, (p) -> new State()), tick, player.getX(), player.getZ(), true, form.locomotionTime.get());
+            step(PLAYERS.computeIfAbsent(player, (p) -> new State()), tick, 1D, player.getX(), player.getZ(), true, form.locomotionTime.get());
         }
     }
 
