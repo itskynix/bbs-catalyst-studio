@@ -14,6 +14,7 @@ public class VideoMuxer
 {
     public static File mux(File video, File audio, String movieName)
     {
+        movieName = new File(movieName).getName();
         File folder = video.getParentFile();
         if (folder != null && !folder.exists())
         {
@@ -109,6 +110,7 @@ public class VideoMuxer
 
     public static File muxTracks(File video, List<File> audios, List<String> titles, String movieName, VideoExportProfile profile)
     {
+        movieName = new File(movieName).getName();
         File folder = video.getParentFile();
         String name = video.getName();
         int dot = name.lastIndexOf('.');

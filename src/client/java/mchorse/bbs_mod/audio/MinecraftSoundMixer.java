@@ -78,8 +78,7 @@ public class MinecraftSoundMixer
 
         if (sounds != null && !sounds.isEmpty())
         {
-            BBSMod.LOGGER.info("[BBS] Minecraft sounds: {} captured, {} loaded, {} frames", sounds.size(), cursors.size(), frames == null ? 0 : frames.size());
-        }
+            BBSMod.LOGGER.info("[BBS] Minecraft sounds: {} captured, {} loaded, {} frames", sounds.size(), cursors.size(), frames == null ? 0 : frames.size());        }
 
         if (cursors.isEmpty() && externalCursors.isEmpty() && filmAudio == null && !allowSilent)
         {

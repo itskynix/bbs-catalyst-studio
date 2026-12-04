@@ -279,18 +279,39 @@ public class AudioRenderer
     public static boolean renderAudio(File file, List<AudioClip> clips, int totalDuration, int sampleRate, float from, float to)
     {
         float total = totalDuration / 20F;
+        int totalFrames = (int) Math.ceil(total * (double) sampleRate);
+
+        if (totalFrames <= 0 || sampleRate <= 0)
+        {
+            return false;
+        }
+
+        Map<mchorse.bbs_mod.resources.Link, Wave> cache = new HashMap<>();
         Map<AudioClip, Wave> map = new HashMap<>();
 
         for (AudioClip clip : clips)
         {
-            if (!clip.enabled.get())
+            if (!clip.enabled.get() || clip.audio.get() == null)
             {
                 continue;
             }
 
+            mchorse.bbs_mod.resources.Link link = clip.audio.get();
+
             try
             {
-                Wave wave = AudioReader.read(BBSMod.getProvider(), clip.audio.get());
+                Wave wave;
+
+                if (cache.containsKey(link))
+                {
+                    wave = cache.get(link);
+                }
+                else
+                {
+                    wave = prepareWave(AudioReader.read(BBSMod.getProvider(), link));
+
+                    cache.put(link, wave);
+                }
 
                 if (wave != null)
                 {
@@ -300,6 +321,7 @@ public class AudioRenderer
             catch (Exception e)
             {
                 e.printStackTrace();
+                cache.put(link, null);
             }
         }
 
@@ -308,98 +330,34 @@ public class AudioRenderer
             return false;
         }
 
-        int totalFrames = (int) Math.ceil(total * (double) sampleRate);
+        int outStart = 0;
+        int outEnd = totalFrames;
 
-        if (totalFrames <= 0)
+        if (from != to && from >= 0F && to >= 0F)
         {
-            return false;
+            float a = Math.min(from, to);
+            float b = Math.max(from, to);
+
+            outStart = (int) Math.max(0L, Math.min(totalFrames, Math.round(a * (double) sampleRate)));
+            outEnd = (int) Math.max(outStart, Math.min(totalFrames, Math.round(b * (double) sampleRate)));
         }
 
-        float[] mixLeft = new float[totalFrames];
-        float[] mixRight = new float[totalFrames];
+        int length = outEnd - outStart;
+        float[] mixLeft = new float[length];
+        float[] mixRight = new float[length];
 
         for (AudioClip clip : clips)
         {
-            if (!clip.enabled.get())
+            Wave wave = map.get(clip);
+
+            if (wave == null)
             {
                 continue;
             }
 
             try
             {
-                Wave wave = map.get(clip);
-
-                if (wave == null || wave.data == null || wave.data.length == 0)
-                {
-                    continue;
-                }
-
-                wave = wave.normalize();
-
-                if (wave.sampleRate != sampleRate)
-                {
-                    wave = wave.resample(sampleRate);
-                }
-
-                float offsetSeconds = TimeUtils.toSeconds(clip.tick.get());
-                float shiftSeconds = TimeUtils.toSeconds(clip.offset.get());
-                float durationSeconds = TimeUtils.toSeconds(clip.duration.get());
-
-                int destStartFrame = (int) Math.round(offsetSeconds * (double) sampleRate);
-                int destEndFrame = (int) Math.round((offsetSeconds + durationSeconds) * (double) sampleRate);
-
-                destEndFrame = Math.min(destEndFrame, totalFrames);
-
-                if (destStartFrame >= destEndFrame)
-                {
-                    continue;
-                }
-
-                int srcStartFrame = (int) Math.round(shiftSeconds * (double) sampleRate);
-                int srcTotalFrames = wave.data.length / (wave.numChannels * wave.getBytesPerSample());
-
-                float vol = Math.max(0.0F, clip.volume.get());
-                float pan = Math.max(-1.0F, Math.min(1.0F, clip.pan.get()));
-
-                float panL = pan <= 0.0F ? 1.0F : (1.0F - pan);
-                float panR = pan >= 0.0F ? 1.0F : (1.0F + pan);
-                float gainL = vol * panL;
-                float gainR = vol * panR;
-
-                boolean isStereo = wave.numChannels >= 2;
-
-                for (int frame = Math.max(0, destStartFrame); frame < destEndFrame; frame++)
-                {
-                    int srcFrame = srcStartFrame + (frame - destStartFrame);
-
-                    if (srcFrame < 0)
-                    {
-                        continue;
-                    }
-
-                    if (srcFrame >= srcTotalFrames)
-                    {
-                        break;
-                    }
-
-                    float sampleL;
-                    float sampleR;
-
-                    if (isStereo)
-                    {
-                        sampleL = (wave.getSample16(srcFrame, 0) / 32768.0F) * gainL;
-                        sampleR = (wave.getSample16(srcFrame, 1) / 32768.0F) * gainR;
-                    }
-                    else
-                    {
-                        float mono = (wave.getSample16(srcFrame, 0) / 32768.0F);
-                        sampleL = mono * gainL;
-                        sampleR = mono * gainR;
-                    }
-
-                    mixLeft[frame] += sampleL;
-                    mixRight[frame] += sampleR;
-                }
+                mixClip(clip, wave, mixLeft, mixRight, outStart, outEnd, sampleRate);
             }
             catch (Exception e)
             {
@@ -409,32 +367,15 @@ public class AudioRenderer
 
         float maxPeak = 0.0F;
 
-        for (int i = 0; i < totalFrames; i++)
+        for (int i = 0; i < length; i++)
         {
-            float absL = Math.abs(mixLeft[i]);
-            float absR = Math.abs(mixRight[i]);
-
-            if (absL > maxPeak)
-            {
-                maxPeak = absL;
-            }
-
-            if (absR > maxPeak)
-            {
-                maxPeak = absR;
-            }
+            maxPeak = Math.max(maxPeak, Math.max(Math.abs(mixLeft[i]), Math.abs(mixRight[i])));
         }
 
-        float globalScale = 1.0F;
+        float globalScale = maxPeak > 1.25F ? 1.25F / maxPeak : 1.0F;
+        byte[] bytes = new byte[length * 4];
 
-        if (maxPeak > 1.25F)
-        {
-            globalScale = 1.25F / maxPeak;
-        }
-
-        byte[] bytes = new byte[totalFrames * 4];
-
-        for (int i = 0; i < totalFrames; i++)
+        for (int i = 0; i < length; i++)
         {
             float l = softClip(mixLeft[i] * globalScale);
             float r = softClip(mixRight[i] * globalScale);
@@ -450,17 +391,9 @@ public class AudioRenderer
             bytes[idx + 3] = (byte) ((sR >> 8) & 0xFF);
         }
 
-        int byteRate = sampleRate * 4;
-        Wave finalWave = new Wave(1, 2, sampleRate, byteRate, 4, 16, bytes);
-
         try
         {
-            if (from != to && (from >= 0.0F && to >= 0.0F))
-            {
-                finalWave = finalWave.excerpt(from, to);
-            }
-
-            WaveWriter.write(file, finalWave);
+            WaveWriter.write(file, new Wave(1, 2, sampleRate, sampleRate * 4, 4, 16, bytes));
 
             return true;
         }
@@ -470,5 +403,87 @@ public class AudioRenderer
         }
 
         return false;
+    }
+
+    private static Wave prepareWave(Wave wave)
+    {
+        if (wave == null || wave.data == null || wave.data.length == 0 || wave.sampleRate <= 0)
+        {
+            return null;
+        }
+
+        if (wave.bitsPerSample != 16 || wave.audioFormat != 1)
+        {
+            wave = wave.convertTo16();
+        }
+
+        if (wave.numChannels > 2)
+        {
+            wave = wave.downmixToStereo();
+        }
+
+        return wave.numChannels < 1 || wave.data.length == 0 ? null : wave;
+    }
+
+    private static void mixClip(AudioClip clip, Wave wave, float[] mixLeft, float[] mixRight, int outStart, int outEnd, int sampleRate)
+    {
+        float offsetSeconds = TimeUtils.toSeconds(clip.tick.get());
+        float shiftSeconds = TimeUtils.toSeconds(clip.offset.get());
+        float durationSeconds = TimeUtils.toSeconds(clip.duration.get());
+
+        int destStart = (int) Math.round(offsetSeconds * (double) sampleRate);
+        int destEnd = (int) Math.round((offsetSeconds + durationSeconds) * (double) sampleRate);
+        int first = Math.max(Math.max(0, destStart), outStart);
+        int last = Math.min(destEnd, outEnd);
+
+        if (first >= last)
+        {
+            return;
+        }
+
+        int channels = wave.numChannels;
+        int srcFrames = wave.data.length / (channels * 2);
+        double step = wave.sampleRate / (double) sampleRate;
+        double srcStart = shiftSeconds * (double) wave.sampleRate;
+
+        float vol = Math.max(0.0F, clip.volume.get());
+        float pan = Math.max(-1.0F, Math.min(1.0F, clip.pan.get()));
+        float gainL = vol * (pan <= 0.0F ? 1.0F : 1.0F - pan);
+        float gainR = vol * (pan >= 0.0F ? 1.0F : 1.0F + pan);
+        byte[] data = wave.data;
+
+        for (int frame = first; frame < last; frame++)
+        {
+            double srcPos = srcStart + (frame - destStart) * step;
+
+            if (srcPos < 0D)
+            {
+                continue;
+            }
+
+            int s0 = (int) srcPos;
+
+            if (s0 >= srcFrames)
+            {
+                break;
+            }
+
+            int s1 = Math.min(s0 + 1, srcFrames - 1);
+            float frac = (float) (srcPos - s0);
+            float left = sample(data, (s0 * channels) * 2, (s1 * channels) * 2, frac);
+            float right = channels >= 2 ? sample(data, (s0 * channels + 1) * 2, (s1 * channels + 1) * 2, frac) : left;
+            int index = frame - outStart;
+
+            mixLeft[index] += left * gainL;
+            mixRight[index] += right * gainR;
+        }
+    }
+
+    private static float sample(byte[] data, int offset0, int offset1, float frac)
+    {
+        float a = (short) ((data[offset0] & 0xFF) | (data[offset0 + 1] << 8));
+        float b = (short) ((data[offset1] & 0xFF) | (data[offset1 + 1] << 8));
+
+        return (a + (b - a) * frac) / 32768F;
     }
 }
