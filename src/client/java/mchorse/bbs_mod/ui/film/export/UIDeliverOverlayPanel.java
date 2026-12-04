@@ -81,6 +81,7 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
     public UICirculate audioCodecCirculate;
     public UICirculate audioBitrateCirculate;
     public UIToggle captureMinecraftSoundsToggle;
+    public UIToggle splitAudioTracksToggle;
 
     public UITextbox filenameTextbox;
     public UITextbox outputFolderTextbox;
@@ -516,7 +517,12 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
         this.captureMinecraftSoundsToggle = new UIToggle(key("minecraft_sounds"), BBSSettings.videoExportMinecraftSounds.get(), (t) ->
         {
             BBSSettings.videoExportMinecraftSounds.set(t.getValue());
+            this.splitAudioTracksToggle.setEnabled(t.getValue());
         });
+
+        this.splitAudioTracksToggle = new UIToggle(key("split_audio_tracks"), BBSSettings.videoExportSplitAudioTracks.get(), (t) -> BBSSettings.videoExportSplitAudioTracks.set(t.getValue()));
+        this.splitAudioTracksToggle.tooltip(key("split_audio_tracks_tooltip"));
+        this.splitAudioTracksToggle.setEnabled(BBSSettings.videoExportMinecraftSounds.get());
 
         UIElement audioCol;
         if (this.catalystPanel != null)
@@ -536,6 +542,7 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
                 UI.label(key("audio_codec_label")).color(Colors.LIGHTER_GRAY).marginTop(4), this.audioCodecCirculate,
                 UI.label(key("audio_bitrate")).color(Colors.LIGHTER_GRAY).marginTop(4), this.audioBitrateCirculate,
                 this.captureMinecraftSoundsToggle.marginTop(8),
+                this.splitAudioTracksToggle.marginTop(4),
                 this.muteWhileRenderToggle.marginTop(4)
             );
         }

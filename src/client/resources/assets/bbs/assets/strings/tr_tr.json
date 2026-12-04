@@ -4927,6 +4927,8 @@
     "bbs.ui.deliver.audio_bitrate_256": "256 kbps, yüksek kalite",
     "bbs.ui.deliver.audio_bitrate_320": "320 kbps, stüdyo kalitesi",
     "bbs.ui.deliver.minecraft_sounds": "Minecraft seslerini yakala",
+    "bbs.ui.deliver.split_audio_tracks": "Sesleri ayrı kanallara böl",
+    "bbs.ui.deliver.split_audio_tracks_tooltip": "Videoya iki ayrı ses kanalı yazılır. 1. kanalda zaman çizelgesindeki sesler, 2. kanalda Minecraft sesleri olur. Premiere, DaVinci Resolve veya CapCut gibi bir düzenleme programında her kanal ayrı bir ses katmanı olarak açılır.",
     "bbs.ui.deliver.mute_while_render": "Video işlenirken filmi sustur",
     "bbs.ui.deliver.mute_while_render_tooltip": "Render sırasında filmdeki ses klipleri hoparlörden duyulmaz, dışa aktarılan ses değişmez",
     "bbs.ui.deliver.open_folder": "Video klasörünü aç",

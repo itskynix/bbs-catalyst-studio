@@ -139,6 +139,7 @@ public class BBSSettings {
 	public static ValueString videoExportFilenameFormat;
 	public static ValueBoolean videoExportAudio;
 	public static ValueBoolean videoExportMinecraftSounds;
+	public static ValueBoolean videoExportSplitAudioTracks;
 	public static ValueBoolean videoMuteAudioWhileRender;
 	public static ValueInt videoMotionBlur;
 	public static ValueInt videoHeldFrames;
@@ -878,6 +879,7 @@ public class BBSSettings {
 		videoExportFilenameFormat = builder.getString("filename_format", "{datetime}");
 		videoExportAudio = builder.getBoolean("audio", false);
 		videoExportMinecraftSounds = builder.getBoolean("minecraft_sounds", false);
+		videoExportSplitAudioTracks = builder.getBoolean("split_audio_tracks", false);
 		videoMuteAudioWhileRender = builder.getBoolean("mute_audio_while_render", false);
 		videoMotionBlur = builder.getInt("motion_blur", 0, 0, 6);
 		videoHeldFrames = builder.getInt("held_frames", 1, 1, 1000);
@@ -896,6 +898,7 @@ public class BBSSettings {
 		videoExportFilenameFormat.invisible();
 		videoExportAudio.invisible();
 		videoExportMinecraftSounds.invisible();
+		videoExportSplitAudioTracks.invisible();
 		videoMuteAudioWhileRender.invisible();
 		videoMotionBlur.invisible();
 		videoHeldFrames.invisible();
