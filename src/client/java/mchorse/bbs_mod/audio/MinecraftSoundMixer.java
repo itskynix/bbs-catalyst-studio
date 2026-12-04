@@ -39,6 +39,11 @@ public class MinecraftSoundMixer
 
     public static boolean mixToFile(File file, List<CapturedSound> sounds, List<ListenerFrame> frames, List<ExternalTrack> externals, Wave filmAudio, int sampleRate, double frameRate, int totalFrames)
     {
+        return mixToFile(file, sounds, frames, externals, filmAudio, sampleRate, frameRate, totalFrames, false);
+    }
+
+    public static boolean mixToFile(File file, List<CapturedSound> sounds, List<ListenerFrame> frames, List<ExternalTrack> externals, Wave filmAudio, int sampleRate, double frameRate, int totalFrames, boolean allowSilent)
+    {
         if (totalFrames <= 0 || frameRate <= 0D)
         {
             return false;
@@ -71,7 +76,12 @@ public class MinecraftSoundMixer
         List<SoundCursor> cursors = createCursors(sounds, frames, sampleRate, frameRate, totalSamples);
         List<ExternalCursor> externalCursors = createExternalCursors(externals, sampleRate, frameRate);
 
-        if (cursors.isEmpty() && externalCursors.isEmpty() && filmAudio == null)
+        if (sounds != null && !sounds.isEmpty())
+        {
+            BBSMod.LOGGER.info("[BBS] Minecraft sounds: {} captured, {} loaded, {} frames", sounds.size(), cursors.size(), frames == null ? 0 : frames.size());
+        }
+
+        if (cursors.isEmpty() && externalCursors.isEmpty() && filmAudio == null && !allowSilent)
         {
             return false;
         }

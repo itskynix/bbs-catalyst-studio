@@ -380,7 +380,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
         GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, prevDraw);
         GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, prevRead);
-        GL30.glViewport(x, y, width, height);
+        com.mojang.blaze3d.platform.GlStateManager._viewport(x, y, width, height);
 
         if (scissorEnabled)
         {

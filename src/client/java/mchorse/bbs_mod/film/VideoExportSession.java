@@ -338,22 +338,89 @@ public abstract class VideoExportSession
 
             File folder = BBSRendering.getVideoFolder();
             File audio = new File(folder, this.movieName + ".wav");
+            Wave filmAudio = readWave(deferred);
 
-            if (!MinecraftSoundMixer.mixToFile(audio, capture.getSounds(), capture.getFrames(), capture.getExternalTracks(), readWave(deferred), 48000, this.recordingFrameRate, recordedFrames))
+            if (BBSSettings.videoExportSplitAudioTracks.get() && this.muxSplitTracks(folder, capture, filmAudio, recordedFrames))
+            {
+                if (deferred != null)
+                {
+                    deferred.delete();
+                }
+
+                return;
+            }
+
+            if (!MinecraftSoundMixer.mixToFile(audio, capture.getSounds(), capture.getFrames(), capture.getExternalTracks(), filmAudio, 48000, this.recordingFrameRate, recordedFrames))
             {
                 return;
             }
 
             File video = this.findRecordedVideo(folder);
 
-            if (video != null && VideoMuxer.mux(video, audio, this.movieName) != null && deferred != null)
+            if (video == null)
             {
-                deferred.delete();
+                return;
+            }
+
+            File muxed = VideoMuxer.muxTracks(video, java.util.Collections.singletonList(audio), java.util.Collections.emptyList(), this.movieName, this.profile);
+
+            if (muxed == null)
+            {
+                muxed = VideoMuxer.mux(video, audio, this.movieName);
+            }
+
+            if (muxed != null)
+            {
+                audio.delete();
+
+                if (deferred != null)
+                {
+                    deferred.delete();
+                }
             }
         }
         catch (Throwable e)
         {
             e.printStackTrace();
+        }
+    }
+
+    private boolean muxSplitTracks(File folder, MinecraftSoundCapture capture, Wave filmAudio, int recordedFrames)
+    {
+        File filmTrack = new File(folder, this.movieName + ".tmp.film.wav");
+        File minecraftTrack = new File(folder, this.movieName + ".tmp.minecraft.wav");
+
+        try
+        {
+            if (!MinecraftSoundMixer.mixToFile(filmTrack, java.util.Collections.emptyList(), capture.getFrames(), capture.getExternalTracks(), filmAudio, 48000, this.recordingFrameRate, recordedFrames, true))
+            {
+                return false;
+            }
+
+            if (!MinecraftSoundMixer.mixToFile(minecraftTrack, capture.getSounds(), capture.getFrames(), null, null, 48000, this.recordingFrameRate, recordedFrames, true))
+            {
+                return false;
+            }
+
+            File video = this.findRecordedVideo(folder);
+
+            if (video == null)
+            {
+                return false;
+            }
+
+            return VideoMuxer.muxTracks(video, java.util.Arrays.asList(filmTrack, minecraftTrack), java.util.Arrays.asList("Film", "Minecraft"), this.movieName, this.profile) != null;
+        }
+        catch (Throwable e)
+        {
+            e.printStackTrace();
+
+            return false;
+        }
+        finally
+        {
+            filmTrack.delete();
+            minecraftTrack.delete();
         }
     }
 

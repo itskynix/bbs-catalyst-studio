@@ -41,6 +41,7 @@ public class GuiState
         Window window = MinecraftClient.getInstance().getWindow();
 
         RenderSystem.viewport(0, 0, window.getFramebufferWidth(), window.getFramebufferHeight());
+        GL11.glViewport(0, 0, window.getFramebufferWidth(), window.getFramebufferHeight());
 
         if (!hasBase)
         {

@@ -62,6 +62,7 @@ public class GlStateGuard
     {
         GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, this.framebuffer);
         RenderSystem.viewport(this.viewport[0], this.viewport[1], this.viewport[2], this.viewport[3]);
+        GL11.glViewport(this.viewport[0], this.viewport[1], this.viewport[2], this.viewport[3]);
 
         if (this.scissor)
         {

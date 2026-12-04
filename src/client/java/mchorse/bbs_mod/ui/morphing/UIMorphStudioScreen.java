@@ -13,6 +13,7 @@ import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.forms.categories.FormCategory;
 import mchorse.bbs_mod.forms.categories.RecentFormCategory;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.landing.LandingBackdrop;
@@ -24,6 +25,9 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIClickable;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIMessageOverlayPanel;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIPromptOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
@@ -35,13 +39,17 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.utils.keys.KeyAction;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
+import mchorse.bbs_mod.utils.resources.PlayerSkins;
 import org.lwjgl.glfw.GLFW;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 public class UIMorphStudioScreen extends UIElement
 {
@@ -76,6 +84,8 @@ public class UIMorphStudioScreen extends UIElement
     private final UIIcon editBtn;
     private final UIIcon copyBtn;
     private final UIIcon resetBtn;
+    private final UIIcon skinBtn;
+    private boolean skinLoading;
     private final UIButton morphBtn;
 
     private final UIElement rightPanel;
@@ -88,6 +98,8 @@ public class UIMorphStudioScreen extends UIElement
     private static final Set<String> FOLDED = new HashSet<>();
 
     private static int cardSize = 104;
+    private static final Pattern PLAYER_MODEL = Pattern.compile("^player/(alex|steve)(_[a-z0-9_]+)?$");
+
     private static final int CARD_MIN = 56;
     private static final int CARD_MAX = 160;
     private static final int CARD_STEP = 8;
@@ -186,7 +198,11 @@ public class UIMorphStudioScreen extends UIElement
         this.resetBtn.tooltip(UIKeys.MORPH_STUDIO_RESET);
         this.resetBtn.relative(metaActions).x(72).y(0).wh(20, 20);
 
-        metaActions.add(this.favoriteBtn, this.editBtn, this.copyBtn, this.resetBtn);
+        this.skinBtn = new UIIcon(Icons.DOWNLOAD, (b) -> this.promptSkin());
+        this.skinBtn.tooltip(UIKeys.MORPH_STUDIO_SKIN_TOOLTIP);
+        this.skinBtn.relative(metaActions).x(96).y(0).wh(20, 20);
+
+        metaActions.add(this.favoriteBtn, this.editBtn, this.copyBtn, this.resetBtn, this.skinBtn);
 
         this.morphBtn = new UIButton(picker ? UIKeys.MORPH_STUDIO_PICK_BUTTON : UIKeys.MORPH_STUDIO_MORPH_BUTTON, (b) -> this.morphInto(this.selectedForm))
         {
@@ -350,6 +366,117 @@ public class UIMorphStudioScreen extends UIElement
         if (form != null)
         {
             Window.setClipboard(FormUtils.toData(form));
+        }
+    }
+
+    public void promptSkin()
+    {
+        if (this.skinLoading)
+        {
+            return;
+        }
+
+        UIPromptOverlayPanel panel = new UIPromptOverlayPanel(UIKeys.MORPH_STUDIO_SKIN_TITLE, UIKeys.MORPH_STUDIO_SKIN_MESSAGE, (name) ->
+        {
+            String nickname = name == null ? "" : name.trim();
+
+            if (!PlayerSkins.isNickname(nickname))
+            {
+                this.skinError(UIKeys.MORPH_STUDIO_SKIN_INVALID);
+
+                return;
+            }
+
+            this.downloadSkin(nickname);
+        });
+
+        UIOverlay.addOverlay(this.getContext(), panel);
+    }
+
+    private void downloadSkin(String nickname)
+    {
+        this.skinLoading = true;
+        this.skinBtn.setEnabled(false);
+
+        boolean queued = PlayerSkins.request(PlayerSkins.link(nickname), nickname, (loaded) -> this.finishSkin(nickname, loaded));
+
+        if (!queued)
+        {
+            this.finishSkin(nickname, PlayerSkins.getFile(nickname) != null);
+        }
+    }
+
+    private void finishSkin(String nickname, boolean loaded)
+    {
+        this.skinLoading = false;
+        this.skinBtn.setEnabled(true);
+
+        File file = PlayerSkins.getFile(nickname);
+
+        if (!loaded || file == null)
+        {
+            this.skinError(UIKeys.MORPH_STUDIO_SKIN_NOT_FOUND.format(nickname));
+
+            return;
+        }
+
+        this.wearSkin(nickname, isSlim(file));
+    }
+
+    private void wearSkin(String nickname, boolean slim)
+    {
+        String wanted = slim ? "alex" : "steve";
+        ModelForm form;
+
+        if (this.selectedForm instanceof ModelForm current && PLAYER_MODEL.matcher(current.model.get()).matches())
+        {
+            form = (ModelForm) FormUtils.copy(current);
+            form.model.set(current.model.get().replaceFirst("^player/(alex|steve)", "player/" + wanted));
+        }
+        else
+        {
+            form = new ModelForm();
+            form.model.set("player/" + wanted);
+        }
+
+        form.texture.set(PlayerSkins.link(nickname));
+
+        this.selectForm(form);
+        UIUtils.playClick();
+    }
+
+    private void skinError(IKey message)
+    {
+        UIOverlay.addOverlay(this.getContext(), new UIMessageOverlayPanel(UIKeys.MORPH_STUDIO_SKIN_TITLE, message));
+    }
+
+    private static boolean isSlim(File file)
+    {
+        try
+        {
+            BufferedImage image = ImageIO.read(file);
+
+            if (image == null || image.getWidth() != image.getHeight() || image.getWidth() < 64)
+            {
+                return false;
+            }
+
+            int unit = image.getWidth() / 64;
+            int[][] pixels = {{54, 20}, {55, 20}, {54, 31}, {55, 31}};
+
+            for (int[] pixel : pixels)
+            {
+                if ((image.getRGB(pixel[0] * unit, pixel[1] * unit) >>> 24) != 0)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+        catch (Exception e)
+        {
+            return false;
         }
     }
 

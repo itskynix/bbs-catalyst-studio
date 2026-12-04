@@ -1025,6 +1025,15 @@ public class BBSModClient implements ClientModInitializer
 
             mchorse.bbs_mod.recap.RecapWriter.shutdown();
         });
+        //? if >=1.21 {
+        /*mchorse.bbs_mod.utils.VersionCompat.addLiveLookup(() ->
+        {
+            MinecraftClient mc = MinecraftClient.getInstance();
+
+            return mc != null && mc.isOnThread() && mc.world != null ? mc.world.getRegistryManager() : null;
+        });
+        *///?}
+
         ClientLifecycleEvents.CLIENT_STARTED.register((e) ->
         {
             BBSRendering.setupFramebuffer();

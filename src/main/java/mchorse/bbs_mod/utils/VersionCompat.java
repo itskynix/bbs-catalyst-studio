@@ -48,7 +48,34 @@ import net.minecraft.item.FoodComponent;
 public class VersionCompat
 {
     //? if >=1.21 {
-    /*private static RegistryWrapper.WrapperLookup builtin;
+    /*private static final java.util.List<java.util.function.Supplier<RegistryWrapper.WrapperLookup>> LIVE = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    public static void addLiveLookup(java.util.function.Supplier<RegistryWrapper.WrapperLookup> supplier)
+    {
+        LIVE.add(supplier);
+    }
+
+    private static RegistryWrapper.WrapperLookup liveLookup()
+    {
+        for (java.util.function.Supplier<RegistryWrapper.WrapperLookup> supplier : LIVE)
+        {
+            try
+            {
+                RegistryWrapper.WrapperLookup lookup = supplier.get();
+
+                if (lookup != null)
+                {
+                    return lookup;
+                }
+            }
+            catch (Exception e)
+            {}
+        }
+
+        return null;
+    }
+
+    private static RegistryWrapper.WrapperLookup builtin;
 
     public static RegistryWrapper.WrapperLookup lookup(World world)
     {
@@ -70,7 +97,9 @@ public class VersionCompat
     public static DynamicOps<NbtElement> nbtOps()
     {
         //? if >=1.21 {
-        /*return RegistryOps.of(NbtOps.INSTANCE, lookup(null));
+        /*RegistryWrapper.WrapperLookup live = liveLookup();
+
+        return RegistryOps.of(NbtOps.INSTANCE, live != null ? live : lookup(null));
         *///?} else {
         return NbtOps.INSTANCE;
         //?}

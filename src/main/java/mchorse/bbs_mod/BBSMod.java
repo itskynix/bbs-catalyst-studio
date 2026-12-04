@@ -158,6 +158,8 @@ public class BBSMod implements ModInitializer
     public static final String MOD_ID = "bbs";
     public static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("bbs_mod");
 
+    private static volatile net.minecraft.server.MinecraftServer registryServer;
+
     public static final EventBus events = new EventBus();
 
     private static ActionManager actions;
@@ -640,6 +642,16 @@ public class BBSMod implements ModInitializer
         });
 
         ServerLifecycleEvents.SERVER_STARTED.register((event) -> worldFolder = event.getSavePath(WorldSavePath.ROOT).toFile());
+        //? if >=1.21 {
+        /*ServerLifecycleEvents.SERVER_STARTED.register((started) -> registryServer = started);
+        ServerLifecycleEvents.SERVER_STOPPED.register((stopped) -> registryServer = null);
+        mchorse.bbs_mod.utils.VersionCompat.addLiveLookup(() ->
+        {
+            net.minecraft.server.MinecraftServer server = registryServer;
+
+            return server != null && server.isOnThread() ? server.getRegistryManager() : null;
+        });
+        *///?}
         ServerPlayConnectionEvents.JOIN.register((a, b, c) ->
         {
             mchorse.bbs_mod.network.EditSessions.start(a.getPlayer());

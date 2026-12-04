@@ -197,11 +197,11 @@ public class PlayerSkins
         }
     }
 
-    public static void request(Link link, String nickname, Consumer<Boolean> callback)
+    public static boolean request(Link link, String nickname, Consumer<Boolean> callback)
     {
         if (folder == null || !isNickname(nickname) || !pending.add(nickname.toLowerCase()))
         {
-            return;
+            return false;
         }
 
         String url = skinUrlFromOnlinePlayers(nickname);
@@ -230,6 +230,8 @@ public class PlayerSkins
                 MinecraftClient.getInstance().execute(() -> callback.accept(result));
             }
         });
+
+        return true;
     }
 
     private static boolean fetch(Link link, String nickname, String onlineUrl) throws Exception

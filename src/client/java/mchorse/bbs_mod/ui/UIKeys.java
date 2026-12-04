@@ -3151,6 +3151,11 @@ public class UIKeys
     public static final IKey MORPH_STUDIO_HEADER = L10n.lang("bbs.ui.morph_studio.header");
     public static final IKey MORPH_STUDIO_COPY = L10n.lang("bbs.ui.morph_studio.copy");
     public static final IKey MORPH_STUDIO_RESET = L10n.lang("bbs.ui.morph_studio.reset");
+    public static final IKey MORPH_STUDIO_SKIN_TOOLTIP = L10n.lang("bbs.ui.morph_studio.skin_tooltip");
+    public static final IKey MORPH_STUDIO_SKIN_TITLE = L10n.lang("bbs.ui.morph_studio.skin_title");
+    public static final IKey MORPH_STUDIO_SKIN_MESSAGE = L10n.lang("bbs.ui.morph_studio.skin_message");
+    public static final IKey MORPH_STUDIO_SKIN_INVALID = L10n.lang("bbs.ui.morph_studio.skin_invalid");
+    public static final IKey MORPH_STUDIO_SKIN_NOT_FOUND = L10n.lang("bbs.ui.morph_studio.skin_not_found");
     public static final IKey MORPH_TYPE_MODEL = L10n.lang("bbs.ui.morph_studio.type.model");
     public static final IKey MORPH_TYPE_CREATURE = L10n.lang("bbs.ui.morph_studio.type.creature");
     public static final IKey MORPH_TYPE_PRODUCTION = L10n.lang("bbs.ui.morph_studio.type.production");
