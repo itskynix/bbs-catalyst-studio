@@ -38,7 +38,7 @@ public final class SceneDebugRenderer
         }
 
         MatrixStack stack = context.matrixStack();
-        float transition = context.tickDelta();
+        float transition = context./*$ wtd*/tickDelta()/**/;
 
         double x = scene.getOriginX() - camera.getPos().x;
         double y = scene.getOriginY() - camera.getPos().y;

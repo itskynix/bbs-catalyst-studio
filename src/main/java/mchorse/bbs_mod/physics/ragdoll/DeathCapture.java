@@ -5,6 +5,8 @@ import mchorse.bbs_mod.actions.ActionRecorder;
 import mchorse.bbs_mod.entity.ActorEntity;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import mchorse.bbs_mod.network.BBSNetworking;
+import mchorse.bbs_mod.utils.Ids;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.damage.DamageSource;
@@ -18,7 +20,7 @@ import java.util.WeakHashMap;
 
 public final class DeathCapture
 {
-    public static final Identifier ID = new Identifier("bbs_physics", "death");
+    public static final Identifier ID = BBSNetworking.s2c(Ids.of("bbs_physics", "death"));
     private static final Map<ActionRecorder, String> owners = new WeakHashMap<>();
     private static final ThreadLocal<Impact> impact = new ThreadLocal<>();
 
@@ -68,9 +70,11 @@ public final class DeathCapture
             payload.writeInt(clock.bbs_physics$getTick() - recorder.getInitialTick());
             payload.writeDouble(point.x).writeDouble(point.y).writeDouble(point.z);
             payload.writeDouble(direction.x).writeDouble(direction.y).writeDouble(direction.z);
-            ServerPlayNetworking.send(player, ID, buf);
+            BBSNetworking.send(player, ID, buf);
         }
     }
+
+    public static void init() {}
 
     private DeathCapture() {}
 }

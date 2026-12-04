@@ -5,7 +5,7 @@ import mchorse.bbs_mod.camera.data.Point;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import mchorse.bbs_mod.network.BBSClientNetworking;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import mchorse.bbs_mod.physics.actions.DeathActionClip;
 import mchorse.bbs_mod.physics.ragdoll.DeathReplay;
@@ -29,7 +29,7 @@ public final class PhysicsDeaths
 
     public static void init()
     {
-        ClientPlayNetworking.registerGlobalReceiver(DeathCapture.ID, (client, handler, buf, sender) ->
+        BBSClientNetworking.registerReceiver(DeathCapture.ID, (client, buf) ->
         {
             String filmId = buf.readString();
             String victim = buf.readString();

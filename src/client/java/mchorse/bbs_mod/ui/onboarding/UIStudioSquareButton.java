@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.onboarding;
 
+import mchorse.bbs_mod.utils.Ids;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.l10n.L10n;
 import net.minecraft.client.MinecraftClient;
@@ -14,7 +15,7 @@ import java.io.InputStream;
 
 public class UIStudioSquareButton extends ButtonWidget
 {
-    private static final Identifier LOGO = new Identifier("bbs", "icon.png");
+    private static final Identifier LOGO = Ids.of("bbs", "icon.png");
 
     private static int logoWidth = -1;
     private static int logoHeight;

@@ -72,7 +72,11 @@ public final class BbsMobSilhouette
         MobRig rig = renderer.getRig();
         if (rig == null) return unknown("no mob rig for the villager renderer");
         if (entity.hasCustomName()) return unknown("villager with custom name");
+        //? if >=1.21 {
+        /*for (var stack : entity.getEquippedItems()) if (!stack.isEmpty()) return unknown("villager with equipment");
+        *///?} else {
         for (var stack : entity.getItemsEquipped()) if (!stack.isEmpty()) return unknown("villager with equipment");
+        //?}
         if (entity instanceof ISelectorOwnerProvider provider)
         {
             provider.getOwner().check();
@@ -143,7 +147,11 @@ public final class BbsMobSilhouette
     private static final class VertexSignature implements VertexConsumer
     {
         final BbsModelSilhouette.Signature signature = new BbsModelSilhouette.Signature();
+        //? if >=1.21 {
+        /*@Override public VertexConsumer vertex(float x, float y, float z)
+        *///?} else {
         @Override public VertexConsumer vertex(double x, double y, double z)
+        //?}
         {
             if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z))
                 throw new IllegalArgumentException("Non-finite evaluated vertex");
@@ -155,8 +163,10 @@ public final class BbsMobSilhouette
         @Override public VertexConsumer overlay(int u, int v) { return this; }
         @Override public VertexConsumer light(int u, int v) { return this; }
         @Override public VertexConsumer normal(float x, float y, float z) { return this; }
+        //? if <1.21 {
         @Override public void next() { signature.word(4); }
         @Override public void fixedColor(int r, int g, int b, int a) { color(r, g, b, a); }
         @Override public void unfixColor() { signature.word(5); }
+        //?}
     }
 }

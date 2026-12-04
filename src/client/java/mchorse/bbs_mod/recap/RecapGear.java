@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.recap;
 
+import mchorse.bbs_mod.utils.VersionCompat;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.item.ItemStack;
@@ -395,7 +396,7 @@ public class RecapGear
             {
                 ItemStack stack = list.get(c).stack;
 
-                ids[c] = stack.isEmpty() ? -1 : pool.putString(stack.writeNbt(new NbtCompound()).toString());
+                ids[c] = stack.isEmpty() ? -1 : pool.putString(VersionCompat.stackToNbt(stack).toString());
             }
 
             slotIds[slot] = ids;
@@ -546,7 +547,7 @@ public class RecapGear
 
         try
         {
-            return ItemStack.fromNbt(StringNbtReader.parse(text));
+            return VersionCompat.stackFromNbt(StringNbtReader.parse(text));
         }
         catch (Exception e)
         {

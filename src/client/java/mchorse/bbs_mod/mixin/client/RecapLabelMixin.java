@@ -15,7 +15,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class RecapLabelMixin
 {
     @Inject(method = "renderLabelIfPresent", at = @At("HEAD"), cancellable = true)
+    //? if >=1.21 {
+    /*private void bbs$recapLabel(Entity entity, Text text, MatrixStack matrices, VertexConsumerProvider consumers, int light, float tickDelta, CallbackInfo info)
+    *///?} else {
     private void bbs$recapLabel(Entity entity, Text text, MatrixStack matrices, VertexConsumerProvider consumers, int light, CallbackInfo info)
+    //?}
     {
         if (RecapDress.isUnlabelled(entity))
         {

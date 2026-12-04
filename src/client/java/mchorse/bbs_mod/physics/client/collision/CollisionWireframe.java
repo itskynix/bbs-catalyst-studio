@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.physics.client.collision;
 
+import mchorse.bbs_mod.utils.Bufs;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.physics.BBSPhysicsSettings;
 import mchorse.bbs_mod.physics.collision.CollisionKind;
@@ -68,10 +69,10 @@ public final class CollisionWireframe
         float y2 = half.y;
         float z2 = half.z;
 
-        BufferBuilder builder = Tessellator.getInstance().getBuffer();
+        BufferBuilder builder;
 
         RenderSystem.setShader(GameRenderer::getPositionColorProgram);
-        builder.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
+        builder = Bufs.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
 
         Draw.fillBox(builder, stack, x1 - t, y1 - t, z1 - t, x1 + t, y2 + t, z1 + t, red, green, blue, alpha);
         Draw.fillBox(builder, stack, x2 - t, y1 - t, z1 - t, x2 + t, y2 + t, z1 + t, red, green, blue, alpha);
@@ -86,7 +87,7 @@ public final class CollisionWireframe
             Draw.fillBox(builder, stack, x2 - t, y - t, z1 - t, x2 + t, y + t, z2 + t, red, green, blue, alpha);
         }
 
-        BufferRenderer.drawWithGlobalProgram(builder.end());
+        Bufs.draw(builder);
     }
 
     private static int flatAxis(Vector3f half)
@@ -110,17 +111,17 @@ public final class CollisionWireframe
         float hv = half.get(v);
         float at = Math.signum(surface) * half.get(axis);
 
-        BufferBuilder builder = Tessellator.getInstance().getBuffer();
+        BufferBuilder builder;
 
         RenderSystem.setShader(GameRenderer::getPositionColorProgram);
-        builder.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
+        builder = Bufs.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
 
         bar(builder, stack, axis, u, v, -hu - t, hu + t, -hv - t, -hv + t, at, red, green, blue, alpha);
         bar(builder, stack, axis, u, v, -hu - t, hu + t, hv - t, hv + t, at, red, green, blue, alpha);
         bar(builder, stack, axis, u, v, -hu - t, -hu + t, -hv - t, hv + t, at, red, green, blue, alpha);
         bar(builder, stack, axis, u, v, hu - t, hu + t, -hv - t, hv + t, at, red, green, blue, alpha);
 
-        BufferRenderer.drawWithGlobalProgram(builder.end());
+        Bufs.draw(builder);
     }
 
     private static void bar(BufferBuilder builder, MatrixStack stack, int axis, int u, int v, float u1, float u2, float v1, float v2, float at, float red, float green, float blue, float alpha)
@@ -258,17 +259,17 @@ public final class CollisionWireframe
 
     private static BufferBuilder begin()
     {
-        BufferBuilder builder = Tessellator.getInstance().getBuffer();
+        BufferBuilder builder;
 
         RenderSystem.setShader(GameRenderer::getPositionColorProgram);
-        builder.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
+        builder = Bufs.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
 
         return builder;
     }
 
     private static void end(BufferBuilder builder)
     {
-        BufferRenderer.drawWithGlobalProgram(builder.end());
+        Bufs.draw(builder);
     }
 
     private static float lineThickness()

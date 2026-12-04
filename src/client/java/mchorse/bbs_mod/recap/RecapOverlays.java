@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.recap;
 
+import mchorse.bbs_mod.utils.ModelViewStack;
+import mchorse.bbs_mod.utils.Bufs;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.systems.VertexSorter;
@@ -99,7 +101,11 @@ public final class RecapOverlays
     {
         if (immediate == null)
         {
+            //? if >=1.21 {
+            /*immediate = VertexConsumerProvider.immediate(new net.minecraft.client.util.BufferAllocator(262144));
+            *///?} else {
             immediate = VertexConsumerProvider.immediate(new BufferBuilder(262144));
+            //?}
         }
 
         try
@@ -123,10 +129,8 @@ public final class RecapOverlays
 
         Matrix4f projection = new Matrix4f(RenderSystem.getProjectionMatrix());
         VertexSorter sorting = RenderSystem.getVertexSorting();
-        MatrixStack view = RenderSystem.getModelViewStack();
-
-        view.push();
-        view.loadIdentity();
+        ModelViewStack.push();
+        ModelViewStack.loadIdentity();
         RenderSystem.applyModelViewMatrix();
         RenderSystem.setProjectionMatrix(new Matrix4f().ortho(0F, 1F, 0F, 1F, -1F, 1F), VertexSorter.BY_Z);
         RenderSystem.disableDepthTest();
@@ -164,21 +168,21 @@ public final class RecapOverlays
         RenderSystem.disableBlend();
         RenderSystem.depthMask(true);
         RenderSystem.enableDepthTest();
-        view.pop();
+        ModelViewStack.pop();
         RenderSystem.applyModelViewMatrix();
         RenderSystem.setProjectionMatrix(projection, sorting);
     }
 
     private static void quad(int texture, float alpha)
     {
-        BufferBuilder builder = Tessellator.getInstance().getBuffer();
+        BufferBuilder builder;
 
         RenderSystem.setShaderTexture(0, texture);
-        builder.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE_COLOR);
-        builder.vertex(0D, 0D, 0D).texture(0F, 0F).color(1F, 1F, 1F, alpha).next();
-        builder.vertex(1D, 0D, 0D).texture(1F, 0F).color(1F, 1F, 1F, alpha).next();
-        builder.vertex(1D, 1D, 0D).texture(1F, 1F).color(1F, 1F, 1F, alpha).next();
-        builder.vertex(0D, 1D, 0D).texture(0F, 1F).color(1F, 1F, 1F, alpha).next();
-        BufferRenderer.drawWithGlobalProgram(builder.end());
+        builder = Bufs.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE_COLOR);
+        builder.vertex(0F, 0F, 0F).texture(0F, 0F).color(1F, 1F, 1F, alpha)/*$ nx*/.next()/**/;
+        builder.vertex(1F, 0F, 0F).texture(1F, 0F).color(1F, 1F, 1F, alpha)/*$ nx*/.next()/**/;
+        builder.vertex(1F, 1F, 0F).texture(1F, 1F).color(1F, 1F, 1F, alpha)/*$ nx*/.next()/**/;
+        builder.vertex(0F, 1F, 0F).texture(0F, 1F).color(1F, 1F, 1F, alpha)/*$ nx*/.next()/**/;
+        Bufs.draw(builder);
     }
 }

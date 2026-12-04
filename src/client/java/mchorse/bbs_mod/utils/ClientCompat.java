@@ -12,4 +12,13 @@ public class ClientCompat
         return mc.interactionManager == null ? 4.5D : mc.interactionManager.getReachDistance();
         //?}
     }
+
+    public static net.minecraft.client.texture.Sprite effectSprite(MinecraftClient mc, net.minecraft.entity.effect.StatusEffect effect)
+    {
+        //? if >=1.21 {
+        /*return mc.getStatusEffectSpriteManager().getSprite(EffectCompat.entry(effect));
+        *///?} else {
+        return mc.getStatusEffectSpriteManager().getSprite(effect);
+        //?}
+    }
 }

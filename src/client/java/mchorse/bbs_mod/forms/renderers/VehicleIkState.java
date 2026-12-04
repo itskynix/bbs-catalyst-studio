@@ -679,7 +679,7 @@ public class VehicleIkState
 
         float wheel = (this.prevWheel + (this.wheel - this.prevWheel) * transition) * (form.invertWheelRoll.get() ? -1F : 1F);
         float steer = (float) -Math.toRadians(this.prevSteer + (this.steer - this.prevSteer) * transition);
-        float tickDelta = MinecraftClient.getInstance().getTickDelta();
+        float tickDelta = MinecraftClient.getInstance()./*$ gtd*/getTickDelta()/**/;
         String[] wheels = {form.boneWheelFL.get(), form.boneWheelFR.get(), form.boneWheelRL.get(), form.boneWheelRR.get()};
         Pose pose = new Pose();
 

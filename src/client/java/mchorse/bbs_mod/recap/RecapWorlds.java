@@ -139,7 +139,11 @@ public final class RecapWorlds
             {
                 ServerInfo info = new ServerInfo(record.worldName, record.worldTarget, ServerInfo.ServerType.OTHER);
 
+                //? if >=1.21 {
+                /*ConnectScreen.connect(new TitleScreen(), mc, ServerAddress.parse(record.worldTarget), info, false, null);
+                *///?} else {
                 ConnectScreen.connect(new TitleScreen(), mc, ServerAddress.parse(record.worldTarget), info, false);
+                //?}
             }
         }
         catch (Throwable e)

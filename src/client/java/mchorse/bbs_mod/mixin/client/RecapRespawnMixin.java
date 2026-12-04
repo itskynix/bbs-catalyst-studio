@@ -14,7 +14,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ClientPlayNetworkHandler.class)
 public class RecapRespawnMixin
 {
+    //? if >=1.21 {
+    /*@Inject(method = "onPlayerRespawn", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/MinecraftClient;joinWorld(Lnet/minecraft/client/world/ClientWorld;Lnet/minecraft/client/gui/screen/DownloadingTerrainScreen$WorldEntryReason;)V"))
+    *///?} else {
     @Inject(method = "onPlayerRespawn", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/MinecraftClient;joinWorld(Lnet/minecraft/client/world/ClientWorld;)V"))
+    //?}
     private void bbs$beginWorldSwitch(PlayerRespawnS2CPacket packet, CallbackInfo info)
     {
         if (RecapScene.isActive() && MinecraftClient.getInstance().currentScreen instanceof UIScreen)

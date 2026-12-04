@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.recap;
 
+import mchorse.bbs_mod.utils.Ids;
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.yggdrasil.ProfileResult;
 import mchorse.bbs_mod.BBSMod;
@@ -542,7 +543,7 @@ public final class RecapDress
                 SLIM.add(name);
             }
 
-            id = new Identifier("bbs", "recap_skin/" + name.replaceAll("[^a-z0-9_.]", "_"));
+            id = Ids.of("bbs", "recap_skin/" + name.replaceAll("[^a-z0-9_.]", "_"));
             MinecraftClient.getInstance().getTextureManager().registerTexture(id, texture);
         }
         catch (IOException e)

@@ -250,9 +250,17 @@ public final class FormBounds
         }
 
         EntityDimensions dimensions = type.getDimensions();
+        //? if >=1.21 {
+        /*float half = dimensions.width() * 0.5F;
+        *///?} else {
         float half = dimensions.width * 0.5F;
+        //?}
 
+        //? if >=1.21 {
+        /*return List.of(box(-half, 0F, -half, half, dimensions.height(), half));
+        *///?} else {
         return List.of(box(-half, 0F, -half, half, dimensions.height, half));
+        //?}
     }
 
     private static int[] painted(TextureAlpha alpha, int x0, int y0, int x1, int y1)

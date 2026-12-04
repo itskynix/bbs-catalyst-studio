@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.physics.client.forms;
 
+import mchorse.bbs_mod.utils.VertexUtils;
+import mchorse.bbs_mod.utils.Bufs;
 import com.mojang.blaze3d.systems.RenderSystem;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSShaders;
@@ -213,11 +215,11 @@ public class ChainFormRenderer extends FormRenderer<ChainForm>
 
         texture.bind();
 
-        BufferBuilder builder = Tessellator.getInstance().getBuffer();
+        BufferBuilder builder;
         Matrix4f matrix = stack.peek().getPositionMatrix();
         Matrix3f normal = stack.peek().getNormalMatrix();
 
-        builder.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
+        builder = Bufs.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
 
         this.strip(builder, matrix, normal, overlay, light, width, segmentLength, true);
         this.strip(builder, matrix, normal, overlay, light, width, segmentLength, false);
@@ -225,7 +227,7 @@ public class ChainFormRenderer extends FormRenderer<ChainForm>
         RenderSystem.defaultBlendFunc();
         RenderSystem.enableBlend();
 
-        BufferRenderer.drawWithGlobalProgram(builder.end());
+        Bufs.draw(builder);
 
         gameRenderer.getLightmapTextureManager().disable();
         gameRenderer.getOverlayTexture().teardownOverlayColor();
@@ -260,12 +262,10 @@ public class ChainFormRenderer extends FormRenderer<ChainForm>
 
     private void corner(BufferBuilder builder, Matrix4f matrix, Matrix3f normal, float x, float y, float z, float u, float v, int overlay, int light, float nx, float nz)
     {
-        builder.vertex(matrix, x, y, z)
+        VertexUtils.normal(builder.vertex(matrix, x, y, z)
             .color(1F, 1F, 1F, 1F)
             .texture(u, v)
             .overlay(overlay)
-            .light(light)
-            .normal(normal, nx, 0F, nz)
-            .next();
+            .light(light), normal, nx, 0F, nz)/*$ nx*/.next()/**/;
     }
 }

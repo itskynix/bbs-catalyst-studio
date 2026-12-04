@@ -474,7 +474,7 @@ public class VehicleRide
 
         HitResult target = mc.crosshairTarget;
 
-        if (target != null && target.getType() != HitResult.Type.MISS && mc.player.getCameraPosVec(mc.getTickDelta()).distanceTo(target.getPos()) < pick.distance - 0.05F)
+        if (target != null && target.getType() != HitResult.Type.MISS && mc.player.getCameraPosVec(mc./*$ gtd*/getTickDelta()/**/).distanceTo(target.getPos()) < pick.distance - 0.05F)
         {
             return false;
         }
@@ -503,7 +503,7 @@ public class VehicleRide
 
     private static Pick pick(MinecraftClient mc)
     {
-        float delta = mc.getTickDelta();
+        float delta = mc./*$ gtd*/getTickDelta()/**/;
         Vec3d eye = mc.player.getCameraPosVec(delta);
         Vec3d look = mc.player.getRotationVec(delta);
         Vector3f direction = new Vector3f((float) look.x, (float) look.y, (float) look.z).normalize();
@@ -694,7 +694,7 @@ public class VehicleRide
         IEntity entity = pick.entity;
         ModelForm form = pick.candidate.form;
         Model model = VehicleGeometry.getModel(form);
-        float delta = mc.getTickDelta();
+        float delta = mc./*$ gtd*/getTickDelta()/**/;
         Session ride = new Session(pick.candidate);
         VehicleGeometry.Wheels wheels = VehicleGeometry.wheels(form);
         VehicleSeats.Layout layout = VehicleSeats.layout(form);

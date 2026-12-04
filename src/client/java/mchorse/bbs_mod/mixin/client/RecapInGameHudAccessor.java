@@ -38,11 +38,13 @@ public interface RecapInGameHudAccessor
     @Accessor("titleFadeOutTicks")
     int bbs$getTitleFadeOutTicks();
 
+    //? if <1.21 {
     @Accessor("scaledWidth")
     void bbs$setScaledWidth(int width);
 
     @Accessor("scaledHeight")
     void bbs$setScaledHeight(int height);
+    //?}
 
     @Invoker("renderScoreboardSidebar")
     void bbs$renderScoreboardSidebar(DrawContext context, ScoreboardObjective objective);

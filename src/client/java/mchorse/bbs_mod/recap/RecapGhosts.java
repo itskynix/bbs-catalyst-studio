@@ -257,7 +257,11 @@ public final class RecapGhosts
 
                 if (nbt.getBoolean("bbs_saddled") && entity instanceof Saddleable saddleable)
                 {
+                    //? if >=1.21 {
+                    /*saddleable.saddle(new net.minecraft.item.ItemStack(net.minecraft.item.Items.SADDLE), null);
+                    *///?} else {
                     saddleable.saddle(null);
+                    //?}
                 }
 
                 if (entity instanceof FishingBobberEntity bobber && MinecraftClient.getInstance().player != null)

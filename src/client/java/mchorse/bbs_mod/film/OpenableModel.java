@@ -331,7 +331,11 @@ public final class OpenableModel
                     }
                 }
 
+                //? if >=1.21 {
+                /*consumer.quad(stack.peek(), quad, 1F, 1F, 1F, 1F, light, overlay);
+                *///?} else {
                 consumer.quad(stack.peek(), quad, 1F, 1F, 1F, light, overlay);
+                //?}
             }
         }
     }

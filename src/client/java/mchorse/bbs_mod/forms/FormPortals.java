@@ -939,7 +939,7 @@ public class FormPortals
     private static void place(List<Window> pass)
     {
         Vec3d camera = context.camera() == null ? Vec3d.ZERO : context.camera().getPos();
-        Matrix4f toWorld = new Matrix4f().translation((float) camera.x, (float) camera.y, (float) camera.z).mul(new Matrix4f(context.matrixStack().peek().getPositionMatrix()).invert());
+        Matrix4f toWorld = new Matrix4f().translation((float) camera.x, (float) camera.y, (float) camera.z).mul(new Matrix4f(mchorse.bbs_mod.utils.WorldViewCompat.view(context)).invert());
 
         for (Window window : pass)
         {
@@ -1871,7 +1871,9 @@ public class FormPortals
                 {
                     float reach = Math.min(mc.options.getClampedViewDistance(), TERRAIN_CHUNKS) * 16F + 14F;
 
+                    //? if <1.21 {
                     SodiumPortalBridge.drawTerrain(view, modelView, source, passProjection, context.camera().getPos(), reach);
+                    //?}
                 }
 
                 RenderSystem.activeTexture(GL13.GL_TEXTURE0);

@@ -436,6 +436,7 @@ public class BBSMod implements ModInitializer
         if (mchorse.bbs_mod.physics.BBSPhysics.integrated())
         {
             events.register(new mchorse.bbs_mod.physics.BBSPhysicsAddon());
+            mchorse.bbs_mod.physics.ragdoll.DeathCapture.init();
         }
 
         actions = new ActionManager();

@@ -19,7 +19,11 @@ import net.minecraft.entity.EntityType;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.item.SpawnEggItem;
+//? if >=1.21 {
+/*import net.minecraft.particle.SimpleParticleType;
+*///?} else {
 import net.minecraft.particle.DefaultParticleType;
+//?}
 import net.minecraft.registry.Registries;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.Identifier;
@@ -103,7 +107,7 @@ public class UIFlowSlot extends UIElement
             {
                 String text = id.toString();
 
-                if (Registries.PARTICLE_TYPE.get(id) instanceof DefaultParticleType || PARTICLE_ARGUMENTS.containsKey(text))
+                if (Registries.PARTICLE_TYPE.get(id) instanceof /*$ dpt*/DefaultParticleType/**/ || PARTICLE_ARGUMENTS.containsKey(text))
                 {
                     ids.add(text);
                 }

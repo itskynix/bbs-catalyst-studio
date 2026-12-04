@@ -35,4 +35,7 @@ dependencies {
 sourceSets.client.java {
 	exclude 'mchorse/bbs_mod/mixin/client/sodium/SodiumBufferBuilderAccessor.java'
 	exclude 'mchorse/bbs_mod/mixin/client/iris/EntityVertexMixin.java'
+	exclude 'mchorse/bbs_mod/mixin/client/sodium/SodiumWorldRendererAccessor.java'
+	exclude 'mchorse/bbs_mod/mixin/client/sodium/RenderSectionManagerAccessor.java'
+	exclude 'mchorse/bbs_mod/forms/SodiumPortalBridge.java'
 }

@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.film.eye;
 
+import mchorse.bbs_mod.utils.EffectCompat;
 import mchorse.bbs_mod.film.pov.PovClip;
 import mchorse.bbs_mod.film.pov.PovGuiClip;
 import mchorse.bbs_mod.film.pov.PovSlotSet;
@@ -216,8 +217,8 @@ public class PovRecorder
                     if (handler instanceof BeaconScreenHandler beacon)
                     {
                         this.key(clip.beaconLevel, rel, beacon.getProperties());
-                        this.key(clip.primaryPower, rel, effectId(beacon.getPrimaryEffect()));
-                        this.key(clip.secondaryPower, rel, effectId(beacon.getSecondaryEffect()));
+                        this.key(clip.primaryPower, rel, effectId(EffectCompat.value(beacon.getPrimaryEffect())));
+                        this.key(clip.secondaryPower, rel, effectId(EffectCompat.value(beacon.getSecondaryEffect())));
                     }
                 }
                 case "creative" -> this.recordCreative(rel, screen);
@@ -388,7 +389,7 @@ public class PovRecorder
 
         for (StatusEffectInstance instance : active)
         {
-            String id = String.valueOf(Registries.STATUS_EFFECT.getId(instance.getEffectType()));
+            String id = String.valueOf(Registries.STATUS_EFFECT.getId(EffectCompat.type(instance)));
             PovStatusEffectsClip.Effect entry = this.effectEntries.computeIfAbsent(id, (key) -> this.effects.effects.add(key));
             int duration = instance.getDuration();
             int[] last = this.effectTimes.get(id);

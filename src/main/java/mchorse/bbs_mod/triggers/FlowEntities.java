@@ -235,7 +235,11 @@ public final class FlowEntities
     {
         try
         {
+            //? if >=1.21 {
+            /*EntitySelector selector = new EntitySelectorReader(new StringReader(v), true).read();
+            *///?} else {
             EntitySelector selector = new EntitySelectorReader(new StringReader(v)).read();
+            //?}
             ServerWorld at = world != null ? world : source != null && source.getWorld() instanceof ServerWorld w ? w : server.getOverworld();
             ServerCommandSource command = server.getCommandSource().withWorld(at).withLevel(2).withSilent();
 

@@ -878,7 +878,7 @@ public class UIFlowGraph extends UIElement
     {
         MinecraftClient mc = MinecraftClient.getInstance();
 
-        return mc.world == null ? 0F : (mc.world.getTime() % 1000000L) + mc.getTickDelta();
+        return mc.world == null ? 0F : (mc.world.getTime() % 1000000L) + mc./*$ gtd*/getTickDelta()/**/;
     }
 
     @Override

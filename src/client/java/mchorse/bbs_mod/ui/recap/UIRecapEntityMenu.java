@@ -19,7 +19,11 @@ import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.utils.colors.Colors;
 import net.minecraft.client.MinecraftClient;
+//? if >=1.21 {
+/*import net.minecraft.entity.player.PlayerModelPart;
+*///?} else {
 import net.minecraft.client.render.entity.PlayerModelPart;
+//?}
 import net.minecraft.entity.Entity;
 
 import java.util.List;

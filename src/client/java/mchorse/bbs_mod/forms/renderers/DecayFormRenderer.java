@@ -683,7 +683,7 @@ public class DecayFormRenderer extends FormRenderer<DecayForm>
                     .overlay(OverlayTexture.DEFAULT_UV)
                     .light(light)
                     .normal(d[at + 21], d[at + 22], d[at + 23])
-                    .next();
+                    /*$ nx*/.next()/**/;
             }
         }
 
@@ -761,7 +761,7 @@ public class DecayFormRenderer extends FormRenderer<DecayForm>
                     .color(tint.r, tint.g, tint.b, tint.a)
                     .texture(u, v)
                     .overlay(OverlayTexture.DEFAULT_UV)
-                    .light(light), normalMat, d[at + 21], d[at + 22], d[at + 23]).next();
+                    .light(light), normalMat, d[at + 21], d[at + 22], d[at + 23])/*$ nx*/.next()/**/;
             }
         }
 

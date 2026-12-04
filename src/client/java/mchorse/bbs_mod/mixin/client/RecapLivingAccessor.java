@@ -19,9 +19,17 @@ public interface RecapLivingAccessor
     @Accessor("lastLeaningPitch")
     void bbs$setLastLeaningPitch(float pitch);
 
+    //? if >=1.21 {
+    /*@Accessor("fallFlyingTicks")
+    *///?} else {
     @Accessor("roll")
+    //?}
     int bbs$getRoll();
 
+    //? if >=1.21 {
+    /*@Accessor("fallFlyingTicks")
+    *///?} else {
     @Accessor("roll")
+    //?}
     void bbs$setRoll(int roll);
 }

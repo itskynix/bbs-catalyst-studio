@@ -198,7 +198,7 @@ public final class PhysicsToolController
         }
 
         Map<String, IEntity> entities = panel.getController().editorController.getEntities();
-        float transition = MinecraftClient.getInstance().getTickDelta();
+        float transition = MinecraftClient.getInstance()./*$ gtd*/getTickDelta()/**/;
         Vector3f local = new Vector3f(
             (float) (origin.x - scene.getOriginX()),
             (float) (origin.y - scene.getOriginY()),

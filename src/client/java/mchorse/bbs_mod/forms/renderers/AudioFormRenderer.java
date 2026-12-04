@@ -1463,19 +1463,19 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
                 float out0 = r0 + width;
                 float out1 = r1 + width;
 
-                builder.vertex(matrix, c0 * in0, s0 * in0, 0F).color(color.r, color.g, color.b, 0F).next()/**/;
-                builder.vertex(matrix, c0 * r0, s0 * r0, 0F).color(color.r, color.g, color.b, alpha).next()/**/;
-                builder.vertex(matrix, c1 * r1, s1 * r1, 0F).color(color.r, color.g, color.b, alpha).next()/**/;
-                builder.vertex(matrix, c0 * in0, s0 * in0, 0F).color(color.r, color.g, color.b, 0F).next()/**/;
-                builder.vertex(matrix, c1 * r1, s1 * r1, 0F).color(color.r, color.g, color.b, alpha).next()/**/;
-                builder.vertex(matrix, c1 * in1, s1 * in1, 0F).color(color.r, color.g, color.b, 0F).next()/**/;
+                builder.vertex(matrix, c0 * in0, s0 * in0, 0F).color(color.r, color.g, color.b, 0F)/*$ nx*/.next()/**/;
+                builder.vertex(matrix, c0 * r0, s0 * r0, 0F).color(color.r, color.g, color.b, alpha)/*$ nx*/.next()/**/;
+                builder.vertex(matrix, c1 * r1, s1 * r1, 0F).color(color.r, color.g, color.b, alpha)/*$ nx*/.next()/**/;
+                builder.vertex(matrix, c0 * in0, s0 * in0, 0F).color(color.r, color.g, color.b, 0F)/*$ nx*/.next()/**/;
+                builder.vertex(matrix, c1 * r1, s1 * r1, 0F).color(color.r, color.g, color.b, alpha)/*$ nx*/.next()/**/;
+                builder.vertex(matrix, c1 * in1, s1 * in1, 0F).color(color.r, color.g, color.b, 0F)/*$ nx*/.next()/**/;
 
-                builder.vertex(matrix, c0 * r0, s0 * r0, 0F).color(color.r, color.g, color.b, alpha).next()/**/;
-                builder.vertex(matrix, c0 * out0, s0 * out0, 0F).color(color.r, color.g, color.b, 0F).next()/**/;
-                builder.vertex(matrix, c1 * out1, s1 * out1, 0F).color(color.r, color.g, color.b, 0F).next()/**/;
-                builder.vertex(matrix, c0 * r0, s0 * r0, 0F).color(color.r, color.g, color.b, alpha).next()/**/;
-                builder.vertex(matrix, c1 * out1, s1 * out1, 0F).color(color.r, color.g, color.b, 0F).next()/**/;
-                builder.vertex(matrix, c1 * r1, s1 * r1, 0F).color(color.r, color.g, color.b, alpha).next()/**/;
+                builder.vertex(matrix, c0 * r0, s0 * r0, 0F).color(color.r, color.g, color.b, alpha)/*$ nx*/.next()/**/;
+                builder.vertex(matrix, c0 * out0, s0 * out0, 0F).color(color.r, color.g, color.b, 0F)/*$ nx*/.next()/**/;
+                builder.vertex(matrix, c1 * out1, s1 * out1, 0F).color(color.r, color.g, color.b, 0F)/*$ nx*/.next()/**/;
+                builder.vertex(matrix, c0 * r0, s0 * r0, 0F).color(color.r, color.g, color.b, alpha)/*$ nx*/.next()/**/;
+                builder.vertex(matrix, c1 * out1, s1 * out1, 0F).color(color.r, color.g, color.b, 0F)/*$ nx*/.next()/**/;
+                builder.vertex(matrix, c1 * r1, s1 * r1, 0F).color(color.r, color.g, color.b, alpha)/*$ nx*/.next()/**/;
             }
         }
 
@@ -1525,14 +1525,14 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
             float s1 = (float) Math.sin(a1) * radius;
 
             if (axis == 0) {
-                builder.vertex(m, off, c0, s0).color(r, g, b, a).next()/**/;
-                builder.vertex(m, off, c1, s1).color(r, g, b, a).next()/**/;
+                builder.vertex(m, off, c0, s0).color(r, g, b, a)/*$ nx*/.next()/**/;
+                builder.vertex(m, off, c1, s1).color(r, g, b, a)/*$ nx*/.next()/**/;
             } else if (axis == 1) {
-                builder.vertex(m, c0, off, s0).color(r, g, b, a).next()/**/;
-                builder.vertex(m, c1, off, s1).color(r, g, b, a).next()/**/;
+                builder.vertex(m, c0, off, s0).color(r, g, b, a)/*$ nx*/.next()/**/;
+                builder.vertex(m, c1, off, s1).color(r, g, b, a)/*$ nx*/.next()/**/;
             } else {
-                builder.vertex(m, c0, s0, off).color(r, g, b, a).next()/**/;
-                builder.vertex(m, c1, s1, off).color(r, g, b, a).next()/**/;
+                builder.vertex(m, c0, s0, off).color(r, g, b, a)/*$ nx*/.next()/**/;
+                builder.vertex(m, c1, s1, off).color(r, g, b, a)/*$ nx*/.next()/**/;
             }
         }
     }

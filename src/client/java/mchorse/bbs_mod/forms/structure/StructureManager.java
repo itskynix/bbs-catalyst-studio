@@ -158,7 +158,7 @@ public class StructureManager
                 {
                     files.filter((p) -> p.getFileName().toString().endsWith(EXTENSION)).forEach((file) ->
                     {
-                        String relative = structures.relativize(file).toString().replace('\\', '/');
+                        String relative = structures.relativize(file).toString().replace(java.io.File.separatorChar, '/');
 
                         relative = relative.substring(0, relative.length() - EXTENSION.length());
                         ids.add(namespace.getFileName() + ":" + relative);
@@ -234,8 +234,10 @@ public class StructureManager
 
         try (InputStream stream = BBSMod.getProvider().getAsset(link))
         {
-            //? if >=1.20.4 {
-            return NbtIo.readCompressed(stream, /*$ nst*/NbtTagSizeTracker/**/.ofUnlimitedBytes());
+            //? if >=1.21 {
+            /*return NbtIo.readCompressed(stream, NbtSizeTracker.ofUnlimitedBytes());
+            *///?} else if >=1.20.4 {
+            return NbtIo.readCompressed(stream, NbtTagSizeTracker.ofUnlimitedBytes());
             //?} else {
             /*return NbtIo.readCompressed(stream);
             *///?}
@@ -262,8 +264,10 @@ public class StructureManager
             return null;
         }
 
-        //? if >=1.20.4 {
-        return NbtIo.readCompressed(file, /*$ nst*/NbtTagSizeTracker/**/.ofUnlimitedBytes());
+        //? if >=1.21 {
+        /*return NbtIo.readCompressed(file, NbtSizeTracker.ofUnlimitedBytes());
+        *///?} else if >=1.20.4 {
+        return NbtIo.readCompressed(file, NbtTagSizeTracker.ofUnlimitedBytes());
         //?} else {
         /*return NbtIo.readCompressed(file.toFile());
         *///?}

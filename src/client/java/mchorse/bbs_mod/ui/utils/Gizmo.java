@@ -823,7 +823,11 @@ public class Gizmo
 
     private void captureRenderMatrix(MatrixStack stack)
     {
+        //? if >=1.21 {
+        /*this.lastRenderMatrix.set(RenderSystem.getModelViewMatrix()).mul(stack.peek().getPositionMatrix());
+        *///?} else {
         this.lastRenderMatrix.set(stack.peek().getPositionMatrix());
+        //?}
         this.hasLastRenderMatrix = true;
     }
 

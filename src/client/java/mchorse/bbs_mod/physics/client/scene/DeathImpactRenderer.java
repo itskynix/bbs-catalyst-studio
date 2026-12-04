@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.physics.client.scene;
 
+import mchorse.bbs_mod.utils.Bufs;
 import com.mojang.blaze3d.systems.RenderSystem;
 import mchorse.bbs_mod.film.replays.Replay;
 import net.minecraft.client.render.*;
@@ -80,16 +81,16 @@ public final class DeathImpactRenderer
         Vector3f up = new Vector3f(direction).cross(side);
         float head = Math.min(0.2F, length * 0.3F);
         Vector3f base = new Vector3f(tip).sub(new Vector3f(direction).mul(head));
-        BufferBuilder buffer = Tessellator.getInstance().getBuffer();
+        BufferBuilder buffer;
         RenderSystem.setShader(GameRenderer::getPositionColorProgram);
-        buffer.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
+        buffer = Bufs.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
         line(buffer, stack, new Vector3f(), tip, alpha);
         for (Vector3f axis : new Vector3f[] {side, up})
         {
             line(buffer, stack, tip, new Vector3f(base).add(new Vector3f(axis).mul(head * 0.5F)), alpha);
             line(buffer, stack, tip, new Vector3f(base).sub(new Vector3f(axis).mul(head * 0.5F)), alpha);
         }
-        BufferRenderer.drawWithGlobalProgram(buffer.end());
+        Bufs.draw(buffer);
     }
 
     private static void line(BufferBuilder buffer, MatrixStack stack, Vector3f a, Vector3f b, float alpha)

@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.recap;
 
+import mchorse.bbs_mod.utils.VersionCompat;
 import mchorse.bbs_mod.mixin.client.RecapEntityFlagInvoker;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
@@ -529,7 +530,7 @@ public class RecapEntities
             sig = (sig ^ stack.getCount()) * 1099511628211L;
             sig = (sig ^ stack.getDamage()) * 1099511628211L;
 
-            NbtCompound tag = stack.getNbt();
+            NbtCompound tag = VersionCompat.getStackData(stack);
 
             if (tag != null)
             {

@@ -18,7 +18,11 @@ public final class PovCreativePages
 
         try
         {
+            //? if >=1.21 {
+            /*return (group instanceof net.fabricmc.fabric.impl.itemgroup.FabricItemGroupImpl fabric ? fabric.fabric_getPage() : 0) == page;
+            *///?} else {
             return (group instanceof net.fabricmc.fabric.impl.itemgroup.FabricItemGroup fabric ? fabric.getPage() : 0) == page;
+            //?}
         }
         catch (LinkageError e)
         {
@@ -34,9 +38,17 @@ public final class PovCreativePages
         {
             try
             {
+                //? if >=1.21 {
+                /*if (group instanceof net.fabricmc.fabric.impl.itemgroup.FabricItemGroupImpl fabric)
+                *///?} else {
                 if (group instanceof net.fabricmc.fabric.impl.itemgroup.FabricItemGroup fabric)
+                //?}
                 {
+                    //? if >=1.21 {
+                    /*pages = Math.max(pages, fabric.fabric_getPage() + 1);
+                    *///?} else {
                     pages = Math.max(pages, fabric.getPage() + 1);
+                    //?}
                 }
             }
             catch (LinkageError e)
@@ -52,7 +64,11 @@ public final class PovCreativePages
     {
         try
         {
+            //? if >=1.21 {
+            /*return screen instanceof net.fabricmc.fabric.api.client.itemgroup.v1.FabricCreativeInventoryScreen fabric ? fabric.getCurrentPage() : 0;
+            *///?} else {
             return screen instanceof net.fabricmc.fabric.impl.client.itemgroup.CreativeGuiExtensions fabric ? fabric.fabric_currentPage() : 0;
+            //?}
         }
         catch (LinkageError e)
         {

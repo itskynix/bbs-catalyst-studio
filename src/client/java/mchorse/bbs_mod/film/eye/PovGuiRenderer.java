@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.film.eye;
 
+import mchorse.bbs_mod.utils.EffectCompat;
+import mchorse.bbs_mod.utils.ClientCompat;
 import com.mojang.blaze3d.systems.RenderSystem;
 import mchorse.bbs_mod.film.pov.PovClip;
 import mchorse.bbs_mod.film.pov.PovGuiClip;
@@ -108,9 +110,9 @@ public final class PovGuiRenderer
     private static final Identifier RECIPE_BOOK = Ids.of("minecraft", "textures/gui/recipe_book.png");
 
     private static final StatusEffect[][] BEACON_POWERS = {
-        {StatusEffects.SPEED, StatusEffects.HASTE},
-        {StatusEffects.RESISTANCE, StatusEffects.JUMP_BOOST},
-        {StatusEffects.STRENGTH}
+        {EffectCompat.value(StatusEffects.SPEED), EffectCompat.value(StatusEffects.HASTE)},
+        {EffectCompat.value(StatusEffects.RESISTANCE), EffectCompat.value(StatusEffects.JUMP_BOOST)},
+        {EffectCompat.value(StatusEffects.STRENGTH)}
     };
 
     private static final int SLOT_HIGHLIGHT = 0x80FFFFFF;
@@ -394,7 +396,7 @@ public final class PovGuiRenderer
             accessor.bbs$setButtonsActive(PovClip.flag(clip.buttonsActive, rel, rel >= PovGuiClip.DEATH_BUTTONS_DELAY));
         }
 
-        holder.screen.render(context, mouseX, mouseY, mc.getTickDelta());
+        holder.screen.render(context, mouseX, mouseY, mc./*$ gtd*/getTickDelta()/**/);
 
         if (holder.screen instanceof HandledScreen<?> handled)
         {
@@ -960,7 +962,7 @@ public final class PovGuiRenderer
 
         boolean secondaryOpen = level >= 4 && primary != null;
 
-        drawBeaconButton(context, batcher, mc, StatusEffects.REGENERATION, x0 + 167 - 23, y0 + 47, secondary == StatusEffects.REGENERATION, !secondaryOpen, mouseX, mouseY);
+        drawBeaconButton(context, batcher, mc, EffectCompat.value(StatusEffects.REGENERATION), x0 + 167 - 23, y0 + 47, secondary == EffectCompat.value(StatusEffects.REGENERATION), !secondaryOpen, mouseX, mouseY);
         drawBeaconButton(context, batcher, mc, primary, x0 + 167 + 24 - 23, y0 + 47, primary != null && secondary == primary, !secondaryOpen, mouseX, mouseY);
 
         drawBeaconButton(context, batcher, mc, null, x0 + 164, y0 + 107, false, primary == null, mouseX, mouseY);
@@ -1005,7 +1007,7 @@ public final class PovGuiRenderer
 
         if (effect != null)
         {
-            Sprite icon = mc.getStatusEffectSpriteManager().getSprite(effect);
+            Sprite icon = ClientCompat.effectSprite(mc, effect);
 
             context.drawSprite(x + 2, y + 2, 0, 18, 18, icon);
         }

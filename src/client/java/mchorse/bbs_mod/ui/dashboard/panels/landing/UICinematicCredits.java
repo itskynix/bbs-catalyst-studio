@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.dashboard.panels.landing;
 
+import mchorse.bbs_mod.utils.Ids;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.window.Window;
@@ -39,7 +40,7 @@ public class UICinematicCredits extends UIElement
 
     public static final String HEADS = "textures/credits/";
 
-    private static final Identifier STEVE = new Identifier("minecraft", "textures/entity/player/wide/steve.png");
+    private static final Identifier STEVE = Ids.of("minecraft", "textures/entity/player/wide/steve.png");
     private static final Map<String, Skin> SKINS = new HashMap<>();
     private static final int HEAD_SIZE = 54;
     private static final int TESTER_HEAD_SIZE = 44;
@@ -67,7 +68,7 @@ public class UICinematicCredits extends UIElement
     {
         return SKINS.computeIfAbsent(head, (key) ->
         {
-            Identifier own = new Identifier(BBSMod.MOD_ID, HEADS + key + ".png");
+            Identifier own = Ids.of(BBSMod.MOD_ID, HEADS + key + ".png");
 
             try
             {
