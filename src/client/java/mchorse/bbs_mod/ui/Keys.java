@@ -215,6 +215,17 @@ public class Keys
     public static final KeyCombo MODEL_EDITOR_GROUP_IK_BONES = new KeyCombo("group_ik_bones", UIKeys.MODEL_EDITOR_MODEL_GROUP_IK_BONES, GLFW.GLFW_KEY_I, GLFW.GLFW_KEY_LEFT_CONTROL).categoryKey("model_editor");
 
     public static final KeyCombo MODEL_EDITOR_PIVOT_ONLY = new KeyCombo("pivot_only", UIKeys.MODEL_EDITOR_MODEL_PIVOT_ONLY, GLFW.GLFW_KEY_P).categoryKey("model_editor");
+    public static final KeyCombo MODEL_EDITOR_STUDIO_TOOL_SELECT = new KeyCombo("studio_tool_select", UIKeys.MODEL_EDITOR_STUDIO_TOOL_SELECT, GLFW.GLFW_KEY_Q).categoryKey("model_editor");
+    public static final KeyCombo MODEL_EDITOR_STUDIO_TOOL_MOVE = new KeyCombo("studio_tool_move", UIKeys.MODEL_EDITOR_STUDIO_TOOL_MOVE, GLFW.GLFW_KEY_G).categoryKey("model_editor");
+    public static final KeyCombo MODEL_EDITOR_STUDIO_TOOL_RESIZE = new KeyCombo("studio_tool_resize", UIKeys.MODEL_EDITOR_STUDIO_TOOL_RESIZE, GLFW.GLFW_KEY_S).categoryKey("model_editor");
+    public static final KeyCombo MODEL_EDITOR_STUDIO_TOOL_ROTATE = new KeyCombo("studio_tool_rotate", UIKeys.MODEL_EDITOR_STUDIO_TOOL_ROTATE, GLFW.GLFW_KEY_R).categoryKey("model_editor");
+    public static final KeyCombo MODEL_EDITOR_STUDIO_MIRROR_X = new KeyCombo("studio_mirror_x", UIKeys.MODEL_EDITOR_STUDIO_MIRROR_X, GLFW.GLFW_KEY_X, GLFW.GLFW_KEY_LEFT_SHIFT).categoryKey("model_editor");
+    public static final KeyCombo MODEL_EDITOR_PAINT_BRUSH = new KeyCombo("paint_brush", UIKeys.MODEL_EDITOR_PAINT_TOOL_BRUSH, GLFW.GLFW_KEY_B).categoryKey("model_editor");
+    public static final KeyCombo MODEL_EDITOR_PAINT_ERASER = new KeyCombo("paint_eraser", UIKeys.MODEL_EDITOR_PAINT_TOOL_ERASER, GLFW.GLFW_KEY_E).categoryKey("model_editor");
+    public static final KeyCombo MODEL_EDITOR_PAINT_FILL = new KeyCombo("paint_fill", UIKeys.MODEL_EDITOR_PAINT_TOOL_FILL, GLFW.GLFW_KEY_G).categoryKey("model_editor");
+    public static final KeyCombo MODEL_EDITOR_PAINT_EYEDROPPER = new KeyCombo("paint_eyedropper", UIKeys.MODEL_EDITOR_PAINT_TOOL_EYEDROPPER, GLFW.GLFW_KEY_I).categoryKey("model_editor");
+    public static final KeyCombo MODEL_EDITOR_ANIMATE_PLAY = new KeyCombo("animate_play", UIKeys.MODEL_EDITOR_ANIMATE_PLAY, GLFW.GLFW_KEY_SPACE).categoryKey("model_editor");
+    public static final KeyCombo MODEL_EDITOR_ANIMATE_KEY_ADD = new KeyCombo("animate_key_add", UIKeys.MODEL_EDITOR_ANIMATE_KEY_ADD, GLFW.GLFW_KEY_K).categoryKey("model_editor");
 
     public static final KeyCombo TEXTURE_PICKER_FIND = new KeyCombo("find", UIKeys.TEXTURE_KEYS_FIND_ALL, GLFW.GLFW_KEY_F, GLFW.GLFW_KEY_LEFT_CONTROL).categoryKey("texture_picker");
 }

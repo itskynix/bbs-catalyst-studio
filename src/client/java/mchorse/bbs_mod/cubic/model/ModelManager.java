@@ -280,6 +280,15 @@ public class ModelManager implements IWatchDogListener
 
         data.put("model", model.toData());
 
+        if (instance.animations != null && !instance.animations.animations.isEmpty())
+        {
+            data.put("animations", instance.animations.toData());
+        }
+        else
+        {
+            data.remove("animations");
+        }
+
         if (!renames.isEmpty() && data.has("animations"))
         {
             renameAnimationBones(data.getMap("animations"), renames);

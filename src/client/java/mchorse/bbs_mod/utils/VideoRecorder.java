@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.compat.VeloceCompat;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.utils.UIUtils;
@@ -38,6 +39,7 @@ public class VideoRecorder
     private Process process;
     private WritableByteChannel channel;
     private boolean recording;
+    private VeloceCompat.Scope veloceRecordingScope = VeloceCompat.Scope.NO_OP;
 
     private ByteBuffer buffer;
     private int textureId = -1;
@@ -367,6 +369,8 @@ public class VideoRecorder
             os = new BufferedOutputStream(os, 256 * 1024);
             this.channel = Channels.newChannel(os);
             this.recording = true;
+            this.closeVeloceRecordingScope();
+            this.veloceRecordingScope = VeloceCompat.enterRecordingOrExportScope();
 
             UIUtils.playClick(2F);
         }
@@ -440,6 +444,7 @@ public class VideoRecorder
         }
 
         this.recording = false;
+        this.closeVeloceRecordingScope();
 
         if (finishEffects)
         {
@@ -447,6 +452,15 @@ public class VideoRecorder
         }
 
         this.serverTicks = this.lastServerTicks = 0;
+    }
+
+    private void closeVeloceRecordingScope()
+    {
+        if (this.veloceRecordingScope != null)
+        {
+            this.veloceRecordingScope.close();
+            this.veloceRecordingScope = VeloceCompat.Scope.NO_OP;
+        }
     }
 
     public void playFinishEffects()

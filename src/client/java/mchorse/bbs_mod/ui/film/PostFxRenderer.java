@@ -4,6 +4,7 @@ import mchorse.bbs_mod.utils.Bufs;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.compat.VeloceCompat;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.camera.clips.fx.FxClip;
@@ -160,7 +161,7 @@ public class PostFxRenderer
 
         GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport);
 
-        try
+        try (VeloceCompat.Scope ignored = VeloceCompat.enterPortalOrPostFxScope())
         {
             if (scratch == null)
             {
@@ -222,7 +223,7 @@ public class PostFxRenderer
         int prevRead = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
         int prevDraw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
 
-        try
+        try (VeloceCompat.Scope ignored = VeloceCompat.enterPortalOrPostFxScope())
         {
             if (scratch == null)
             {
@@ -293,7 +294,7 @@ public class PostFxRenderer
         int prevRead = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
         int prevDraw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
 
-        try
+        try (VeloceCompat.Scope ignored = VeloceCompat.enterPortalOrPostFxScope())
         {
             if (scratch == null)
             {

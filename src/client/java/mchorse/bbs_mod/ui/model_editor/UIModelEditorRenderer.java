@@ -5,6 +5,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.CameraUtils;
 import mchorse.bbs_mod.cubic.ModelInstance;
+import mchorse.bbs_mod.cubic.data.animation.Animation;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelCube;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
@@ -27,6 +28,7 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
+import mchorse.bbs_mod.ui.model_editor.paint.ModelUVRaycaster;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.Gizmo;
 import mchorse.bbs_mod.ui.utils.GizmoDrag;
@@ -34,6 +36,7 @@ import mchorse.bbs_mod.ui.utils.GizmoInteraction;
 import mchorse.bbs_mod.ui.utils.GizmoViewport;
 import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
 import mchorse.bbs_mod.ui.utils.bones.UIBonePicker;
+import mchorse.bbs_mod.utils.Bufs;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.Pair;
@@ -41,9 +44,12 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 import mchorse.bbs_mod.utils.pose.Transform;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
+import net.minecraft.client.render.VertexFormat;
+import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.item.Item;
@@ -65,7 +71,7 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
 {
     private static final float FIRST_PERSON_NEAR = 0.05F;
 
-    static final int HOVER_COLOR = Colors.setA(Colors.WHITE, 0.6F);
+    public static final int HOVER_COLOR = Colors.setA(Colors.WHITE, 0.6F);
 
     private static final float OUTLINE_THICKNESS = 1 / 256F;
 
@@ -73,6 +79,15 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
     public interface Pick
     {
         boolean pick(String bone, int cube);
+    }
+
+    public interface PaintHandler
+    {
+        boolean onPaintPress(int pixelX, int pixelY, boolean altEyedropper);
+
+        boolean onPaintDrag(int pixelX, int pixelY, boolean altEyedropper);
+
+        void onPaintRelease();
     }
 
     public record Outline(ModelNode node, int color)
@@ -91,7 +106,17 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
 
     private Supplier<List<Outline>> outlines = List::of;
 
+    private Supplier<String> selectedBone = () -> null;
+
+    private PaintHandler paintHandler;
+
     private boolean cubePicking;
+
+    private boolean showSkeleton;
+
+    private boolean paintMode;
+
+    private boolean painting3D;
 
     private ModelNode hovered;
 
@@ -164,10 +189,55 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
         return this;
     }
 
+    public UIModelEditorRenderer selectedBone(Supplier<String> selectedBone)
+    {
+        this.selectedBone = selectedBone;
+
+        return this;
+    }
+
+    public UIModelEditorRenderer paintHandler(PaintHandler handler)
+    {
+        this.paintHandler = handler;
+
+        return this;
+    }
+
     public void setCubePicking(boolean cubePicking)
     {
         this.cubePicking = cubePicking;
         this.hovered = null;
+    }
+
+    public void setAnimationPreview(Animation animation, float tick)
+    {
+        if (FormUtilsClient.getRenderer(this.form) instanceof ModelFormRenderer renderer)
+        {
+            renderer.setPreviewAnimation(animation, tick);
+        }
+    }
+
+    public void clearAnimationPreview()
+    {
+        if (FormUtilsClient.getRenderer(this.form) instanceof ModelFormRenderer renderer)
+        {
+            renderer.clearPreviewAnimation();
+        }
+    }
+
+    public void setShowSkeleton(boolean showSkeleton)
+    {
+        this.showSkeleton = showSkeleton;
+    }
+
+    public void setPaintMode(boolean paintMode)
+    {
+        this.paintMode = paintMode;
+
+        if (!paintMode)
+        {
+            this.painting3D = false;
+        }
     }
 
     public void highlight(String bone)
@@ -329,6 +399,26 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
         return ModelCubeFrames.pick(entry, group, origin, direction);
     }
 
+    private ModelUVRaycaster.Hit raycastPaint(UIContext context)
+    {
+        Model model = this.cubicModel();
+
+        if (model == null || this.bones == null)
+        {
+            return null;
+        }
+
+        Vector3f offset = new Vector3f();
+        Vector3f direction = CameraUtils.getMouseRay(this.camera.projection, this.camera.view, context.mouseX, context.mouseY, this.area.x, this.area.y, this.area.w, this.area.h, offset);
+        Vector3d position = new Vector3d(this.camera.position).add(offset);
+        Matrix4f toForm = this.toSceneMatrix(new Matrix4f()).invert();
+        Vector3f origin = toForm.transformPosition(new Vector3f((float) position.x, (float) position.y, (float) position.z));
+
+        toForm.transformDirection(direction);
+
+        return ModelUVRaycaster.raycast(model, this.bones, origin, direction, model.textureWidth, model.textureHeight);
+    }
+
     private ModelNode hoveredNode(UIContext context)
     {
         Model model = this.cubePicking && this.area.isInside(context) ? this.cubicModel() : null;
@@ -388,6 +478,76 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
         }
 
         RenderSystem.depthMask(true);
+    }
+
+    private void renderSkeletonOverlay(UIContext context)
+    {
+        if (!this.showSkeleton || this.firstPerson || this.bones == null)
+        {
+            return;
+        }
+
+        Model model = this.cubicModel();
+
+        if (model == null)
+        {
+            return;
+        }
+
+        MatrixStack stack = context.render.batcher.getContext().getMatrices();
+        String activeBone = this.selectedBone.get();
+        Vector3f childPos = new Vector3f();
+        Vector3f parentPos = new Vector3f();
+
+        RenderSystem.disableDepthTest();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.setShader(GameRenderer::getPositionColorProgram);
+
+        BufferBuilder builder = Bufs.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
+
+        for (ModelGroup group : model.getOrderedGroups())
+        {
+            if (!group.visible)
+            {
+                continue;
+            }
+
+            MatrixCacheEntry entry = this.boneEntry(group.id);
+
+            if (entry == null)
+            {
+                continue;
+            }
+
+            entry.matrix().getTranslation(childPos);
+
+            boolean isSelected = group.id.equals(activeBone);
+            float r = isSelected ? 1F : 0.35F;
+            float g = isSelected ? 0.72F : 0.85F;
+            float b = isSelected ? 0.2F : 0.98F;
+            float jointRadius = isSelected ? 0.03F : 0.02F;
+
+            if (group.parent != null)
+            {
+                MatrixCacheEntry parentEntry = this.boneEntry(group.parent.id);
+
+                if (parentEntry != null)
+                {
+                    parentEntry.matrix().getTranslation(parentPos);
+                    Draw.fillBoxTo(builder, stack, parentPos.x, parentPos.y, parentPos.z, childPos.x, childPos.y, childPos.z, 0.012F, r, g, b, 0.75F);
+                }
+            }
+
+            stack.push();
+            stack.translate(childPos.x, childPos.y, childPos.z);
+            Draw.sphere(builder, stack, jointRadius, 6, 8, r, g, b, 0.92F);
+            stack.pop();
+        }
+
+        Bufs.draw(builder);
+        RenderSystem.disableBlend();
+        RenderSystem.enableDepthTest();
     }
 
     private void renderSubtreeOutline(MatrixStack stack, Model model, ModelGroup group, int color)
@@ -748,6 +908,7 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
 
         this.hovered = this.hoveredNode(context);
         this.renderOutlines(context);
+        this.renderSkeletonOverlay(context);
 
         Gizmo.INSTANCE.setViewportHeight(this.area.h);
 
@@ -850,6 +1011,16 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
     @Override
     public void render(UIContext context)
     {
+        if (this.paintMode && this.painting3D && this.paintHandler != null && this.area.isInside(context))
+        {
+            ModelUVRaycaster.Hit hit = this.raycastPaint(context);
+
+            if (hit != null)
+            {
+                this.paintHandler.onPaintDrag(hit.pixelX(), hit.pixelY(), Window.isAltPressed());
+            }
+        }
+
         super.render(context);
 
         this.gizmo.renderSphereHighlight(context);
@@ -911,6 +1082,19 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
             return super.subMouseClicked(context);
         }
 
+        if (this.paintMode && context.mouseButton == 0 && this.paintHandler != null)
+        {
+            ModelUVRaycaster.Hit hit = this.raycastPaint(context);
+
+            if (hit != null)
+            {
+                this.painting3D = true;
+                this.paintHandler.onPaintPress(hit.pixelX(), hit.pixelY(), Window.isAltPressed());
+
+                return true;
+            }
+        }
+
         if (this.bonePicking != null)
         {
             if (context.mouseButton == 1)
@@ -969,6 +1153,18 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
     @Override
     public boolean subMouseReleased(UIContext context)
     {
+        if (this.painting3D)
+        {
+            this.painting3D = false;
+
+            if (this.paintHandler != null)
+            {
+                this.paintHandler.onPaintRelease();
+            }
+
+            return true;
+        }
+
         if (this.gizmo.mouseReleased(context))
         {
             return true;

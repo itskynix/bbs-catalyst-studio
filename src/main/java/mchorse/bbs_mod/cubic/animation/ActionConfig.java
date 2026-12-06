@@ -9,9 +9,31 @@ public class ActionConfig implements IMapSerializable
 {
     public String name = "";
     public boolean loop = true;
+    public PlaybackMode mode = PlaybackMode.LOOP;
     public float speed = 1;
     public float fade = 5;
     public int tick = 0;
+
+    public enum PlaybackMode
+    {
+        LOOP,
+        ONE_SHOT,
+        HOLD,
+        PING_PONG;
+
+        public static PlaybackMode parse(String name)
+        {
+            for (PlaybackMode value : values())
+            {
+                if (value.name().equalsIgnoreCase(name))
+                {
+                    return value;
+                }
+            }
+
+            return LOOP;
+        }
+    }
 
     public ActionConfig()
     {}
@@ -19,6 +41,21 @@ public class ActionConfig implements IMapSerializable
     public ActionConfig(String name)
     {
         this.name = name;
+    }
+
+    public PlaybackMode effectiveMode()
+    {
+        if (this.mode == null)
+        {
+            return this.loop ? PlaybackMode.LOOP : PlaybackMode.ONE_SHOT;
+        }
+
+        if (!this.loop && this.mode == PlaybackMode.LOOP)
+        {
+            return PlaybackMode.ONE_SHOT;
+        }
+
+        return this.mode;
     }
 
     @Override
@@ -35,6 +72,7 @@ public class ActionConfig implements IMapSerializable
 
             return Objects.equals(this.name, config.name)
                 && this.loop == config.loop
+                && this.effectiveMode() == config.effectiveMode()
                 && this.speed == config.speed
                 && this.fade == config.fade
                 && this.tick == config.tick;
@@ -48,6 +86,7 @@ public class ActionConfig implements IMapSerializable
         ActionConfig config = new ActionConfig(this.name);
 
         config.loop = this.loop;
+        config.mode = this.mode;
         config.speed = this.speed;
         config.fade = this.fade;
         config.tick = this.tick;
@@ -62,7 +101,7 @@ public class ActionConfig implements IMapSerializable
 
     public boolean isDefault()
     {
-        return this.loop && this.speed == 1 && this.fade == 5 && this.tick == 0;
+        return this.loop && this.effectiveMode() == PlaybackMode.LOOP && this.speed == 1 && this.fade == 5 && this.tick == 0;
     }
 
     @Override
@@ -70,6 +109,7 @@ public class ActionConfig implements IMapSerializable
     {
         data.putString("name", this.name);
         data.putBool("loop", this.loop);
+        data.putString("mode", this.effectiveMode().name());
         data.putFloat("speed", this.speed);
         data.putFloat("fade", this.fade);
         data.putInt("tick", this.tick);
@@ -83,5 +123,14 @@ public class ActionConfig implements IMapSerializable
         this.speed = data.getFloat("speed");
         this.fade = data.getFloat("fade");
         this.tick = data.getInt("tick");
+
+        if (data.has("mode"))
+        {
+            this.mode = PlaybackMode.parse(data.getString("mode"));
+        }
+        else
+        {
+            this.mode = this.loop ? PlaybackMode.LOOP : PlaybackMode.ONE_SHOT;
+        }
     }
 }
