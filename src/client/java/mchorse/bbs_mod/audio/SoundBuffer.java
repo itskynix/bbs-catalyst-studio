@@ -65,6 +65,11 @@ public class SoundBuffer
         return this.waveform;
     }
 
+    public void setWaveform(Waveform waveform)
+    {
+        this.waveform = waveform;
+    }
+
     public Wave getWave()
     {
         return this.wave;
