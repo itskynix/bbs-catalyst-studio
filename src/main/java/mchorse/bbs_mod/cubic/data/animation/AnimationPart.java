@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.cubic.data.animation;
 
+import mchorse.bbs_mod.cubic.CubicModelAnimator;
 import mchorse.bbs_mod.data.IMapSerializable;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
@@ -10,9 +11,13 @@ import mchorse.bbs_mod.math.molang.MolangParser;
 import mchorse.bbs_mod.math.molang.expressions.MolangExpression;
 import mchorse.bbs_mod.math.molang.expressions.MolangValue;
 import mchorse.bbs_mod.utils.interps.IInterp;
+import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
+import org.joml.Vector3d;
 
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 
 public class AnimationPart implements IMapSerializable
 {
@@ -101,15 +106,108 @@ public class AnimationPart implements IMapSerializable
     @Override
     public void toData(MapType data)
     {
-        data.put("translate", this.serializeChannel(this.x, this.y, this.z));
-        data.put("scale", this.serializeChannel(this.sx, this.sy, this.sz));
-        data.put("rotate", this.serializeChannel(this.rx, this.ry, this.rz));
+        ListType translate = this.serializeChannel(this.x, this.y, this.z, 0D);
+        ListType scale = this.serializeChannel(this.sx, this.sy, this.sz, 1D);
+        ListType rotate = this.serializeChannel(this.rx, this.ry, this.rz, 0D);
+
+        if (!translate.isEmpty())
+        {
+            data.put("translate", translate);
+        }
+
+        if (!scale.isEmpty())
+        {
+            data.put("scale", scale);
+        }
+
+        if (!rotate.isEmpty())
+        {
+            data.put("rotate", rotate);
+        }
     }
 
-    private ListType serializeChannel(KeyframeChannel<MolangExpression> x, KeyframeChannel<MolangExpression> y, KeyframeChannel<MolangExpression> z)
+    private ListType serializeChannel(KeyframeChannel<MolangExpression> x, KeyframeChannel<MolangExpression> y, KeyframeChannel<MolangExpression> z, double defaultValue)
     {
         ListType list = new ListType();
+        Set<Float> ticks = new TreeSet<>();
+
+        for (Keyframe<MolangExpression> kf : x.getKeyframes())
+        {
+            ticks.add(kf.getTick());
+        }
+
+        for (Keyframe<MolangExpression> kf : y.getKeyframes())
+        {
+            ticks.add(kf.getTick());
+        }
+
+        for (Keyframe<MolangExpression> kf : z.getKeyframes())
+        {
+            ticks.add(kf.getTick());
+        }
+
+        Vector3d interpValues = new Vector3d();
+
+        for (float tick : ticks)
+        {
+            Keyframe<MolangExpression> kx = this.findKeyframeAt(x, tick);
+            Keyframe<MolangExpression> ky = this.findKeyframeAt(y, tick);
+            Keyframe<MolangExpression> kz = this.findKeyframeAt(z, tick);
+            Keyframe<MolangExpression> ref = kx != null ? kx : (ky != null ? ky : kz);
+            String interpName = ref != null ? AnimationInterpolation.toName(ref.getInterpolation().getInterp()) : null;
+
+            if (interpName == null)
+            {
+                interpName = "linear";
+            }
+
+            CubicModelAnimator.interpolateList(interpValues, x, y, z, tick, defaultValue);
+
+            ListType entry = new ListType();
+
+            entry.addDouble(tick / 20D);
+            entry.addString(interpName);
+            this.writeExpressionValue(entry, kx, interpValues.x);
+            this.writeExpressionValue(entry, ky, interpValues.y);
+            this.writeExpressionValue(entry, kz, interpValues.z);
+
+            list.add(entry);
+        }
 
         return list;
+    }
+
+    private Keyframe<MolangExpression> findKeyframeAt(KeyframeChannel<MolangExpression> channel, float tick)
+    {
+        for (Keyframe<MolangExpression> kf : channel.getKeyframes())
+        {
+            if (Math.abs(kf.getTick() - tick) < 1E-4F)
+            {
+                return kf;
+            }
+        }
+
+        return null;
+    }
+
+    private void writeExpressionValue(ListType entry, Keyframe<MolangExpression> kf, double fallback)
+    {
+        if (kf == null || kf.getValue() == null)
+        {
+            entry.addDouble(fallback);
+
+            return;
+        }
+
+        MolangExpression expr = kf.getValue();
+
+        if (expr instanceof MolangValue mv && mv.expression instanceof Constant)
+        {
+            entry.addDouble(mv.get());
+        }
+        else
+        {
+            entry.add(expr.toData());
+        }
     }
 }

@@ -27,13 +27,26 @@ import mchorse.bbs_mod.ui.forms.editors.UIFormUndoHandler;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.onboarding.TourAnchors;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
+import mchorse.bbs_mod.ui.framework.elements.overlay.OverlayAnimation;
+import mchorse.bbs_mod.ui.framework.elements.overlay.SlideState;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
+import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
 import mchorse.bbs_mod.ui.framework.elements.utils.UISplitter;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIUndoKeys;
+import mchorse.bbs_mod.ui.model_editor.animate.UIAnimationEditor;
+import mchorse.bbs_mod.ui.model_editor.animate.UIAnimationTimeline;
+import mchorse.bbs_mod.ui.model_editor.paint.UIPaintEditor;
+import mchorse.bbs_mod.ui.model_editor.paint.UIPaintToolbar;
+import mchorse.bbs_mod.ui.model_editor.studio.UIStudioEditor;
+import mchorse.bbs_mod.ui.model_editor.studio.UIStudioToolbar;
+import mchorse.bbs_mod.ui.utils.SlantedShapes;
+import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 import net.minecraft.client.MinecraftClient;
@@ -49,33 +62,48 @@ public class UIModelEditorPanel extends UIDataDashboardPanel<ModelConfig>
 {
     public enum Editor
     {
-        CONFIG(Icons.GEAR, UIKeys.MODEL_EDITOR_OPEN_CONFIG_EDITOR),
-        MODEL(Icons.POSE, UIKeys.MODEL_EDITOR_OPEN_MODEL_EDITOR);
+        MODEL(Icons.POSE, UIKeys.MODEL_EDITOR_STUDIO_MODE_MODEL, UIKeys.MODEL_EDITOR_OPEN_MODEL_EDITOR),
+        PAINT(Icons.BRUSH, UIKeys.MODEL_EDITOR_STUDIO_MODE_PAINT, UIKeys.MODEL_EDITOR_STUDIO_TAB_PAINT),
+        ANIMATE(Icons.GRAPH, UIKeys.MODEL_EDITOR_STUDIO_MODE_ANIMATE, UIKeys.MODEL_EDITOR_STUDIO_TAB_ANIMATE),
+        CONFIG(Icons.GEAR, UIKeys.MODEL_EDITOR_STUDIO_MODE_CONFIG, UIKeys.MODEL_EDITOR_OPEN_CONFIG_EDITOR);
 
         public final Icon icon;
+        public final IKey shortLabel;
         public final IKey label;
 
-        Editor(Icon icon, IKey label)
+        Editor(Icon icon, IKey shortLabel, IKey label)
         {
             this.icon = icon;
+            this.shortLabel = shortLabel;
             this.label = label;
         }
     }
 
+    private static final int MODE_BAR_HEIGHT = 24;
+
     private static final Editor[] EDITORS = Editor.values();
 
-    private static Editor lastEditor = Editor.CONFIG;
+    private static Editor lastEditor = Editor.MODEL;
 
     public UIElement pane;
     public UIModelEditorRenderer renderer;
     public UISplitter splitter;
 
     private final UIElement[] editors = new UIElement[EDITORS.length];
-    private final UIIcon[] editorIcons = new UIIcon[EDITORS.length];
+    private final UIButton[] modeButtons = new UIButton[EDITORS.length];
+    private UIElement modeBar;
+
+    private SlideState panelTransition;
+    private int prevModeIndex = lastEditor.ordinal();
+    private int activeModeIndex = lastEditor.ordinal();
+    private double transitionProgress = 1D;
 
     private UIModelConfigEditor configEditor;
 
-    private UIModelGeometryEditor modelEditor;
+    private UIStudioEditor modelEditor;
+
+    private UIPaintEditor paintEditor;
+    private UIAnimationEditor animateEditor;
 
     private boolean modelDirty;
 
@@ -106,17 +134,68 @@ public class UIModelEditorPanel extends UIDataDashboardPanel<ModelConfig>
     {
         super(dashboard);
 
-        this.pane = new UIElement();
-        this.uvPane = new UIElement();
+        this.pane = new UIElement()
+        {
+            @Override
+            public void render(UIContext context)
+            {
+                int shift = UIModelEditorPanel.this.transitionShift();
+
+                if (shift == 0)
+                {
+                    super.render(context);
+
+                    return;
+                }
+
+                context.shiftX(-shift);
+
+                try
+                {
+                    super.render(context);
+                }
+                finally
+                {
+                    context.shiftX(shift);
+                }
+            }
+        };
+        this.uvPane = new UIElement()
+        {
+            @Override
+            public void render(UIContext context)
+            {
+                int shift = UIModelEditorPanel.this.transitionShift();
+
+                if (shift == 0)
+                {
+                    super.render(context);
+
+                    return;
+                }
+
+                context.shiftX(shift);
+
+                try
+                {
+                    super.render(context);
+                }
+                finally
+                {
+                    context.shiftX(-shift);
+                }
+            }
+        };
 
         TourAnchors.register("model_editor.preview", () -> this.renderer);
         TourAnchors.register("model_editor.settings", () -> this.pane);
-        TourAnchors.register("model_editor.editors", () -> this.editorIcons[Editor.CONFIG.ordinal()], () -> this.editorIcons[Editor.MODEL.ordinal()]);
+        TourAnchors.register("model_editor.editors", () -> this.modeButtons[Editor.CONFIG.ordinal()], () -> this.modeButtons[Editor.MODEL.ordinal()]);
 
         this.renderer = new UIModelEditorRenderer()
             .target(this::shownTarget)
             .onPick(this::selectPick)
-            .outlines(() -> lastEditor == Editor.MODEL ? this.modelEditor.outlines() : List.of());
+            .outlines(() -> lastEditor == Editor.MODEL ? this.modelEditor.outlines() : List.of())
+            .selectedBone(() -> lastEditor == Editor.MODEL ? this.modelEditor.selectedBone() : (lastEditor == Editor.ANIMATE ? this.animateEditor.selectedBone() : null));
         this.renderer.form = this.form;
 
         this.uvSplitter = new UISplitter("model_editor.uv_split", false, 200);
@@ -133,6 +212,7 @@ public class UIModelEditorPanel extends UIDataDashboardPanel<ModelConfig>
             this.resize();
         });
 
+        this.createModeBar();
         this.createEditors();
         this.layoutPanes();
 
@@ -162,9 +242,10 @@ public class UIModelEditorPanel extends UIDataDashboardPanel<ModelConfig>
         this.miniPreview.relative(this.renderer).x(1F, -6).y(6).wh(64, 64).anchor(1F, 0F);
         this.renderer.add(this.miniPreview);
 
-        this.uvPane.add(this.modelEditor.uvPanel().full(this.uvPane));
+        this.uvPane.add(this.modelEditor.uvPanel().full(this.uvPane), this.paintEditor.canvasPanel().full(this.uvPane));
+        this.renderer.paintHandler(this.paintEditor);
 
-        this.editor.add(this.uvPane, this.pane, this.renderer, this.splitter, this.uvSplitter);
+        this.editor.add(this.modeBar, this.uvPane, this.pane, this.modelEditor.toolbar(), this.paintEditor.toolbar(), this.animateEditor.timeline(), this.renderer, this.splitter, this.uvSplitter);
 
         this.showEditor(lastEditor);
         this.syncPreview();
@@ -180,21 +261,6 @@ public class UIModelEditorPanel extends UIDataDashboardPanel<ModelConfig>
         this.animationIcon = new UIIcon(Icons.PLAY, (b) -> this.openAnimations());
         this.animationIcon.tooltip(UIKeys.MODEL_EDITOR_ANIMATION_PLAY);
 
-        for (Editor pick : EDITORS)
-        {
-            UIIcon icon = new UIIcon(pick.icon, (b) -> this.openEditor(pick));
-            IKey label = pick.label;
-
-            if (pick == Editor.MODEL)
-            {
-                label = () -> (this.isModelEditable() ? pick.label : UIKeys.MODEL_EDITOR_OPEN_MODEL_EDITOR_UNAVAILABLE).get();
-            }
-
-            icon.tooltip(label);
-            this.editorIcons[pick.ordinal()] = icon;
-            this.actions().editor(icon, () -> lastEditor == pick);
-        }
-
         this.actions()
             .action(this.folderIcon)
             .action(this.historyIcon)
@@ -204,17 +270,57 @@ public class UIModelEditorPanel extends UIDataDashboardPanel<ModelConfig>
 
         this.add(new UIUndoKeys(this::undo, this::redo).full(this));
 
+        this.onAppear(this::ensureCurrentTabLoaded);
+        this.onOpen(this::ensureCurrentTabLoaded);
+
         this.registerKeybinds();
 
         this.fill(null);
     }
 
+    private void createModeBar()
+    {
+        this.modeBar = new UIElement();
+        this.modeBar.add(new UIRenderable((context) ->
+        {
+            context.batcher.box(this.modeBar.area.x, this.modeBar.area.y, this.modeBar.area.ex(), this.modeBar.area.ey(), BBSSettings.chromeSurface());
+            context.batcher.box(this.modeBar.area.x, this.modeBar.area.ey() - 1, this.modeBar.area.ex(), this.modeBar.area.ey(), Colors.setA(Colors.WHITE, 0.14F));
+
+            float t = (float) Math.max(0D, Math.min(1D, this.transitionProgress));
+            float idx = this.prevModeIndex + (this.activeModeIndex - this.prevModeIndex) * t;
+            int barX = Math.round(this.modeBar.area.x + 6 + idx * 108F);
+
+            context.batcher.box(barX, this.modeBar.area.ey() - 2, barX + 104, this.modeBar.area.ey(), BBSSettings.primaryColor.get());
+        }));
+
+        UIElement row = UI.row(4, 0, 18);
+
+        for (Editor pick : EDITORS)
+        {
+            UIButton button = new UIButton(pick.shortLabel, (b) -> this.openEditor(pick));
+            IKey tip = pick == Editor.CONFIG ? pick.label : () -> (this.isModelEditable() ? pick.label : UIKeys.MODEL_EDITOR_OPEN_MODEL_EDITOR_UNAVAILABLE).get();
+
+            button.tooltip(tip, Direction.BOTTOM);
+            button.w(104).h(18);
+            this.modeButtons[pick.ordinal()] = button;
+            row.add(button);
+        }
+
+        row.relative(this.modeBar).x(6).y(3).w(EDITORS.length * 108).h(18);
+        this.modeBar.add(row);
+    }
+
     private void createEditors()
     {
         this.configEditor = new UIModelConfigEditor(this);
-        this.modelEditor = new UIModelGeometryEditor(this);
-        this.editors[Editor.CONFIG.ordinal()] = this.configEditor;
+        this.modelEditor = new UIStudioEditor(this);
+        this.paintEditor = new UIPaintEditor(this);
+        this.animateEditor = new UIAnimationEditor(this);
+
         this.editors[Editor.MODEL.ordinal()] = this.modelEditor;
+        this.editors[Editor.PAINT.ordinal()] = this.paintEditor;
+        this.editors[Editor.ANIMATE.ordinal()] = this.animateEditor;
+        this.editors[Editor.CONFIG.ordinal()] = this.configEditor;
 
         for (Editor pick : EDITORS)
         {
@@ -232,8 +338,52 @@ public class UIModelEditorPanel extends UIDataDashboardPanel<ModelConfig>
 
     private void openEditor(Editor editor)
     {
+        this.startPanelTransition(lastEditor, editor);
         this.showEditor(editor);
         this.refreshPreview();
+    }
+
+    private void startPanelTransition(Editor from, Editor to)
+    {
+        this.prevModeIndex = from == null ? 0 : from.ordinal();
+        this.activeModeIndex = to == null ? 0 : to.ordinal();
+
+        if (!OverlayAnimation.isEnabled())
+        {
+            this.panelTransition = null;
+            this.transitionProgress = 1D;
+
+            return;
+        }
+
+        this.panelTransition = SlideState.opening();
+        this.transitionProgress = 0D;
+    }
+
+    private int transitionShift()
+    {
+        if (this.panelTransition == null)
+        {
+            return 0;
+        }
+
+        return (int) Math.round((1D - this.transitionProgress) * 28D);
+    }
+
+    private void ensureCurrentTabLoaded()
+    {
+        String tabId = this.tabs.getCurrentId();
+
+        if (tabId == null)
+        {
+            return;
+        }
+
+        if (this.data == null || !tabId.equals(this.data.getId()) || this.bound == null || !this.editor.isVisible())
+        {
+            this.pendingId = tabId;
+            this.tryLoadPending();
+        }
     }
 
     private void showEditor(Editor editor)
@@ -243,6 +393,11 @@ public class UIModelEditorPanel extends UIDataDashboardPanel<ModelConfig>
         for (Editor pick : EDITORS)
         {
             this.editorPane(pick).setVisible(pick == editor);
+
+            if (this.modeButtons[pick.ordinal()] != null)
+            {
+                this.modeButtons[pick.ordinal()].primaryStyle = (pick == editor);
+            }
         }
     }
 
@@ -254,19 +409,35 @@ public class UIModelEditorPanel extends UIDataDashboardPanel<ModelConfig>
 
     public void syncPreview()
     {
-        this.miniPreview.setVisible(lastEditor != Editor.MODEL);
+        boolean inModel = lastEditor == Editor.MODEL;
+        boolean inPaint = lastEditor == Editor.PAINT;
+        boolean inAnimate = lastEditor == Editor.ANIMATE;
 
-        this.uvPane.setVisible(lastEditor == Editor.MODEL);
+        if (!inAnimate && this.animateEditor != null)
+        {
+            this.animateEditor.stopPlayback();
+        }
+
+        this.miniPreview.setVisible(!inModel && !inPaint && !inAnimate);
+        this.uvPane.setVisible(inModel || inPaint);
+        this.modelEditor.uvPanel().setVisible(inModel);
+        this.paintEditor.canvasPanel().setVisible(inPaint);
+        this.modelEditor.toolbar().setVisible(inModel);
+        this.paintEditor.toolbar().setVisible(inPaint);
+        this.animateEditor.timeline().setVisible(inAnimate);
         this.layoutPanes();
 
         ModelFormRenderer renderer = this.formRenderer();
 
         if (renderer != null)
         {
-            renderer.setRest(lastEditor == Editor.MODEL);
+            renderer.setRest(inModel || inPaint);
         }
 
-        this.renderer.setCubePicking(lastEditor == Editor.MODEL);
+        this.renderer.setCubePicking(inModel);
+        this.renderer.setPaintMode(inPaint);
+        this.renderer.setShowSkeleton(inAnimate || (inModel && this.modelEditor.isSkeletonVisible()));
+        this.syncAnimatePreview();
 
         if (lastEditor == Editor.CONFIG)
         {
@@ -279,6 +450,18 @@ public class UIModelEditorPanel extends UIDataDashboardPanel<ModelConfig>
         this.renderer.setFirstPerson(false);
         this.renderer.setEquipment(false, false);
         this.renderer.getEntity().setSneaking(false);
+    }
+
+    public void syncAnimatePreview()
+    {
+        if (lastEditor == Editor.ANIMATE && this.animateEditor != null)
+        {
+            this.renderer.setAnimationPreview(this.animateEditor.getPreviewAnimation(), this.animateEditor.getPreviewTick());
+        }
+        else
+        {
+            this.renderer.clearAnimationPreview();
+        }
     }
 
     public void refreshPreview()
@@ -295,12 +478,27 @@ public class UIModelEditorPanel extends UIDataDashboardPanel<ModelConfig>
 
     private ModelSlotTarget shownTarget()
     {
-        return lastEditor == Editor.CONFIG ? this.configEditor.shownTarget() : this.modelEditor.shownTarget();
+        if (lastEditor == Editor.CONFIG)
+        {
+            return this.configEditor.shownTarget();
+        }
+
+        return lastEditor == Editor.MODEL ? this.modelEditor.shownTarget() : null;
     }
 
     private boolean selectPick(String bone, int cube)
     {
-        return lastEditor == Editor.CONFIG ? this.configEditor.selectBone(bone) : this.modelEditor.selectPick(bone, cube);
+        if (lastEditor == Editor.CONFIG)
+        {
+            return this.configEditor.selectBone(bone);
+        }
+
+        if (lastEditor == Editor.ANIMATE)
+        {
+            return this.animateEditor.selectBone(bone);
+        }
+
+        return lastEditor == Editor.MODEL && this.modelEditor.selectPick(bone, cube);
     }
 
     private boolean isModelEditable()
@@ -312,17 +510,29 @@ public class UIModelEditorPanel extends UIDataDashboardPanel<ModelConfig>
     {
         int splitWidth = this.splitter.getPixels();
         int uvWidth = this.uvPane.isVisible() ? this.uvSplitter.getPixels() : 0;
+        int topBarHeight = this.modelEditor.toolbar().isVisible()
+            ? UIStudioToolbar.HEIGHT
+            : (this.paintEditor.toolbar().isVisible() ? UIPaintToolbar.HEIGHT : 0);
+        int timelineHeight = this.animateEditor.timeline().isVisible() ? UIAnimationTimeline.HEIGHT : 0;
+        int modeY = MODE_BAR_HEIGHT;
+        int contentTop = modeY + topBarHeight;
 
-        this.pane.relative(this.editor).x(1F, -splitWidth).y(0).w(splitWidth).h(1F);
+        this.modeBar.relative(this.editor).x(0).y(0).w(1F).h(modeY);
+
+        this.pane.relative(this.editor).x(1F, -splitWidth).y(modeY).w(splitWidth).h(1F, -modeY);
         this.splitter.relative(this.editor).x(1F, -splitWidth).y(0.5F).w(6).h(40).anchor(0.5F, 0.5F);
 
-        this.uvPane.relative(this.editor).x(0).y(0).w(uvWidth).h(1F);
+        this.uvPane.relative(this.editor).x(0).y(modeY).w(uvWidth).h(1F, -modeY);
         this.uvSplitter.relative(this.editor).x(uvWidth).y(0.5F).w(6).h(40).anchor(0.5F, 0.5F);
         this.uvSplitter.setVisible(uvWidth > 0);
 
+        this.modelEditor.toolbar().relative(this.editor).x(uvWidth).y(modeY).w(1F, -splitWidth - uvWidth).h(topBarHeight);
+        this.paintEditor.toolbar().relative(this.editor).x(uvWidth).y(modeY).w(1F, -splitWidth - uvWidth).h(topBarHeight);
+        this.animateEditor.timeline().relative(this.editor).x(uvWidth).y(1F, -timelineHeight).w(1F, -splitWidth - uvWidth).h(timelineHeight);
+
         if (!this.renderer.isFirstPerson())
         {
-            this.renderer.relative(this.editor).x(uvWidth).y(0).w(1F, -splitWidth - uvWidth).h(1F);
+            this.renderer.relative(this.editor).x(uvWidth).y(contentTop).w(1F, -splitWidth - uvWidth).h(1F, -contentTop - timelineHeight);
 
             return;
         }
@@ -330,7 +540,7 @@ public class UIModelEditorPanel extends UIDataDashboardPanel<ModelConfig>
         MinecraftClient mc = MinecraftClient.getInstance();
         float aspect = mc.getWindow().getFramebufferWidth() / (float) Math.max(1, mc.getWindow().getFramebufferHeight());
         int roomW = Math.max(1, this.editor.area.w - splitWidth - uvWidth);
-        int roomH = Math.max(1, this.editor.area.h);
+        int roomH = Math.max(1, this.editor.area.h - contentTop - timelineHeight);
         int w = roomW;
         int h = Math.round(w / aspect);
 
@@ -340,7 +550,7 @@ public class UIModelEditorPanel extends UIDataDashboardPanel<ModelConfig>
             w = Math.round(h * aspect);
         }
 
-        this.renderer.relative(this.editor).x(uvWidth + (roomW - w) / 2).y((roomH - h) / 2).w(w).h(h);
+        this.renderer.relative(this.editor).x(uvWidth + (roomW - w) / 2).y(contentTop + (roomH - h) / 2).w(w).h(h);
     }
 
     @Override
@@ -374,6 +584,27 @@ public class UIModelEditorPanel extends UIDataDashboardPanel<ModelConfig>
     @Override
     public void render(UIContext context)
     {
+        this.ensureCurrentTabLoaded();
+        this.tryLoadPending();
+
+        if (this.panelTransition != null)
+        {
+            boolean done = this.panelTransition.update();
+
+            this.transitionProgress = this.panelTransition.shown();
+
+            if (done)
+            {
+                this.panelTransition = null;
+                this.transitionProgress = 1D;
+            }
+        }
+
+        if (this.animateEditor != null)
+        {
+            this.animateEditor.timeline().setSlideY(this.transitionShift());
+        }
+
         context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), BBSSettings.deepSurface());
 
         BBSSettings.lightInputs = true;
@@ -385,6 +616,15 @@ public class UIModelEditorPanel extends UIDataDashboardPanel<ModelConfig>
         finally
         {
             BBSSettings.lightInputs = false;
+        }
+
+        if (this.editor.isVisible() && !this.uvPane.isVisible())
+        {
+            int size = 120;
+
+            context.batcher.clip(this.editor.area, context);
+            SlantedShapes.watermark(context, Icons.POSE, this.editor.area.x - size / 5, this.editor.area.ey() - size, size, 0.08F);
+            context.batcher.unclip(context);
         }
     }
 
@@ -505,14 +745,20 @@ public class UIModelEditorPanel extends UIDataDashboardPanel<ModelConfig>
         boolean open = data != null;
         boolean editable = this.isModelEditable();
 
-        if (open && !editable && lastEditor == Editor.MODEL)
+        if (open && !editable && lastEditor != Editor.CONFIG)
         {
             this.openEditor(Editor.CONFIG);
         }
 
         for (Editor pick : EDITORS)
         {
-            this.editorIcons[pick.ordinal()].setEnabled(open && (pick != Editor.MODEL || editable));
+            boolean enabled = open && (pick == Editor.CONFIG || editable);
+
+            if (this.modeButtons[pick.ordinal()] != null)
+            {
+                this.modeButtons[pick.ordinal()].setEnabled(enabled);
+                this.modeButtons[pick.ordinal()].primaryStyle = (pick == lastEditor);
+            }
         }
 
         for (UIIcon icon : new UIIcon[] {this.folderIcon, this.historyIcon, this.animationIcon})
@@ -522,18 +768,39 @@ public class UIModelEditorPanel extends UIDataDashboardPanel<ModelConfig>
                 icon.setEnabled(open);
             }
         }
+
+        if (open)
+        {
+            this.syncPreview();
+            this.layoutPanes();
+            this.resize();
+            this.startPanelTransition(lastEditor, lastEditor);
+        }
+    }
+
+    public void reloadAllEditors()
+    {
+        this.fillEditors();
+        this.refresh();
     }
 
     private void fillEditors()
     {
         this.configEditor.fill(this.data);
         this.modelEditor.fill(this.bound);
+        this.paintEditor.fill(this.bound);
+        this.animateEditor.fill(this.bound);
     }
 
     @Override
     public void forceSave()
     {
         super.forceSave();
+
+        if (this.paintEditor != null && this.paintEditor.isDirty())
+        {
+            this.paintEditor.saveTexture();
+        }
 
         if (this.modelDirty && this.bound != null && BBSModClient.getModels().saveModel(this.bound, this.renames))
         {
@@ -687,6 +954,20 @@ public class UIModelEditorPanel extends UIDataDashboardPanel<ModelConfig>
 
     public void undo()
     {
+        if (lastEditor == Editor.PAINT && this.paintEditor != null && this.paintEditor.undo())
+        {
+            UIUtils.playClick();
+
+            return;
+        }
+
+        if (lastEditor == Editor.ANIMATE && this.animateEditor != null && this.animateEditor.undo())
+        {
+            UIUtils.playClick();
+
+            return;
+        }
+
         if (this.data != null && this.undoHandler != null && this.undoHandler.getUndoManager().undo(this.data))
         {
             this.afterUndo();
@@ -696,6 +977,20 @@ public class UIModelEditorPanel extends UIDataDashboardPanel<ModelConfig>
 
     public void redo()
     {
+        if (lastEditor == Editor.PAINT && this.paintEditor != null && this.paintEditor.redo())
+        {
+            UIUtils.playClick();
+
+            return;
+        }
+
+        if (lastEditor == Editor.ANIMATE && this.animateEditor != null && this.animateEditor.redo())
+        {
+            UIUtils.playClick();
+
+            return;
+        }
+
         if (this.data != null && this.undoHandler != null && this.undoHandler.getUndoManager().redo(this.data))
         {
             this.afterUndo();

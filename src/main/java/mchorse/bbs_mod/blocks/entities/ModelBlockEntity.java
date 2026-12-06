@@ -7,9 +7,11 @@ import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.api.events.ModelBlockEntityUpdateCallback;
+import mchorse.bbs_mod.cubic.animation.ActionConfig;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.ModelForm;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.entity.BlockEntity;
@@ -29,6 +31,9 @@ public class ModelBlockEntity extends BlockEntity
 
     private float lastYaw = Float.NaN;
     private float currentYaw = Float.NaN;
+    private boolean initializedRedstone;
+    private boolean lastRedstonePowered;
+    private boolean redstoneActive;
 
     public ModelBlockEntity(BlockPos pos, BlockState state)
     {
@@ -121,7 +126,55 @@ public class ModelBlockEntity extends BlockEntity
 
         this.entity.update();
         this.entity.setWorld(world);
+        this.updateRedstoneAnimation(world, pos);
         this.properties.update(this.entity);
+    }
+
+    private void updateRedstoneAnimation(World world, BlockPos pos)
+    {
+        if (this.properties.getAnimationName().isEmpty())
+        {
+            return;
+        }
+
+        if (!this.properties.isRedstoneTrigger())
+        {
+            this.initializedRedstone = false;
+            this.redstoneActive = false;
+            this.properties.applyAnimationToForm(false);
+
+            return;
+        }
+
+        boolean powered = world.isReceivingRedstonePower(pos);
+
+        if (!this.initializedRedstone)
+        {
+            this.initializedRedstone = true;
+            this.lastRedstonePowered = powered;
+            this.redstoneActive = powered;
+
+            if (powered && this.properties.getForm() instanceof ModelForm modelForm)
+            {
+                modelForm.restartActions();
+            }
+        }
+        else if (powered && !this.lastRedstonePowered)
+        {
+            this.redstoneActive = true;
+
+            if (this.properties.getForm() instanceof ModelForm modelForm)
+            {
+                modelForm.restartActions();
+            }
+        }
+
+        this.lastRedstonePowered = powered;
+
+        ActionConfig.PlaybackMode mode = this.properties.getAnimationMode();
+        boolean paused = (mode == ActionConfig.PlaybackMode.LOOP || mode == ActionConfig.PlaybackMode.PING_PONG) ? !powered : !this.redstoneActive;
+
+        this.properties.applyAnimationToForm(paused);
     }
 
     @Override

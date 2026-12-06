@@ -13,6 +13,7 @@ import mchorse.bbs_mod.client.renderer.entity.ActorEntityRenderer;
 import mchorse.bbs_mod.cubic.IBoneHierarchy;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.animation.ActionsConfig;
+import mchorse.bbs_mod.cubic.data.animation.Animation;
 import mchorse.bbs_mod.cubic.render.LatticeBake;
 import mchorse.bbs_mod.cubic.render.LatticeDeform;
 import mchorse.bbs_mod.cubic.animation.Animator;
@@ -107,8 +108,11 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
     private MatrixCache bones = new MatrixCache();
 
     private ActionsConfig lastConfigs;
+    private int lastActionResetToken;
     private IAnimator animator;
     private ModelInstance lastModel;
+    private Animation previewAnimation;
+    private float previewTick;
     private boolean renderingArm;
 
     private boolean dissolving;
@@ -264,11 +268,33 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         this.rest = rest;
     }
 
+    public void setPreviewAnimation(Animation previewAnimation, float previewTick)
+    {
+        this.previewAnimation = previewAnimation;
+        this.previewTick = previewTick;
+    }
+
+    public void clearPreviewAnimation()
+    {
+        this.previewAnimation = null;
+        this.previewTick = 0F;
+    }
+
     private void evaluateChannels(IEntity entity, ModelInstance model, float transition)
     {
         if (this.rest)
         {
             model.model.resetPose();
+            model.clearChannels();
+
+            return;
+        }
+
+        if (this.previewAnimation != null && model.model != null)
+        {
+            model.model.resetPose();
+            model.model.apply(entity, this.previewAnimation, this.previewTick, 1F, 0F, false);
+            model.model.postApply(entity, this.previewAnimation, this.previewTick, 0F);
             model.clearChannels();
 
             return;
@@ -324,12 +350,20 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
         if (model == null || this.lastModel == model)
         {
-            if (this.animator != null && !Objects.equals(actionsConfig, this.lastConfigs))
+            if (this.animator != null && (!Objects.equals(actionsConfig, this.lastConfigs) || this.form.actionResetToken != this.lastActionResetToken))
             {
-                this.animator.setup(model, actionsConfig, true);
+                boolean hardReset = this.form.actionResetToken != this.lastActionResetToken;
+
+                this.animator.setup(model, actionsConfig, !hardReset);
+
+                if (hardReset && this.animator instanceof Animator anim && anim.idle != null)
+                {
+                    anim.idle.rewind();
+                }
 
                 this.lastConfigs = new ActionsConfig();
                 this.lastConfigs.copy(actionsConfig);
+                this.lastActionResetToken = this.form.actionResetToken;
             }
 
             return;
@@ -340,6 +374,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
         this.lastConfigs = new ActionsConfig();
         this.lastConfigs.copy(actionsConfig);
+        this.lastActionResetToken = this.form.actionResetToken;
         this.lastModel = model;
     }
 

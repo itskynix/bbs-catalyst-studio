@@ -9,7 +9,13 @@ import mchorse.bbs_mod.blocks.entities.ModelBody;
 import mchorse.bbs_mod.blocks.entities.ModelEquipment;
 import mchorse.bbs_mod.blocks.entities.ModelProperties;
 import mchorse.bbs_mod.camera.CameraUtils;
+import mchorse.bbs_mod.cubic.ModelInstance;
+import mchorse.bbs_mod.cubic.animation.ActionConfig;
+import mchorse.bbs_mod.cubic.data.animation.Animation;
+import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.graphics.window.Window;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIUndoKeys;
 import mchorse.bbs_mod.ui.utils.keys.KeyCombo;
@@ -80,6 +86,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -117,7 +124,12 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
     public UIPropTransform transform;
 
     public UISection bodySection;
+    public UISection animationSection;
     public UISection equipmentSection;
+    public UIButton animationClip;
+    public UICirculate animationMode;
+    public UITrackpad animationSpeed;
+    public UIToggle redstoneTrigger;
     public UICirculate hitboxMode;
     public UIElement hitboxManual;
     public UITrackpad hitboxMinX;
@@ -318,6 +330,49 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
             this.sound
         );
 
+        IKey clipLabel = () ->
+        {
+            String name = this.modelBlock != null ? this.modelBlock.getProperties().getAnimationName() : "";
+
+            return name.isEmpty() ? UIKeys.MODEL_BLOCKS_ANIMATION_NONE.get() : name;
+        };
+
+        this.animationClip = new UIButton(clipLabel, (b) -> this.openAnimationPicker());
+
+        this.animationMode = new UICirculate((b) ->
+        {
+            this.modelBlock.getProperties().setAnimationMode(ActionConfig.PlaybackMode.values()[b.getValue()]);
+            this.save(this.modelBlock);
+        });
+        this.animationMode.addLabel(UIKeys.MODEL_EDITOR_ANIMATE_MODE_LOOP);
+        this.animationMode.addLabel(UIKeys.MODEL_EDITOR_ANIMATE_MODE_ONE_SHOT);
+        this.animationMode.addLabel(UIKeys.MODEL_EDITOR_ANIMATE_MODE_HOLD);
+        this.animationMode.addLabel(UIKeys.MODEL_EDITOR_ANIMATE_MODE_PING_PONG);
+
+        this.animationSpeed = new UITrackpad((v) ->
+        {
+            this.modelBlock.getProperties().setAnimationSpeed(v.floatValue());
+            this.save(this.modelBlock);
+        });
+        this.animationSpeed.limit(-10D, 10D);
+        this.animationSpeed.values(0.05D, 0.01D, 0.1D);
+
+        this.redstoneTrigger = new UIToggle(UIKeys.MODEL_BLOCKS_ANIMATION_REDSTONE, (b) ->
+        {
+            this.modelBlock.getProperties().setRedstoneTrigger(b.getValue());
+            this.save(this.modelBlock);
+        });
+
+        this.animationSection = new UISection(UIKeys.MODEL_BLOCKS_ANIMATION_TITLE).remember(sectionFolds, "animation", false);
+        this.animationSection.fields.add(
+            UI.label(UIKeys.MODEL_BLOCKS_ANIMATION_CLIP),
+            this.animationClip,
+            UI.label(UIKeys.MODEL_BLOCKS_ANIMATION_MODE),
+            this.animationMode,
+            UI.labelRow(UIKeys.MODEL_BLOCKS_ANIMATION_SPEED, this.animationSpeed),
+            this.redstoneTrigger
+        );
+
         IKey[] slotTooltips = {
             UIKeys.MODEL_BLOCKS_EQUIPMENT_HEAD, UIKeys.MODEL_BLOCKS_EQUIPMENT_CHEST,
             UIKeys.MODEL_BLOCKS_EQUIPMENT_LEGS, UIKeys.MODEL_BLOCKS_EQUIPMENT_FEET,
@@ -355,7 +410,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
 
         this.editor = UI.column(this.historyRow, this.pickEdit, this.enabled, this.shadow, this.global, this.lookAt, this.transform);
 
-        this.scrollView = UI.scrollView(UIConstants.MARGIN, UIConstants.SCROLL_PADDING, this.modelBlocksSearch, this.editor, this.bodySection, this.equipmentSection);
+        this.scrollView = UI.scrollView(UIConstants.MARGIN, UIConstants.SCROLL_PADDING, this.modelBlocksSearch, this.editor, this.animationSection, this.bodySection, this.equipmentSection);
         this.scrollView.scroll.cancelScrolling();
 
         this.draggable = UISplitter.fraction("model_blocks.options", 0.2F, 0F, 0.5F);
@@ -774,9 +829,54 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
         }
 
         this.editor.setVisible(visible);
+        this.animationSection.setVisible(visible);
         this.bodySection.setVisible(visible);
         this.equipmentSection.setVisible(visible);
         this.scrollView.resize();
+    }
+
+    private void openAnimationPicker()
+    {
+        if (this.modelBlock == null)
+        {
+            return;
+        }
+
+        List<String> names = new ArrayList<>();
+        Form form = this.modelBlock.getProperties().getForm();
+
+        if (form instanceof ModelForm modelForm)
+        {
+            ModelInstance model = ModelFormRenderer.getModel(modelForm);
+
+            if (model != null && model.animations != null)
+            {
+                for (Animation anim : model.animations.getAll())
+                {
+                    names.add(anim.id);
+                }
+            }
+        }
+
+        names.sort(String::compareToIgnoreCase);
+
+        this.getContext().replaceContextMenu((menu) ->
+        {
+            menu.action(Icons.NONE, UIKeys.MODEL_BLOCKS_ANIMATION_NONE, () ->
+            {
+                this.modelBlock.getProperties().setAnimationName("");
+                this.save(this.modelBlock);
+            });
+
+            for (String name : names)
+            {
+                menu.action(Icons.PLAY, IKey.raw(name), () ->
+                {
+                    this.modelBlock.getProperties().setAnimationName(name);
+                    this.save(this.modelBlock);
+                });
+            }
+        });
     }
 
     private ModelBody getBody()
@@ -810,6 +910,10 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
         this.shadow.setValue(properties.isShadow());
         this.global.setValue(properties.isGlobal());
         this.lookAt.setValue(properties.isLookAt());
+
+        this.animationMode.setValue(properties.getAnimationMode().ordinal());
+        this.animationSpeed.setValue(properties.getAnimationSpeed());
+        this.redstoneTrigger.setValue(properties.isRedstoneTrigger());
 
         ModelBody body = properties.getBody();
 

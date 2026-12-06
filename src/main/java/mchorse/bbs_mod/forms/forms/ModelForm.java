@@ -148,6 +148,12 @@ public class ModelForm extends Form implements IPosedForm, ILatticeForm
     public final transient Map<String, Boolean> materialVisibilityOverrides = new HashMap<>();
 
     public final transient Map<String, Map<String, Float>> materialPbrOverrides = new HashMap<>();
+    public transient int actionResetToken;
+
+    public void restartActions()
+    {
+        this.actionResetToken += 1;
+    }
 
     public transient float gazeX = Float.NaN;
     public transient float gazeY;

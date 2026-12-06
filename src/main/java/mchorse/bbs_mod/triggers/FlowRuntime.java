@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.triggers;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.compat.VeloceCompat;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.morphing.Morph;
@@ -95,24 +96,32 @@ public class FlowRuntime
             return;
         }
 
-        for (FlowNode node : new ArrayList<>(this.graph.nodes))
+        try (VeloceCompat.Scope ignored = VeloceCompat.enterTriggerFlowScope())
         {
-            if (!node.type.equals(type))
+            if (world != null)
             {
-                continue;
+                VeloceCompat.observeTimelineStep(world.getTime(), 0.0F);
             }
 
-            if (type.equals(FlowNodeTypes.ON_STAY))
+            for (FlowNode node : new ArrayList<>(this.graph.nodes))
             {
-                int interval = Math.max(1, (int) parse(node.param("interval"), 20));
-
-                if (stayTicks <= 0 || stayTicks % interval != 0)
+                if (!node.type.equals(type))
                 {
                     continue;
                 }
-            }
 
-            this.out(new Run(world, entity), node, "then");
+                if (type.equals(FlowNodeTypes.ON_STAY))
+                {
+                    int interval = Math.max(1, (int) parse(node.param("interval"), 20));
+
+                    if (stayTicks <= 0 || stayTicks % interval != 0)
+                    {
+                        continue;
+                    }
+                }
+
+                this.out(new Run(world, entity), node, "then");
+            }
         }
     }
 
@@ -125,63 +134,68 @@ public class FlowRuntime
 
         long time = world.getTime();
 
-        if (!this.pending.isEmpty())
+        try (VeloceCompat.Scope ignored = VeloceCompat.enterTriggerFlowScope())
         {
-            List<Pending> due = new ArrayList<>();
+            VeloceCompat.observeTimelineStep(time, 0.0F);
 
-            this.pending.removeIf((p) ->
+            if (!this.pending.isEmpty())
             {
-                if (p.due <= time)
-                {
-                    due.add(p);
+                List<Pending> due = new ArrayList<>();
 
-                    return true;
+                this.pending.removeIf((p) ->
+                {
+                    if (p.due <= time)
+                    {
+                        due.add(p);
+
+                        return true;
+                    }
+
+                    return false;
+                });
+
+                for (Pending p : due)
+                {
+                    FlowNode node = this.graph.get(p.node);
+
+                    if (node != null)
+                    {
+                        this.out(new Run(world, p.entity == null ? null : this.source(world, p.entity)), node, p.pin);
+                    }
+                }
+            }
+
+            for (Map.Entry<Integer, Map<String, Object>> entry : new ArrayList<>(this.state.entrySet()))
+            {
+                Map<String, Object> s = entry.getValue();
+
+                if (!Boolean.TRUE.equals(s.get("running")))
+                {
+                    continue;
                 }
 
-                return false;
-            });
+                long next = (Long) s.get("next");
 
-            for (Pending p : due)
-            {
-                FlowNode node = this.graph.get(p.node);
-
-                if (node != null)
+                if (time < next)
                 {
-                    this.out(new Run(world, p.entity == null ? null : this.source(world, p.entity)), node, p.pin);
+                    continue;
                 }
+
+                FlowNode node = this.graph.get(entry.getKey());
+
+                if (node == null)
+                {
+                    s.put("running", false);
+
+                    continue;
+                }
+
+                UUID uuid = (UUID) s.get("entity");
+
+                s.put("next", next + Math.max(1L, (Long) s.get("interval")));
+                s.put("count", (Integer) s.getOrDefault("count", 0) + 1);
+                this.out(new Run(world, uuid == null ? null : this.source(world, uuid)), node, "tick");
             }
-        }
-
-        for (Map.Entry<Integer, Map<String, Object>> entry : new ArrayList<>(this.state.entrySet()))
-        {
-            Map<String, Object> s = entry.getValue();
-
-            if (!Boolean.TRUE.equals(s.get("running")))
-            {
-                continue;
-            }
-
-            long next = (Long) s.get("next");
-
-            if (time < next)
-            {
-                continue;
-            }
-
-            FlowNode node = this.graph.get(entry.getKey());
-
-            if (node == null)
-            {
-                s.put("running", false);
-
-                continue;
-            }
-
-            UUID uuid = (UUID) s.get("entity");
-
-            s.put("next", next + Math.max(1L, (Long) s.get("interval")));
-            s.put("count", (Integer) s.getOrDefault("count", 0) + 1);
-            this.out(new Run(world, uuid == null ? null : this.source(world, uuid)), node, "tick");
         }
     }
 

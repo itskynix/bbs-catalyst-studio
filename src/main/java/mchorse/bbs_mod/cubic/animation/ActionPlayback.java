@@ -15,6 +15,7 @@ public class ActionPlayback
     private double speed = 1;
 
     private boolean looping;
+    private boolean pingPongReverse;
     private Fade fading = Fade.FINISHED;
     public boolean playing = true;
     public int priority;
@@ -36,9 +37,17 @@ public class ActionPlayback
 
     public void rewind()
     {
-        if (this.config.loop)
+        ActionConfig.PlaybackMode mode = this.config.effectiveMode();
+
+        this.pingPongReverse = false;
+
+        if (mode == ActionConfig.PlaybackMode.LOOP)
         {
             this.ticks = Math.copySign(1, this.speed) < 0 ? this.duration : 0;
+        }
+        else
+        {
+            this.ticks = Math.copySign(1, this.speed) < 0 && mode == ActionConfig.PlaybackMode.HOLD ? this.duration : 0;
         }
 
         this.stopFade();
@@ -114,22 +123,63 @@ public class ActionPlayback
 
         if (!this.playing) return;
 
-        this.ticks += this.speed;
+        ActionConfig.PlaybackMode mode = this.config.effectiveMode();
 
-        boolean looping = this.looping;
-
-        if (!this.config.loop)
+        if (!this.looping && mode == ActionConfig.PlaybackMode.LOOP)
         {
-             looping = false;
+            mode = ActionConfig.PlaybackMode.ONE_SHOT;
         }
 
-        if (!looping && this.fading != Fade.OUT && this.ticks >= this.duration)
+        if (mode == ActionConfig.PlaybackMode.PING_PONG)
         {
-            this.fadeOut();
-        }
+            double step = this.pingPongReverse ? -this.speed : this.speed;
 
-        if (looping)
+            this.ticks += step;
+
+            if (this.duration > 0)
+            {
+                if (this.ticks >= this.duration)
+                {
+                    this.ticks = Math.max(0F, this.duration - (this.ticks - this.duration));
+                    this.pingPongReverse = !this.pingPongReverse;
+                }
+                else if (this.ticks <= 0F)
+                {
+                    this.ticks = Math.min(this.duration, -this.ticks);
+                    this.pingPongReverse = !this.pingPongReverse;
+                }
+            }
+            else
+            {
+                this.ticks = 0F;
+            }
+        }
+        else if (mode == ActionConfig.PlaybackMode.HOLD)
         {
+            this.ticks += this.speed;
+
+            if (this.speed > 0 && this.ticks >= this.duration)
+            {
+                this.ticks = this.duration;
+            }
+            else if (this.speed < 0 && this.ticks <= 0F)
+            {
+                this.ticks = 0F;
+            }
+        }
+        else if (mode == ActionConfig.PlaybackMode.ONE_SHOT)
+        {
+            this.ticks += this.speed;
+
+            if (this.fading != Fade.OUT && this.ticks >= this.duration)
+            {
+                this.fadeOut();
+            }
+        }
+        else
+        {
+            this.ticks += this.speed;
+
             if (this.ticks >= this.duration && this.speed > 0)
             {
                 this.ticks -= this.duration;
@@ -145,16 +195,43 @@ public class ActionPlayback
 
     public float getTick(float transition)
     {
-        boolean looping = this.looping;
+        ActionConfig.PlaybackMode mode = this.config.effectiveMode();
 
-        if (!this.config.loop)
+        if (!this.looping && mode == ActionConfig.PlaybackMode.LOOP)
         {
-            looping = false;
+            mode = ActionConfig.PlaybackMode.ONE_SHOT;
+        }
+
+        if (mode == ActionConfig.PlaybackMode.PING_PONG)
+        {
+            double step = this.pingPongReverse ? -this.speed : this.speed;
+            float ticks = this.ticks + (float) (transition * step);
+
+            if (this.duration <= 0)
+            {
+                return 0F;
+            }
+
+            if (ticks >= this.duration)
+            {
+                ticks = Math.max(0F, this.duration - (ticks - this.duration));
+            }
+            else if (ticks < 0F)
+            {
+                ticks = Math.min(this.duration, -ticks);
+            }
+
+            return ticks;
         }
 
         float ticks = this.ticks + (float) (transition * this.speed);
 
-        if (looping)
+        if (mode == ActionConfig.PlaybackMode.HOLD)
+        {
+            return Math.max(0F, Math.min(this.duration, ticks));
+        }
+
+        if (mode == ActionConfig.PlaybackMode.LOOP)
         {
             if (ticks >= this.duration && this.speed > 0)
             {

@@ -1,10 +1,13 @@
 package mchorse.bbs_mod.blocks.entities;
 
+import mchorse.bbs_mod.cubic.animation.ActionConfig;
+import mchorse.bbs_mod.cubic.animation.ActionsConfig;
 import mchorse.bbs_mod.data.IMapSerializable;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.utils.pose.Transform;
 import net.minecraft.client.render.model.json.ModelTransformationMode;
 
@@ -28,6 +31,11 @@ public class ModelProperties implements IMapSerializable
     private boolean shadow;
     private boolean lookAt;
 
+    private String animationName = "";
+    private ActionConfig.PlaybackMode animationMode = ActionConfig.PlaybackMode.LOOP;
+    private float animationSpeed = 1F;
+    private boolean redstoneTrigger;
+
     public Form getForm()
     {
         return this.form;
@@ -46,6 +54,102 @@ public class ModelProperties implements IMapSerializable
     public void setForm(Form form)
     {
         this.form = this.processForm(form);
+        this.applyAnimationToForm(false);
+    }
+
+    public String getAnimationName()
+    {
+        return this.animationName;
+    }
+
+    public void setAnimationName(String animationName)
+    {
+        String next = animationName == null ? "" : animationName;
+
+        if (next.equals(this.animationName))
+        {
+            return;
+        }
+
+        this.animationName = next;
+
+        if (this.animationName.isEmpty())
+        {
+            if (this.form instanceof ModelForm modelForm)
+            {
+                modelForm.actions.get().actions.remove("idle");
+                modelForm.restartActions();
+            }
+        }
+        else
+        {
+            this.applyAnimationToForm(false);
+
+            if (this.form instanceof ModelForm modelForm)
+            {
+                modelForm.restartActions();
+            }
+        }
+    }
+
+    public ActionConfig.PlaybackMode getAnimationMode()
+    {
+        return this.animationMode;
+    }
+
+    public void setAnimationMode(ActionConfig.PlaybackMode animationMode)
+    {
+        this.animationMode = animationMode == null ? ActionConfig.PlaybackMode.LOOP : animationMode;
+        this.applyAnimationToForm(false);
+
+        if (this.form instanceof ModelForm modelForm)
+        {
+            modelForm.restartActions();
+        }
+    }
+
+    public float getAnimationSpeed()
+    {
+        return this.animationSpeed;
+    }
+
+    public void setAnimationSpeed(float animationSpeed)
+    {
+        this.animationSpeed = Float.isFinite(animationSpeed) ? Math.max(-10F, Math.min(10F, animationSpeed)) : 1F;
+        this.applyAnimationToForm(false);
+    }
+
+    public boolean isRedstoneTrigger()
+    {
+        return this.redstoneTrigger;
+    }
+
+    public void setRedstoneTrigger(boolean redstoneTrigger)
+    {
+        this.redstoneTrigger = redstoneTrigger;
+        this.applyAnimationToForm(false);
+    }
+
+    public void applyAnimationToForm(boolean pausedByRedstone)
+    {
+        if (!(this.form instanceof ModelForm modelForm) || this.animationName == null || this.animationName.isEmpty())
+        {
+            return;
+        }
+
+        ActionsConfig actions = modelForm.actions.get();
+        ActionConfig idle = actions.getConfig("idle");
+
+        if (idle == null)
+        {
+            idle = new ActionConfig("idle");
+            actions.actions.put("idle", idle);
+        }
+
+        idle.name = this.animationName;
+        idle.mode = this.animationMode;
+        idle.loop = this.animationMode != ActionConfig.PlaybackMode.ONE_SHOT;
+        idle.speed = pausedByRedstone ? 0F : this.animationSpeed;
     }
 
     public Form getFormThirdPerson()
@@ -208,6 +312,13 @@ public class ModelProperties implements IMapSerializable
         this.shadow = data.getBool("shadow");
         this.global = data.getBool("global");
         this.lookAt = data.getBool("look_at");
+
+        this.animationName = data.has("animation_name") ? data.getString("animation_name") : "";
+        this.animationMode = data.has("animation_mode") ? ActionConfig.PlaybackMode.parse(data.getString("animation_mode")) : ActionConfig.PlaybackMode.LOOP;
+        this.animationSpeed = data.has("animation_speed") ? data.getFloat("animation_speed") : 1F;
+        this.redstoneTrigger = data.has("redstone_trigger") && data.getBool("redstone_trigger");
+
+        this.applyAnimationToForm(this.redstoneTrigger);
     }
 
     @Override
@@ -230,6 +341,11 @@ public class ModelProperties implements IMapSerializable
         data.putBool("shadow", this.shadow);
         data.putBool("global", this.global);
         data.putBool("look_at", this.lookAt);
+
+        data.putString("animation_name", this.animationName);
+        data.putString("animation_mode", this.animationMode.name());
+        data.putFloat("animation_speed", this.animationSpeed);
+        data.putBool("redstone_trigger", this.redstoneTrigger);
     }
 
     public void update(IEntity entity)

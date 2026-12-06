@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.compat.VeloceCompat;
 import mchorse.bbs_mod.client.renderer.ItemUseEffects;
 import mchorse.bbs_mod.client.renderer.LivePlayerItemUse;
 import mchorse.bbs_mod.client.renderer.ThirdPersonItemUse;
@@ -72,8 +73,17 @@ public abstract class BaseFilmController
 
     private final AnchorResolver anchors = this::resolveAnchor;
 
+    /**
+     * Last whole scene tick each replay was updated at, so actions and
+     * effects run once per scene tick under a speed clip.
+     */
     private final Map<String, Integer> sceneTicks = new HashMap<>();
 
+    /**
+     * Scene time that passed since the previous update of the replay being
+     * updated: one tick normally, a fraction of it or several under a speed
+     * clip, none while frozen.
+     */
     protected float sceneStep = 1F;
 
     private static final Matrix4f IDENTITY = new Matrix4f();
@@ -94,6 +104,10 @@ public abstract class BaseFilmController
         return this.entities;
     }
 
+    /**
+     * Whether speed clips change the pace of the actors. Off while
+     * recording, so a take is always made at the real pace.
+     */
     protected boolean usesTimeWarp()
     {
         return true;
@@ -104,6 +118,10 @@ public abstract class BaseFilmController
         return this.film == null || !this.usesTimeWarp() ? TimeWarpMap.IDENTITY : this.film.camera.getTimeWarp();
     }
 
+    /**
+     * Time of the replay at the given film tick and transition: scene time
+     * under the speed clips, looped by the replay.
+     */
     public float replayTime(Replay replay, int tick, float delta)
     {
         TimeWarpMap warp = this.getTimeWarp();
@@ -121,6 +139,10 @@ public abstract class BaseFilmController
         return (int) Math.floor(time);
     }
 
+    /**
+     * Client actions of the replay at the given time. Under a speed clip
+     * they run once for every scene tick passed since the last update.
+     */
     protected void applyActions(Replay replay, float time, IEntity entity)
     {
         int now = whole(time);
@@ -204,7 +226,13 @@ public abstract class BaseFilmController
 
     public void update()
     {
-        this.updateEntities(this.getTick());
+        try (VeloceCompat.Scope ignored = VeloceCompat.enterReplayPlaybackScope())
+        {
+            int tick = this.getTick();
+
+            VeloceCompat.observeTimelineStep(tick, 0.0F);
+            this.updateEntities(tick);
+        }
     }
 
     protected void updateEntities(int ticks)
@@ -707,6 +735,15 @@ public abstract class BaseFilmController
     private static final double CULL_RADIUS = 32D;
 
     public void render(WorldRenderContext context)
+    {
+        try (VeloceCompat.Scope ignored = VeloceCompat.enterReplayPlaybackScope())
+        {
+            VeloceCompat.observeTimelineStep(this.getTick(), context./*$ wtd*/tickCounter().getTickDelta(true)/**/);
+            this.renderInternal(context);
+        }
+    }
+
+    private void renderInternal(WorldRenderContext context)
     {
         RenderSystem.enableDepthTest();
 

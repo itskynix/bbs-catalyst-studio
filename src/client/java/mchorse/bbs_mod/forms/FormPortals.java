@@ -6,6 +6,7 @@ import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.systems.VertexSorter;
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.compat.VeloceCompat;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.renderer.ModelBlockEntityRenderer;
@@ -806,7 +807,7 @@ public class FormPortals
         boolean queue = FormTranslucentQueue.suspend();
         RenderState before = RenderState.capture();
 
-        try
+        try (VeloceCompat.Scope ignored = VeloceCompat.enterPortalOrPostFxScope())
         {
             GL11.glDisable(GL11.GL_STENCIL_TEST);
             GL11.glStencilMask(0xFF);
