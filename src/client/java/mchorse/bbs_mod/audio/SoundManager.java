@@ -14,6 +14,8 @@ import mchorse.bbs_mod.utils.watchdog.WatchDogEvent;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.video.VideoPlayer;
 
+import org.lwjgl.openal.AL10;
+
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -34,6 +36,7 @@ public class SoundManager implements IWatchDogListener
 {
     private static final long OWNED_IDLE_MS = 5_000;
 
+    private long lastErrorLog;
     private AssetProvider provider;
     private Map<Link, SoundBuffer> buffers = new HashMap<>();
     private List<SoundPlayer> sounds = new ArrayList<>();
@@ -260,8 +263,26 @@ public class SoundManager implements IWatchDogListener
         {
             SoundBuffer player = this.buffers.get(link);
 
+            if (player != null && player.isValid() && includeWaveform && player.getWaveform() == null && player.getWave() != null)
+            {
+                try
+                {
+                    Waveform waveform = new Waveform();
+
+                    waveform.generate(player.getWave(), this.readColorCodes(link), BBSSettings.audioWaveformDensity.get(), 40);
+                    player.setWaveform(waveform);
+
+                    return player;
+                }
+                catch (Throwable t)
+                {
+                    BBSMod.LOGGER.error("Failed to generate waveform for " + link, t);
+                }
+            }
+
             if (player != null && (!player.isValid() || (includeWaveform && player.getWaveform() == null)))
             {
+                this.detachBuffer(player);
                 player.delete();
                 this.buffers.remove(link);
 
@@ -438,6 +459,8 @@ public class SoundManager implements IWatchDogListener
                 player.updateRamp();
             }
         }
+
+        this.drainErrors();
     }
 
     public void deleteSounds()
@@ -476,20 +499,36 @@ public class SoundManager implements IWatchDogListener
 
         if (buffer != null)
         {
-            Iterator<SoundPlayer> it = this.sounds.iterator();
-
-            if (it.hasNext())
-            {
-                SoundPlayer player = it.next();
-
-                if (player.getBuffer() == buffer)
-                {
-                    it.remove();
-                    player.delete();
-                }
-            }
-
+            this.detachBuffer(buffer);
             buffer.delete();
+        }
+    }
+
+    private void detachBuffer(SoundBuffer buffer)
+    {
+        Iterator<SoundPlayer> it = this.sounds.iterator();
+
+        while (it.hasNext())
+        {
+            SoundPlayer player = it.next();
+
+            if (player.getBuffer() == buffer)
+            {
+                player.stop();
+                player.delete();
+                it.remove();
+            }
+        }
+    }
+
+    private void drainErrors()
+    {
+        int error = AL10.alGetError();
+
+        if (error != AL10.AL_NO_ERROR && System.currentTimeMillis() - this.lastErrorLog > 2000L)
+        {
+            this.lastErrorLog = System.currentTimeMillis();
+            BBSMod.LOGGER.warn("Cleared pending OpenAL error 0x" + Integer.toHexString(error) + " left by BBS audio");
         }
     }
 
