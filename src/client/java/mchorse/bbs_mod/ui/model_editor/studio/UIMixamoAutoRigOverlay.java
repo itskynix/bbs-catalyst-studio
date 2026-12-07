@@ -441,6 +441,7 @@ public class UIMixamoAutoRigOverlay extends UIOverlayPanel
         context.batcher.box(cx, fy, cx + cw, fy + 1, Colors.setA(Colors.WHITE, 0.1F));
 
         this.renderSuperContent(context);
+        this.renderChrome(context);
     }
 
     private void renderSuperContent(UIContext context)

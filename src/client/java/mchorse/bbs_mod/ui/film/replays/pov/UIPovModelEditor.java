@@ -53,7 +53,15 @@ public class UIPovModelEditor extends UIOverlayPanel
             @Override
             protected String elementToString(UIContext context, int i, String element)
             {
-                return PovRig.isArm(element) ? element : "  └ " + element;
+                if (PovRig.isArm(element))
+                {
+                    return element;
+                }
+
+                int index = PovRig.BONES.indexOf(element);
+                boolean last = index + 1 >= PovRig.BONES.size() || PovRig.isArm(PovRig.BONES.get(index + 1));
+
+                return (last ? "   └ " : "   ├ ") + element;
             }
         };
         this.bones.add(PovRig.BONES);

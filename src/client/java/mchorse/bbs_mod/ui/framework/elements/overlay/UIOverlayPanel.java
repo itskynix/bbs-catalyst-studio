@@ -442,6 +442,11 @@ public class UIOverlayPanel extends UIElement
 
         super.render(context);
 
+        this.renderChrome(context);
+    }
+
+    protected final void renderChrome(UIContext context)
+    {
         GlassChrome.frame(context, this.area, true);
         GlassChrome.flash(context, this.area, this.flashIntensity());
     }

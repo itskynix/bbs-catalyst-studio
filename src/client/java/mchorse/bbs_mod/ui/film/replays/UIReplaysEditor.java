@@ -33,6 +33,7 @@ import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.film.replays.PovRig;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.UIClipsPanel;
@@ -861,7 +862,12 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
                 {
                     KeyframeChannel channel = (KeyframeChannel) this.replay.keyframes.get(key);
                     UIKeyframeSheet sheet = new UIKeyframeSheet(getColor(key), channel, null).icon(getIcon(key));
-                    sheet.section = section;
+                    if (key.startsWith("anim_"))
+            {
+                sheet.title = IKey.constant(key.substring(5));
+            }
+
+            sheet.section = section;
                     sheets.add(sheet);
                 }
             }
@@ -896,6 +902,7 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
                 this.addPovSection(sheets, "swing", Icons.LIMB, Colors.ORANGE, List.of(pov.rightSwing, pov.leftSwing, pov.mainEquip, pov.offhandEquip));
                 this.addPovSection(sheets, "bobbing", Icons.ARC, 0x40bfff, List.of(pov.bobPhase, pov.bobStrength));
                 this.addPovSection(sheets, "render", Icons.ORBIT, 0xb580ff, List.of(pov.renderPitch, pov.renderYaw));
+                this.addPovSection(sheets, "rig", Icons.POSE, 0xa45cff, PovRig.BONES.stream().map((bone) -> pov.rig.getBone(bone).animation).toList());
             }
             case VISION ->
             {
@@ -940,7 +947,7 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
             case "air" -> 300D;
             case "fov" -> 70D;
             case "bob_strength" -> 1D;
-            default -> null;
+            default -> key.startsWith("anim_") ? new mchorse.bbs_mod.utils.pose.Transform() : null;
         };
     }
 

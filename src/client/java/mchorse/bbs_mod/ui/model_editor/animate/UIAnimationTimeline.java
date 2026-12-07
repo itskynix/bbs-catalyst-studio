@@ -546,10 +546,16 @@ public class UIAnimationTimeline extends UIElement
                 {
                     int kx = this.tickToX(kTick);
                     boolean active = Math.abs(kTick - tick) < 0.25F;
-                    int color = active ? 0xFFFFEB3B : rowColors[i];
+                    int color = active ? 0xFFFFFFFF : 0xFFFFB02E;
 
-                    context.batcher.box(kx - 3, cy - 3, kx + 3, cy + 3, color);
-                    context.batcher.outline(kx - 3, cy - 3, kx + 3, cy + 3, Colors.setA(0, 0.85F));
+                    int dark = Colors.setA(0, 0.85F);
+
+                    context.batcher.box(kx - 1, cy - 5, kx + 1, cy + 5, dark);
+                    context.batcher.box(kx - 3, cy - 4, kx + 3, cy + 4, dark);
+                    context.batcher.box(kx - 5, cy - 1, kx + 5, cy + 1, dark);
+                    context.batcher.box(kx - 1, cy - 4, kx + 1, cy + 4, color);
+                    context.batcher.box(kx - 2, cy - 3, kx + 2, cy + 3, color);
+                    context.batcher.box(kx - 4, cy - 1, kx + 4, cy + 1, color);
                 }
             }
         }
@@ -557,8 +563,8 @@ public class UIAnimationTimeline extends UIElement
         /* Playhead line */
         int px = this.tickToX(tick);
 
-        context.batcher.box(px - 1, by, px + 1, y2 - 2, 0xFF00E5FF);
-        context.batcher.box(px - 3, by, px + 4, by + 6, 0xFF00E5FF);
+        context.batcher.box(px - 1, by, px + 1, y2 - 2, 0xFFFF3D81);
+        context.batcher.box(px - 3, by, px + 4, by + 6, 0xFFFF3D81);
 
         super.render(context);
     }

@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.model_editor.studio;
 
+import mchorse.bbs_mod.ui.model_editor.ModelTitleBar;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelCube;
@@ -85,17 +86,7 @@ public class UIStudioOutliner extends UIElement
     {
         this.host = host;
 
-        UIElement titleBar = new UIElement();
-        titleBar.relative(this).x(0).y(0).w(1F).h(TITLE_BAR_H);
-        titleBar.add(new UIRenderable((context) ->
-        {
-            context.batcher.box(titleBar.area.x, titleBar.area.y, titleBar.area.ex(), titleBar.area.ey(), BBSSettings.chromeSurface());
-            context.batcher.box(titleBar.area.x, titleBar.area.ey() - 1, titleBar.area.ex(), titleBar.area.ey(), Colors.setA(Colors.WHITE, 0.1F));
-        }));
-
-        UILabel title = UI.label(UIKeys.MODEL_EDITOR_STUDIO_HEADER_OUTLINER, TITLE_BAR_H, Colors.setA(Colors.WHITE, 0.85F)).labelAnchor(0F, 0.5F);
-        title.relative(titleBar).x(6).y(0).w(1F, -12).h(TITLE_BAR_H);
-        titleBar.add(title);
+        UIElement titleBar = ModelTitleBar.create(this, Icons.LIST, UIKeys.MODEL_EDITOR_STUDIO_HEADER_OUTLINER, TITLE_BAR_H);
 
         this.list = new OutlinerList((selection) ->
         {

@@ -29,6 +29,7 @@ import mchorse.bbs_mod.particles.components.shape.ParticleComponentShapeDisc;
 import mchorse.bbs_mod.particles.components.shape.ParticleComponentShapeEntityAABB;
 import mchorse.bbs_mod.particles.components.shape.ParticleComponentShapePoint;
 import mchorse.bbs_mod.particles.components.shape.ParticleComponentShapeSphere;
+import mchorse.bbs_mod.particles.vfx.data.VfxSystem;
 import mchorse.bbs_mod.resources.Link;
 
 import java.util.HashMap;
@@ -109,6 +110,17 @@ public class ParticleParser
         }
 
         MapType root = data.asMap();
+
+        if (root.has("bbs_vfx"))
+        {
+            scheme.vfxSystem = VfxSystem.fromData(root);
+            scheme.identifier = scheme.vfxSystem.name;
+            scheme.setup();
+
+            return scheme;
+        }
+
+        scheme.vfxSystem = null;
 
         try
         {
@@ -233,6 +245,11 @@ public class ParticleParser
 
     public MapType toData(ParticleScheme scheme)
     {
+        if (scheme.isVfx())
+        {
+            return scheme.vfxSystem.toData();
+        }
+
         MapType data = new MapType();
         MapType effect = new MapType();
 

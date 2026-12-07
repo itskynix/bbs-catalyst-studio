@@ -404,6 +404,92 @@ public class PaintDocument
         this.flatten();
     }
 
+    private static PaintLayer layerClipboard;
+
+    public boolean addImageLayer(String name, File file)
+    {
+        java.awt.image.BufferedImage image;
+
+        try
+        {
+            image = javax.imageio.ImageIO.read(file);
+        }
+        catch (IOException e)
+        {
+            return false;
+        }
+
+        if (image == null)
+        {
+            return false;
+        }
+
+        PaintLayer layer = new PaintLayer(name, this.width, this.height);
+        int w = Math.min(image.getWidth(), this.width);
+        int h = Math.min(image.getHeight(), this.height);
+
+        for (int y = 0; y < h; y++)
+        {
+            for (int x = 0; x < w; x++)
+            {
+                layer.setPixel(x, y, image.getRGB(x, y));
+            }
+        }
+
+        this.pushUndoSnapshot(this.captureSnapshot());
+        this.layers.add(Math.min(this.activeIndex + 1, this.layers.size()), layer);
+        this.activeIndex = Math.min(this.activeIndex + 1, this.layers.size() - 1);
+        this.dirty = true;
+        this.flatten();
+
+        return true;
+    }
+
+    public boolean copyActiveLayer()
+    {
+        PaintLayer active = this.getActiveLayer();
+
+        if (active == null)
+        {
+            return false;
+        }
+
+        layerClipboard = active.copy();
+
+        return true;
+    }
+
+    public boolean pasteLayer()
+    {
+        if (layerClipboard == null)
+        {
+            return false;
+        }
+
+        PaintLayer layer = new PaintLayer(layerClipboard.name, this.width, this.height);
+        int w = Math.min(layerClipboard.width, this.width);
+        int h = Math.min(layerClipboard.height, this.height);
+
+        for (int y = 0; y < h; y++)
+        {
+            for (int x = 0; x < w; x++)
+            {
+                layer.setPixel(x, y, layerClipboard.getPixel(x, y));
+            }
+        }
+
+        layer.visible = layerClipboard.visible;
+        layer.opacity = layerClipboard.opacity;
+
+        this.pushUndoSnapshot(this.captureSnapshot());
+        this.layers.add(Math.min(this.activeIndex + 1, this.layers.size()), layer);
+        this.activeIndex = Math.min(this.activeIndex + 1, this.layers.size() - 1);
+        this.dirty = true;
+        this.flatten();
+
+        return true;
+    }
+
     public void duplicateActiveLayer()
     {
         PaintLayer active = this.getActiveLayer();

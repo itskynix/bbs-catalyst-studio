@@ -13,6 +13,7 @@ import mchorse.bbs_mod.particles.components.ParticleComponentBase;
 import mchorse.bbs_mod.particles.components.motion.ParticleComponentInitialSpeed;
 import mchorse.bbs_mod.particles.emitter.Particle;
 import mchorse.bbs_mod.particles.emitter.ParticleEmitter;
+import mchorse.bbs_mod.particles.vfx.data.VfxSystem;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 
@@ -45,6 +46,7 @@ public class ParticleScheme extends ValueGroup {
     public final ParticleMolangParser parser;
     public Particle particle;
     public ParticleEmitter emitter;
+    public VfxSystem vfxSystem;
 
     public static ParticleScheme parse(String json)
     {
@@ -96,8 +98,18 @@ public class ParticleScheme extends ValueGroup {
         this.parser.register("variable.emitter_random_4");
     }
 
+    public boolean isVfx()
+    {
+        return this.vfxSystem != null;
+    }
+
     public void setup()
     {
+        if (this.isVfx())
+        {
+            return;
+        }
+
         this.getOrCreate(ParticleComponentInitialSpeed.class);
 
         this.emitterInitializes = this.getComponents(IComponentEmitterInitialize.class);

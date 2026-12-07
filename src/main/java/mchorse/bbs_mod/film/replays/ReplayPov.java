@@ -117,6 +117,11 @@ public class ReplayPov extends ValueGroup
         channels.addAll(this.hands.getChannels());
         channels.addAll(this.vision.getChannels());
 
+        for (String bone : PovRig.BONES)
+        {
+            channels.add(this.rig.getBone(bone).animation);
+        }
+
         return channels;
     }
 

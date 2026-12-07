@@ -36,6 +36,7 @@ public class UIStudioToolbar extends UIElement
     private final UIIcon exportBBModel;
     private final UIIcon skeletonToggle;
     private final UIIcon outlinesToggle;
+    private UIElement[] groups = new UIElement[0];
 
     public interface Host
     {
@@ -142,6 +143,8 @@ public class UIStudioToolbar extends UIElement
         center.relative(this).x(0.5F).y(0.5F).anchor(0.5F, 0.5F).w(size * 6);
         right.relative(this).x(1F, -6).y(0.5F).anchor(1F, 0.5F).w(size * 5 + 8);
 
+        this.groups = new UIElement[] {left, center, right};
+        this.delete.hoverColor = 0xFFFF5470;
         this.add(left, center, right);
     }
 
@@ -162,6 +165,18 @@ public class UIStudioToolbar extends UIElement
     {
         context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), BBSSettings.chromeSurface());
         context.batcher.box(this.area.x, this.area.ey() - 1, this.area.ex(), this.area.ey(), Colors.setA(Colors.WHITE, 0.1F));
+
+        for (UIElement group : this.groups)
+        {
+            int gx = group.area.x - 4;
+            int gy = this.area.y + 2;
+            int gx2 = group.area.ex() + 4;
+            int gy2 = this.area.ey() - 3;
+
+            context.batcher.box(gx, gy, gx2, gy2, 0x38000000);
+            context.batcher.outline(gx, gy, gx2, gy2, Colors.setA(Colors.WHITE, 0.08F));
+        }
+
 
         super.render(context);
     }

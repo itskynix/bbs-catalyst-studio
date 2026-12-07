@@ -4,6 +4,7 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
+import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.settings.values.core.ValueLink;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 
@@ -14,6 +15,10 @@ public class ParticleForm extends Form
     public final ValueString effect = new ValueString("effect", null);
     public final ValueBoolean paused = new ValueBoolean("paused", false);
     public final ValueLink texture = new ValueLink("texture", null);
+    public final ValueInt seed = new ValueInt("seed", 0);
+    public final ValueFloat speed = new ValueFloat("speed", 1F, 0F, 16F);
+    public final ValueFloat startOffset = new ValueFloat("start_offset", 0F, 0F, 3600F);
+    public final ValueBoolean filmSync = new ValueBoolean("film_sync", true);
 
     public final ValueFloat user1 = new ValueFloat("user1", 0F);
     public final ValueFloat user2 = new ValueFloat("user2", 0F);
@@ -31,6 +36,10 @@ public class ParticleForm extends Form
         this.add(this.effect);
         this.add(this.paused);
         this.add(this.texture);
+        this.add(this.seed);
+        this.add(this.speed);
+        this.add(this.startOffset);
+        this.add(this.filmSync);
 
         this.add(this.user1);
         this.add(this.user2);
