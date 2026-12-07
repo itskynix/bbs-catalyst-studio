@@ -92,6 +92,27 @@ public class Draw
         builder.vertex(matrix4f, x4, y4, z4).color(r, g, b, a)/*$ nx*//*-*//**/;
     }
 
+    public static void fillBoxAlong(BufferBuilder builder, MatrixStack stack, float x1, float y1, float z1, float x2, float y2, float z2, float thickness, float r, float g, float b, float a)
+    {
+        float dx = x2 - x1;
+        float dy = y2 - y1;
+        float dz = z2 - z1;
+        float distance = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+
+        if (distance < 1.0E-6F)
+        {
+            return;
+        }
+
+        stack.push();
+        stack.translate(x1, y1, z1);
+        stack.multiply(new org.joml.Quaternionf().rotationTo(0F, 0F, 1F, dx / distance, dy / distance, dz / distance));
+
+        fillBox(builder, stack, -thickness / 2, -thickness / 2, 0, thickness / 2, thickness / 2, distance, r, g, b, a);
+
+        stack.pop();
+    }
+
     public static void fillBoxTo(BufferBuilder builder, MatrixStack stack, float x1, float y1, float z1, float x2, float y2, float z2, float thickness, float r, float g, float b, float a)
     {
         float dx = x2 - x1;

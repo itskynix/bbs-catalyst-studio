@@ -3419,6 +3419,7 @@
 	"bbs.ui.model_editor.paint.template.blank": "64x64 Blank Canvas",
 	"bbs.ui.model_editor.paint.mirror_x": "Mirror X Painting",
 	"bbs.ui.model_editor.paint.uv_wireframe": "Toggle UV Wireframe",
+	"bbs.ui.model_editor.paint.grid": "Pixel grid",
 	"bbs.ui.model_editor.paint.templates": "Templates",
 	"bbs.ui.model_editor.paint.templates_tip": "Create a skin template or reload from disk",
 	"bbs.ui.model_editor.paint.save_png": "Save Texture PNG",

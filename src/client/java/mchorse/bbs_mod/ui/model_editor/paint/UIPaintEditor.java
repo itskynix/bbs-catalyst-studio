@@ -89,6 +89,7 @@ public class UIPaintEditor extends UIElement implements
     private float opacity = 1F;
     private boolean mirrorX;
     private boolean showUVWireframe = true;
+    private boolean showGrid = true;
 
     private int lastPx = -1;
     private int lastPy = -1;
@@ -673,6 +674,19 @@ public class UIPaintEditor extends UIElement implements
     public PaintDocument getDocument()
     {
         return this.document;
+    }
+
+    @Override
+    public boolean isShowGrid()
+    {
+        return this.showGrid;
+    }
+
+    @Override
+    public void toggleShowGrid()
+    {
+        this.showGrid = !this.showGrid;
+        this.modelPanel.renderer.setTexelGrid(this.showGrid);
     }
 
     @Override

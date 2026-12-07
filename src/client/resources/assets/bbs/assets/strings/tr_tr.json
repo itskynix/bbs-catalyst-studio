@@ -3419,6 +3419,7 @@
     "bbs.ui.model_editor.paint.template.blank": "64x64 Boş Tuval",
     "bbs.ui.model_editor.paint.mirror_x": "X Ekseninde Aynalı Boya",
     "bbs.ui.model_editor.paint.uv_wireframe": "UV Çerçevelerini Göster",
+    "bbs.ui.model_editor.paint.grid": "Piksel ızgarası",
     "bbs.ui.model_editor.paint.templates": "Şablonlar",
     "bbs.ui.model_editor.paint.templates_tip": "Yeni bir skin şablonu oluştur veya diskten yenile",
     "bbs.ui.model_editor.paint.save_png": "Dokuyu PNG Olarak Kaydet",
