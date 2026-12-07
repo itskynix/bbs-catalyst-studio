@@ -391,6 +391,11 @@ public class UIModelEditorPanel extends UIDataDashboardPanel<ModelConfig>
     {
         lastEditor = editor;
 
+        if (this.renderer != null && this.paintEditor != null)
+        {
+            this.renderer.setTexelGrid(editor == Editor.PAINT && this.paintEditor.isShowGrid());
+        }
+
         for (Editor pick : EDITORS)
         {
             this.editorPane(pick).setVisible(pick == editor);

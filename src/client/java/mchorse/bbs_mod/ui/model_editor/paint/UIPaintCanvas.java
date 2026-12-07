@@ -36,6 +36,8 @@ public class UIPaintCanvas extends UICanvasEditor
 
         boolean isShowUVWireframe();
 
+        boolean isShowGrid();
+
         boolean isMirrorX();
 
         boolean on2DPress(int px, int py, boolean altEyedropper);
@@ -202,6 +204,11 @@ public class UIPaintCanvas extends UICanvasEditor
 
     private void renderPixelGrid(UIContext context)
     {
+        if (!this.host.isShowGrid())
+        {
+            return;
+        }
+
         double zoom = this.scaleX.getZoom();
 
         if (zoom < 4D)

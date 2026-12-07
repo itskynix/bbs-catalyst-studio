@@ -113,6 +113,7 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
     private boolean cubePicking;
 
     private boolean showSkeleton;
+    private boolean texelGrid;
 
     private boolean paintMode;
 
@@ -223,6 +224,11 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
         {
             renderer.clearPreviewAnimation();
         }
+    }
+
+    public void setTexelGrid(boolean texelGrid)
+    {
+        this.texelGrid = texelGrid;
     }
 
     public void setShowSkeleton(boolean showSkeleton)
@@ -535,7 +541,7 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
                 if (parentEntry != null)
                 {
                     parentEntry.matrix().getTranslation(parentPos);
-                    Draw.fillBoxTo(builder, stack, parentPos.x, parentPos.y, parentPos.z, childPos.x, childPos.y, childPos.z, 0.012F, r, g, b, 0.75F);
+                    Draw.fillBoxAlong(builder, stack, parentPos.x, parentPos.y, parentPos.z, childPos.x, childPos.y, childPos.z, 0.012F, r, g, b, 0.75F);
                 }
             }
 
@@ -548,6 +554,81 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
         Bufs.draw(builder);
         RenderSystem.disableBlend();
         RenderSystem.enableDepthTest();
+    }
+
+    private void renderTexelGrid(UIContext context)
+    {
+        if (!this.texelGrid || this.firstPerson || this.bones == null)
+        {
+            return;
+        }
+
+        Model model = this.cubicModel();
+
+        if (model == null)
+        {
+            return;
+        }
+
+        MatrixStack stack = context.render.batcher.getContext().getMatrices();
+        float t = 0.0005F;
+        float step = 1F / 16F;
+
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.setShader(GameRenderer::getPositionColorProgram);
+        RenderSystem.depthMask(false);
+
+        BufferBuilder builder = Bufs.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
+
+        for (ModelGroup group : model.getOrderedGroups())
+        {
+            MatrixCacheEntry entry = this.boneEntry(group.id);
+
+            if (!group.visible || entry == null)
+            {
+                continue;
+            }
+
+            for (ModelCube cube : group.cubes)
+            {
+                Vector3f min = ModelCubeFrames.boxMin(cube, new Vector3f());
+                Vector3f max = ModelCubeFrames.boxMax(cube, new Vector3f());
+
+                stack.push();
+                MatrixStackUtils.multiply(stack, ModelCubeFrames.cubeFrame(ModelCubeFrames.groupFrame(entry, group), cube));
+
+                for (int face = 0; face < 2; face++)
+                {
+                    float fx = face == 0 ? min.x : max.x;
+                    float fy = face == 0 ? min.y : max.y;
+                    float fz = face == 0 ? min.z : max.z;
+
+                    for (float z = min.z + step; z < max.z - 0.0001F; z += step)
+                    {
+                        Draw.fillBox(builder, stack, fx - t, min.y, z - t, fx + t, max.y, z + t, 1F, 1F, 1F, 0.35F);
+                    }
+
+                    for (float y = min.y + step; y < max.y - 0.0001F; y += step)
+                    {
+                        Draw.fillBox(builder, stack, fx - t, y - t, min.z, fx + t, y + t, max.z, 1F, 1F, 1F, 0.35F);
+                        Draw.fillBox(builder, stack, min.x, y - t, fz - t, max.x, y + t, fz + t, 1F, 1F, 1F, 0.35F);
+                    }
+
+                    for (float x = min.x + step; x < max.x - 0.0001F; x += step)
+                    {
+                        Draw.fillBox(builder, stack, x - t, fy - t, min.z, x + t, fy + t, max.z, 1F, 1F, 1F, 0.35F);
+                        Draw.fillBox(builder, stack, x - t, min.y, fz - t, x + t, max.y, fz + t, 1F, 1F, 1F, 0.35F);
+                    }
+                }
+
+                stack.pop();
+            }
+        }
+
+        Bufs.draw(builder);
+        RenderSystem.depthMask(true);
+        RenderSystem.disableBlend();
     }
 
     private void renderSubtreeOutline(MatrixStack stack, Model model, ModelGroup group, int color)
@@ -631,7 +712,23 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
         FormRenderer renderer = FormUtilsClient.getRenderer(this.form);
 
         this.transition = context.getTransition();
-        this.bones = renderer == null ? null : renderer.collectMatrices(this.entity, this.transition);
+
+        if (renderer instanceof ModelFormRenderer model)
+        {
+            model.setKeepPose(true);
+        }
+
+        try
+        {
+            this.bones = renderer == null ? null : renderer.collectMatrices(this.entity, this.transition);
+        }
+        finally
+        {
+            if (renderer instanceof ModelFormRenderer model)
+            {
+                model.setKeepPose(false);
+            }
+        }
     }
 
     private void captureFirstPersonBones(ModelFormRenderer renderer)
@@ -909,6 +1006,7 @@ public class UIModelEditorRenderer extends UIFormRenderer implements GizmoViewpo
         this.hovered = this.hoveredNode(context);
         this.renderOutlines(context);
         this.renderSkeletonOverlay(context);
+        this.renderTexelGrid(context);
 
         Gizmo.INSTANCE.setViewportHeight(this.area.h);
 

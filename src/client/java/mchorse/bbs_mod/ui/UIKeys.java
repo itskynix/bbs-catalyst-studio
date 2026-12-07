@@ -2235,6 +2235,7 @@ public class UIKeys
     public static final IKey MODEL_EDITOR_PAINT_TEMPLATE_BLANK = L10n.lang("bbs.ui.model_editor.paint.template.blank");
     public static final IKey MODEL_EDITOR_PAINT_MIRROR_X = L10n.lang("bbs.ui.model_editor.paint.mirror_x");
     public static final IKey MODEL_EDITOR_PAINT_UV_WIREFRAME = L10n.lang("bbs.ui.model_editor.paint.uv_wireframe");
+    public static final IKey MODEL_EDITOR_PAINT_GRID = L10n.lang("bbs.ui.model_editor.paint.grid");
     public static final IKey MODEL_EDITOR_PAINT_TEMPLATES = L10n.lang("bbs.ui.model_editor.paint.templates");
     public static final IKey MODEL_EDITOR_PAINT_TEMPLATES_TIP = L10n.lang("bbs.ui.model_editor.paint.templates_tip");
     public static final IKey MODEL_EDITOR_PAINT_SAVE_PNG = L10n.lang("bbs.ui.model_editor.paint.save_png");

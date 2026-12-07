@@ -91,6 +91,8 @@ public class UIAnimationEditor extends UIElement implements UIAnimationTimeline.
 
     private boolean syncing;
     private boolean dragUndoRecorded;
+    private String poseUndoKey = "";
+    private long poseUndoTime;
 
     public UIAnimationEditor(UIModelEditorPanel panel)
     {
@@ -130,11 +132,21 @@ public class UIAnimationEditor extends UIElement implements UIAnimationTimeline.
         this.poseTransform = new UIPropTransform();
         this.poseTransform.callbacks(() ->
         {
-            if (!this.syncing && !this.dragUndoRecorded)
+            if (this.syncing)
+            {
+                return;
+            }
+
+            long now = System.currentTimeMillis();
+            String key = this.selectedBone + "@" + this.currentTick;
+
+            if (!key.equals(this.poseUndoKey) || now - this.poseUndoTime > 600L)
             {
                 this.pushUndoSnapshot();
-                this.dragUndoRecorded = true;
             }
+
+            this.poseUndoKey = key;
+            this.poseUndoTime = now;
         }, this::commitPose, () -> this.dragUndoRecorded = false);
         this.poseTransform.hotkeyDrag(() ->
         {
@@ -655,12 +667,6 @@ public class UIAnimationEditor extends UIElement implements UIAnimationTimeline.
         if (this.syncing)
         {
             return;
-        }
-
-        if (!this.dragUndoRecorded)
-        {
-            this.pushUndoSnapshot();
-            this.dragUndoRecorded = true;
         }
 
         AnimationPart part = this.ensurePart();

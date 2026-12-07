@@ -120,6 +120,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
     private IEntity entity = new StubEntity();
 
     private boolean rest;
+    private boolean keepPose;
 
     @Override
     protected void applyTransforms(MatrixStack stack, boolean origin, float transition)
@@ -261,6 +262,11 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
     {
         this.animator = null;
         this.lastModel = null;
+    }
+
+    public void setKeepPose(boolean keepPose)
+    {
+        this.keepPose = keepPose;
     }
 
     public void setRest(boolean rest)
@@ -1288,11 +1294,14 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
         if (this.animator != null && model != null)
         {
-            this.evaluateChannels(entity, model, transition);
+            if (!this.keepPose)
+            {
+                this.evaluateChannels(entity, model, transition);
 
-            model.form = this.form;
-            ModelIKRuntime.apply(model, null, null);
-            FormPoseEvents.MODEL_POSE.invoker().apply(this.form, entity, model, transition, null, FormPoseEvents.Pass.MATRICES);
+                model.form = this.form;
+                ModelIKRuntime.apply(model, null, null);
+                FormPoseEvents.MODEL_POSE.invoker().apply(this.form, entity, model, transition, null, FormPoseEvents.Pass.MATRICES);
+            }
 
             stack.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
             this.captureMatrices(model);

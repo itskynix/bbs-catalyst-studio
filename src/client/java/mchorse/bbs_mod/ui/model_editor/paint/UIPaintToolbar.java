@@ -38,6 +38,10 @@ public class UIPaintToolbar extends UIElement
 
         void toggleShowUVWireframe();
 
+        boolean isShowGrid();
+
+        void toggleShowGrid();
+
         void openTemplateMenu();
 
         boolean canUndo();
@@ -84,6 +88,12 @@ public class UIPaintToolbar extends UIElement
         wireframe.highlight(this.host::isShowUVWireframe, Direction.BOTTOM);
         wireframe.tooltip(UIKeys.MODEL_EDITOR_PAINT_UV_WIREFRAME, Direction.BOTTOM);
 
+        UIIcon grid = new UIIcon(Icons.CHECKBOARD, (b) -> this.host.toggleShowGrid());
+
+        grid.wh(size, size);
+        grid.highlight(this.host::isShowGrid, Direction.BOTTOM);
+        grid.tooltip(UIKeys.MODEL_EDITOR_PAINT_GRID, Direction.BOTTOM);
+
         UIButton templates = new UIButton(UIKeys.MODEL_EDITOR_PAINT_TEMPLATES, (b) -> this.host.openTemplateMenu());
 
         templates.w(92).h(size);
@@ -93,7 +103,7 @@ public class UIPaintToolbar extends UIElement
         this.saveBtn.wh(size, size);
         this.saveBtn.tooltip(UIKeys.MODEL_EDITOR_PAINT_SAVE_PNG, Direction.BOTTOM);
 
-        UIElement center = UI.row(4, 0, size, mirror, wireframe, templates, this.saveBtn);
+        UIElement center = UI.row(4, 0, size, mirror, wireframe, grid, templates, this.saveBtn);
 
         this.undoBtn = new UIIcon(Icons.UNDO, (b) -> this.host.onToolbarUndo());
         this.undoBtn.wh(size, size);
@@ -106,7 +116,7 @@ public class UIPaintToolbar extends UIElement
         UIElement right = UI.strip(size, this.undoBtn, this.redoBtn);
 
         left.relative(this).x(6).y(0.5F).anchor(0F, 0.5F).w(size * PaintTool.values().length + 6);
-        center.relative(this).x(0.5F).y(0.5F).anchor(0.5F, 0.5F).w(size * 3 + 92 + 12);
+        center.relative(this).x(0.5F).y(0.5F).anchor(0.5F, 0.5F).w(size * 4 + 92 + 16);
         right.relative(this).x(1F, -6).y(0.5F).anchor(1F, 0.5F).w(size * 2);
 
         this.add(left, center, right);
