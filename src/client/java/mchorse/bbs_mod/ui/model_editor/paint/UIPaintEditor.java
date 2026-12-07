@@ -41,6 +41,10 @@ import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.io.File;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIMessageOverlayPanel;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIPromptOverlayPanel;
+import mchorse.bbs_mod.utils.resources.PlayerSkins;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
@@ -65,6 +69,8 @@ public class UIPaintEditor extends UIElement implements
     private final PaintDocument document = new PaintDocument();
     private final UIPaintToolbar toolbar;
     private final UIElement canvasDock;
+    private UIIcon skinBtn;
+    private boolean skinLoading;
     private final UIPaintCanvas canvas;
 
     private final UIColor colorPicker;
@@ -96,7 +102,7 @@ public class UIPaintEditor extends UIElement implements
 
         /* Top half of right pane: Brush & Color */
         UIElement brushPane = new UIElement();
-        UIElement brushHeader = this.createTitleBar(brushPane, UIKeys.MODEL_EDITOR_PAINT_HEADER_BRUSH);
+        UIElement brushHeader = this.createTitleBar(brushPane, mchorse.bbs_mod.ui.utils.icons.Icons.BRUSH, UIKeys.MODEL_EDITOR_PAINT_HEADER_BRUSH);
 
         this.colorPicker = new UIColor((c) -> this.activeColor = c);
         this.colorPicker.withAlpha().direction(Direction.LEFT);
@@ -126,7 +132,7 @@ public class UIPaintEditor extends UIElement implements
 
         /* Bottom half of right pane: Layers */
         UIElement layersPane = new UIElement();
-        UIElement layersHeader = this.createTitleBar(layersPane, UIKeys.MODEL_EDITOR_PAINT_HEADER_LAYERS);
+        UIElement layersHeader = this.createTitleBar(layersPane, mchorse.bbs_mod.ui.utils.icons.Icons.LIST, UIKeys.MODEL_EDITOR_PAINT_HEADER_LAYERS);
 
         UIIcon addLayer = new UIIcon(Icons.ADD, (b) ->
         {
@@ -170,7 +176,10 @@ public class UIPaintEditor extends UIElement implements
         });
         delLayer.tooltip(UIKeys.MODEL_EDITOR_PAINT_LAYER_REMOVE);
 
-        UIElement layerActions = UI.strip(UIConstants.ICON_SIZE, addLayer, dupeLayer, mergeDown, moveUp, moveDown, delLayer);
+        this.skinBtn = new UIIcon(Icons.USER, (b) -> this.promptSkin());
+        this.skinBtn.tooltip(UIKeys.MORPH_STUDIO_SKIN_TOOLTIP);
+
+        UIElement layerActions = UI.strip(UIConstants.ICON_SIZE, addLayer, dupeLayer, mergeDown, moveUp, moveDown, delLayer, this.skinBtn);
 
         this.layerOpacity = new UITrackpad((v) ->
         {
@@ -213,7 +222,7 @@ public class UIPaintEditor extends UIElement implements
                 context.batcher.unclip(context);
             }
         };
-        UIElement titleBar = this.createTitleBar(dock, UIKeys.MODEL_EDITOR_PAINT_HEADER_CANVAS);
+        UIElement titleBar = this.createTitleBar(dock, mchorse.bbs_mod.ui.utils.icons.Icons.IMAGE, UIKeys.MODEL_EDITOR_PAINT_HEADER_CANVAS);
 
         this.canvas.relative(dock).x(0).y(TITLE_BAR_H).w(1F).h(1F, -TITLE_BAR_H);
         dock.add(titleBar, this.canvas);
@@ -221,23 +230,9 @@ public class UIPaintEditor extends UIElement implements
         return dock;
     }
 
-    private UIElement createTitleBar(UIElement parent, IKey labelKey)
+    private UIElement createTitleBar(UIElement parent, mchorse.bbs_mod.ui.utils.icons.Icon icon, IKey labelKey)
     {
-        UIElement bar = new UIElement();
-
-        bar.relative(parent).x(0).y(0).w(1F).h(TITLE_BAR_H);
-        bar.add(new UIRenderable((context) ->
-        {
-            context.batcher.box(bar.area.x, bar.area.y, bar.area.ex(), bar.area.ey(), BBSSettings.chromeSurface());
-            context.batcher.box(bar.area.x, bar.area.ey() - 1, bar.area.ex(), bar.area.ey(), Colors.setA(Colors.WHITE, 0.1F));
-        }));
-
-        UILabel label = UI.label(labelKey, TITLE_BAR_H, Colors.setA(Colors.WHITE, 0.85F)).labelAnchor(0F, 0.5F);
-
-        label.relative(bar).x(6).y(0).w(1F, -12).h(TITLE_BAR_H);
-        bar.add(label);
-
-        return bar;
+        return mchorse.bbs_mod.ui.model_editor.ModelTitleBar.create(parent, icon, labelKey, TITLE_BAR_H);
     }
 
     private UIElement createSwatchRow(int start, int end)
@@ -289,6 +284,73 @@ public class UIPaintEditor extends UIElement implements
         this.keys().register(Keys.MODEL_EDITOR_PAINT_ERASER, () -> this.setTool(PaintTool.ERASER)).active(open).category(category);
         this.keys().register(Keys.MODEL_EDITOR_PAINT_FILL, () -> this.setTool(PaintTool.FILL)).active(open).category(category);
         this.keys().register(Keys.MODEL_EDITOR_PAINT_EYEDROPPER, () -> this.setTool(PaintTool.EYEDROPPER)).active(open).category(category);
+        this.keys().register(Keys.COPY, () -> this.document.copyActiveLayer()).active(open).category(category);
+        this.keys().register(Keys.PASTE, () ->
+        {
+            if (this.document.pasteLayer())
+            {
+                this.syncLayersAndGpu();
+            }
+        }).active(open).category(category);
+        this.keys().register(Keys.DELETE, () ->
+        {
+            this.document.removeActiveLayer();
+            this.syncLayersAndGpu();
+        }).active(open).category(category);
+    }
+
+    private void promptSkin()
+    {
+        if (this.skinLoading)
+        {
+            return;
+        }
+
+        UIPromptOverlayPanel panel = new UIPromptOverlayPanel(UIKeys.MORPH_STUDIO_SKIN_TITLE, UIKeys.MORPH_STUDIO_SKIN_MESSAGE, (name) ->
+        {
+            String nickname = name == null ? "" : name.trim();
+
+            if (!PlayerSkins.isNickname(nickname))
+            {
+                this.skinError(UIKeys.MORPH_STUDIO_SKIN_INVALID);
+
+                return;
+            }
+
+            this.skinLoading = true;
+            this.skinBtn.setEnabled(false);
+
+            boolean queued = PlayerSkins.request(PlayerSkins.link(nickname), nickname, (loaded) -> this.finishSkin(nickname, loaded));
+
+            if (!queued)
+            {
+                this.finishSkin(nickname, PlayerSkins.getFile(nickname) != null);
+            }
+        });
+
+        UIOverlay.addOverlay(this.getContext(), panel);
+    }
+
+    private void finishSkin(String nickname, boolean loaded)
+    {
+        this.skinLoading = false;
+        this.skinBtn.setEnabled(true);
+
+        File file = PlayerSkins.getFile(nickname);
+
+        if (!loaded || file == null || !this.document.addImageLayer(nickname, file))
+        {
+            this.skinError(UIKeys.MORPH_STUDIO_SKIN_NOT_FOUND.format(nickname));
+
+            return;
+        }
+
+        this.syncLayersAndGpu();
+    }
+
+    private void skinError(IKey message)
+    {
+        UIOverlay.addOverlay(this.getContext(), new UIMessageOverlayPanel(UIKeys.MORPH_STUDIO_SKIN_TITLE, message));
     }
 
     public UIPaintToolbar toolbar()

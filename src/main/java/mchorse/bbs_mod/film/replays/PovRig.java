@@ -3,6 +3,8 @@ package mchorse.bbs_mod.film.replays;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueTransform;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
+import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import java.util.Arrays;
@@ -63,6 +65,7 @@ public class PovRig extends ValueGroup
     {
         public final ValueBoolean visible = new ValueBoolean("visible", true);
         public final ValueTransform transform = new ValueTransform("transform", new Transform());
+        public final KeyframeChannel<Transform> animation;
 
         public Bone(String id)
         {
@@ -70,6 +73,9 @@ public class PovRig extends ValueGroup
 
             this.add(this.visible);
             this.add(this.transform);
+
+            this.animation = new KeyframeChannel<>("anim_" + id, KeyframeFactories.TRANSFORM);
+            this.add(this.animation);
         }
     }
 }

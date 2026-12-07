@@ -2178,6 +2178,9 @@ public class UIKeys
     public static final IKey MODEL_EDITOR_STUDIO_HEADER_UV = L10n.lang("bbs.ui.model_editor.studio.header.uv");
     public static final IKey MODEL_EDITOR_STUDIO_HEADER_OUTLINER = L10n.lang("bbs.ui.model_editor.studio.header.outliner");
     public static final IKey MODEL_EDITOR_STUDIO_HEADER_INSPECTOR = L10n.lang("bbs.ui.model_editor.studio.header.inspector");
+    public static final IKey MODEL_EDITOR_STUDIO_CARD_IDENTITY = L10n.lang("bbs.ui.model_editor.studio.card.identity");
+    public static final IKey MODEL_EDITOR_STUDIO_CARD_BONE = L10n.lang("bbs.ui.model_editor.studio.card.bone");
+    public static final IKey MODEL_EDITOR_STUDIO_CARD_CUBE = L10n.lang("bbs.ui.model_editor.studio.card.cube");
     public static final IKey MODEL_EDITOR_STUDIO_AUTO_RIG = L10n.lang("bbs.ui.model_editor.studio.auto_rig");
     public static final IKey MODEL_EDITOR_STUDIO_RIG_HUMANOID = L10n.lang("bbs.ui.model_editor.studio.rig.humanoid");
     public static final IKey MODEL_EDITOR_STUDIO_RIG_QUADRUPED = L10n.lang("bbs.ui.model_editor.studio.rig.quadruped");
@@ -3331,4 +3334,111 @@ public class UIKeys
 
     public static final KeyCollection C_KEYBIND_CATGORIES = new KeyCollection("keybinds.config.^.title");
     public static final KeyCollection C_KEYBIND_CATGORIES_TOOLTIP = new KeyCollection("keybinds.config.^.tooltip");
+
+    /* VFX Particle System */
+    public static final IKey VFX_EMITTERS = L10n.lang("bbs.ui.vfx.emitters");
+    public static final IKey VFX_EMITTERS_ADD = L10n.lang("bbs.ui.vfx.emitters.add");
+    public static final IKey VFX_EMITTERS_DUPE = L10n.lang("bbs.ui.vfx.emitters.dupe");
+    public static final IKey VFX_EMITTERS_SOLO = L10n.lang("bbs.ui.vfx.emitters.solo");
+    public static final IKey VFX_EMITTERS_DELETE = L10n.lang("bbs.ui.vfx.emitters.delete");
+    public static final IKey VFX_EMITTERS_NAME = L10n.lang("bbs.ui.vfx.emitters.name");
+    public static final IKey VFX_EMITTERS_LOCAL_SPACE = L10n.lang("bbs.ui.vfx.emitters.local_space");
+    public static final IKey VFX_EMITTERS_DELAY = L10n.lang("bbs.ui.vfx.emitters.delay");
+    public static final IKey VFX_EMITTERS_DURATION = L10n.lang("bbs.ui.vfx.emitters.duration");
+    public static final IKey VFX_EMITTERS_LOOP = L10n.lang("bbs.ui.vfx.emitters.loop");
+    public static final IKey VFX_EMITTERS_MAX_PARTICLES = L10n.lang("bbs.ui.vfx.emitters.max_particles");
+
+    public static final IKey VFX_SYSTEM = L10n.lang("bbs.ui.vfx.system");
+    public static final IKey VFX_SYSTEM_DURATION = L10n.lang("bbs.ui.vfx.system.duration");
+    public static final IKey VFX_SYSTEM_LOOP = L10n.lang("bbs.ui.vfx.system.loop");
+    public static final IKey VFX_SYSTEM_WARMUP = L10n.lang("bbs.ui.vfx.system.warmup");
+    public static final IKey VFX_SYSTEM_SEED = L10n.lang("bbs.ui.vfx.system.seed");
+    public static final IKey VFX_SYSTEM_MAX_PARTICLES = L10n.lang("bbs.ui.vfx.system.max_particles");
+
+    public static final IKey VFX_PARAMS = L10n.lang("bbs.ui.vfx.params");
+    public static final IKey VFX_PARAMS_ADD = L10n.lang("bbs.ui.vfx.params.add");
+    public static final IKey VFX_PARAMS_HINT = L10n.lang("bbs.ui.vfx.params.hint");
+
+    public static final IKey VFX_PLAYBACK_RESTART = L10n.lang("bbs.ui.vfx.playback.restart");
+    public static final IKey VFX_PLAYBACK_STEP = L10n.lang("bbs.ui.vfx.playback.step");
+    public static final IKey VFX_PLAYBACK_GROUND = L10n.lang("bbs.ui.vfx.playback.ground");
+    public static final IKey VFX_PLAYBACK_AXES = L10n.lang("bbs.ui.vfx.playback.axes");
+
+    public static final IKey VFX_STAGE_SPAWN = L10n.lang("bbs.ui.vfx.stage.spawn");
+    public static final IKey VFX_STAGE_INIT = L10n.lang("bbs.ui.vfx.stage.init");
+    public static final IKey VFX_STAGE_UPDATE = L10n.lang("bbs.ui.vfx.stage.update");
+    public static final IKey VFX_STAGE_RENDER = L10n.lang("bbs.ui.vfx.stage.render");
+    public static final IKey VFX_STAGE_EVENTS = L10n.lang("bbs.ui.vfx.stage.events");
+    public static final IKey VFX_TIMELINE = L10n.lang("bbs.ui.vfx.timeline");
+    public static final IKey VFX_TIMELINE_CONTINUOUS = L10n.lang("bbs.ui.vfx.timeline.continuous");
+    public static final IKey VFX_TIMELINE_EVENT_SPAWN = L10n.lang("bbs.ui.vfx.timeline.event_spawn");
+    public static final IKey VFX_SECTION_SYSTEM = L10n.lang("bbs.ui.vfx.section.system");
+    public static final IKey VFX_SECTION_PARAMS = L10n.lang("bbs.ui.vfx.section.params");
+
+    public static final IKey VFX_SPAWN_TRIGGERED_ONLY = L10n.lang("bbs.ui.vfx.spawn.triggered_only");
+    public static final IKey VFX_SPAWN_RATE = L10n.lang("bbs.ui.vfx.spawn.rate");
+    public static final IKey VFX_SPAWN_BURSTS = L10n.lang("bbs.ui.vfx.spawn.bursts");
+    public static final IKey VFX_SPAWN_BURST_ADD = L10n.lang("bbs.ui.vfx.spawn.burst_add");
+
+    public static final IKey VFX_INIT_SHAPE = L10n.lang("bbs.ui.vfx.init.shape");
+    public static final IKey VFX_INIT_RADIUS = L10n.lang("bbs.ui.vfx.init.radius");
+    public static final IKey VFX_INIT_ANGLE = L10n.lang("bbs.ui.vfx.init.angle");
+    public static final IKey VFX_INIT_SURFACE_ONLY = L10n.lang("bbs.ui.vfx.init.surface_only");
+    public static final IKey VFX_INIT_MODEL_BONE = L10n.lang("bbs.ui.vfx.init.model_bone");
+    public static final IKey VFX_INIT_MODEL_MODE = L10n.lang("bbs.ui.vfx.init.model_mode");
+    public static final IKey VFX_INIT_INHERIT_VEL = L10n.lang("bbs.ui.vfx.init.inherit_vel");
+    public static final IKey VFX_INIT_LIFETIME = L10n.lang("bbs.ui.vfx.init.lifetime");
+    public static final IKey VFX_INIT_SPEED = L10n.lang("bbs.ui.vfx.init.speed");
+    public static final IKey VFX_INIT_DIR = L10n.lang("bbs.ui.vfx.init.dir");
+    public static final IKey VFX_INIT_SPREAD = L10n.lang("bbs.ui.vfx.init.spread");
+    public static final IKey VFX_INIT_SIZE = L10n.lang("bbs.ui.vfx.init.size");
+    public static final IKey VFX_INIT_ROTATION = L10n.lang("bbs.ui.vfx.init.rotation");
+    public static final IKey VFX_INIT_ANG_VEL = L10n.lang("bbs.ui.vfx.init.ang_vel");
+    public static final IKey VFX_INIT_COLOR = L10n.lang("bbs.ui.vfx.init.color");
+
+    public static final IKey VFX_UPDATE_GRAVITY = L10n.lang("bbs.ui.vfx.update.gravity");
+    public static final IKey VFX_UPDATE_DRAG = L10n.lang("bbs.ui.vfx.update.drag");
+    public static final IKey VFX_UPDATE_WIND = L10n.lang("bbs.ui.vfx.update.wind");
+    public static final IKey VFX_UPDATE_TURBULENCE = L10n.lang("bbs.ui.vfx.update.turbulence");
+    public static final IKey VFX_UPDATE_VORTEX = L10n.lang("bbs.ui.vfx.update.vortex");
+    public static final IKey VFX_UPDATE_SIZE_LIFE = L10n.lang("bbs.ui.vfx.update.size_life");
+    public static final IKey VFX_UPDATE_COLOR_LIFE = L10n.lang("bbs.ui.vfx.update.color_life");
+    public static final IKey VFX_UPDATE_ROT_LIFE = L10n.lang("bbs.ui.vfx.update.rot_life");
+    public static final IKey VFX_UPDATE_COLLISION = L10n.lang("bbs.ui.vfx.update.collision");
+    public static final IKey VFX_UPDATE_BOUNCE = L10n.lang("bbs.ui.vfx.update.bounce");
+    public static final IKey VFX_UPDATE_FRICTION = L10n.lang("bbs.ui.vfx.update.friction");
+    public static final IKey VFX_UPDATE_LIFE_LOSS = L10n.lang("bbs.ui.vfx.update.life_loss");
+    public static final IKey VFX_UPDATE_COLLISION_KILL = L10n.lang("bbs.ui.vfx.update.collision_kill");
+    public static final IKey VFX_UPDATE_COLLISION_RADIUS = L10n.lang("bbs.ui.vfx.update.collision_radius");
+
+    public static final IKey VFX_RENDER_MODE = L10n.lang("bbs.ui.vfx.render.mode");
+    public static final IKey VFX_RENDER_TEXTURE = L10n.lang("bbs.ui.vfx.render.texture");
+    public static final IKey VFX_RENDER_BLEND = L10n.lang("bbs.ui.vfx.render.blend");
+    public static final IKey VFX_RENDER_FACING = L10n.lang("bbs.ui.vfx.render.facing");
+    public static final IKey VFX_RENDER_STRETCH = L10n.lang("bbs.ui.vfx.render.stretch");
+    public static final IKey VFX_RENDER_LIT = L10n.lang("bbs.ui.vfx.render.lit");
+    public static final IKey VFX_RENDER_FLIPBOOK = L10n.lang("bbs.ui.vfx.render.flipbook");
+    public static final IKey VFX_RENDER_TRAIL_LEN = L10n.lang("bbs.ui.vfx.render.trail_len");
+    public static final IKey VFX_RENDER_TRAIL_WIDTH = L10n.lang("bbs.ui.vfx.render.trail_width");
+    public static final IKey VFX_RENDER_TRAIL_CURVE = L10n.lang("bbs.ui.vfx.render.trail_curve");
+    public static final IKey VFX_RENDER_LINE_TARGET = L10n.lang("bbs.ui.vfx.render.line_target");
+    public static final IKey VFX_RENDER_LINE_WIDTH = L10n.lang("bbs.ui.vfx.render.line_width");
+    public static final IKey VFX_RENDER_LINE_SEGS = L10n.lang("bbs.ui.vfx.render.line_segs");
+    public static final IKey VFX_RENDER_LINE_NOISE = L10n.lang("bbs.ui.vfx.render.line_noise");
+    public static final IKey VFX_RENDER_MODEL_ID = L10n.lang("bbs.ui.vfx.render.model_id");
+
+    public static final IKey VFX_EVENTS_ADD = L10n.lang("bbs.ui.vfx.events.add");
+    public static final IKey VFX_EVENTS_EMPTY = L10n.lang("bbs.ui.vfx.events.empty");
+
+    public static final IKey VFX_TEMPLATES_TITLE = L10n.lang("bbs.ui.vfx.templates.title");
+    public static final IKey VFX_TEMPLATES_NAME = L10n.lang("bbs.ui.vfx.templates.name");
+    public static final IKey VFX_TEMPLATES_CREATE = L10n.lang("bbs.ui.vfx.templates.create");
+    public static final IKey VFX_TEMPLATES_CANCEL = L10n.lang("bbs.ui.vfx.templates.cancel");
+    public static final IKey VFX_TEMPLATES_CAT_ALL = L10n.lang("bbs.ui.vfx.templates.cat.all");
+    public static final IKey VFX_TEMPLATES_CAT_NATURE = L10n.lang("bbs.ui.vfx.templates.cat.nature");
+    public static final IKey VFX_TEMPLATES_CAT_FIRE = L10n.lang("bbs.ui.vfx.templates.cat.fire");
+    public static final IKey VFX_TEMPLATES_CAT_MAGIC = L10n.lang("bbs.ui.vfx.templates.cat.magic");
+
+    public static final IKey VFX_LEGACY_BANNER = L10n.lang("bbs.ui.vfx.legacy.banner");
+    public static final IKey VFX_LEGACY_CONVERT = L10n.lang("bbs.ui.vfx.legacy.convert");
 }

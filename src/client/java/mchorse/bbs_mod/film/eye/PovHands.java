@@ -243,7 +243,7 @@ public final class PovHands
         matrices.push();
 
         matrices.translate(hx, hy, HAND_Z);
-        bone(matrices, arm, armId, frames);
+        bone(matrices, arm, armId, frames, tick);
         matrices.translate(-hx, -hy, -HAND_Z);
         renderParts(matrices, light, replay, entity, armId, transition);
 
@@ -254,7 +254,7 @@ public final class PovHands
             if (use != null && use.action() != UseAction.NONE)
             {
                 applyUse(matrices, use, f, side.equip);
-                renderEnd(matrices, light, replay, entity, rig, side.right, transition, frames);
+                renderEnd(matrices, light, replay, entity, rig, side.right, transition, frames, tick);
             }
             else
             {
@@ -262,7 +262,7 @@ public final class PovHands
 
                 matrices.translate(f * -0.4F * Math.sin(root * PI), 0.2F * Math.sin(root * PI * 2F), -0.2F * Math.sin(side.swing * PI));
                 applyEquipOffset(matrices, f, side.equip);
-                renderEnd(matrices, light, replay, entity, rig, side.right, transition, frames);
+                renderEnd(matrices, light, replay, entity, rig, side.right, transition, frames, tick);
                 applySwingOffset(matrices, f, side.swing);
             }
 
@@ -270,7 +270,7 @@ public final class PovHands
             PovRig.Bone item = rig == null ? null : rig.getBone(itemId);
 
             matrices.push();
-            bone(matrices, item, itemId, frames);
+            bone(matrices, item, itemId, frames, tick);
 
             if (item == null || item.visible.get())
             {
@@ -294,7 +294,7 @@ public final class PovHands
             matrices.translate(f * (push + ARM_X), lift + ARM_Y - side.equip * 0.6F, reach + HAND_Z);
 
             matrices.push();
-            renderEnd(matrices, light, replay, entity, rig, side.right, transition, frames);
+            renderEnd(matrices, light, replay, entity, rig, side.right, transition, frames, tick);
             matrices.pop();
 
             matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(f * 45F));
@@ -403,12 +403,12 @@ public final class PovHands
         matrices.multiply(RotationAxis.NEGATIVE_Y.rotationDegrees(f * 45F));
     }
 
-    private static void renderEnd(MatrixStack matrices, int light, Replay replay, IEntity entity, PovRig rig, boolean right, float transition, Map<String, Matrix4f> frames)
+    private static void renderEnd(MatrixStack matrices, int light, Replay replay, IEntity entity, PovRig rig, boolean right, float transition, Map<String, Matrix4f> frames, float tick)
     {
         String endId = PovRig.endOf(right);
 
         matrices.push();
-        bone(matrices, rig == null ? null : rig.getBone(endId), endId, frames);
+        bone(matrices, rig == null ? null : rig.getBone(endId), endId, frames, tick);
         renderParts(matrices, light, replay, entity, endId, transition);
         matrices.pop();
     }
@@ -418,7 +418,7 @@ public final class PovHands
         return id + "#parent";
     }
 
-    private static void bone(MatrixStack matrices, PovRig.Bone bone, String id, Map<String, Matrix4f> frames)
+    private static void bone(MatrixStack matrices, PovRig.Bone bone, String id, Map<String, Matrix4f> frames, float tick)
     {
         if (frames != null)
         {
@@ -428,6 +428,11 @@ public final class PovHands
         if (bone != null)
         {
             MatrixStackUtils.applyTransform(matrices, bone.transform.get());
+
+            if (!bone.animation.isEmpty())
+            {
+                MatrixStackUtils.applyTransform(matrices, bone.animation.interpolate(tick));
+            }
         }
 
         if (frames != null)

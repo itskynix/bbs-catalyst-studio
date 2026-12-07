@@ -23,6 +23,12 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.events.UITrackpadDragEndEvent;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
+import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
+import mchorse.bbs_mod.ui.model_editor.ModelSlotKind;
+import mchorse.bbs_mod.ui.model_editor.ModelSlotTarget;
+import mchorse.bbs_mod.ui.utils.UIUtils;
+import mchorse.bbs_mod.utils.MathUtils;
+import mchorse.bbs_mod.utils.pose.Transform;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
@@ -64,9 +70,8 @@ public class UIAnimationEditor extends UIElement implements UIAnimationTimeline.
 
     private final UIStringList boneList;
 
-    private final UITrackpad[] posPads = new UITrackpad[3];
-    private final UITrackpad[] rotPads = new UITrackpad[3];
-    private final UITrackpad[] scalePads = new UITrackpad[3];
+    private final UIPropTransform poseTransform;
+    private final Transform poseValue = new Transform();
     private final UIButton resetPoseBtn;
 
     private final List<MapType> undoStack = new ArrayList<>();
@@ -122,19 +127,22 @@ public class UIAnimationEditor extends UIElement implements UIAnimationTimeline.
         });
         this.boneList.background();
 
-        for (int i = 0; i < 3; i++)
+        this.poseTransform = new UIPropTransform();
+        this.poseTransform.callbacks(() ->
         {
-            final int axis = i;
+            if (!this.syncing && !this.dragUndoRecorded)
+            {
+                this.pushUndoSnapshot();
+                this.dragUndoRecorded = true;
+            }
+        }, this::commitPose, () -> this.dragUndoRecorded = false);
+        this.poseTransform.hotkeyDrag(() ->
+        {
+            ModelSlotTarget target = this.shownTarget();
 
-            this.posPads[i] = new UITrackpad((v) -> this.onPoseChanged(UIAnimationTimeline.ChannelKind.POSITION, axis, v.doubleValue())).block().onlyNumbers();
-            this.posPads[i].values(0.1D, 0.01D, 0.5D);
-
-            this.rotPads[i] = new UITrackpad((v) -> this.onPoseChanged(UIAnimationTimeline.ChannelKind.ROTATION, axis, v.doubleValue())).block().onlyNumbers();
-            this.rotPads[i].values(1D, 0.25D, 5D);
-
-            this.scalePads[i] = new UITrackpad((v) -> this.onPoseChanged(UIAnimationTimeline.ChannelKind.SCALE, axis, v.doubleValue())).block().onlyNumbers();
-            this.scalePads[i].values(0.05D, 0.01D, 0.1D);
-        }
+            return target == null ? null : this.modelPanel.renderer.buildGizmoDrag(target);
+        });
+        this.poseTransform.enableHotkeys(() -> this.isVisible() && this.shownTarget() != null);
 
         this.resetPoseBtn = new UIButton(UIKeys.MODEL_EDITOR_ANIMATE_RESET_POSE, (b) -> this.onResetBonePose());
 
@@ -158,12 +166,7 @@ public class UIAnimationEditor extends UIElement implements UIAnimationTimeline.
             bonesHeader,
             this.boneList,
             poseHeader,
-            UI.label(UIKeys.MODEL_EDITOR_ANIMATE_CHANNEL_POSITION),
-            UI.row(this.posPads[0], this.posPads[1], this.posPads[2]),
-            UI.label(UIKeys.MODEL_EDITOR_ANIMATE_CHANNEL_ROTATION),
-            UI.row(this.rotPads[0], this.rotPads[1], this.rotPads[2]),
-            UI.label(UIKeys.MODEL_EDITOR_ANIMATE_CHANNEL_SCALE),
-            UI.row(this.scalePads[0], this.scalePads[1], this.scalePads[2]),
+            this.poseTransform,
             this.resetPoseBtn
         );
 
@@ -187,25 +190,18 @@ public class UIAnimationEditor extends UIElement implements UIAnimationTimeline.
     private UIElement headerRow(IKey title, UIElement actions)
     {
         UIElement row = new UIElement();
-        UILabel label = UI.label(title, HEADER_H, Colors.setA(Colors.WHITE, 0.85F)).labelAnchor(0F, 0.5F);
 
         row.h(HEADER_H);
         row.add(new UIRenderable((context) ->
         {
-            context.batcher.box(row.area.x, row.area.y, row.area.ex(), row.area.ey(), Colors.setA(Colors.WHITE, 0.04F));
-            context.batcher.box(row.area.x, row.area.ey() - 1, row.area.ex(), row.area.ey(), Colors.setA(Colors.WHITE, 0.08F));
+            context.batcher.box(row.area.x, row.area.y, row.area.ex(), row.area.ey(), BBSSettings.chromeSurface());
+            mchorse.bbs_mod.ui.utils.SlantedShapes.header(context, row.area, mchorse.bbs_mod.ui.utils.icons.Icons.GRAPH, title.get(), HEADER_H);
         }));
 
         if (actions != null)
         {
-            label.relative(row).x(4).y(0).w(1F, -64).h(HEADER_H);
-            actions.relative(row).x(1F, -2).y(0.5F).anchor(1F, 0.5F);
-            row.add(label, actions);
-        }
-        else
-        {
-            label.relative(row).x(4).y(0).w(1F, -8).h(HEADER_H);
-            row.add(label);
+            actions.relative(row).x(1F, -2).y(0.5F).w(UIConstants.ICON_SIZE * 3).anchor(1F, 0.5F);
+            row.add(actions);
         }
 
         return row;
@@ -594,12 +590,7 @@ public class UIAnimationEditor extends UIElement implements UIAnimationTimeline.
             this.nameBox.setText(hasClip ? this.activeAnimation.id : "");
             this.resetPoseBtn.setEnabled(hasBone);
 
-            for (int i = 0; i < 3; i++)
-            {
-                this.posPads[i].setEnabled(hasBone);
-                this.rotPads[i].setEnabled(hasBone);
-                this.scalePads[i].setEnabled(hasBone);
-            }
+            UIUtils.setEnabledDeep(this.poseTransform, hasBone);
 
             Vector3d pos = new Vector3d(0D, 0D, 0D);
             Vector3d rot = new Vector3d(0D, 0D, 0D);
@@ -617,23 +608,46 @@ public class UIAnimationEditor extends UIElement implements UIAnimationTimeline.
                 }
             }
 
-            this.posPads[0].setValue(pos.x);
-            this.posPads[1].setValue(pos.y);
-            this.posPads[2].setValue(pos.z);
-
-            /* Match CubicModelAnimator's X/Y negation so user-facing angles feel intuitive */
-            this.rotPads[0].setValue(-rot.x);
-            this.rotPads[1].setValue(-rot.y);
-            this.rotPads[2].setValue(rot.z);
-
-            this.scalePads[0].setValue(scale.x);
-            this.scalePads[1].setValue(scale.y);
-            this.scalePads[2].setValue(scale.z);
+            this.poseValue.identity();
+            this.poseValue.translate.set((float) pos.x, (float) pos.y, (float) pos.z);
+            this.poseValue.rotate.set(MathUtils.toRad((float) -rot.x), MathUtils.toRad((float) -rot.y), MathUtils.toRad((float) rot.z));
+            this.poseValue.scale.set((float) scale.x, (float) scale.y, (float) scale.z);
+            this.poseTransform.setTransform(this.poseValue);
         }
         finally
         {
             this.syncing = false;
         }
+    }
+
+    private void commitPose()
+    {
+        if (this.syncing || this.activeAnimation == null || this.selectedBone == null)
+        {
+            return;
+        }
+
+        Transform t = this.poseTransform.getTransform();
+
+        this.onPoseChanged(UIAnimationTimeline.ChannelKind.POSITION, 0, t.translate.x);
+        this.onPoseChanged(UIAnimationTimeline.ChannelKind.POSITION, 1, t.translate.y);
+        this.onPoseChanged(UIAnimationTimeline.ChannelKind.POSITION, 2, t.translate.z);
+        this.onPoseChanged(UIAnimationTimeline.ChannelKind.ROTATION, 0, MathUtils.toDeg(t.rotate.x));
+        this.onPoseChanged(UIAnimationTimeline.ChannelKind.ROTATION, 1, MathUtils.toDeg(t.rotate.y));
+        this.onPoseChanged(UIAnimationTimeline.ChannelKind.ROTATION, 2, MathUtils.toDeg(t.rotate.z));
+        this.onPoseChanged(UIAnimationTimeline.ChannelKind.SCALE, 0, t.scale.x);
+        this.onPoseChanged(UIAnimationTimeline.ChannelKind.SCALE, 1, t.scale.y);
+        this.onPoseChanged(UIAnimationTimeline.ChannelKind.SCALE, 2, t.scale.z);
+    }
+
+    public ModelSlotTarget shownTarget()
+    {
+        if (this.activeAnimation == null || this.selectedBone == null)
+        {
+            return null;
+        }
+
+        return new ModelSlotTarget(this.selectedBone, ModelSlotKind.POSE, this.poseTransform);
     }
 
     private void onPoseChanged(UIAnimationTimeline.ChannelKind kind, int axis, double value)
@@ -1009,9 +1023,11 @@ public class UIAnimationEditor extends UIElement implements UIAnimationTimeline.
 
         float tick = this.currentTick;
 
-        this.setTripletValues(part, UIAnimationTimeline.ChannelKind.POSITION, tick, this.posPads[0].getValue(), this.posPads[1].getValue(), this.posPads[2].getValue());
-        this.setTripletValues(part, UIAnimationTimeline.ChannelKind.ROTATION, tick, -this.rotPads[0].getValue(), -this.rotPads[1].getValue(), this.rotPads[2].getValue());
-        this.setTripletValues(part, UIAnimationTimeline.ChannelKind.SCALE, tick, this.scalePads[0].getValue(), this.scalePads[1].getValue(), this.scalePads[2].getValue());
+        Transform t = this.poseTransform.getTransform();
+
+        this.setTripletValues(part, UIAnimationTimeline.ChannelKind.POSITION, tick, t.translate.x, t.translate.y, t.translate.z);
+        this.setTripletValues(part, UIAnimationTimeline.ChannelKind.ROTATION, tick, -MathUtils.toDeg(t.rotate.x), -MathUtils.toDeg(t.rotate.y), MathUtils.toDeg(t.rotate.z));
+        this.setTripletValues(part, UIAnimationTimeline.ChannelKind.SCALE, tick, t.scale.x, t.scale.y, t.scale.z);
 
         this.timeline.syncControls();
         this.modelPanel.markModelEdited();

@@ -297,11 +297,12 @@ public class UIModelEditorPanel extends UIDataDashboardPanel<ModelConfig>
 
         for (Editor pick : EDITORS)
         {
-            UIButton button = new UIButton(pick.shortLabel, (b) -> this.openEditor(pick));
+            UIButton button = new mchorse.bbs_mod.ui.model_editor.UIModeTab(pick.icon, pick.shortLabel, (b) -> this.openEditor(pick));
             IKey tip = pick == Editor.CONFIG ? pick.label : () -> (this.isModelEditable() ? pick.label : UIKeys.MODEL_EDITOR_OPEN_MODEL_EDITOR_UNAVAILABLE).get();
 
             button.tooltip(tip, Direction.BOTTOM);
             button.w(104).h(18);
+            ((mchorse.bbs_mod.ui.model_editor.UIModeTab) button).slantLeft = pick.ordinal() > 0;
             this.modeButtons[pick.ordinal()] = button;
             row.add(button);
         }
@@ -481,6 +482,11 @@ public class UIModelEditorPanel extends UIDataDashboardPanel<ModelConfig>
         if (lastEditor == Editor.CONFIG)
         {
             return this.configEditor.shownTarget();
+        }
+
+        if (lastEditor == Editor.ANIMATE)
+        {
+            return this.animateEditor.shownTarget();
         }
 
         return lastEditor == Editor.MODEL ? this.modelEditor.shownTarget() : null;

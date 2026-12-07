@@ -11,6 +11,8 @@ import mchorse.bbs_mod.forms.renderers.ParticleFormRenderer;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.math.molang.expressions.MolangExpression;
 import mchorse.bbs_mod.particles.ParticleScheme;
+import mchorse.bbs_mod.particles.vfx.presets.LegacyParticleConverter;
+import mchorse.bbs_mod.particles.vfx.presets.VfxTemplates;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.ContentType;
 import mchorse.bbs_mod.ui.Keys;
@@ -18,6 +20,9 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDataDashboardPanel;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.onboarding.TourAnchors;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
@@ -26,6 +31,8 @@ import mchorse.bbs_mod.ui.framework.elements.layout.UIDockLayout;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextEditor;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIUndoKeys;
+import mchorse.bbs_mod.ui.particles.vfx.UIVfxEditor;
+import mchorse.bbs_mod.ui.particles.vfx.UIVfxTemplateOverlay;
 import mchorse.bbs_mod.ui.particles.sections.UIParticleSchemeAppearanceSection;
 import mchorse.bbs_mod.ui.particles.sections.UIParticleSchemeCollisionSection;
 import mchorse.bbs_mod.ui.particles.sections.UIParticleSchemeCurvesSection;
@@ -65,6 +72,8 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme>
 
     public UITextEditor textEditor;
     public UIParticleSchemeRenderer renderer;
+    public UIVfxEditor vfxEditor;
+    public UIElement legacyConvertBar;
     public UIScrollView generalView;
     public UIScrollView emitterView;
     public UIScrollView particleView;
@@ -112,7 +121,38 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme>
         TourAnchors.register("particles.sections", () -> this.generalView, () -> this.emitterView, () -> this.particleView, () -> this.appearanceView);
         TourAnchors.register("particles.molang", () -> this.textEditor);
         this.dock.mount();
-        this.editor.add(this.dock);
+
+        this.vfxEditor = new UIVfxEditor();
+        this.vfxEditor.relative(this.editor).w(1F).h(1F);
+        this.vfxEditor.setVisible(false);
+
+        this.legacyConvertBar = new UIElement()
+        {
+            @Override
+            public void render(UIContext context)
+            {
+                int x = this.area.x;
+                int y = this.area.y;
+                int ex = this.area.ex();
+                int ey = this.area.ey();
+
+                context.batcher.box(x, y, ex, ey, 0xFF1D1A12);
+                context.batcher.outline(x, y, ex, ey, 0xFFF59E0B);
+
+                super.render(context);
+            }
+        };
+        this.legacyConvertBar.relative(this.editor).x(0).y(0).w(1F).h(30);
+        this.legacyConvertBar.setVisible(false);
+
+        UIButton convertBtn = new UIButton(UIKeys.VFX_LEGACY_CONVERT, (b) -> this.convertLegacyToVfx());
+        convertBtn.w(150);
+
+        UIElement barRow = UI.row(6, 4, 22, UI.label(UIKeys.VFX_LEGACY_BANNER, 22).labelAnchor(0, 0.5F), convertBtn);
+        barRow.relative(this.legacyConvertBar).x(8).y(4).w(1F, -16).h(22);
+        this.legacyConvertBar.add(barRow);
+
+        this.editor.add(this.dock, this.legacyConvertBar, this.vfxEditor);
 
         this.mountLanding();
 
@@ -211,6 +251,61 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme>
         {
             this.renderer.emitter.particles.clear();
         }
+
+        if (this.vfxEditor != null)
+        {
+            this.vfxEditor.clearParticles();
+        }
+    }
+
+    private void convertLegacyToVfx()
+    {
+        if (this.data == null || this.data.isVfx())
+        {
+            return;
+        }
+
+        this.data.vfxSystem = LegacyParticleConverter.convert(this.data);
+        this.data.identifier = this.data.vfxSystem.name;
+        this.fill(this.data);
+        this.forceSave();
+    }
+
+    @Override
+    public void addNewData(UIContext context)
+    {
+        String suggested = this.suggestNewEffectName();
+        UIVfxTemplateOverlay templateOverlay = new UIVfxTemplateOverlay(suggested, (name, template) ->
+        {
+            this.save();
+            this.overlay.namesList.addFile(name);
+
+            ParticleScheme created = (ParticleScheme) this.getType().getRepository().create(name, VfxTemplates.create(template, name).toData());
+
+            this.fill(created);
+            this.forceSave();
+        });
+
+        UIOverlay.addOverlay(context, templateOverlay, 660, 460);
+    }
+
+    private String suggestNewEffectName()
+    {
+        int i = 1;
+
+        while (i < 9999)
+        {
+            String candidate = "vfx_" + i;
+
+            if (!this.overlay.namesList.hasInHierarchy(candidate))
+            {
+                return candidate;
+            }
+
+            i++;
+        }
+
+        return "vfx_effect";
     }
 
     public void editMoLang(String id, Consumer<String> callback, MolangExpression expression)
@@ -252,6 +347,16 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme>
 
     public void dirty()
     {
+        if (this.data != null && this.data.isVfx())
+        {
+            if (this.vfxEditor != null && this.vfxEditor.preview.vfxRunner != null)
+            {
+                this.vfxEditor.preview.vfxRunner.syncEmittersStructure();
+            }
+
+            return;
+        }
+
         this.renderer.emitter.setupVariables();
     }
 
@@ -367,7 +472,14 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme>
     {
         if (this.data != null)
         {
-            this.renderer.setScheme(this.data);
+            if (this.data.isVfx())
+            {
+                this.vfxEditor.restartPreview();
+            }
+            else
+            {
+                this.renderer.setScheme(this.data);
+            }
         }
     }
 
@@ -461,8 +573,30 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme>
 
         this.editMoLang(null, null, null);
 
-        if (this.data != null)
+        boolean isVfx = this.data != null && this.data.isVfx();
+        boolean isLegacy = this.data != null && !isVfx;
+
+        this.vfxEditor.setVisible(isVfx);
+        this.dock.setVisible(!isVfx);
+        this.legacyConvertBar.setVisible(isLegacy);
+
+        if (isLegacy)
         {
+            this.dock.y(30).h(1F, -30);
+        }
+        else
+        {
+            this.dock.y(0).h(1F);
+        }
+
+        if (isVfx)
+        {
+            this.renderer.setScheme(null);
+            this.vfxEditor.setScheme(this.data);
+        }
+        else if (this.data != null)
+        {
+            this.vfxEditor.setScheme(null);
             this.renderer.setScheme(this.data);
 
             for (UIParticleSchemeSection section : this.sections)
@@ -477,10 +611,12 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme>
         }
         else
         {
+            this.vfxEditor.setScheme(null);
             this.renderer.setScheme(null);
         }
 
         this.dock.setupFlex(true);
+        this.editor.resize();
     }
 
     @Override
@@ -496,14 +632,8 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme>
     {
         super.fillDefaultData(data);
 
-        try (InputStream asset = BBSMod.getProvider().getAsset(PARTICLE_PLACEHOLDER))
-        {
-            MapType map = DataToString.mapFromString(IOUtils.readText(asset));
-
-            ParticleScheme.PARSER.fromData(data, map);
-        }
-        catch (Exception e)
-        {}
+        data.vfxSystem = VfxTemplates.create(VfxTemplates.Template.EMPTY, "new_vfx");
+        data.identifier = data.vfxSystem.name;
     }
 
     @Override
@@ -520,6 +650,11 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme>
     @Override
     public void render(UIContext context)
     {
+        if (this.data != null && this.data.isVfx())
+        {
+            context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), BBSSettings.deepSurface());
+        }
+
         super.render(context);
 
         if (this.molangId != null)

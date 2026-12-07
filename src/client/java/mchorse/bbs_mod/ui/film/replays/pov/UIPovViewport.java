@@ -32,8 +32,8 @@ public class UIPovViewport extends UIModelRenderer
     private static final float EYE_NEAR = 0.05F;
     private static final float FRAME_MARGIN = 10F;
 
-    private static final float HANDLE = 0.15F;
-    private static final float GRAB = 6F;
+    private static final float HANDLE = 0.32F;
+    private static final float GRAB = 10F;
     private static final float PICK = 12F;
 
     private static final float FREE_YAW = 150F;
@@ -199,7 +199,7 @@ public class UIPovViewport extends UIModelRenderer
         {
             stack.push();
             stack.peek().getPositionMatrix().set(gizmo);
-            Draw.coolerAxes(stack, HANDLE, 0.004F);
+            Draw.coolerAxes(stack, HANDLE, 0.008F);
             stack.pop();
         }
 
@@ -560,6 +560,12 @@ public class UIPovViewport extends UIModelRenderer
         }
 
         int hovered = this.dragAxis >= 0 ? this.dragAxis : this.handleAt(context.mouseX, context.mouseY);
+        Vector2f center = this.project(gizmo, 0F, 0F, 0F);
+
+        if (center != null)
+        {
+            context.batcher.outline((int) center.x - 4, (int) center.y - 4, (int) center.x + 4, (int) center.y + 4, Colors.WHITE);
+        }
 
         for (int axis = 0; axis < 3; axis++)
         {
@@ -570,7 +576,7 @@ public class UIPovViewport extends UIModelRenderer
                 continue;
             }
 
-            int size = axis == hovered ? 4 : 3;
+            int size = axis == hovered ? 6 : 5;
             int color = axis == hovered ? Colors.WHITE : AXIS_COLORS[axis];
 
             if (this.rotating)
@@ -581,6 +587,8 @@ public class UIPovViewport extends UIModelRenderer
             {
                 context.batcher.box(end.x - size, end.y - size, end.x + size, end.y + size, color);
             }
+
+            context.batcher.text(axis == 0 ? "X" : (axis == 1 ? "Y" : "Z"), (int) end.x + size + 2, (int) end.y - 4, color);
         }
     }
 

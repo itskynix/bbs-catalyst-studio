@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.ui.model_editor.studio;
 
+import mchorse.bbs_mod.ui.model_editor.ModelCard;
+import mchorse.bbs_mod.ui.model_editor.ModelTitleBar;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.cubic.data.model.ModelCube;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
@@ -59,6 +61,9 @@ public class UIStudioInspector extends UIElement
     private final UITrackpad inflate;
     private final UIElement inflateRow;
     private final UIButton resetRotation;
+    private final ModelCard identityCard;
+    private final ModelCard boneCard;
+    private final ModelCard cubeCard;
 
     private boolean rowEdit;
     private boolean typedEdit;
@@ -151,25 +156,12 @@ public class UIStudioInspector extends UIElement
 
         this.body = new UIElement();
         this.body.column(UIConstants.MARGIN).vertical().stretch();
-        this.body.add(
-            UI.labelRow(UIKeys.MODEL_EDITOR_MODEL_GROUP_NAME, this.name),
-            this.cubeTransform,
-            this.groupTransform,
-            this.inflateRow,
-            this.resetRotation
-        );
+        this.identityCard = new ModelCard(UIKeys.MODEL_EDITOR_STUDIO_CARD_IDENTITY, 0xFF1FC8E3, UI.labelRow(UIKeys.MODEL_EDITOR_MODEL_GROUP_NAME, this.name));
+        this.boneCard = new ModelCard(UIKeys.MODEL_EDITOR_STUDIO_CARD_BONE, 0xFFA45CFF, this.groupTransform);
+        this.cubeCard = new ModelCard(UIKeys.MODEL_EDITOR_STUDIO_CARD_CUBE, 0xFFFFB02E, this.cubeTransform, this.inflateRow);
+        this.body.add(this.identityCard, this.boneCard, this.cubeCard, this.resetRotation);
 
-        UIElement titleBar = new UIElement();
-        titleBar.relative(this).x(0).y(0).w(1F).h(TITLE_BAR_H);
-        titleBar.add(new UIRenderable((context) ->
-        {
-            context.batcher.box(titleBar.area.x, titleBar.area.y, titleBar.area.ex(), titleBar.area.ey(), BBSSettings.chromeSurface());
-            context.batcher.box(titleBar.area.x, titleBar.area.ey() - 1, titleBar.area.ex(), titleBar.area.ey(), Colors.setA(Colors.WHITE, 0.1F));
-        }));
-
-        UILabel title = UI.label(UIKeys.MODEL_EDITOR_STUDIO_HEADER_INSPECTOR, TITLE_BAR_H, Colors.setA(Colors.WHITE, 0.85F)).labelAnchor(0F, 0.5F);
-        title.relative(titleBar).x(6).y(0).w(1F, -12).h(TITLE_BAR_H);
-        titleBar.add(title);
+        UIElement titleBar = ModelTitleBar.create(this, Icons.PROPERTIES, UIKeys.MODEL_EDITOR_STUDIO_HEADER_INSPECTOR, TITLE_BAR_H);
 
         this.scroll = UI.scrollView(UIConstants.MARGIN, UIConstants.SCROLL_PADDING, this.body);
         this.scroll.relative(this).x(0).y(TITLE_BAR_H).w(1F).h(1F, -TITLE_BAR_H);
@@ -266,6 +258,8 @@ public class UIStudioInspector extends UIElement
         this.groupTransform.setVisible(sectionGroup != null || sectionCube == null);
         this.groupTransform.shareSpace(sectionGroup != null && sectionCube != null ? this.cubeTransform : null);
         this.inflateRow.setVisible(sectionCube != null);
+        this.cubeCard.setVisible(sectionCube != null);
+        this.boneCard.setVisible(sectionGroup != null || sectionCube == null);
         this.resetRotation.setVisible(any);
 
         UIUtils.setEnabledDeep(this.body, any);
