@@ -200,7 +200,7 @@ public class Clips extends ValueGroup
             }
         }
 
-        clipList.sort(Comparator.comparingInt((a) -> a.layer.get()));
+        clipList.sort(Comparator.<Clip>comparingInt((a) -> a.layer.get()).thenComparingInt((a) -> a.tick.get()));
 
         return clipList;
     }

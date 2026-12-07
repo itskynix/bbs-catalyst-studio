@@ -10,6 +10,12 @@ import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 public abstract class KeyedToolClip extends CameraClip
 {
     @Override
+    public OverlapKind overlapKind()
+    {
+        return OverlapKind.NONE;
+    }
+
+    @Override
     protected void applyClip(ClipContext context, Position position)
     {}
 

@@ -19,6 +19,12 @@ import java.util.List;
 
 public class ImageClip extends CameraClip implements IPlaceableClip
 {
+    @Override
+    public OverlapKind overlapKind()
+    {
+        return OverlapKind.NONE;
+    }
+
     public ValueLink texture = new ValueLink("texture", null);
     public ValuePlacement placement = new ValuePlacement("placement", new Placement());
     public ValueInt color = new ValueInt("color", Colors.WHITE);

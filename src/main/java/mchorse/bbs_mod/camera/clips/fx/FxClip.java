@@ -12,6 +12,12 @@ import java.util.List;
 
 public abstract class FxClip extends CameraClip
 {
+    @Override
+    public OverlapKind overlapKind()
+    {
+        return OverlapKind.EFFECT;
+    }
+
     public static final String KEY = "fx";
 
     public static class Channel
@@ -57,6 +63,11 @@ public abstract class FxClip extends CameraClip
     {
         float tick = context.relativeTick + context.transition;
         float factor = this.envelope.factorEnabled(this.duration.get(), tick);
+
+        if (context.clips != null)
+        {
+            factor *= this.overlapGain(context.clips.get(), this.tick.get() + tick);
+        }
 
         if (factor <= 0F)
         {

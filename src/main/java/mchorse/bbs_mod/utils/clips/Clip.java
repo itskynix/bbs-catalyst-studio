@@ -4,6 +4,9 @@ import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.settings.values.core.ValueString;
+import mchorse.bbs_mod.utils.MathUtils;
+
+import java.util.List;
 
 public abstract class Clip extends ValueGroup
 {
@@ -29,6 +32,69 @@ public abstract class Clip extends ValueGroup
     public boolean isGlobal()
     {
         return false;
+    }
+
+    public enum OverlapKind
+    {
+        NONE, AUDIO, CAMERA, EFFECT
+    }
+
+    public OverlapKind overlapKind()
+    {
+        return OverlapKind.NONE;
+    }
+
+    public static boolean canOverlap(Clip a, Clip b)
+    {
+        OverlapKind kind = a.overlapKind();
+
+        return kind != OverlapKind.NONE && kind == b.overlapKind();
+    }
+
+    public float overlapGain(List<? extends Clip> clips, float tick)
+    {
+        OverlapKind kind = this.overlapKind();
+
+        if (kind == OverlapKind.NONE || clips == null)
+        {
+            return 1F;
+        }
+
+        float gain = 1F;
+        float a1 = this.tick.get();
+        float a2 = a1 + this.duration.get();
+
+        for (Clip other : clips)
+        {
+            if (other == this || other.overlapKind() != kind || !other.enabled.get() || other.layer.get() != this.layer.get())
+            {
+                continue;
+            }
+
+            float b1 = other.tick.get();
+            float b2 = b1 + other.duration.get();
+            float start = Math.max(a1, b1);
+            float end = Math.min(a2, b2);
+
+            if (end <= start)
+            {
+                continue;
+            }
+
+            float progress = MathUtils.clamp((tick - start) / (end - start), 0F, 1F);
+            float smooth = progress * progress * (3F - 2F * progress);
+
+            if (a1 > b1 && a2 > b2)
+            {
+                gain *= kind == OverlapKind.AUDIO ? (float) Math.sin(progress * Math.PI / 2D) : smooth;
+            }
+            else if (a1 < b1 && a2 < b2 && kind != OverlapKind.CAMERA)
+            {
+                gain *= kind == OverlapKind.AUDIO ? (float) Math.cos(progress * Math.PI / 2D) : 1F - smooth;
+            }
+        }
+
+        return gain;
     }
 
     public boolean isInside(int tick)

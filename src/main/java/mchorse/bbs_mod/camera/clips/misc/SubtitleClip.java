@@ -21,6 +21,12 @@ import java.util.List;
 
 public class SubtitleClip extends CameraClip implements IPlaceableClip
 {
+    @Override
+    public OverlapKind overlapKind()
+    {
+        return OverlapKind.NONE;
+    }
+
     public static final float DEFAULT_SCALE = 20F;
 
     public ValuePlacement placement = new ValuePlacement("placement", new Placement(DEFAULT_SCALE));

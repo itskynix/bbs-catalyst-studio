@@ -35,6 +35,7 @@ import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.ui.framework.elements.utils.UITimelineCanvas;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.Scroll;
+import mchorse.bbs_mod.ui.framework.elements.windows.GlassChrome;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.framework.elements.events.UIRemovedEvent;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
@@ -58,7 +59,9 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Predicate;
@@ -2041,6 +2044,13 @@ public class UIClips extends UITimelineCanvas
             this.pickLastSelectedClip();
         }
 
+        if (this.grabbing && this.canGrab && this.grabMode == 0 && this.dropConflict)
+        {
+            this.revertGrab();
+        }
+
+        this.dropConflict = false;
+        this.edgeRejected = false;
         this.grabMode = 0;
         this.grabbing = false;
         this.marquee.reset();
@@ -2208,7 +2218,7 @@ public class UIClips extends UITimelineCanvas
 
     private void dragClips(int mouseX, int mouseY)
     {
-        List<Clip> others = Window.isAltPressed() ? Collections.emptyList() : this.otherClips;
+        List<Clip> others = this.otherClips;
         int dx = this.fromGraphTick(mouseX) - this.fromGraphTick(this.initialX);
         int dy = this.fromLayerY(mouseY) - this.fromLayerY(this.initialY);
 
@@ -2247,6 +2257,8 @@ public class UIClips extends UITimelineCanvas
     private void moveClips(List<Clip> others, int dx, int dy)
     {
         dx += this.snapMove(others, dx, dy);
+
+        this.noteConflict(others, dx, dy);
 
         int[] adjusted = this.resolveCollisions(others, this.grabbedData, dx, dy);
 
@@ -2313,12 +2325,15 @@ public class UIClips extends UITimelineCanvas
         int tick = data.x();
         int right = tick + data.z();
         int minLeft = others.stream()
-            .filter((o) -> this.sameLayer(o, clip) && o.tick.get() + o.duration.get() <= tick)
+            .filter((o) -> this.sameLayer(o, clip) && !this.overlapCompatible(o, clip) && o.tick.get() + o.duration.get() <= tick)
             .mapToInt((o) -> o.tick.get() + o.duration.get())
             .max()
             .orElse(0);
 
-        int newTick = MathUtils.clamp(this.snapEdge(tick + dx), minLeft, right - 1);
+        int rawTick = this.snapEdge(tick + dx);
+        int newTick = MathUtils.clamp(rawTick, minLeft, right - 1);
+
+        this.noteEdge(others, clip, true, minLeft, rawTick < minLeft);
 
         this.setClipData(clip, newTick, data.y(), right - newTick);
     }
@@ -2329,12 +2344,15 @@ public class UIClips extends UITimelineCanvas
         Clip clip = grabbedClips.get(grabbedClips.size() - 1);
         int tick = data.x();
         int maxRight = others.stream()
-            .filter((o) -> this.sameLayer(o, clip) && o.tick.get() >= tick + data.z())
+            .filter((o) -> this.sameLayer(o, clip) && !this.overlapCompatible(o, clip) && o.tick.get() >= tick + data.z())
             .mapToInt((o) -> o.tick.get())
             .min()
             .orElse(Integer.MAX_VALUE);
 
-        int newEnd = MathUtils.clamp(this.snapEdge(tick + data.z() + dx), tick + 1, maxRight);
+        int rawEnd = this.snapEdge(tick + data.z() + dx);
+        int newEnd = MathUtils.clamp(rawEnd, tick + 1, maxRight);
+
+        this.noteEdge(others, clip, false, maxRight, rawEnd > maxRight);
 
         this.setClipData(clip, tick, data.y(), newEnd - tick);
     }
@@ -2374,7 +2392,7 @@ public class UIClips extends UITimelineCanvas
 
         int dir = 0;
 
-        while (this.collisionExists(others, data, dx, dy))
+        while ((dx != 0 || dy != 0) && this.collisionExists(others, data, dx, dy))
         {
             if (dir % 2 == 0 && dx != 0) dx -= Integer.signum(dx);
             if (dir % 2 == 1 && dy != 0) dy -= Integer.signum(dy);
@@ -2402,7 +2420,7 @@ public class UIClips extends UITimelineCanvas
 
             for (Clip other : others)
             {
-                if (other.layer.get() == newLayer && MathUtils.isInside(newTick, newDuration, other.tick.get(), other.tick.get() + other.duration.get()))
+                if (!this.overlapAllowed(i, other) && other.layer.get() == newLayer && MathUtils.isInside(newTick, newDuration, other.tick.get(), other.tick.get() + other.duration.get()))
                 {
                     return true;
                 }
@@ -2410,6 +2428,213 @@ public class UIClips extends UITimelineCanvas
         }
 
         return false;
+    }
+
+    private boolean overlapCompatible(Clip a, Clip b)
+    {
+        return Clip.canOverlap(a, b);
+    }
+
+    private final Map<Clip, Long> flashes = new HashMap<>();
+    private boolean dropConflict;
+    private boolean edgeRejected;
+
+    private void flashClip(Clip clip)
+    {
+        this.flashes.put(clip, System.nanoTime());
+    }
+
+    private float flashIntensity(Clip clip)
+    {
+        Long start = this.flashes.get(clip);
+
+        if (start == null)
+        {
+            return 0F;
+        }
+
+        long elapsed = System.nanoTime() - start;
+
+        if (elapsed >= 780_000_000L)
+        {
+            this.flashes.remove(clip);
+
+            return 0F;
+        }
+
+        double phase = (elapsed % 260_000_000L) / 260_000_000D;
+
+        return (float) (0.5D - 0.5D * Math.cos(phase * Math.PI * 2D));
+    }
+
+    private List<Clip> findConflicts(List<Clip> others, int dx, int dy)
+    {
+        List<Clip> hit = new ArrayList<>();
+
+        for (int i = 0; i < this.grabbedData.size(); i++)
+        {
+            Vector3i v = this.grabbedData.get(i);
+            int newTick = v.x() + dx;
+            int newLayer = v.y() + dy;
+
+            for (Clip other : others)
+            {
+                if (!this.overlapAllowed(i, other) && other.layer.get() == newLayer && MathUtils.isInside(newTick, newTick + v.z(), other.tick.get(), other.tick.get() + other.duration.get()) && !hit.contains(other))
+                {
+                    hit.add(other);
+                }
+            }
+        }
+
+        return hit;
+    }
+
+    private void noteConflict(List<Clip> others, int dx, int dy)
+    {
+        for (Vector3i v : this.grabbedData)
+        {
+            if (v.x() + dx < 0) dx = -v.x();
+            if (v.y() + dy < 0) dy = -v.y();
+        }
+
+        List<Clip> hit = this.findConflicts(others, dx, dy);
+        boolean was = this.dropConflict;
+
+        this.dropConflict = !hit.isEmpty();
+
+        if (this.dropConflict && !was)
+        {
+            for (Clip clip : hit)
+            {
+                this.flashClip(clip);
+            }
+
+            for (Clip clip : this.grabbedClips)
+            {
+                this.flashClip(clip);
+            }
+
+            UIUtils.playCriticalError();
+        }
+    }
+
+    private void noteEdge(List<Clip> others, Clip clip, boolean left, int limit, boolean exceeded)
+    {
+        if (!exceeded)
+        {
+            this.edgeRejected = false;
+
+            return;
+        }
+
+        if (this.edgeRejected)
+        {
+            return;
+        }
+
+        this.edgeRejected = true;
+
+        for (Clip other : others)
+        {
+            if (this.sameLayer(other, clip) && !this.overlapCompatible(other, clip) && (left ? other.tick.get() + other.duration.get() == limit : other.tick.get() == limit))
+            {
+                this.flashClip(other);
+            }
+        }
+
+        this.flashClip(clip);
+        UIUtils.playCriticalError();
+    }
+
+    private void revertGrab()
+    {
+        if (this.grabbedClips.size() != this.grabbedData.size())
+        {
+            return;
+        }
+
+        for (int i = 0; i < this.grabbedClips.size(); i++)
+        {
+            Vector3i v = this.grabbedData.get(i);
+
+            this.setClipData(this.grabbedClips.get(i), v.x(), v.y(), v.z());
+            this.flashClip(this.grabbedClips.get(i));
+        }
+
+        this.delegate.fillData();
+        UIUtils.playCriticalError();
+    }
+
+    private boolean overlapAllowed(int index, Clip other)
+    {
+        return index < this.grabbedClips.size() && this.overlapCompatible(this.grabbedClips.get(index), other);
+    }
+
+    private void renderCrossfades(UIContext context, int h)
+    {
+        List<Clip> clips = this.clips.get();
+
+        for (Clip a : clips)
+        {
+            if (a.overlapKind() == Clip.OverlapKind.NONE || !a.enabled.get())
+            {
+                continue;
+            }
+
+            for (Clip b : clips)
+            {
+                if (a == b || !this.overlapCompatible(a, b) || !b.enabled.get() || !this.sameLayer(a, b))
+                {
+                    continue;
+                }
+
+                int start = b.tick.get();
+                int end = a.tick.get() + a.duration.get();
+
+                if (a.tick.get() >= start || end >= b.tick.get() + b.duration.get() || end <= start)
+                {
+                    continue;
+                }
+
+                int x1 = this.toGraphX(start);
+                int x2 = this.toGraphX(end);
+
+                if (x2 - x1 < 3 || x2 < this.area.x || x1 > this.area.ex())
+                {
+                    continue;
+                }
+
+                int top = this.toLayerY(a.layer.get()) + 2;
+                int height = h - 4;
+
+                context.batcher.box(x1, top, x2, top + height, 0x44000000);
+
+                int steps = Math.min(x2 - x1, 120);
+
+                for (int i = 0; i < steps; i++)
+                {
+                    float p = (i + 0.5F) / steps;
+                    float x = x1 + (x2 - x1) * (i / (float) steps);
+                    float w = Math.max(1F, (x2 - x1) / (float) steps);
+                    float smooth = p * p * (3F - 2F * p);
+                    boolean audio = a.overlapKind() == Clip.OverlapKind.AUDIO;
+                    float fadeOut = audio ? (float) Math.cos(p * Math.PI / 2D) : 1F - smooth;
+                    float fadeIn = audio ? (float) Math.sin(p * Math.PI / 2D) : smooth;
+                    float yOut = top + height * (1F - fadeOut);
+                    float yIn = top + height * (1F - fadeIn);
+
+                    if (a.overlapKind() != Clip.OverlapKind.CAMERA)
+                    {
+                        context.batcher.box(x, yOut, x + w, yOut + 2F, 0xddffffff);
+                    }
+
+
+                    context.batcher.box(x, yIn, x + w, yIn + 2F, 0xddffffff);
+                }
+
+                context.batcher.outline(x1, top, x2, top + height, 0x88ffffff);
+            }
+        }
     }
 
     private boolean sameLayer(Clip a, Clip b)
@@ -2541,6 +2766,13 @@ public class UIClips extends UITimelineCanvas
 
             renderer.renderClip(context, this, clip, clipArea, selected, this.delegate.getClip() == clip);
 
+            float flash = this.flashIntensity(clip);
+
+            if (flash > 0F)
+            {
+                context.batcher.outline(clipArea.x, clipArea.y, clipArea.ex(), clipArea.ey(), Colors.setA(GlassChrome.FLASH, flash), 2);
+            }
+
             if (!selected && !this.grabbing && !this.marquee.isPressed() && clipArea.isInside(context))
             {
                 context.batcher.outline(clipArea.x, clipArea.y, clipArea.ex(), clipArea.ey(), Colors.WHITE);
@@ -2559,6 +2791,7 @@ public class UIClips extends UITimelineCanvas
             }
         }
 
+        this.renderCrossfades(context, h);
         this.renderAddPreview(context, h);
         this.renderLoopingRegion(context, area.y);
 

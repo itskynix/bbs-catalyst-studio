@@ -8,6 +8,12 @@ import mchorse.bbs_mod.utils.interps.Lerps;
 
 public abstract class CameraClip extends Clip
 {
+    @Override
+    public OverlapKind overlapKind()
+    {
+        return OverlapKind.CAMERA;
+    }
+
     public void shutdown(ClipContext context)
     {}
 
@@ -29,6 +35,11 @@ public abstract class CameraClip extends Clip
         }
 
         float factor = this.envelope.factorEnabled(this.duration.get(), context.relativeTick + context.transition);
+
+        if (this.overlapKind() == OverlapKind.CAMERA && context.clips != null)
+        {
+            factor *= this.overlapGain(context.clips.get(), this.tick.get() + context.relativeTick + context.transition);
+        }
 
         if (factor == 1)
         {

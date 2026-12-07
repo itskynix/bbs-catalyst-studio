@@ -14,6 +14,7 @@ import mchorse.bbs_mod.utils.watchdog.WatchDogEvent;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.video.VideoPlayer;
 
+import org.lwjgl.openal.AL;
 import org.lwjgl.openal.AL10;
 
 import java.io.File;
@@ -523,7 +524,21 @@ public class SoundManager implements IWatchDogListener
 
     private void drainErrors()
     {
-        int error = AL10.alGetError();
+        int error;
+
+        try
+        {
+            if (AL.getCapabilities() == null)
+            {
+                return;
+            }
+
+            error = AL10.alGetError();
+        }
+        catch (Throwable t)
+        {
+            return;
+        }
 
         if (error != AL10.AL_NO_ERROR && System.currentTimeMillis() - this.lastErrorLog > 2000L)
         {
