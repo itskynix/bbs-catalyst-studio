@@ -12,6 +12,12 @@ import mchorse.bbs_mod.utils.pose.Transform;
 
 public class VideoClip extends AudioClip implements IPlaceableClip
 {
+    @Override
+    public OverlapKind overlapKind()
+    {
+        return OverlapKind.NONE;
+    }
+
     public ValuePlacement placement = new ValuePlacement("placement", new Placement());
     public ValueInt color = new ValueInt("color", Colors.WHITE);
     public ValueBoolean loop = new ValueBoolean("loop", false);

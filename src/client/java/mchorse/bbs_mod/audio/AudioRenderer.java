@@ -357,7 +357,7 @@ public class AudioRenderer
 
             try
             {
-                mixClip(clip, wave, mixLeft, mixRight, outStart, outEnd, sampleRate);
+                mixClip(clip, clips, wave, mixLeft, mixRight, outStart, outEnd, sampleRate);
             }
             catch (Exception e)
             {
@@ -425,7 +425,7 @@ public class AudioRenderer
         return wave.numChannels < 1 || wave.data.length == 0 ? null : wave;
     }
 
-    private static void mixClip(AudioClip clip, Wave wave, float[] mixLeft, float[] mixRight, int outStart, int outEnd, int sampleRate)
+    private static void mixClip(AudioClip clip, List<AudioClip> clips, Wave wave, float[] mixLeft, float[] mixRight, int outStart, int outEnd, int sampleRate)
     {
         float offsetSeconds = TimeUtils.toSeconds(clip.tick.get());
         float shiftSeconds = TimeUtils.toSeconds(clip.offset.get());
@@ -452,6 +452,8 @@ public class AudioRenderer
         float gainR = vol * (pan >= 0.0F ? 1.0F : 1.0F + pan);
         byte[] data = wave.data;
 
+        float fade = 1F;
+
         for (int frame = first; frame < last; frame++)
         {
             double srcPos = srcStart + (frame - destStart) * step;
@@ -474,8 +476,13 @@ public class AudioRenderer
             float right = channels >= 2 ? sample(data, (s0 * channels + 1) * 2, (s1 * channels + 1) * 2, frac) : left;
             int index = frame - outStart;
 
-            mixLeft[index] += left * gainL;
-            mixRight[index] += right * gainR;
+            if (((frame - first) & 63) == 0)
+            {
+                fade = clip.getGain(clips, clip.tick.get() + (frame - destStart) * 20F / sampleRate);
+            }
+
+            mixLeft[index] += left * gainL * fade;
+            mixRight[index] += right * gainR * fade;
         }
     }
 

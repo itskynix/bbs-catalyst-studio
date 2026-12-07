@@ -11,6 +11,12 @@ import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 public class RemapperClip extends CameraClip
 {
+    @Override
+    public OverlapKind overlapKind()
+    {
+        return OverlapKind.NONE;
+    }
+
     public final KeyframeChannel<Double> channel = new KeyframeChannel<>("channel", KeyframeFactories.DOUBLE);
 
     public RemapperClip()

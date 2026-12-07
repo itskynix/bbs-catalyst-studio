@@ -9,6 +9,12 @@ import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 public class SpeedClip extends KeyedToolClip implements TimeWarping
 {
+    @Override
+    public OverlapKind overlapKind()
+    {
+        return OverlapKind.NONE;
+    }
+
     public final ValueFloat speed = new ValueFloat("speed", 1F, 0F, 16F);
     public final ValueInt fade = new ValueInt("fade", 0, 0, 40);
     public final KeyframeChannel<Double> speedKeys = new KeyframeChannel<>("speed_keys", KeyframeFactories.DOUBLE);

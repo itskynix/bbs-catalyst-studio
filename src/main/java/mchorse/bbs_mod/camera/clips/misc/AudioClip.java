@@ -8,6 +8,7 @@ import mchorse.bbs_mod.settings.values.core.ValueLink;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.ClipContext;
 
+import java.util.List;
 import java.util.function.Predicate;
 
 public class AudioClip extends CameraClip
@@ -27,6 +28,17 @@ public class AudioClip extends CameraClip
         this.add(this.offset);
         this.add(this.volume);
         this.add(this.pan);
+    }
+
+    @Override
+    public OverlapKind overlapKind()
+    {
+        return OverlapKind.AUDIO;
+    }
+
+    public float getGain(List<? extends Clip> clips, float tick)
+    {
+        return this.envelope.factorEnabled(this.duration.get(), tick - this.tick.get()) * this.overlapGain(clips, tick);
     }
 
     @Override

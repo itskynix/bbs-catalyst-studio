@@ -9,6 +9,8 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.ClipContext;
 
+import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -145,7 +147,10 @@ public class AudioClientClip extends AudioClip
     @Override
     protected void applyClip(ClipContext context, Position position)
     {
-        scheduleAudio(context, this, this.volume.get());
+        List<Clip> siblings = context.clips == null ? Collections.emptyList() : context.clips.get();
+        float tick = this.tick.get() + context.relativeTick + context.transition;
+
+        scheduleAudio(context, this, this.volume.get() * this.getGain(siblings, tick));
     }
 
     @Override
