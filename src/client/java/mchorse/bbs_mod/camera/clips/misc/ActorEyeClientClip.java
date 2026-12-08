@@ -97,6 +97,13 @@ public class ActorEyeClientClip extends ActorEyeClip
             yaw = turned.yaw;
             pitch = turned.pitch;
             roll = turned.roll;
+
+            if (entity.isFallFlying())
+            {
+                yaw = Lerps.lerp(entity.getPrevHeadYaw(), entity.getHeadYaw(), context.transition) + 180F + (float) angle.y;
+                pitch = Lerps.lerp(entity.getPrevPitch(), entity.getPitch(), context.transition) + (float) angle.x;
+                roll = (float) angle.z;
+            }
         }
         else
         {
@@ -167,6 +174,21 @@ public class ActorEyeClientClip extends ActorEyeClip
         if (pullProgress > 0.0F)
         {
             fov *= 1.0F - pullProgress * 0.15F;
+        }
+
+        if (!Double.isFinite(x + y + z) || !Float.isFinite(yaw + pitch + roll))
+        {
+            if (Float.isNaN(this.dampedTime))
+            {
+                return;
+            }
+
+            x = this.damped.point.x;
+            y = this.damped.point.y;
+            z = this.damped.point.z;
+            yaw = this.damped.angle.yaw;
+            pitch = this.damped.angle.pitch;
+            roll = this.damped.angle.roll;
         }
 
         double feet = Lerps.lerp(entity.getPrevY(), entity.getY(), context.transition);

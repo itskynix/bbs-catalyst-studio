@@ -199,7 +199,7 @@ public class ProceduralAnimator implements IAnimator
                             double m = (velocity.x * look.x + velocity.z * look.z) / Math.sqrt(vl * ll);
                             double n = velocity.x * look.z - velocity.z * look.x;
 
-                            group.current.rotate.y = MathUtils.toDeg((float)(Math.signum(n) * Math.acos(m)));
+                            group.current.rotate.y = MathUtils.toDeg((float)(Math.signum(n) * Math.acos(MathUtils.clamp(m, -1D, 1D))));
                         }
                     }
                     else if (leaningPitch > 0F)
@@ -388,7 +388,7 @@ public class ProceduralAnimator implements IAnimator
                             double m = (velocity.x * look.x + velocity.z * look.z) / Math.sqrt(vl * ll);
                             double n = velocity.x * look.z - velocity.z * look.x;
 
-                            bone.transform.rotate.y = (float)(Math.signum(n) * Math.acos(m));
+                            bone.transform.rotate.y = (float)(Math.signum(n) * Math.acos(MathUtils.clamp(m, -1D, 1D)));
                         }
                     }
                     else if (leaningPitch > 0F)
