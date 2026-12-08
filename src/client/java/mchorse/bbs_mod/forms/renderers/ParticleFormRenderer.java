@@ -27,6 +27,7 @@ import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.world.World;
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
@@ -203,9 +204,10 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
             this.vfxRunner.textureOverride = this.form.texture.get();
             this.vfxRunner.parentModel = VfxModelSampler.findParentModel(this.form);
 
-            Matrix4f matrix = new Matrix4f(InverseViewRotation.get());
+            Matrix3f viewInverse = InverseViewRotation.forStack();
+            Matrix4f matrix = new Matrix4f(viewInverse);
 
-            matrix.mul(context.stack.peek().getPositionMatrix());
+            matrix.mul(InverseViewRotation.stackView().mul(context.stack.peek().getPositionMatrix()));
 
             Vector3d translation = new Vector3d(matrix.getTranslation(Vectors.TEMP_3F));
             translation.add(context.camera.position.x, context.camera.position.y, context.camera.position.z);
@@ -217,7 +219,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
 
             context.stack.push();
             context.stack.loadIdentity();
-            context.stack.multiplyPositionMatrix(new Matrix4f(InverseViewRotation.get()).invert());
+            context.stack.multiplyPositionMatrix(InverseViewRotation.stackView().invert().mul(new Matrix4f(viewInverse).invert()));
 
             this.vfxRunner.worldPos.set(translation);
             this.vfxRunner.worldRotation.set(matrix);
@@ -257,9 +259,10 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
 
             this.updateTexture(context.getTransition());
 
-            Matrix4f matrix = new Matrix4f(InverseViewRotation.get());
+            Matrix3f viewInverse = InverseViewRotation.forStack();
+            Matrix4f matrix = new Matrix4f(viewInverse);
 
-            matrix.mul(context.stack.peek().getPositionMatrix());
+            matrix.mul(InverseViewRotation.stackView().mul(context.stack.peek().getPositionMatrix()));
 
             Vector3d translation = new Vector3d(matrix.getTranslation(Vectors.TEMP_3F));
             translation.add(context.camera.position.x, context.camera.position.y, context.camera.position.z);
@@ -271,7 +274,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
 
             context.stack.push();
             context.stack.loadIdentity();
-            context.stack.multiplyPositionMatrix(new Matrix4f(InverseViewRotation.get()).invert());
+            context.stack.multiplyPositionMatrix(InverseViewRotation.stackView().invert().mul(new Matrix4f(viewInverse).invert()));
 
             emitter.lastGlobal.set(translation);
             emitter.rotation.set(matrix);
