@@ -774,10 +774,10 @@ public final class VfxRenderer
                 .color(r, g, b, a)
                 .light(light)
         //? if <1.21 {
-        .next();
-        //?} else {
-        /*;
-        *///?}
+        /*.next();
+        *///?} else {
+        ;
+        //?}
         }
         else
         {
@@ -788,10 +788,10 @@ public final class VfxRenderer
                 .light(light)
                 .normal(normal.x, normal.y, normal.z)
         //? if <1.21 {
-        .next();
-        //?} else {
-        /*;
-        *///?}
+        /*.next();
+        *///?} else {
+        ;
+        //?}
         }
     }
 
@@ -804,9 +804,9 @@ public final class VfxRenderer
             .texture(u, v)
             .color(r, g, b, a)
         //? if <1.21 {
-        .next();
-        //?} else {
-        /*;
-        *///?}
+        /*.next();
+        *///?} else {
+        ;
+        //?}
     }
 }
