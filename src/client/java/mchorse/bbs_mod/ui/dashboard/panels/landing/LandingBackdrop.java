@@ -9,6 +9,7 @@ import mchorse.bbs_mod.ui.dashboard.panels.landing.backdrop.HorizonBackdrop;
 import mchorse.bbs_mod.ui.dashboard.panels.landing.backdrop.SpotlightsBackdrop;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.windows.MinecraftTheme;
+import mchorse.bbs_mod.ui.framework.elements.windows.NostalgiaTheme;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.utils.colors.Colors;
 import net.minecraft.client.util.math.MatrixStack;
@@ -33,6 +34,13 @@ public class LandingBackdrop
 
     public void render(UIContext context, Area area)
     {
+        if (NostalgiaTheme.on())
+        {
+            NostalgiaTheme.backdrop(context.batcher, area.x, area.y, area.ex(), area.ey());
+
+            return;
+        }
+
         if (MinecraftTheme.on())
         {
             MinecraftTheme.dirt(context.batcher, area.x, area.y, area.ex(), area.ey(), 0.25F);

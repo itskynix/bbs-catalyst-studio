@@ -33,6 +33,7 @@ import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
 import mchorse.bbs_mod.ui.utils.Area;
+import mchorse.bbs_mod.ui.framework.elements.windows.NostalgiaTheme;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -171,11 +172,11 @@ public class UIMorphStudioScreen extends UIElement
         UIElement metaPanel = new UIElement();
         metaPanel.relative(this.leftPanel).x(8).y(1F, -110).w(1F, -16).h(104);
 
-        this.formNameLabel = UI.label(UIKeys.MORPH_STUDIO_NO_FORM).color(Colors.WHITE);
+        this.formNameLabel = UI.label(UIKeys.MORPH_STUDIO_NO_FORM).color(NostalgiaTheme.on() ? NostalgiaTheme.DARK_INK : Colors.WHITE);
         this.formNameLabel.labelAnchor(0, 0.5F);
         this.formNameLabel.relative(metaPanel).xy(2, 2).w(1F, -4).h(16);
 
-        this.formTypeLabel = UI.label(IKey.raw("")).color(Colors.setA(Colors.WHITE, 0.55F));
+        this.formTypeLabel = UI.label(IKey.raw("")).color(NostalgiaTheme.on() ? 0xff4a5a70 : Colors.setA(Colors.WHITE, 0.55F));
         this.formTypeLabel.labelAnchor(0, 0.5F);
         this.formTypeLabel.relative(metaPanel).xy(2, 18).w(1F, -4).h(14);
 
@@ -209,6 +210,14 @@ public class UIMorphStudioScreen extends UIElement
             @Override
             protected void renderSkin(UIContext context)
             {
+                if (NostalgiaTheme.on())
+                {
+                    NostalgiaTheme.button(context.batcher, this.area, true, this.hover);
+                    super.renderSkin(context);
+
+                    return;
+                }
+
                 int primary = BBSSettings.primaryColor.get();
                 int bg = this.hover ? (0xf0000000 | primary) : (0xcc000000 | primary);
 
@@ -270,6 +279,15 @@ public class UIMorphStudioScreen extends UIElement
         searchContainer.add(new UIRenderable((context) ->
         {
             Area a = searchContainer.area;
+
+            if (NostalgiaTheme.on())
+            {
+                NostalgiaTheme.textbox(context.batcher, a, this.searchBox.isFocused());
+                context.batcher.icon(Icons.SEARCH, a.ex() - 19, a.y + 3);
+
+                return;
+            }
+
             int bg = 0xd010141e;
             int border = this.searchBox.isFocused() ? (Colors.A100 | BBSSettings.primaryColor.get()) : 0x38ffffff;
 
@@ -871,6 +889,13 @@ public class UIMorphStudioScreen extends UIElement
 
     private void renderPanel(UIContext context, Area a, int bg)
     {
+        if (NostalgiaTheme.on())
+        {
+            NostalgiaTheme.panel(context.batcher, a);
+
+            return;
+        }
+
         int border = BBSSettings.color(BBSSettings.dividerColor(), Colors.A12);
 
         context.batcher.box(a.x, a.y, a.ex(), a.ey(), bg);
@@ -1001,6 +1026,18 @@ public class UIMorphStudioScreen extends UIElement
             Area a = this.area;
             boolean active = this.studio.currentCategory == this.category;
             boolean hover = this.hover;
+            if (NostalgiaTheme.on())
+            {
+                NostalgiaTheme.tab(context.batcher, a, active, hover);
+
+                FontRenderer xf = context.batcher.getFont();
+                String xl = xf.limitToWidth(this.category.label.get(), a.w - 6);
+
+                context.batcher.text(xl, a.mx() - xf.getWidth(xl) / 2, a.my() - xf.getHeight() / 2, active ? NostalgiaTheme.NEAR_WHITE : NostalgiaTheme.DARK_INK, false);
+
+                return;
+            }
+
             int primary = BBSSettings.primaryColor.get();
 
             int bg = active ? (0xd8000000 | (this.category.color & 0x223246)) : (hover ? 0xc0141a24 : 0x700e121a);
@@ -1053,11 +1090,19 @@ public class UIMorphStudioScreen extends UIElement
         {
             Area a = this.area;
             int color = UIMorphCategory.MODELS.color;
+            boolean xp = NostalgiaTheme.on();
             int bg = this.hover ? 0xc0141a24 : 0x900e121a;
 
-            context.batcher.box(a.x, a.y, a.ex(), a.ey(), bg);
+            if (xp)
+            {
+                NostalgiaTheme.row(context.batcher, a.x, a.y, a.w, a.h, true, this.hover, false);
+            }
+            else
+            {
+                context.batcher.box(a.x, a.y, a.ex(), a.ey(), bg);
             context.batcher.box(a.x, a.y, a.x + 2, a.ey(), Colors.A100 | color);
             context.batcher.box(a.x, a.ey() - 1, a.ex(), a.ey(), 0x24ffffff);
+            }
 
             FontRenderer font = context.batcher.getFont();
             int textY = a.my() - font.getHeight() / 2;
@@ -1065,8 +1110,8 @@ public class UIMorphStudioScreen extends UIElement
 
             context.batcher.icon(this.folded ? Icons.ARROW_RIGHT : Icons.ARROW_DOWN, Colors.setA(Colors.WHITE, 0.8F), a.x + 4, a.my(), 0F, 0.5F);
             context.batcher.icon(Icons.POSE, Colors.A100 | color, a.x + 22, a.my(), 0F, 0.5F);
-            context.batcher.text(font.limitToWidth(this.text, "...", a.w - 64 - countW), a.x + 42, textY, Colors.WHITE, false);
-            context.batcher.text(this.count, a.ex() - 8 - countW, textY, Colors.setA(Colors.WHITE, 0.55F), false);
+            context.batcher.text(font.limitToWidth(this.text, "...", a.w - 64 - countW), a.x + 42, textY, xp ? NostalgiaTheme.DARK_INK : Colors.WHITE, false);
+            context.batcher.text(this.count, a.ex() - 8 - countW, textY, xp ? 0xff4a5a70 : Colors.setA(Colors.WHITE, 0.55F), false);
         }
     }
 }

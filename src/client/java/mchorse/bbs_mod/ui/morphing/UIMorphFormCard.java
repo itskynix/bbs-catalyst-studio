@@ -9,6 +9,7 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIClickable;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.Area;
+import mchorse.bbs_mod.ui.framework.elements.windows.NostalgiaTheme;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -102,6 +103,20 @@ public class UIMorphFormCard extends UIClickable<UIMorphFormCard>
         int bg = isSelected ? 0xd8182232 : (isHovered ? 0xb0131924 : 0x750c1018);
         int border = isSelected ? (Colors.A100 | primary) : (isHovered ? Colors.setA(primary, 0.8F) : 0x22ffffff);
 
+        boolean xp = NostalgiaTheme.on();
+
+        if (xp)
+        {
+            NostalgiaTheme.card(context.batcher, new Area(x, y, ex - x, ey - y), isHovered || isSelected);
+
+            if (isSelected)
+            {
+                context.batcher.outline(x + 1, y + 1, ex - 1, ey - 1, 0xffe5a02a);
+                context.batcher.outline(x, y, ex, ey, 0xffe5a02a);
+            }
+        }
+        else
+        {
         if (this.glowAlpha > 0.02F)
         {
             context.batcher.dropShadow(x, y, ex, ey, 6, Colors.setA(primary, this.glowAlpha), 0);
@@ -118,6 +133,7 @@ public class UIMorphFormCard extends UIClickable<UIMorphFormCard>
         {
             context.batcher.outline(x + 1, y + 1, ex - 1, ey - 1, Colors.setA(isSelected ? primary : Colors.WHITE, isSelected ? 0.55F : 0.18F));
         }
+        }
 
         int block = a.h >= 100 ? 36 : (a.h >= 80 ? 24 : 14);
         boolean showCode = block >= 24;
@@ -129,8 +145,8 @@ public class UIMorphFormCard extends UIClickable<UIMorphFormCard>
         int prevEx = ex - prevPad;
         int prevEy = ey - block;
 
-        context.batcher.box(prevX, prevY, prevEx, prevEy, 0x55000000);
-        context.batcher.outline(prevX, prevY, prevEx, prevEy, isHovered ? 0x30ffffff : 0x14ffffff);
+        context.batcher.box(prevX, prevY, prevEx, prevEy, xp ? 0xffdfe6ef : 0x55000000);
+        context.batcher.outline(prevX, prevY, prevEx, prevEy, xp ? NostalgiaTheme.FIELD_LINE : (isHovered ? 0x30ffffff : 0x14ffffff));
 
         context.batcher.clipBox(prevX, prevY, prevEx, prevEy, context);
         FormUtilsClient.renderPreview(this.form, context, prevX, prevY, prevEx, prevEy);
@@ -144,7 +160,7 @@ public class UIMorphFormCard extends UIClickable<UIMorphFormCard>
         FontRenderer font = context.batcher.getFont();
         int titleY = ey - block + 2;
         String name = font.limitToWidth(this.title, "...", a.w - 8);
-        context.batcher.text(name, x + 4, titleY, Colors.WHITE, false);
+        context.batcher.text(name, x + 4, titleY, xp ? NostalgiaTheme.DARK_INK : Colors.WHITE, false);
 
         if (showCode)
         {
@@ -153,13 +169,13 @@ public class UIMorphFormCard extends UIClickable<UIMorphFormCard>
 
             matrices.push();
             matrices.scale(small, small, 1F);
-            context.batcher.text(font.limitToWidth(this.code, "...", (int) ((a.w - 8) / small)), (int) ((x + 4) / small), (int) ((titleY + 12) / small), Colors.setA(Colors.WHITE, 0.38F), false);
+            context.batcher.text(font.limitToWidth(this.code, "...", (int) ((a.w - 8) / small)), (int) ((x + 4) / small), (int) ((titleY + 12) / small), xp ? 0xff6b7686 : Colors.setA(Colors.WHITE, 0.38F), false);
             matrices.pop();
         }
 
         if (showType)
         {
-            context.batcher.text(font.limitToWidth(this.type, "...", a.w - 8), x + 4, titleY + 22, Colors.setA(Colors.WHITE, 0.55F), false);
+            context.batcher.text(font.limitToWidth(this.type, "...", a.w - 8), x + 4, titleY + 22, xp ? 0xff4a5a70 : Colors.setA(Colors.WHITE, 0.55F), false);
         }
     }
 }

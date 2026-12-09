@@ -5,6 +5,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.windows.MinecraftTheme;
+import mchorse.bbs_mod.ui.framework.elements.windows.NostalgiaTheme;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -17,11 +18,16 @@ public class SlantedShapes
     public static void header(UIContext context, Area area, Icon icon, String title, int height)
     {
         FontRenderer font = context.batcher.getFont();
+        int ink = NostalgiaTheme.on() ? NostalgiaTheme.titleInk() : Colors.WHITE;
         int primary = BBSSettings.primaryColor.get();
         int textX = area.x + (icon == null ? 7 : 22);
         int width = Math.min(area.w - SLANT, textX - area.x + font.getWidth(title) + 8);
 
-        if (MinecraftTheme.on())
+        if (NostalgiaTheme.on())
+        {
+            NostalgiaTheme.header(context.batcher, area, height);
+        }
+        else if (MinecraftTheme.on())
         {
             MinecraftTheme.header(context.batcher, area, height);
         }
@@ -39,10 +45,10 @@ public class SlantedShapes
 
         if (icon != null)
         {
-            context.batcher.icon(icon, Colors.WHITE, area.x + 3, area.y + (height - 16) / 2, 0F, 0F);
+            context.batcher.icon(icon, ink, area.x + 3, area.y + (height - 16) / 2, 0F, 0F);
         }
 
-        context.batcher.text(title, textX, area.y + (height - font.getHeight()) / 2 + 1, Colors.WHITE);
+        context.batcher.text(title, textX, area.y + (height - font.getHeight()) / 2 + 1, ink);
     }
 
     public static void watermark(UIContext context, Icon icon, int x, int y, int size, float alpha)

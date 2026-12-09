@@ -233,7 +233,7 @@ public class VfxEmitter
 
     public boolean renderEnabled = true;
     public RenderMode renderMode = RenderMode.SPRITE;
-    public Link texture = Link.assets("textures/default_particles.png");
+    public Link texture = null;
     public BlendMode blendMode = BlendMode.ALPHA;
     public FacingMode facingMode = FacingMode.CAMERA;
     public float velocityStretch = 0.18F;
@@ -457,7 +457,7 @@ public class VfxEmitter
 
         render.putBool("enabled", this.renderEnabled);
         render.putString("mode", this.renderMode.id);
-        render.putString("texture", this.texture != null ? this.texture.toString() : "assets:textures/default_particles.png");
+        render.putString("texture", this.texture != null ? this.texture.toString() : "");
         render.putString("blend", this.blendMode.id);
         render.putString("facing", this.facingMode.id);
         render.putFloat("velocity_stretch", this.velocityStretch);
@@ -613,14 +613,19 @@ public class VfxEmitter
             e.renderEnabled = render.getBool("enabled", true);
             e.renderMode = RenderMode.fromId(render.getString("mode", "sprite"));
 
-            String tex = render.getString("texture", "assets:textures/default_particles.png");
+            String tex = render.getString("texture", "");
 
-            e.texture = Link.create(tex.isEmpty() ? "assets:textures/default_particles.png" : tex);
+            e.texture = tex.isEmpty() ? null : Link.create(tex);
             e.blendMode = BlendMode.fromId(render.getString("blend", "alpha"));
             e.facingMode = FacingMode.fromId(render.getString("facing", "camera"));
             e.velocityStretch = render.getFloat("velocity_stretch", 0.18F);
             e.lit = render.getBool("lit", false);
             e.flipbookEnabled = render.getBool("flipbook_enabled", false);
+
+            if (e.texture != null && !e.flipbookEnabled && Link.assets("textures/default_particles.png").equals(e.texture))
+            {
+                e.texture = null;
+            }
             e.flipbookCols = Math.max(1, render.getInt("flipbook_cols", 1));
             e.flipbookRows = Math.max(1, render.getInt("flipbook_rows", 1));
             e.flipbookFps = Math.max(0.1F, render.getFloat("flipbook_fps", 12F));

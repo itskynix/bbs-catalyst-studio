@@ -2,7 +2,6 @@ package mchorse.bbs_mod.ui.recap;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
-import mchorse.bbs_mod.ui.framework.elements.windows.FrutigerAero;
 import mchorse.bbs_mod.ui.framework.elements.windows.RoundedDraw;
 import mchorse.bbs_mod.ui.framework.elements.windows.UITheme;
 import mchorse.bbs_mod.ui.utils.Area;
@@ -32,7 +31,7 @@ public final class RecapStyle
 
     public static boolean light()
     {
-        return UITheme.get() == BBSSettings.THEME_FRUTIGER_AERO;
+        return false;
     }
 
     public static int radius()
@@ -146,24 +145,7 @@ public final class RecapStyle
         int split = Math.min(y2, y1 + header);
         boolean opened = RoundedDraw.begin(b);
 
-        if (light())
-        {
-            shadow(b, x1, y1, x2, y2, front ? 10 : 6, front ? 0.3F : 0.2F);
-
-            if (header > 0)
-            {
-                FrutigerAero.gradient(b, x1, y1, x2, y2, r, RoundedDraw.ALL, y1, split, FrutigerAero.TITLE_TOP, FrutigerAero.TITLE_BOTTOM);
-                FrutigerAero.gloss(b, x1, y1, x2, y2, r, RoundedDraw.ALL, y1, split, 1F);
-                b.box(x1 + 1, split, x2 - 1, split + 1, 0x992b7ab8);
-                b.box(x1 + 1, split + 1, x2 - 1, split + 2, Colors.setA(Colors.WHITE, 0.55F));
-            }
-
-            FrutigerAero.gradient(b, x1, y1, x2, y2, r, RoundedDraw.ALL, split + (header > 0 ? 2 : 0), y2, FrutigerAero.BODY_TOP, FrutigerAero.BODY_BOTTOM);
-            RoundedDraw.band(b, x1 + 1, y1 + 1, x2 - 1, y2 - 1, Math.max(0, r - 1), RoundedDraw.ALL, y2 - 4, y2 - 1, Colors.setA(FrutigerAero.CAUSTIC, front ? 0.35F : 0.2F));
-            RoundedDraw.outline(b, x1 + 1, y1 + 1, x2 - 1, y2 - 1, Math.max(0, r - 1), RoundedDraw.ALL, Colors.setA(Colors.WHITE, 0.75F));
-            RoundedDraw.outline(b, x1, y1, x2, y2, r, RoundedDraw.ALL, front ? FrutigerAero.RIM : FrutigerAero.RIM_BACK);
-        }
-        else if (UITheme.flat())
+        if (UITheme.flat())
         {
             shadow(b, x1, y1, x2, y2, front ? 6 : 4, front ? 0.3F : 0.2F);
 
@@ -234,13 +216,7 @@ public final class RecapStyle
         int r = Math.max(0, radius() - 2);
         boolean opened = RoundedDraw.begin(b);
 
-        if (light())
-        {
-            RoundedDraw.fill(b, x1, y1, x2, y2, r, RoundedDraw.ALL, 0x99ffffff);
-            RoundedDraw.band(b, x1, y1, x2, y2, r, RoundedDraw.ALL, y1, y1 + 2, 0x332b7ab8);
-            RoundedDraw.outline(b, x1, y1, x2, y2, r, RoundedDraw.ALL, FrutigerAero.GLASS_RIM);
-        }
-        else if (UITheme.flat())
+        if (UITheme.flat())
         {
             RoundedDraw.fill(b, x1, y1, x2, y2, r, RoundedDraw.ALL, FLAT_WELL);
             RoundedDraw.outline(b, x1, y1, x2, y2, r, RoundedDraw.ALL, FLAT_EDGE);
@@ -301,11 +277,6 @@ public final class RecapStyle
             {
                 RoundedDraw.outline(b, x1, y1, x2, y2, r, RoundedDraw.ALL, Colors.setA(accent(), 0.8F));
             }
-        }
-        else if (light())
-        {
-            RoundedDraw.fill(b, x1, y1, x2, y2, r, RoundedDraw.ALL, hover ? 0xccffffff : 0x80ffffff);
-            RoundedDraw.outline(b, x1, y1, x2, y2, r, RoundedDraw.ALL, hover ? FrutigerAero.GLASS_RIM_HOVER : 0x608cb4d2);
         }
         else if (UITheme.flat())
         {

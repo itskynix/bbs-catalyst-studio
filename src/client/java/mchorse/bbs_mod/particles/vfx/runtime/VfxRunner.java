@@ -44,6 +44,7 @@ public class VfxRunner
     public float systemAge;
     public int activeSeed;
     public boolean paused;
+    public boolean spawnPaused;
     public boolean previewGroundCollision;
 
     private final float[] tempPos = new float[3];
@@ -220,6 +221,11 @@ public class VfxRunner
                 continue;
             }
 
+            if (this.spawnPaused)
+            {
+                continue;
+            }
+
             st.emitterAge += dt;
 
             if (st.emitterAge < e.delay)
@@ -291,6 +297,11 @@ public class VfxRunner
             {
                 this.updateEmitterParticles(st, dt);
             }
+        }
+
+        if (this.spawnPaused)
+        {
+            this.eventQueue.clear();
         }
 
         if (this.eventQueue.size > 0)

@@ -44,26 +44,7 @@ public class UIGlassButton extends UIButton
         FontRenderer font = context.batcher.getFont();
         String label = font.limitToWidth(button.label.get(), a.w - 8);
 
-        if (FrutigerAero.on())
-        {
-            int x = a.mx(font.getWidth(label));
-            int y = a.my(font.getHeight());
-
-            if (primary)
-            {
-                Batcher2D.keepWhite += 1;
-                context.batcher.text(label, x, y, Colors.WHITE, false);
-                Batcher2D.keepWhite -= 1;
-            }
-            else
-            {
-                context.batcher.text(label, x, y, Colors.A100 | FrutigerAero.INK, false);
-            }
-        }
-        else
-        {
-            context.batcher.text(label, a.mx(font.getWidth(label)), a.my(font.getHeight()), UITheme.buttonText(primary, contrast(accent)), false);
-        }
+        context.batcher.text(label, a.mx(font.getWidth(label)), a.my(font.getHeight()), UITheme.buttonText(primary, contrast(accent)), false);
 
         button.renderLockedArea(context);
     }

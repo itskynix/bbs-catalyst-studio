@@ -53,6 +53,11 @@ public final class UITheme
 
     public static boolean shadows()
     {
+        if (NostalgiaTheme.on())
+        {
+            return false;
+        }
+
         if (MinecraftTheme.on())
         {
             return false;
@@ -68,6 +73,13 @@ public final class UITheme
 
     public static void chrome(UIContext context, Area a, int titleHeight, int footerStart, boolean front)
     {
+        if (NostalgiaTheme.on())
+        {
+            NostalgiaTheme.window(context.batcher, a, a.y + titleHeight, footerStart);
+
+            return;
+        }
+
         if (MinecraftTheme.on())
         {
             MinecraftTheme.window(context.batcher, a, a.y + titleHeight, footerStart);
@@ -76,13 +88,6 @@ public final class UITheme
         }
 
         int theme = get();
-
-        if (theme == BBSSettings.THEME_FRUTIGER_AERO)
-        {
-            FrutigerAero.chrome(context, a, titleHeight, footerStart, front);
-
-            return;
-        }
 
         int r = GlassChrome.RADIUS;
         int titleEnd = a.y + titleHeight;
@@ -149,6 +154,13 @@ public final class UITheme
 
     public static void frame(UIContext context, Area a, boolean front)
     {
+        if (NostalgiaTheme.on())
+        {
+            NostalgiaTheme.frame(context.batcher, a, front);
+
+            return;
+        }
+
         if (MinecraftTheme.on())
         {
             MinecraftTheme.frame(context.batcher, a.x, a.y, a.ex(), a.ey(), front);
@@ -157,13 +169,6 @@ public final class UITheme
         }
 
         int theme = get();
-
-        if (theme == BBSSettings.THEME_FRUTIGER_AERO)
-        {
-            FrutigerAero.frame(context, a, front);
-
-            return;
-        }
 
         Batcher2D b = context.batcher;
         boolean opened = RoundedDraw.begin(b);
@@ -238,6 +243,13 @@ public final class UITheme
 
     public static void close(Batcher2D batcher, Area a, boolean hover)
     {
+        if (NostalgiaTheme.on())
+        {
+            NostalgiaTheme.close(batcher, a, hover);
+
+            return;
+        }
+
         if (MinecraftTheme.on())
         {
             if (hover)
@@ -245,13 +257,6 @@ public final class UITheme
                 batcher.box(a.x, a.y, a.ex(), a.ey(), CLOSE_RED);
                 batcher.outline(a.x, a.y, a.ex(), a.ey(), MinecraftTheme.EDGE);
             }
-
-            return;
-        }
-
-        if (FrutigerAero.on())
-        {
-            FrutigerAero.close(batcher, a, hover);
 
             return;
         }
@@ -268,6 +273,13 @@ public final class UITheme
 
     public static void button(Batcher2D b, Area a, int radius, boolean primary, boolean hover)
     {
+        if (NostalgiaTheme.on())
+        {
+            NostalgiaTheme.button(b, a, primary, hover);
+
+            return;
+        }
+
         if (MinecraftTheme.on())
         {
             MinecraftTheme.button(b, a, primary, hover);
@@ -276,13 +288,6 @@ public final class UITheme
         }
 
         int theme = get();
-
-        if (theme == BBSSettings.THEME_FRUTIGER_AERO)
-        {
-            FrutigerAero.button(b, a, radius, primary, hover);
-
-            return;
-        }
 
         int accent = accent();
         boolean opened = RoundedDraw.begin(b);
@@ -339,6 +344,11 @@ public final class UITheme
 
     public static int buttonText(boolean primary, int contrast)
     {
+        if (NostalgiaTheme.on())
+        {
+            return primary ? 0xfffefefe : 0xff1c1c1c;
+        }
+
         if (MinecraftTheme.on())
         {
             return Colors.WHITE;
@@ -354,6 +364,13 @@ public final class UITheme
 
     public static void toggle(Batcher2D b, int x, int y, int w, int h, boolean on, boolean hover, float slide)
     {
+        if (NostalgiaTheme.on())
+        {
+            NostalgiaTheme.toggle(b, x, y, w, h, on, hover, slide);
+
+            return;
+        }
+
         if (MinecraftTheme.on())
         {
             MinecraftTheme.toggle(b, x, y, w, h, on, hover, slide);
@@ -365,15 +382,7 @@ public final class UITheme
         int accent = accent();
         boolean opened = RoundedDraw.begin(b);
 
-        if (theme == BBSSettings.THEME_FRUTIGER_AERO)
-        {
-            int pearl = h - 4 + (hover ? 1 : 0);
-            int px = x + 2 + Math.round((w - h) * slide);
-
-            FrutigerAero.toggleWell(b, x, y, w, h, on, hover);
-            FrutigerAero.pearl(b, px, y + h / 2 - pearl / 2, pearl);
-        }
-        else if (theme == BBSSettings.THEME_FLAT_AERO || theme == BBSSettings.THEME_CLASSIC)
+        if (theme == BBSSettings.THEME_FLAT_AERO || theme == BBSSettings.THEME_CLASSIC)
         {
             boolean flat = theme == BBSSettings.THEME_FLAT_AERO;
             int r = flat ? h / 2 : 0;
@@ -409,6 +418,13 @@ public final class UITheme
 
     public static void slider(Batcher2D b, int start, int end, int cy, int thumbX, boolean lit, int base)
     {
+        if (NostalgiaTheme.on())
+        {
+            NostalgiaTheme.slider(b, start, end, cy, thumbX, lit);
+
+            return;
+        }
+
         if (MinecraftTheme.on())
         {
             MinecraftTheme.slider(b, start, end, cy, thumbX, lit);
@@ -420,11 +436,7 @@ public final class UITheme
         int accent = accent();
         boolean opened = RoundedDraw.begin(b);
 
-        if (theme == BBSSettings.THEME_FRUTIGER_AERO)
-        {
-            FrutigerAero.slider(b, start, end, cy, thumbX, lit, base);
-        }
-        else if (theme == BBSSettings.THEME_FLAT_AERO || theme == BBSSettings.THEME_CLASSIC)
+        if (theme == BBSSettings.THEME_FLAT_AERO || theme == BBSSettings.THEME_CLASSIC)
         {
             boolean flat = theme == BBSSettings.THEME_FLAT_AERO;
 
@@ -478,6 +490,13 @@ public final class UITheme
 
     public static void textbox(Batcher2D b, Area a, int radius, boolean focused)
     {
+        if (NostalgiaTheme.on())
+        {
+            NostalgiaTheme.textbox(b, a, focused);
+
+            return;
+        }
+
         if (MinecraftTheme.on())
         {
             MinecraftTheme.textbox(b, a, focused);
@@ -486,13 +505,6 @@ public final class UITheme
         }
 
         int theme = get();
-
-        if (theme == BBSSettings.THEME_FRUTIGER_AERO)
-        {
-            FrutigerAero.textbox(b, a, radius, focused);
-
-            return;
-        }
 
         int accent = accent();
         boolean opened = RoundedDraw.begin(b);
@@ -526,6 +538,13 @@ public final class UITheme
 
     public static void menu(UIContext context, Area a, int radius)
     {
+        if (NostalgiaTheme.on())
+        {
+            NostalgiaTheme.menu(context.batcher, a.x, a.y, a.ex(), a.ey());
+
+            return;
+        }
+
         if (MinecraftTheme.on())
         {
             MinecraftTheme.tooltip(context.batcher, a.x, a.y, a.ex(), a.ey());
@@ -534,13 +553,6 @@ public final class UITheme
         }
 
         int theme = get();
-
-        if (theme == BBSSettings.THEME_FRUTIGER_AERO)
-        {
-            FrutigerAero.menu(context, a, radius);
-
-            return;
-        }
 
         Batcher2D b = context.batcher;
         boolean opened = RoundedDraw.begin(b);
@@ -573,6 +585,13 @@ public final class UITheme
 
     public static boolean floating(UIContext context, int x1, int y1, int x2, int y2)
     {
+        if (NostalgiaTheme.on())
+        {
+            NostalgiaTheme.menu(context.batcher, x1, y1, x2, y2);
+
+            return true;
+        }
+
         if (MinecraftTheme.on())
         {
             MinecraftTheme.tooltip(context.batcher, x1, y1, x2, y2);
@@ -605,19 +624,17 @@ public final class UITheme
 
     public static void menuFrame(Batcher2D b, Area a, int radius)
     {
+        if (NostalgiaTheme.on())
+        {
+            return;
+        }
+
         if (MinecraftTheme.on())
         {
             return;
         }
 
         int theme = get();
-
-        if (theme == BBSSettings.THEME_FRUTIGER_AERO)
-        {
-            FrutigerAero.menuFrame(b, a, radius);
-
-            return;
-        }
 
         boolean opened = RoundedDraw.begin(b);
 
@@ -639,6 +656,13 @@ public final class UITheme
 
     public static void pill(Batcher2D b, int x1, int y1, int x2, int y2)
     {
+        if (NostalgiaTheme.on())
+        {
+            NostalgiaTheme.pill(b, x1, y1, x2, y2);
+
+            return;
+        }
+
         if (MinecraftTheme.on())
         {
             b.box(x1, y1, x2, y2, 0x55ffffff);
@@ -650,11 +674,7 @@ public final class UITheme
         int theme = get();
         boolean opened = RoundedDraw.begin(b);
 
-        if (theme == BBSSettings.THEME_FRUTIGER_AERO)
-        {
-            FrutigerAero.pill(b, x1, y1, x2, y2);
-        }
-        else if (theme == BBSSettings.THEME_FLAT_AERO)
+        if (theme == BBSSettings.THEME_FLAT_AERO)
         {
             RoundedDraw.fill(b, x1, y1, x2, y2, 2, RoundedDraw.ALL, 0xff232938);
         }
@@ -673,17 +693,17 @@ public final class UITheme
 
     public static int separator()
     {
+        if (NostalgiaTheme.on())
+        {
+            return NostalgiaTheme.LINE;
+        }
+
         if (MinecraftTheme.on())
         {
             return MinecraftTheme.RIM;
         }
 
         int theme = get();
-
-        if (theme == BBSSettings.THEME_FRUTIGER_AERO)
-        {
-            return FrutigerAero.separator();
-        }
 
         if (theme == BBSSettings.THEME_FLAT_AERO)
         {

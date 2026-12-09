@@ -11,11 +11,7 @@ import net.minecraft.util.Identifier;
 
 public final class MinecraftTheme
 {
-    //? if >=1.21 {
-    private static final Identifier DIRT = Ids.of("minecraft", "textures/block/dirt.png");
-    //?} else {
-    /*private static final Identifier DIRT = Ids.of("minecraft", "textures/gui/options_background.png");
-    *///?}
+    private static final Identifier SLATE = Ids.of("minecraft", "textures/block/deepslate.png");
 
     //? if >=1.20.4 {
     private static final Identifier BUTTON = Ids.of("minecraft", "widget/button");
@@ -23,26 +19,25 @@ public final class MinecraftTheme
     private static final Identifier SLIDER = Ids.of("minecraft", "widget/slider");
     private static final Identifier HANDLE = Ids.of("minecraft", "widget/slider_handle");
     private static final Identifier HANDLE_HOVER = Ids.of("minecraft", "widget/slider_handle_highlighted");
-    private static final Identifier FIELD = Ids.of("minecraft", "widget/text_field");
-    private static final Identifier FIELD_FOCUS = Ids.of("minecraft", "widget/text_field_highlighted");
-    //?}
-
-    //? if >=1.20.4 {
-    private static final Identifier TAB = Ids.of("minecraft", "widget/tab");
-    private static final Identifier TAB_HOVER = Ids.of("minecraft", "widget/tab_highlighted");
-    private static final Identifier TAB_SELECTED = Ids.of("minecraft", "widget/tab_selected");
-    private static final Identifier TAB_SELECTED_HOVER = Ids.of("minecraft", "widget/tab_selected_highlighted");
-    private static final Identifier HOTBAR = Ids.of("minecraft", "hud/hotbar");
     //?}
 
     private static final int SWITCH_ON = 0xc04c9a4c;
     private static final int TILE = 32;
     private static final int MIN_SURFACE_SIDE = 16;
     private static final int MIN_SURFACE_AREA = 900;
+    private static final float SLATE_GAIN = 1.12F;
 
     public static final int EDGE = 0xff000000;
-    public static final int RIM = 0xff4a4a4a;
-    public static final int FIELD_RIM = 0xffa0a0a0;
+    public static final int RIM = 0xff3a3a3f;
+    public static final int FIELD_RIM = 0xff8e8e94;
+
+    private static final int GREEN = 0xff3f7d24;
+    private static final int GREEN_LIGHT = 0xff74bb4c;
+    private static final int GREEN_DARK = 0xff295414;
+    private static final int GREEN_OUTLINE = 0xff8fe05f;
+
+    private static final int WELL = 0xff0e0e10;
+    private static final int TAB_IDLE = 0xff26262a;
 
     private MinecraftTheme()
     {}
@@ -115,11 +110,12 @@ public final class MinecraftTheme
         }
 
         DrawContext context = batcher.getContext();
+        float level = Math.min(1F, shade * SLATE_GAIN);
 
         batcher.flush();
         RenderSystem.enableBlend();
-        context.setShaderColor(shade, shade, shade, 1F);
-        context.drawTexture(DIRT, x1, y1, (float) Math.floorMod(x1, TILE), (float) Math.floorMod(y1, TILE), x2 - x1, y2 - y1, TILE, TILE);
+        context.setShaderColor(level, level, level, 1F);
+        context.drawTexture(SLATE, x1, y1, (float) Math.floorMod(x1, TILE), (float) Math.floorMod(y1, TILE), x2 - x1, y2 - y1, TILE, TILE);
         context.setShaderColor(1F, 1F, 1F, 1F);
     }
 
@@ -135,6 +131,13 @@ public final class MinecraftTheme
         box(b, x1 + 1, y1 + 1, x2 - 1, y1 + 2, light);
         box(b, x1 + 1, y1 + 1, x1 + 2, y2 - 1, light);
         box(b, x1 + 1, y2 - 3, x2 - 1, y2 - 1, dark);
+    }
+
+    private static void well(Batcher2D b, int x1, int y1, int x2, int y2, int rim)
+    {
+        box(b, x1, y1, x2, y2, EDGE);
+        box(b, x1 + 1, y1 + 1, x2 - 1, y2 - 1, rim);
+        box(b, x1 + 2, y1 + 2, x2 - 1, y2 - 1, WELL);
     }
 
     private static void widget(Batcher2D b, int x, int y, int w, int h, boolean hover)
@@ -202,14 +205,7 @@ public final class MinecraftTheme
 
     public static void textbox(Batcher2D b, Area a, boolean focused)
     {
-        //? if >=1.20.4 {
-        b.flush();
-        RenderSystem.enableBlend();
-        b.drawGuiTexture(focused ? FIELD_FOCUS : FIELD, a.x, a.y, a.w, a.h);
-        //?} else {
-        /*box(b, a.x, a.y, a.ex(), a.ey(), focused ? 0xffffffff : FIELD_RIM);
-        box(b, a.x + 1, a.y + 1, a.ex() - 1, a.ey() - 1, EDGE);
-        *///?}
+        well(b, a.x, a.y, a.ex(), a.ey(), focused ? GREEN_LIGHT : RIM);
     }
 
     public static void window(Batcher2D b, Area a, int titleEnd, int footerStart)
@@ -260,8 +256,14 @@ public final class MinecraftTheme
 
         if (picked)
         {
-            box(b, x, y, x + w, y + h, 0xcc000000);
-            b.outline(x, y, x + w, y + h, hover ? 0xffffffff : 0xff909090);
+            box(b, x, y, x + w, y + h, GREEN);
+            box(b, x, y, x + w, y + 1, GREEN_LIGHT);
+            box(b, x, y + h - 1, x + w, y + h, GREEN_DARK);
+
+            if (hover)
+            {
+                box(b, x, y, x + w, y + h, 0x22ffffff);
+            }
         }
         else if (hover)
         {
@@ -271,30 +273,22 @@ public final class MinecraftTheme
 
     public static void tab(Batcher2D b, Area a, boolean selected, boolean hover)
     {
-        //? if >=1.20.4 {
-        b.flush();
-        RenderSystem.enableBlend();
-        b.drawGuiTexture(selected ? (hover ? TAB_SELECTED_HOVER : TAB_SELECTED) : (hover ? TAB_HOVER : TAB), a.x, a.y, a.w, a.h);
-        //?} else {
-        /*bevel(b, a.x, a.y, a.ex(), a.ey(), selected ? 0xff5a5a5a : 0xff2e2e2e, hover ? 0xffffffff : 0xff808080, 0xff202020);
-        *///?}
+        if (selected)
+        {
+            bevel(b, a.x, a.y, a.ex(), a.ey(), GREEN, GREEN_LIGHT, GREEN_DARK);
+        }
+        else
+        {
+            bevel(b, a.x, a.y, a.ex(), a.ey(), hover ? 0xff34343a : TAB_IDLE, hover ? 0xff7a7a82 : 0xff4a4a50, 0xff161618);
+        }
     }
 
     public static void slot(Batcher2D b, int x, int y, int w, int h)
     {
-        //? if >=1.20.4 {
-        int left = w / 2;
-        int top = h / 2;
-
-        b.flush();
-        RenderSystem.enableBlend();
-        b.drawGuiTexture(HOTBAR, 182, 22, 0, 0, x, y, left, top);
-        b.drawGuiTexture(HOTBAR, 182, 22, 21 - (w - left), 0, x + left, y, w - left, top);
-        b.drawGuiTexture(HOTBAR, 182, 22, 0, 22 - (h - top), x, y + top, left, h - top);
-        b.drawGuiTexture(HOTBAR, 182, 22, 21 - (w - left), 22 - (h - top), x + left, y + top, w - left, h - top);
-        //?} else {
-        /*bevel(b, x, y, x + w, y + h, 0xff3a3a3a, 0xff8b8b8b, 0xff1a1a1a);
-        *///?}
+        box(b, x, y, x + w, y + h, EDGE);
+        box(b, x + 1, y + 1, x + w - 1, y + h - 1, 0xff1a1a1d);
+        box(b, x + 1, y + 1, x + w - 1, y + 2, 0xff303034);
+        box(b, x + 1, y + 1, x + 2, y + h - 1, 0xff303034);
     }
 
     public static void clip(Batcher2D b, int x1, int y1, int x2, int y2, boolean lit)
@@ -307,7 +301,7 @@ public final class MinecraftTheme
         box(b, x1 + 1, y1 + 1, x2 - 1, y1 + 2, 0x66ffffff);
         box(b, x1 + 1, y1 + 1, x1 + 2, y2 - 1, 0x66ffffff);
         box(b, x1 + 1, y2 - 3, x2 - 1, y2 - 1, 0x66000000);
-        b.outline(x1, y1, x2, y2, lit ? 0xffffffff : EDGE);
+        b.outline(x1, y1, x2, y2, lit ? GREEN_OUTLINE : EDGE);
     }
 
     public static void plate(Batcher2D b, Area a)
@@ -318,14 +312,14 @@ public final class MinecraftTheme
 
     public static void selection(Batcher2D b, Area a)
     {
-        box(b, a.x, a.y, a.ex(), a.ey(), 0x55ffffff);
-        b.outline(a.x, a.y, a.ex(), a.ey(), 0xffe0e0e0);
+        box(b, a.x, a.y, a.ex(), a.ey(), 0x554c9a2c);
+        b.outline(a.x, a.y, a.ex(), a.ey(), GREEN_OUTLINE);
     }
 
     public static void scrollbar(Batcher2D b, int x1, int y1, int x2, int y2, boolean active)
     {
-        box(b, x1, y1, x2, y2, active ? 0xffb0b0b0 : 0xff808080);
-        box(b, x1, y1, x2 - 1, y2 - 1, active ? 0xffe8e8e8 : 0xffc0c0c0);
-        box(b, x1 + 1, y1 + 1, x2 - 1, y2 - 1, active ? 0xffc8c8c8 : 0xffa0a0a0);
+        box(b, x1, y1, x2, y2, active ? 0xff8e8e94 : 0xff5c5c62);
+        box(b, x1, y1, x2 - 1, y2 - 1, active ? 0xffd0d0d6 : 0xff9a9aa0);
+        box(b, x1 + 1, y1 + 1, x2 - 1, y2 - 1, active ? 0xffb4b4ba : 0xff7a7a80);
     }
 }

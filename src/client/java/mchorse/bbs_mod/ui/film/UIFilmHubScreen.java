@@ -5,6 +5,7 @@ import mchorse.bbs_mod.ui.dashboard.panels.landing.StudioSidebar;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.ui.framework.elements.windows.NostalgiaTheme;
 import mchorse.bbs_mod.film.tutorials.TutorialFilms;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.l10n.keys.IKey;
@@ -104,9 +105,16 @@ public class UIFilmHubScreen extends UILandingScreen
             int bg = 0xd010141e;
             int border = this.searchBox.isFocused() ? (Colors.A100 | BBSSettings.primaryColor.get()) : 0x38ffffff;
 
-            context.batcher.dropShadow(a.x, a.y, a.ex(), a.ey(), 6, Colors.A50, 0);
+            if (NostalgiaTheme.on())
+            {
+                NostalgiaTheme.textbox(context.batcher, a, this.searchBox.isFocused());
+            }
+            else
+            {
+                context.batcher.dropShadow(a.x, a.y, a.ex(), a.ey(), 6, Colors.A50, 0);
             context.batcher.box(a.x, a.y, a.ex(), a.ey(), bg);
             context.batcher.outline(a.x, a.y, a.ex(), a.ey(), border);
+            }
             context.batcher.icon(Icons.SEARCH, 0x80ffffff, a.x + 6, a.my(), 0F, 0.5F);
         }));
 
@@ -497,8 +505,15 @@ public class UIFilmHubScreen extends UILandingScreen
             int primary = BBSSettings.primaryColor.get();
             FontRenderer font = context.batcher.getFont();
 
-            context.batcher.box(a.x, a.y, a.ex(), a.ey(), this.hover ? 0xe01a2232 : 0xc010141d);
+            if (NostalgiaTheme.on())
+            {
+                NostalgiaTheme.card(context.batcher, a, this.hover);
+            }
+            else
+            {
+                context.batcher.box(a.x, a.y, a.ex(), a.ey(), this.hover ? 0xe01a2232 : 0xc010141d);
             context.batcher.outline(a.x, a.y, a.ex(), a.ey(), this.hover ? (Colors.A100 | primary) : 0x2affffff);
+            }
             context.batcher.icon(this.tutorial.icon(), this.hover ? (Colors.A100 | primary) : Colors.setA(Colors.WHITE, 0.7F), a.x + 12, a.my(), 0.5F, 0.5F);
 
             int textX = a.x + 24;
@@ -563,7 +578,13 @@ public class UIFilmHubScreen extends UILandingScreen
             int bg = hovered ? 0xe01a2232 : 0xc010141d;
             int border = hovered ? (Colors.A100 | primary) : 0x2affffff;
 
-            if (hovered)
+            if (NostalgiaTheme.on())
+            {
+                NostalgiaTheme.card(context.batcher, a, hovered);
+            }
+            else
+            {
+                if (hovered)
             {
                 context.batcher.dropShadow(a.x, a.y, a.ex(), a.ey(), 8, Colors.setA(primary, 0.35F), 0);
             }
@@ -574,6 +595,7 @@ public class UIFilmHubScreen extends UILandingScreen
 
             context.batcher.box(a.x, a.y, a.ex(), a.ey(), bg);
             context.batcher.outline(a.x, a.y, a.ex(), a.ey(), border);
+            }
 
             int pad = 5;
             int px = a.x + pad;

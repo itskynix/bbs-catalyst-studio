@@ -341,17 +341,15 @@ public class UIVfxEditor extends UIElement
 
         UIButton addEmitterBtn = new UIButton(UIKeys.VFX_EMITTERS_ADD, (b) ->
         {
-            VfxEmitter next = new VfxEmitter();
-
-            next.id = this.system.ensureUniqueEmitterId("emitter");
-            next.name = "Yayıcı " + (this.system.emitters.size() + 1);
-            this.system.emitters.add(next);
-            this.selectedEmitterIndex = this.system.emitters.size() - 1;
-            this.onStructureChanged();
+            b.getContext().replaceContextMenu((menu) ->
+            {
+                menu.action(Icons.ADD, UIKeys.VFX_EMITTERS_ADD_EMPTY, this::addEmptyEmitter);
+                menu.action(Icons.GALLERY, UIKeys.VFX_EMITTERS_ADD_PRESET, () ->
+                    mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay.addOverlay(b.getContext(), new UIVfxTemplateOverlay(this::addTemplateEmitters), 660, 460));
+            });
         });
-        addEmitterBtn.w(78);
 
-        this.leftScroll.add(UI.row(4, 0, 20, UI.label(UIKeys.VFX_EMITTERS, 20).labelAnchor(0, 0.5F), addEmitterBtn));
+        this.leftScroll.add(addEmitterBtn);
 
         for (int i = 0; i < this.system.emitters.size(); i++)
         {
@@ -804,7 +802,12 @@ public class UIVfxEditor extends UIElement
 
             UIButton texBtn = new UIButton(UIKeys.VFX_RENDER_TEXTURE, (b) ->
             {
-                UITexturePicker.open(this.getContext(), e.texture, (link) -> e.texture = link);
+                UITexturePicker.open(this.getContext(), e.texture, (link) ->
+                {
+                    e.texture = link;
+                    this.rebuildRightPanel();
+                    this.resize();
+                });
             });
             UIButton blendBtn = new UIButton(IKey.constant(getBlendLabel(e.blendMode)), (b) ->
             {
@@ -821,6 +824,7 @@ public class UIVfxEditor extends UIElement
                 });
             });
             renderStage.add(UI.row(4, 0, 20, texBtn, blendBtn));
+            renderStage.add(this.createTextureCard(e));
             renderStage.add(new UIToggle(UIKeys.VFX_RENDER_LIT, e.lit, (b) -> e.lit = b.getValue()));
 
             switch (e.renderMode)
@@ -982,6 +986,20 @@ public class UIVfxEditor extends UIElement
                                     });
                                 }
                             }
+
+                            menu.action(Icons.ADD, UIKeys.VFX_EVENTS_NEW_TARGET, () ->
+                            {
+                                VfxEmitter created = new VfxEmitter();
+
+                                created.id = this.system.ensureUniqueEmitterId("emitter");
+                                created.name = "Yayıcı " + (this.system.emitters.size() + 1);
+                                created.triggeredOnly = true;
+                                this.system.emitters.add(created);
+                                rule.targetEmitterId = created.id;
+                                this.onStructureChanged();
+                                this.rebuildRightPanel();
+                                this.resize();
+                            });
                         });
                     });
 
@@ -1008,12 +1026,113 @@ public class UIVfxEditor extends UIElement
         this.rightScroll.add(eventsStage);
     }
 
+    private void addEmptyEmitter()
+    {
+        VfxEmitter next = new VfxEmitter();
+
+        next.id = this.system.ensureUniqueEmitterId("emitter");
+        next.name = "Yayıcı " + (this.system.emitters.size() + 1);
+        this.system.emitters.add(next);
+        this.selectedEmitterIndex = this.system.emitters.size() - 1;
+        this.onStructureChanged();
+    }
+
+    private void addTemplateEmitters(mchorse.bbs_mod.particles.vfx.presets.VfxTemplates.Template template)
+    {
+        VfxSystem source = mchorse.bbs_mod.particles.vfx.presets.VfxTemplates.create(template, "template");
+        java.util.Map<String, String> ids = new java.util.HashMap<>();
+        java.util.List<VfxEmitter> added = new java.util.ArrayList<>();
+
+        for (VfxEmitter emitter : source.emitters)
+        {
+            String id = this.system.ensureUniqueEmitterId(emitter.id);
+
+            ids.put(emitter.id, id);
+            emitter.id = id;
+            this.system.emitters.add(emitter);
+            added.add(emitter);
+        }
+
+        for (VfxEmitter emitter : added)
+        {
+            for (VfxEventRule rule : emitter.events)
+            {
+                rule.targetEmitterId = ids.getOrDefault(rule.targetEmitterId, rule.targetEmitterId);
+            }
+        }
+
+        if (!added.isEmpty())
+        {
+            this.selectedEmitterIndex = this.system.emitters.indexOf(added.get(0));
+            this.onStructureChanged();
+        }
+    }
+
     private void setRenderMode(VfxEmitter e, VfxEmitter.RenderMode mode)
     {
         e.renderMode = mode;
         this.onPropertyChanged();
         this.rebuildRightPanel();
         this.resize();
+    }
+
+    private UIElement createTextureCard(VfxEmitter e)
+    {
+        UIElement card = new UIElement();
+        UIElement preview = new UIElement()
+        {
+            @Override
+            public void render(mchorse.bbs_mod.ui.framework.UIContext context)
+            {
+                context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), Colors.A100 | 0x101018);
+                context.batcher.outline(this.area.x, this.area.y, this.area.ex(), this.area.ey(), 0xFF3A3A48);
+
+                mchorse.bbs_mod.graphics.texture.Texture texture = e.texture == null ? null : mchorse.bbs_mod.BBSModClient.getTextures().getTexture(e.texture);
+
+                if (texture == null || texture == mchorse.bbs_mod.BBSModClient.getTextures().getError())
+                {
+                    context.batcher.icon(Icons.IMAGE, Colors.GRAY, this.area.mx(), this.area.my(), 0.5F, 0.5F);
+                }
+                else
+                {
+                    int pad = 3;
+                    int pw = this.area.w - pad * 2;
+                    int ph = this.area.h - pad * 2;
+                    float scale = Math.min(pw / (float) Math.max(1, texture.width), ph / (float) Math.max(1, texture.height));
+                    int fw = Math.max(1, Math.round(texture.width * scale));
+                    int fh = Math.max(1, Math.round(texture.height * scale));
+                    int fx = this.area.x + pad + (pw - fw) / 2;
+                    int fy = this.area.y + pad + (ph - fh) / 2;
+
+                    context.batcher.iconArea(Icons.CHECKBOARD, fx, fy, fw, fh);
+                    context.batcher.fullTexturedBox(texture, fx, fy, fw, fh);
+                }
+
+                super.render(context);
+            }
+        };
+
+        String name = e.texture == null ? UIKeys.VFX_RENDER_TEXTURE_DEFAULT.get() : e.texture.path.substring(e.texture.path.lastIndexOf('/') + 1);
+
+        UIButton remove = new UIButton(UIKeys.VFX_RENDER_TEXTURE_REMOVE, (b) ->
+        {
+            e.texture = null;
+            this.rebuildRightPanel();
+            this.resize();
+        });
+
+        remove.setEnabled(e.texture != null);
+
+        preview.relative(card).x(0).y(0).w(48).h(48);
+        mchorse.bbs_mod.ui.framework.elements.utils.UILabel label = UI.label(IKey.constant(name), 20);
+
+        label.labelAnchor(0, 0.5F).relative(card).x(56).y(2).w(1F, -56).h(20);
+        remove.relative(card).x(56).y(26).w(1F, -56).h(20);
+
+        card.h(52);
+        card.add(preview, label, remove);
+
+        return card;
     }
 
     private UIElement createStageCard(IKey title, int accentColor, boolean open, Runnable onToggleOpen, boolean enabled, java.util.function.Consumer<Boolean> onToggleEnabled)

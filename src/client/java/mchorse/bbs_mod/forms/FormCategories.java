@@ -65,6 +65,17 @@ public class FormCategories implements IWatchDogListener
         this.lastUpdate = System.currentTimeMillis();
     }
 
+    public void registerParticle(String key)
+    {
+        for (FormSection section : this.sections)
+        {
+            if (section instanceof ParticleFormSection particles)
+            {
+                particles.register(key);
+            }
+        }
+    }
+
     public RecentFormSection getRecentForms()
     {
         return this.recentForms;

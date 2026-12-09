@@ -37,6 +37,12 @@ public class ParticleFormSection extends SubFormSection
         }
     }
 
+    public void register(String key)
+    {
+        this.add(key);
+        this.parent.markDirty();
+    }
+
     @Override
     protected IKey getTitle()
     {

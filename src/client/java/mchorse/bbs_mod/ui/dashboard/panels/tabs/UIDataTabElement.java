@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.dashboard.panels.tabs;
 
 import mchorse.bbs_mod.ui.framework.elements.windows.MinecraftTheme;
+import mchorse.bbs_mod.ui.framework.elements.windows.NostalgiaTheme;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -102,7 +103,11 @@ public class UIDataTabElement extends UIClickable<UIDataTabElement>
         boolean showClose = this.host.canCloseTab(this.index) && (active || hover);
         this.close.setVisible(showClose);
 
-        if (MinecraftTheme.on())
+        if (NostalgiaTheme.on())
+        {
+            NostalgiaTheme.tab(context.batcher, this.area, active, hover);
+        }
+        else if (MinecraftTheme.on())
         {
             MinecraftTheme.tab(context.batcher, this.area, active, hover);
         }
