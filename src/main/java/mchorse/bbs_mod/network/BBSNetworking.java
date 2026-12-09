@@ -25,6 +25,8 @@ import java.util.Set;
  */
 public class BBSNetworking
 {
+    public static final int PROTOCOL = 1;
+
     public interface ServerReceiver
     {
         void receive(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf);

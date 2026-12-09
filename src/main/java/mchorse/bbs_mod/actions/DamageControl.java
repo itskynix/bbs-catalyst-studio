@@ -68,9 +68,21 @@ public class DamageControl
         return this.owners.isEmpty() && this.manualHolds <= 0;
     }
 
-    public void addBlock(BlockPos pos, BlockState state, BlockEntity entity)
+    public void addBlock(BlockPos pos, BlockState state, BlockEntity entity, boolean foreign)
     {
-        if (!this.enable || this.blocks.containsKey(pos))
+        if (!this.enable)
+        {
+            return;
+        }
+
+        if (foreign)
+        {
+            this.blocks.remove(pos);
+
+            return;
+        }
+
+        if (this.blocks.containsKey(pos))
         {
             return;
         }

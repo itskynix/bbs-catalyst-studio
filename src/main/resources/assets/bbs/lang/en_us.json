@@ -46,6 +46,8 @@
     "gamerule.bbsEditing": "BBS Mod Editing Permission",
     "bbs.ui.film.preview.loading_scene": "Loading Scene",
     "bbs.multiplayer.replay_busy": "This replay is currently being edited by another player! (%s)",
+    "bbs.multiplayer.film_busy": "%s is already playing or recording this film. Wait until they are done.",
+    "bbs.multiplayer.incompatible": "This server runs a different BBS network version. Update BBS CS on the server and on your side so both match, until then BBS editing is turned off here.",
     "bbs.multiplayer.film_locked": "This film is being edited by %s right now: your changes were not saved over theirs.",
     "bbs.multiplayer.no_permission": "You have no permission to edit films here. Ask an operator, or the host to run /gamerule bbsEditing true."
 }

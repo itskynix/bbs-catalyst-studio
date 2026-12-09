@@ -107,6 +107,9 @@ public class ServerNetwork
     public static final Identifier SERVER_PHYSICS_TOOL = BBSNetworking.c2s(Ids.of(BBSMod.MOD_ID, "s19"));
 
     public static final Identifier SERVER_OPENABLE_TAKEOVER = BBSNetworking.c2s(Ids.of(BBSMod.MOD_ID, "s20"));
+    public static final Identifier SERVER_HELLO = BBSNetworking.c2s(Ids.of(BBSMod.MOD_ID, "s21"));
+
+    private static final Map<UUID, Integer> clientProtocols = new ConcurrentHashMap<>();
 
     private static final ServerPacketCrusher outgoingCrusher = new ServerPacketCrusher();
 
@@ -120,6 +123,21 @@ public class ServerNetwork
     public static void forgetPlayer(UUID uuid)
     {
         incomingCrushers.remove(uuid);
+        clientProtocols.remove(uuid);
+        toldKey.remove(uuid);
+        toldTime.remove(uuid);
+    }
+
+    public static boolean isCompatible(MinecraftServer server, ServerPlayerEntity player)
+    {
+        Integer protocol = clientProtocols.get(player.getUuid());
+
+        if (protocol == null)
+        {
+            return !server.isDedicated();
+        }
+
+        return protocol == BBSNetworking.PROTOCOL;
     }
 
     public static final long MAX_STRUCTURE_VOLUME = 2_000_000L;
@@ -175,6 +193,7 @@ public class ServerNetwork
         BBSNetworking.registerServerReceiver(SERVER_PHYSICS_TOOL, (server, player, buf) -> mchorse.bbs_mod.items.PhysicsToolServer.handle(server, player, buf));
         mchorse.bbs_mod.items.PhysicsToolServer.register();
         BBSNetworking.registerServerReceiver(SERVER_OPENABLE_TAKEOVER, (server, player, buf) -> mchorse.bbs_mod.actions.OpenableTakeover.receive(server, player, buf));
+        BBSNetworking.registerServerReceiver(SERVER_HELLO, (server, player, buf) -> clientProtocols.put(player.getUuid(), buf.readInt()));
     }
 
     private static final Map<UUID, String> toldKey = new java.util.HashMap<>();
@@ -685,6 +704,22 @@ public class ServerNetwork
         {
             if (recording)
             {
+                ActionPlayer busy = otherPlayerOf(server, player, filmId);
+
+                if (busy != null)
+                {
+                    tell(player, "bbs.multiplayer.film_busy", busy.getPlayerName());
+
+                    PacketByteBuf denied = PacketByteBufs.create();
+
+                    denied.writeString(filmId);
+                    denied.writeInt(replayId);
+                    denied.writeString(busy.getPlayerName());
+                    BBSNetworking.send(player, CLIENT_RECORDING_DENIED, denied);
+
+                    return;
+                }
+
                 if (EditSessions.isShared(server))
                 {
                     EditSessions.Lock held = EditSessions.startRecording(player, filmId, replayId);
@@ -732,6 +767,23 @@ public class ServerNetwork
         });
     }
 
+    private static ActionPlayer otherPlayerOf(MinecraftServer server, ServerPlayerEntity player, String filmId)
+    {
+        if (!EditSessions.isShared(server))
+        {
+            return null;
+        }
+
+        ActionPlayer other = BBSMod.getActions().getPlayer(filmId);
+
+        if (other == null || other.getPlayerName().isEmpty() || other.isPlayedBy(player.getUuid()))
+        {
+            return null;
+        }
+
+        return other;
+    }
+
     private static void handleToggleFilm(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
     {
         if (!PermissionUtils.arePanelsAllowed(server, player))
@@ -745,6 +797,14 @@ public class ServerNetwork
         server.execute(() ->
         {
             ActionPlayer actionPlayer = BBSMod.getActions().getPlayer(filmId);
+            ActionPlayer busy = otherPlayerOf(server, player, filmId);
+
+            if (busy != null)
+            {
+                tell(player, "bbs.multiplayer.film_busy", busy.getPlayerName());
+
+                return;
+            }
 
             if (actionPlayer != null)
             {
@@ -776,6 +836,15 @@ public class ServerNetwork
 
         server.execute(() ->
         {
+            ActionPlayer busy = otherPlayerOf(server, player, filmId);
+
+            if (busy != null && !(state == ActionState.STOP && server.getPlayerManager().isOperator(player.getGameProfile())))
+            {
+                tell(player, "bbs.multiplayer.film_busy", busy.getPlayerName());
+
+                return;
+            }
+
             if (state == ActionState.SEEK)
             {
                 ActionPlayer actionPlayer = actions.getPlayer(filmId);
@@ -1209,6 +1278,7 @@ public class ServerNetwork
         }
 
         buf.writeString(id);
+        buf.writeInt(BBSNetworking.PROTOCOL);
 
         return buf;
     }

@@ -282,9 +282,34 @@ public class ClientNetwork
 
     private static void handleHandshakePacket(MinecraftClient client, PacketByteBuf buf)
     {
-        isBBSModOnServer = true;
+        buf.readString();
+
+        int protocol = buf.readableBytes() >= 4 ? buf.readInt() : 0;
 
         StudioLocks.reset();
+
+        if (protocol != BBSNetworking.PROTOCOL)
+        {
+            isBBSModOnServer = false;
+
+            client.execute(() ->
+            {
+                if (client.player != null)
+                {
+                    client.player.sendMessage(net.minecraft.text.Text.translatable("bbs.multiplayer.incompatible"), false);
+                }
+            });
+
+            return;
+        }
+
+        isBBSModOnServer = true;
+
+        PacketByteBuf hello = PacketByteBufs.create();
+
+        hello.writeInt(BBSNetworking.PROTOCOL);
+
+        BBSClientNetworking.send(ServerNetwork.SERVER_HELLO, hello);
     }
 
     private static void handleRecordedActionsPacket(MinecraftClient client, PacketByteBuf buf)

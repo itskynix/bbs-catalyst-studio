@@ -46,6 +46,8 @@
     "key.bbs.replay_next_track": "Sonraki karakter ya da çekim",
     "key.bbs.replay_prev_track": "Önceki karakter ya da çekim",
     "bbs.multiplayer.replay_busy": "Bu karakteri şu anda başka bir oyuncu düzenliyor! %s",
+    "bbs.multiplayer.film_busy": "%s bu filmi şu anda oynatıyor ya da kaydediyor. İşi bitene kadar bekleyin.",
+    "bbs.multiplayer.incompatible": "Bu sunucudaki BBS ağ sürümü sizinkinden farklı. Sunucuda ve kendi tarafınızda BBS CS sürümünü eşitleyin, o zamana kadar burada BBS düzenlemesi kapalı.",
     "bbs.multiplayer.film_locked": "Bu filmi şu anda %s düzenliyor: sizin değişiklikleriniz onunkilerin üzerine yazılmadı.",
     "bbs.multiplayer.no_permission": "Burada film düzenleme yetkiniz yok. Bir yetkiliye başvurun ya da sunucu sahibinden /gamerule bbsEditing true çalıştırmasını isteyin."
 }

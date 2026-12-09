@@ -9,6 +9,11 @@ public class PermissionUtils
 {
     public static boolean arePanelsAllowed(MinecraftServer server, ServerPlayerEntity player)
     {
+        if (!mchorse.bbs_mod.network.ServerNetwork.isCompatible(server, player))
+        {
+            return false;
+        }
+
         GameRules.BooleanRule rule = server.getOverworld().getGameRules().get(BBSMod.BBS_EDITING_RULE);
         boolean allowed = rule.get() || server.getPlayerManager().isOperator(player.getGameProfile());
 

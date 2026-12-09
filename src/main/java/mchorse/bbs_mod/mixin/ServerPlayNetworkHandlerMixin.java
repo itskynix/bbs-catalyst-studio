@@ -1,10 +1,19 @@
 package mchorse.bbs_mod.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.mojang.brigadier.ParseResults;
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.actions.ChangeCause;
 import mchorse.bbs_mod.actions.types.blocks.InteractBlockActionClip;
 import mchorse.bbs_mod.actions.types.chat.CommandActionClip;
 import net.minecraft.item.ItemStack;
+import net.minecraft.network.packet.c2s.play.ClickSlotC2SPacket;
+import net.minecraft.network.packet.c2s.play.CreativeInventoryActionC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerInteractBlockC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerInteractItemC2SPacket;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayNetworkHandler;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -25,6 +34,97 @@ public class ServerPlayNetworkHandlerMixin
 {
     @Shadow
     public ServerPlayerEntity player;
+
+
+    @WrapMethod(method = "onPlayerInteractBlock")
+    private void bbs$causeInteractBlock(PlayerInteractBlockC2SPacket packet, Operation<Void> original)
+    {
+        java.util.UUID previous = ChangeCause.enter(this.player.getUuid());
+
+        try
+        {
+            original.call(packet);
+        }
+        finally
+        {
+            ChangeCause.leave(previous);
+        }
+    }
+
+    @WrapMethod(method = "onPlayerAction")
+    private void bbs$causeAction(PlayerActionC2SPacket packet, Operation<Void> original)
+    {
+        java.util.UUID previous = ChangeCause.enter(this.player.getUuid());
+
+        try
+        {
+            original.call(packet);
+        }
+        finally
+        {
+            ChangeCause.leave(previous);
+        }
+    }
+
+    @WrapMethod(method = "onPlayerInteractItem")
+    private void bbs$causeInteractItem(PlayerInteractItemC2SPacket packet, Operation<Void> original)
+    {
+        java.util.UUID previous = ChangeCause.enter(this.player.getUuid());
+
+        try
+        {
+            original.call(packet);
+        }
+        finally
+        {
+            ChangeCause.leave(previous);
+        }
+    }
+
+    @WrapMethod(method = "onPlayerInteractEntity")
+    private void bbs$causeInteractEntity(PlayerInteractEntityC2SPacket packet, Operation<Void> original)
+    {
+        java.util.UUID previous = ChangeCause.enter(this.player.getUuid());
+
+        try
+        {
+            original.call(packet);
+        }
+        finally
+        {
+            ChangeCause.leave(previous);
+        }
+    }
+
+    @WrapMethod(method = "onCreativeInventoryAction")
+    private void bbs$causeCreativeInventory(CreativeInventoryActionC2SPacket packet, Operation<Void> original)
+    {
+        java.util.UUID previous = ChangeCause.enter(this.player.getUuid());
+
+        try
+        {
+            original.call(packet);
+        }
+        finally
+        {
+            ChangeCause.leave(previous);
+        }
+    }
+
+    @WrapMethod(method = "onClickSlot")
+    private void bbs$causeClickSlot(ClickSlotC2SPacket packet, Operation<Void> original)
+    {
+        java.util.UUID previous = ChangeCause.enter(this.player.getUuid());
+
+        try
+        {
+            original.call(packet);
+        }
+        finally
+        {
+            ChangeCause.leave(previous);
+        }
+    }
 
     @Inject(method = "parse", at = @At("HEAD"))
     public void onParse(String command, CallbackInfoReturnable<ParseResults<ServerCommandSource>> info)
