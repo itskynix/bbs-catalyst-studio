@@ -161,6 +161,11 @@ public class UIReplayList extends UIList<ReplayListEntry>
 
             menu.action(Icons.BLOCK, UIKeys.SCENE_REPLAYS_CONTEXT_FROM_MODEL_BLOCK, this::fromModelBlock);
 
+            if (film != null)
+            {
+                menu.action(Icons.DOWNLOAD, UIKeys.SCENE_REPLAYS_CONTEXT_IMPORT, this::openImportReplays);
+            }
+
             if (this.hasReplaySelection())
             {
                 boolean shift = Window.isShiftPressed();
@@ -1508,6 +1513,66 @@ public class UIReplayList extends UIList<ReplayListEntry>
             Replay replay = film.replays.addReplay();
 
             BaseValue.edit(replay, (r) -> r.fromData(replayType));
+            this.assignReplayCategoryValue(replay, replay.category.get());
+
+            last = replay;
+        }
+
+        if (last != null)
+        {
+            this.showNewReplay(last);
+        }
+    }
+
+    private void openImportReplays()
+    {
+        Film film = this.panel.getData();
+
+        if (film != null)
+        {
+            UIOverlay.addOverlay(this.getContext(), new UIImportReplaysPanel(film, this::importReplays), 460, 320);
+        }
+    }
+
+    private void importReplays(Film source, List<Integer> indices, boolean tracks, boolean actions)
+    {
+        Film film = this.panel.getData();
+
+        if (film == null)
+        {
+            return;
+        }
+
+        List<Replay> sourceReplays = source.replays.getList();
+        Replay last = null;
+
+        for (int index : indices)
+        {
+            if (index < 0 || index >= sourceReplays.size())
+            {
+                continue;
+            }
+
+            MapType data = sourceReplays.get(index).toData().asMap();
+
+            if (!tracks)
+            {
+                data.remove("keyframes");
+                data.remove("properties");
+                data.remove("pov");
+            }
+
+            if (!actions)
+            {
+                data.remove("actions");
+            }
+
+            data.remove("look_at_target");
+            data.remove("ai_follow_target");
+
+            Replay replay = film.replays.addReplay();
+
+            BaseValue.edit(replay, (r) -> r.fromData(data));
             this.assignReplayCategoryValue(replay, replay.category.get());
 
             last = replay;

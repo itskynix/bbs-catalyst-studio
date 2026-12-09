@@ -27,6 +27,7 @@ import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
 import mchorse.bbs_mod.ui.textures.TextureFiles;
 import mchorse.bbs_mod.ui.utils.Area;
+import mchorse.bbs_mod.ui.framework.elements.windows.NostalgiaTheme;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIFileDialogs;
 import mchorse.bbs_mod.ui.utils.UIUtils;
@@ -160,6 +161,14 @@ public class UITexturesHubScreen extends UILandingScreen
         this.searchContainer.add(new UIRenderable((context) ->
         {
             Area a = this.searchContainer.area;
+            if (NostalgiaTheme.on())
+            {
+                NostalgiaTheme.textbox(context.batcher, a, this.searchBox.isFocused());
+                context.batcher.icon(Icons.SEARCH, Colors.WHITE, a.x + 6, a.my(), 0F, 0.5F);
+
+                return;
+            }
+
             int bg = 0xd010141e;
             int border = this.searchBox.isFocused() ? (Colors.A100 | BBSSettings.primaryColor.get()) : 0x38ffffff;
 
@@ -211,6 +220,13 @@ public class UITexturesHubScreen extends UILandingScreen
         this.projectsPanel.add(new UIRenderable((context) ->
         {
             Area a = this.projectsPanel.area;
+            if (NostalgiaTheme.on())
+            {
+                NostalgiaTheme.panel(context.batcher, a);
+
+                return;
+            }
+
             int bg = 0xf00c1017;
             int border = BBSSettings.color(BBSSettings.dividerColor(), Colors.A12);
 
@@ -634,6 +650,18 @@ public class UITexturesHubScreen extends UILandingScreen
             boolean hover = this.hover;
             int primary = BBSSettings.primaryColor.get();
 
+            if (NostalgiaTheme.on())
+            {
+                NostalgiaTheme.tab(context.batcher, a, active, hover);
+
+                String xl = this.category.label.get();
+                FontRenderer xf = context.batcher.getFont();
+
+                context.batcher.text(xl, a.mx() - xf.getWidth(xl) / 2, a.my() - xf.getHeight() / 2, active ? NostalgiaTheme.NEAR_WHITE : NostalgiaTheme.DARK_INK, false);
+
+                return;
+            }
+
             int bg = active ? 0xe01a2436 : (hover ? 0xc0141a24 : 0x700e121a);
             int border = active ? (Colors.A100 | primary) : (hover ? 0x60ffffff : 0x24ffffff);
             int textColor = active ? Colors.WHITE : (hover ? 0xe0ffffff : 0x90ffffff);
@@ -713,20 +741,27 @@ public class UITexturesHubScreen extends UILandingScreen
             boolean hovered = this.hover;
             int primary = BBSSettings.primaryColor.get();
 
-            int bg = hovered ? 0xe01a2232 : 0xc010141d;
-            int border = hovered ? (Colors.A100 | primary) : 0x2affffff;
-
-            if (hovered)
+            if (NostalgiaTheme.on())
             {
-                context.batcher.dropShadow(a.x, a.y, a.ex(), a.ey(), 8, Colors.setA(primary, 0.35F), 0);
+                NostalgiaTheme.card(context.batcher, a, hovered);
             }
             else
             {
-                context.batcher.dropShadow(a.x, a.y, a.ex(), a.ey(), 4, Colors.A50, 0);
-            }
+                int bg = hovered ? 0xe01a2232 : 0xc010141d;
+                int border = hovered ? (Colors.A100 | primary) : 0x2affffff;
 
-            context.batcher.box(a.x, a.y, a.ex(), a.ey(), bg);
-            context.batcher.outline(a.x, a.y, a.ex(), a.ey(), border);
+                if (hovered)
+                {
+                    context.batcher.dropShadow(a.x, a.y, a.ex(), a.ey(), 8, Colors.setA(primary, 0.35F), 0);
+                }
+                else
+                {
+                    context.batcher.dropShadow(a.x, a.y, a.ex(), a.ey(), 4, Colors.A50, 0);
+                }
+
+                context.batcher.box(a.x, a.y, a.ex(), a.ey(), bg);
+                context.batcher.outline(a.x, a.y, a.ex(), a.ey(), border);
+            }
 
             int pad = 5;
             int px = a.x + pad;
@@ -734,8 +769,8 @@ public class UITexturesHubScreen extends UILandingScreen
             int pw = a.w - pad * 2;
             int ph = 64;
 
-            context.batcher.box(px, py, px + pw, py + ph, 0xf0080a10);
-            context.batcher.outline(px, py, px + pw, py + ph, hovered ? 0x40ffffff : 0x18ffffff);
+            context.batcher.box(px, py, px + pw, py + ph, NostalgiaTheme.on() ? 0xffdfe6ef : 0xf0080a10);
+            context.batcher.outline(px, py, px + pw, py + ph, NostalgiaTheme.on() ? NostalgiaTheme.FIELD_LINE : (hovered ? 0x40ffffff : 0x18ffffff));
 
             Texture texture = BBSModClient.getTextures().getTexture(this.link);
 

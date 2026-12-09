@@ -22,7 +22,6 @@ public class FlowTheme
         {
             case BBSSettings.THEME_CLASSIC, BBSSettings.THEME_MINECRAFT -> 2;
             case BBSSettings.THEME_FLAT_AERO -> 4;
-            case BBSSettings.THEME_FRUTIGER_AERO -> 7;
             default -> 6;
         };
     }
@@ -31,7 +30,7 @@ public class FlowTheme
     {
         int theme = BBSSettings.uiTheme();
 
-        return theme == BBSSettings.THEME_GLASS_AERO || theme == BBSSettings.THEME_FRUTIGER_AERO;
+        return theme == BBSSettings.THEME_GLASS_AERO;
     }
 
     public static int accent()

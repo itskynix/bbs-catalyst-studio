@@ -12,6 +12,9 @@ import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.framework.elements.windows.MinecraftTheme;
+import mchorse.bbs_mod.ui.framework.elements.windows.NostalgiaTheme;
+import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.ui.framework.elements.windows.NostalgiaIcons;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -241,6 +244,13 @@ public class Batcher2D
 
     public void box(float x1, float y1, float x2, float y2, int color)
     {
+        if (NostalgiaTheme.surface(this, x1, y1, x2, y2, color))
+        {
+            return;
+        }
+
+        color = NostalgiaTheme.remapFill(color);
+
         if (MinecraftTheme.surface(this, x1, y1, x2, y2, color))
         {
             return;
@@ -417,6 +427,13 @@ public class Batcher2D
 
     public void highlight(Area area, Direction edge, int color)
     {
+        if (NostalgiaTheme.on())
+        {
+            NostalgiaTheme.selection(this, area);
+
+            return;
+        }
+
         if (MinecraftTheme.on())
         {
             MinecraftTheme.selection(this, area);
@@ -457,7 +474,7 @@ public class Batcher2D
 
     public void gradientVBox(float x1, float y1, float x2, float y2, int topColor, int bottomColor)
     {
-        this.box(x1, y1, x2 - x1, y2 - y1, topColor, topColor, bottomColor, bottomColor);
+        this.box(x1, y1, x2 - x1, y2 - y1, NostalgiaTheme.remapFill(topColor), NostalgiaTheme.remapFill(topColor), NostalgiaTheme.remapFill(bottomColor), NostalgiaTheme.remapFill(bottomColor));
     }
 
     public void dropCircleShadow(int x, int y, int radius, int segments, int opaque, int shadow)
@@ -555,12 +572,17 @@ public class Batcher2D
 
     private static int darkenWhite(int color)
     {
+        if (keepWhite <= 0 && NostalgiaTheme.on())
+        {
+            return NostalgiaTheme.remapInk(color);
+        }
+
         if (keepWhite > 0 || (color & 0xFFFFFF) != 0xFFFFFF)
         {
             return color;
         }
 
-        return (color & 0xFF000000) | (BBSSettings.frutigerAero() ? 0x0F2742 : 0);
+        return color & 0xFF000000;
     }
 
     public void icon(Icon icon, float x, float y)
@@ -585,7 +607,14 @@ public class Batcher2D
             return;
         }
 
-        if (BBSSettings.lightSurfaces() && !icon.colored)
+        Link atlas = icon.texture;
+
+        if (NostalgiaTheme.on() && NostalgiaIcons.has(icon))
+        {
+            atlas = NostalgiaIcons.ATLAS;
+            color = (color & 0xFF000000) | 0xFFFFFF;
+        }
+        else if (BBSSettings.lightSurfaces() && !icon.colored)
         {
             color = darkenWhite(color);
         }
@@ -593,7 +622,7 @@ public class Batcher2D
         x -= icon.w * ax;
         y -= icon.h * ay;
 
-        this.texturedBox(BBSModClient.getTextures().getTexture(icon.texture), color, x, y, icon.w, icon.h, icon.x, icon.y, icon.x + icon.w, icon.y + icon.h, icon.textureW, icon.textureH);
+        this.texturedBox(BBSModClient.getTextures().getTexture(atlas), color, x, y, icon.w, icon.h, icon.x, icon.y, icon.x + icon.w, icon.y + icon.h, icon.textureW, icon.textureH);
     }
 
     public void scaledIcon(Icon icon, int color, float x, float y, float size)
@@ -603,12 +632,19 @@ public class Batcher2D
             return;
         }
 
-        if (BBSSettings.lightSurfaces() && !icon.colored)
+        Link atlas = icon.texture;
+
+        if (NostalgiaTheme.on() && NostalgiaIcons.has(icon))
+        {
+            atlas = NostalgiaIcons.ATLAS;
+            color = (color & 0xFF000000) | 0xFFFFFF;
+        }
+        else if (BBSSettings.lightSurfaces() && !icon.colored)
         {
             color = darkenWhite(color);
         }
 
-        this.texturedBox(BBSModClient.getTextures().getTexture(icon.texture), color, x, y, size, size, icon.x, icon.y, icon.x + icon.w, icon.y + icon.h, icon.textureW, icon.textureH);
+        this.texturedBox(BBSModClient.getTextures().getTexture(atlas), color, x, y, size, size, icon.x, icon.y, icon.x + icon.w, icon.y + icon.h, icon.textureW, icon.textureH);
     }
 
     public void iconArea(Icon icon, float x, float y, float w, float h)
@@ -618,12 +654,19 @@ public class Batcher2D
 
     public void iconArea(Icon icon, int color, float x, float y, float w, float h)
     {
-        if (BBSSettings.lightSurfaces() && !icon.colored)
+        Link atlas = icon.texture;
+
+        if (NostalgiaTheme.on() && NostalgiaIcons.has(icon))
+        {
+            atlas = NostalgiaIcons.ATLAS;
+            color = (color & 0xFF000000) | 0xFFFFFF;
+        }
+        else if (BBSSettings.lightSurfaces() && !icon.colored)
         {
             color = darkenWhite(color);
         }
 
-        this.texturedArea(BBSModClient.getTextures().getTexture(icon.texture), color, x, y, w, h, icon.x, icon.y, icon.w, icon.h, icon.textureW, icon.textureH);
+        this.texturedArea(BBSModClient.getTextures().getTexture(atlas), color, x, y, w, h, icon.x, icon.y, icon.w, icon.h, icon.textureW, icon.textureH);
     }
 
     public void outlinedIcon(Icon icon, float x, float y, float ax, float ay)

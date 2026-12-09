@@ -42,6 +42,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
     private VfxRunner vfxRunner;
     private boolean checked;
     private boolean restart;
+    private boolean lastFilmPaused;
     private long lastParticleUpdate = lastUpdate;
     private int lastSeed;
 
@@ -113,10 +114,10 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
 
         if (this.vfxRunner != null && !BBSRendering.isIrisShadowPass())
         {
-            boolean lastPaused = this.vfxRunner.paused;
-            boolean nextPaused = this.form.paused.get() || this.isFilmPaused();
+            boolean filmPaused = this.isFilmPaused();
 
-            this.vfxRunner.paused = nextPaused;
+            this.vfxRunner.paused = filmPaused;
+            this.vfxRunner.spawnPaused = this.form.paused.get();
             this.vfxRunner.world = world;
 
             if (this.lastSeed != this.form.seed.get())
@@ -126,10 +127,12 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
                 this.vfxRunner.restart(this.form.startOffset.get());
             }
 
-            if (lastPaused && !this.form.paused.get() && !this.isFilmPaused() && this.vfxRunner.systemAge > 0F && !this.restart)
+            if (this.lastFilmPaused && !filmPaused && this.vfxRunner.systemAge > 0F && !this.restart)
             {
                 this.restart = true;
             }
+
+            this.lastFilmPaused = filmPaused;
         }
         else if (this.emitter != null && !BBSRendering.isIrisShadowPass())
         {

@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.framework.tooltips.styles;
 
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.windows.MinecraftTheme;
+import mchorse.bbs_mod.ui.framework.elements.windows.NostalgiaTheme;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.utils.colors.Colors;
 
@@ -10,6 +11,13 @@ public class LightTooltipStyle extends TooltipStyle
     @Override
     public void renderBackground(UIContext context, Area area)
     {
+        if (NostalgiaTheme.on())
+        {
+            NostalgiaTheme.menu(context.batcher, area.x, area.y, area.ex(), area.ey());
+
+            return;
+        }
+
         if (MinecraftTheme.on())
         {
             MinecraftTheme.tooltip(context.batcher, area.x, area.y, area.ex(), area.ey());
@@ -24,6 +32,11 @@ public class LightTooltipStyle extends TooltipStyle
     @Override
     public int getTextColor()
     {
+        if (NostalgiaTheme.on())
+        {
+            return 0xff1c1c1c;
+        }
+
         if (MinecraftTheme.on())
         {
             return Colors.WHITE;
@@ -35,6 +48,11 @@ public class LightTooltipStyle extends TooltipStyle
     @Override
     public int getForegroundColor()
     {
+        if (NostalgiaTheme.on())
+        {
+            return 0xff1c1c1c;
+        }
+
         if (MinecraftTheme.on())
         {
             return Colors.WHITE;

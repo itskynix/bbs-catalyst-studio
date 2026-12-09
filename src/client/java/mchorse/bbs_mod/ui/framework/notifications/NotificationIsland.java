@@ -4,7 +4,6 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.ui.dashboard.panels.landing.backdrop.BackdropCanvas;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
-import mchorse.bbs_mod.ui.framework.elements.windows.FrutigerAero;
 import mchorse.bbs_mod.ui.framework.elements.windows.MinecraftTheme;
 import mchorse.bbs_mod.ui.framework.elements.windows.UITheme;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -597,14 +596,6 @@ public class NotificationIsland
                 look.radius = 0F;
                 look.glow = 0F;
                 look.shadow = true;
-            }
-            else if (BBSSettings.frutigerAero())
-            {
-                look.fill = 0xfff4faff;
-                look.rim = Colors.setA(FrutigerAero.RIM, 0.55F);
-                look.ink = FrutigerAero.INK;
-                look.glyph = 0xffffff;
-                look.glow = 0.2F;
             }
             else if (BBSSettings.lightSurfaces())
             {

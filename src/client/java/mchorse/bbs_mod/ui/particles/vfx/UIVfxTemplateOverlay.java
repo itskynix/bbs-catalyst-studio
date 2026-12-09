@@ -25,11 +25,24 @@ public class UIVfxTemplateOverlay extends UIOverlayPanel
     private VfxTemplates.Category activeCategory = VfxTemplates.Category.ALL;
     private VfxTemplates.Template selectedTemplate = VfxTemplates.Template.SPARK_EXPLOSION;
 
+    private final boolean emitterMode;
+
     public UIVfxTemplateOverlay(String suggestedName, BiConsumer<String, VfxTemplates.Template> onCreate)
+    {
+        this(suggestedName, onCreate, false);
+    }
+
+    public UIVfxTemplateOverlay(java.util.function.Consumer<VfxTemplates.Template> onPick)
+    {
+        this("", (name, template) -> onPick.accept(template), true);
+    }
+
+    private UIVfxTemplateOverlay(String suggestedName, BiConsumer<String, VfxTemplates.Template> onCreate, boolean emitterMode)
     {
         super(UIKeys.VFX_TEMPLATES_TITLE);
 
         this.onCreate = onCreate;
+        this.emitterMode = emitterMode;
 
         this.nameBox = new UITextbox(100, null).filename();
         this.nameBox.setText(suggestedName == null || suggestedName.isEmpty() ? "vfx_effect" : suggestedName);
@@ -40,11 +53,13 @@ public class UIVfxTemplateOverlay extends UIOverlayPanel
         UIButton catFire = new UIButton(UIKeys.VFX_TEMPLATES_CAT_FIRE, (b) -> this.setCategory(VfxTemplates.Category.FIRE));
         UIButton catMagic = new UIButton(UIKeys.VFX_TEMPLATES_CAT_MAGIC, (b) -> this.setCategory(VfxTemplates.Category.MAGIC));
 
-        UIElement topBar = UI.row(6, 8, 22,
-            UI.label(UIKeys.VFX_TEMPLATES_NAME, 20).labelAnchor(0, 0.5F),
-            this.nameBox,
-            catAll, catNature, catFire, catMagic
-        );
+        UIElement topBar = emitterMode
+            ? UI.row(6, 8, 22, catAll, catNature, catFire, catMagic)
+            : UI.row(6, 8, 22,
+                UI.label(UIKeys.VFX_TEMPLATES_NAME, 20).labelAnchor(0, 0.5F),
+                this.nameBox,
+                catAll, catNature, catFire, catMagic
+            );
         topBar.relative(this.content).x(0).y(0).w(1F).h(36);
 
         this.gridScroll = new UIScrollView();
@@ -55,9 +70,9 @@ public class UIVfxTemplateOverlay extends UIOverlayPanel
 
         this.footer(38);
         UIButton cancelBtn = new UIButton(UIKeys.VFX_TEMPLATES_CANCEL, (b) -> this.close());
-        UIButton createBtn = new UIButton(UIKeys.VFX_TEMPLATES_CREATE, (b) ->
+        UIButton createBtn = new UIButton(emitterMode ? UIKeys.VFX_TEMPLATES_ADD : UIKeys.VFX_TEMPLATES_CREATE, (b) ->
         {
-            String name = this.nameBox.getText().trim();
+            String name = emitterMode ? "emitter" : this.nameBox.getText().trim();
 
             if (name.isEmpty())
             {
@@ -93,6 +108,11 @@ public class UIVfxTemplateOverlay extends UIOverlayPanel
 
         for (VfxTemplates.Template t : VfxTemplates.Template.values())
         {
+            if (this.emitterMode && t == VfxTemplates.Template.EMPTY)
+            {
+                continue;
+            }
+
             if (this.activeCategory != VfxTemplates.Category.ALL && t.category != this.activeCategory)
             {
                 continue;

@@ -244,8 +244,9 @@ public class BBSSettings {
 	public static ValueBoolean interfaceHighlights;
 	public static ValueBoolean interfaceGlow;
 	public static ValueInt uiTheme;
+	public static ValueInt nostalgiaScheme;
 	public static ValueInt hubBackdrop;
-	private static ValueBoolean legacyFrutigerAero;
+	private static ValueInt legacyUiTheme;
 	public static ValueBoolean studioMusicEnabled;
 	public static ValueFloat studioMusicVolume;
 	public static ValueFloat welcomeMusicVolume;
@@ -308,11 +309,15 @@ public class BBSSettings {
 
 	private static void buildSurfaces()
 	{
-		int color = frutigerAero() ? FRUTIGER_AERO_SURFACE : (secondaryColor == null ? DEFAULT_SECONDARY_COLOR : secondaryColor.get() & Colors.RGB);
+		int color = secondaryColor == null ? DEFAULT_SECONDARY_COLOR : secondaryColor.get() & Colors.RGB;
 
 		if (uiTheme() == THEME_MINECRAFT)
 		{
 			color = MINECRAFT_SURFACE;
+		}
+		else if (uiTheme() == THEME_NOSTALGIA)
+		{
+			color = NOSTALGIA_SURFACES[Math.max(0, Math.min(NOSTALGIA_SURFACES.length - 1, nostalgiaScheme()))];
 		}
 
 		if (color == surfaceSource)
@@ -414,19 +419,23 @@ public class BBSSettings {
 		return interfaceGlow == null || interfaceGlow.get();
 	}
 
-	private static final int FRUTIGER_AERO_SURFACE = 0xcbe6fa;
-
 	public static final int THEME_GLASS_AERO = 0;
-	public static final int THEME_FRUTIGER_AERO = 1;
-	public static final int THEME_FLAT_AERO = 2;
-	public static final int THEME_CLASSIC = 3;
-	public static final int THEME_MINECRAFT = 4;
+	public static final int THEME_FLAT_AERO = 1;
+	public static final int THEME_CLASSIC = 2;
+	public static final int THEME_MINECRAFT = 3;
+	public static final int THEME_NOSTALGIA = 4;
 
-	private static final int MINECRAFT_SURFACE = 0x2c2a28;
+	private static final int MINECRAFT_SURFACE = 0x262629;
+	private static final int[] NOSTALGIA_SURFACES = {0xeceae0, 0xf3f4f7, 0xe9ebd9};
 
 	public static final int BACKDROP_SPOTLIGHTS = 0;
 	public static final int BACKDROP_AURORA = 1;
 	public static final int BACKDROP_HORIZON = 2;
+
+	public static int nostalgiaScheme()
+	{
+		return nostalgiaScheme == null ? 0 : nostalgiaScheme.get();
+	}
 
 	public static int hubBackdrop()
 	{
@@ -440,18 +449,15 @@ public class BBSSettings {
 			return THEME_GLASS_AERO;
 		}
 
-		if (legacyFrutigerAero != null && legacyFrutigerAero.get())
+		if (legacyUiTheme != null && legacyUiTheme.get() >= 0)
 		{
-			legacyFrutigerAero.set(false);
-			uiTheme.set(THEME_FRUTIGER_AERO);
+			int old = legacyUiTheme.get();
+
+			legacyUiTheme.set(-1);
+			uiTheme.set(old <= 1 ? 0 : old - 1);
 		}
 
 		return uiTheme.get();
-	}
-
-	public static boolean frutigerAero()
-	{
-		return uiTheme() == THEME_FRUTIGER_AERO;
 	}
 
 	public static int getDefaultDuration()
@@ -686,20 +692,25 @@ public class BBSSettings {
 		interfaceShadows = builder.getBoolean("interface_shadows", true);
 		interfaceHighlights = builder.getBoolean("interface_highlights", false);
 		interfaceGlow = builder.getBoolean("interface_glow", true);
-		uiTheme = builder.getInt("ui_theme", THEME_GLASS_AERO, 0, 4).modes(
+		legacyUiTheme = builder.getInt("ui_theme", -1, -1, 4);
+		legacyUiTheme.invisible();
+		uiTheme = builder.getInt("ui_theme_v2", THEME_GLASS_AERO, 0, 4).modes(
 			IKey.raw("Glass Aero"),
-			IKey.raw("Frutiger Aero"),
 			IKey.raw("Flat Aero"),
 			IKey.raw("Classic"),
-			IKey.raw("Minecraft")
+			IKey.raw("Minecraft"),
+			IKey.raw("Nostalji")
+		);
+		nostalgiaScheme = builder.getInt("nostalgia_scheme", 0, 0, 2).modes(
+			IKey.raw("Mavi"),
+			IKey.raw("Gümüş"),
+			IKey.raw("Zeytin")
 		);
 		hubBackdrop = builder.getInt("hub_backdrop", BACKDROP_SPOTLIGHTS, 0, 2).modes(
 			IKey.raw("Studio Spotlights"),
 			IKey.raw("Aurora"),
 			IKey.raw("Cinematic Horizon")
 		);
-		legacyFrutigerAero = builder.getBoolean("frutiger_aero", false);
-		legacyFrutigerAero.invisible();
 		studioMusicEnabled = builder.getBoolean("studio_music", true);
 		studioMusicVolume = builder.getFloat("studio_music_volume", 0.15F, 0F, 1F).slider();
 		welcomeMusicVolume = builder.getFloat("welcome_music_volume", 0.2F, 0F, 1F).slider();

@@ -2356,6 +2356,16 @@ public class UIKeys
     public static final IKey SCENE_REPLAYS_CONTEXT_FROM_MODEL_BLOCK = L10n.lang("bbs.ui.scene.replays.context.from_model_block");
     public static final IKey SCENE_REPLAYS_CONTEXT_FROM_MODEL_BLOCK_DESCRIPTION = L10n.lang("bbs.ui.scene.replays.context.from_model_block-description");
     public static final IKey SCENE_REPLAYS_CONTEXT_FROM_MODEL_BLOCK_TITLE = L10n.lang("bbs.ui.scene.replays.context.from_model_block-title");
+    public static final IKey SCENE_REPLAYS_CONTEXT_IMPORT = L10n.lang("bbs.ui.scene.replays.context.import");
+    public static final IKey SCENE_REPLAYS_IMPORT_TITLE = L10n.lang("bbs.ui.scene.replays.import.title");
+    public static final IKey SCENE_REPLAYS_IMPORT_NO_FILMS = L10n.lang("bbs.ui.scene.replays.import.no_films");
+    public static final IKey SCENE_REPLAYS_IMPORT_PICK_FILM = L10n.lang("bbs.ui.scene.replays.import.pick_film");
+    public static final IKey SCENE_REPLAYS_IMPORT_TRACKS = L10n.lang("bbs.ui.scene.replays.import.tracks");
+    public static final IKey SCENE_REPLAYS_IMPORT_TRACKS_TOOLTIP = L10n.lang("bbs.ui.scene.replays.import.tracks-tooltip");
+    public static final IKey SCENE_REPLAYS_IMPORT_ACTIONS = L10n.lang("bbs.ui.scene.replays.import.actions");
+    public static final IKey SCENE_REPLAYS_IMPORT_ACTIONS_TOOLTIP = L10n.lang("bbs.ui.scene.replays.import.actions-tooltip");
+    public static final IKey SCENE_REPLAYS_IMPORT_VIEW_LIST = L10n.lang("bbs.ui.scene.replays.import.view_list");
+    public static final IKey SCENE_REPLAYS_IMPORT_VIEW_GRID = L10n.lang("bbs.ui.scene.replays.import.view_grid");
     public static final IKey SCENE_REPLAYS_CONTEXT_OFFSET_TIME = L10n.lang("bbs.ui.scene.replays.context.offset_time");
     public static final IKey SCENE_REPLAYS_CONTEXT_OFFSET_TIME_DESCRIPTION = L10n.lang("bbs.ui.scene.replays.context.offset_time-description");
     public static final IKey SCENE_REPLAYS_CONTEXT_OFFSET_TIME_EXPRESSION_TOOLTIP = L10n.lang("bbs.ui.scene.replays.context.offset_time.expression-tooltip");
@@ -3339,6 +3349,9 @@ public class UIKeys
     /* VFX Particle System */
     public static final IKey VFX_EMITTERS = L10n.lang("bbs.ui.vfx.emitters");
     public static final IKey VFX_EMITTERS_ADD = L10n.lang("bbs.ui.vfx.emitters.add");
+    public static final IKey VFX_EMITTERS_ADD_EMPTY = L10n.lang("bbs.ui.vfx.emitters.add_empty");
+    public static final IKey VFX_EMITTERS_ADD_PRESET = L10n.lang("bbs.ui.vfx.emitters.add_preset");
+    public static final IKey VFX_TEMPLATES_ADD = L10n.lang("bbs.ui.vfx.templates.add");
     public static final IKey VFX_EMITTERS_DUPE = L10n.lang("bbs.ui.vfx.emitters.dupe");
     public static final IKey VFX_EMITTERS_SOLO = L10n.lang("bbs.ui.vfx.emitters.solo");
     public static final IKey VFX_EMITTERS_DELETE = L10n.lang("bbs.ui.vfx.emitters.delete");
@@ -3414,6 +3427,8 @@ public class UIKeys
 
     public static final IKey VFX_RENDER_MODE = L10n.lang("bbs.ui.vfx.render.mode");
     public static final IKey VFX_RENDER_TEXTURE = L10n.lang("bbs.ui.vfx.render.texture");
+    public static final IKey VFX_RENDER_TEXTURE_REMOVE = L10n.lang("bbs.ui.vfx.render.texture_remove");
+    public static final IKey VFX_RENDER_TEXTURE_DEFAULT = L10n.lang("bbs.ui.vfx.render.texture_default");
     public static final IKey VFX_RENDER_BLEND = L10n.lang("bbs.ui.vfx.render.blend");
     public static final IKey VFX_RENDER_FACING = L10n.lang("bbs.ui.vfx.render.facing");
     public static final IKey VFX_RENDER_STRETCH = L10n.lang("bbs.ui.vfx.render.stretch");
@@ -3430,6 +3445,7 @@ public class UIKeys
 
     public static final IKey VFX_EVENTS_ADD = L10n.lang("bbs.ui.vfx.events.add");
     public static final IKey VFX_EVENTS_EMPTY = L10n.lang("bbs.ui.vfx.events.empty");
+    public static final IKey VFX_EVENTS_NEW_TARGET = L10n.lang("bbs.ui.vfx.events.new_target");
 
     public static final IKey VFX_TEMPLATES_TITLE = L10n.lang("bbs.ui.vfx.templates.title");
     public static final IKey VFX_TEMPLATES_NAME = L10n.lang("bbs.ui.vfx.templates.name");

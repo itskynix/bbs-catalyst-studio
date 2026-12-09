@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.dashboard.panels.landing;
 
 import mchorse.bbs_mod.ui.framework.elements.windows.MinecraftTheme;
+import mchorse.bbs_mod.ui.framework.elements.windows.NostalgiaTheme;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.texture.Texture;
@@ -426,6 +427,13 @@ public class UICentralHubScreen extends UIElement
         int surface = mix(SURFACE, SURFACE_HOVER, grow);
         int glow = mix(surface, Colors.setA(primary, 1F), 0.24F * grow);
         int border = mix(BORDER, primary, grow);
+        boolean xp = NostalgiaTheme.on();
+        if (xp)
+        {
+            surface = mix(0xfff7f5ee, 0xffffffff, grow);
+            glow = mix(surface, 0xfffbe9c4, grow);
+            border = mix(NostalgiaTheme.FIELD_LINE, 0xffe5a02a, grow);
+        }
 
         if (MinecraftTheme.on())
         {
@@ -443,7 +451,7 @@ public class UICentralHubScreen extends UIElement
             context.batcher.box(left, y + row, left + 1, y + row + 1, border);
             context.batcher.box(left + w - 1, y + row, left + w, y + row + 1, border);
 
-            for (int ring = 1; grow > 0.05F && ring <= 5; ring++)
+            for (int ring = 1; !xp && grow > 0.05F && ring <= 5; ring++)
             {
                 int halo = Colors.setA(primary, 0.3F * grow * (1F - ring / 6F));
 
@@ -462,7 +470,7 @@ public class UICentralHubScreen extends UIElement
             {
                 int left = x + shift(rect, row);
 
-                context.batcher.box(left + 1, y + row, left + w - 1, y + row + 1, 0x80000000);
+                context.batcher.box(left + 1, y + row, left + w - 1, y + row + 1, xp ? 0x70a8a8a8 : 0x80000000);
             }
 
             context.batcher.icon(Icons.LOCKED, Colors.WHITE, x + shift(rect, h / 2) + w / 2, y + h / 2, 0.5F, 0.5F);
@@ -492,7 +500,7 @@ public class UICentralHubScreen extends UIElement
 
             if (to > from && alpha > 0.01F)
             {
-                context.batcher.texturedBox(texture, Colors.setA(Colors.WHITE, alpha), from, y, to - from, MARK_STRIP,
+                context.batcher.texturedBox(texture, Colors.setA(NostalgiaTheme.on() ? 0x7f9db9 : Colors.WHITE, alpha), from, y, to - from, MARK_STRIP,
                     icon.x + (from - iconX) * scale, icon.y + (y - iconY) * scale,
                     icon.x + (to - iconX) * scale, icon.y + (y + MARK_STRIP - iconY) * scale,
                     icon.textureW, icon.textureH);

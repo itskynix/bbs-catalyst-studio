@@ -625,6 +625,11 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme>
         super.forceSave();
 
         ParticleFormRenderer.lastUpdate = System.currentTimeMillis();
+
+        if (this.data != null)
+        {
+            mchorse.bbs_mod.BBSModClient.getFormCategories().registerParticle(this.data.getId());
+        }
     }
 
     @Override

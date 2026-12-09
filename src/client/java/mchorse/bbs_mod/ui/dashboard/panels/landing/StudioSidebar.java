@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.dashboard.panels.landing;
 
 import mchorse.bbs_mod.ui.framework.elements.windows.MinecraftTheme;
+import mchorse.bbs_mod.ui.framework.elements.windows.NostalgiaTheme;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.dev.DevStageBadge;
@@ -46,12 +47,16 @@ public class StudioSidebar extends UIElement
         int textWidth = this.area.w - PADDING - SLANT - 8;
         int x = this.area.x + PADDING;
 
-        if (MinecraftTheme.on())
+        if (NostalgiaTheme.on())
+        {
+            NostalgiaTheme.panel(context.batcher, this.area);
+        }
+        else         if (MinecraftTheme.on())
         {
             MinecraftTheme.plate(context.batcher, this.area);
         }
 
-        for (int row = 0; !MinecraftTheme.on() && row < this.area.h; row += STRIP)
+        for (int row = 0; !MinecraftTheme.on() && !NostalgiaTheme.on() && row < this.area.h; row += STRIP)
         {
             context.batcher.box(this.area.x, this.area.y + row, this.right(row), this.area.y + Math.min(this.area.h, row + STRIP), SURFACE);
         }
@@ -83,6 +88,11 @@ public class StudioSidebar extends UIElement
 
     private int right(int row)
     {
+        if (NostalgiaTheme.on())
+        {
+            return this.area.ex();
+        }
+
         if (MinecraftTheme.on())
         {
             return this.area.ex();

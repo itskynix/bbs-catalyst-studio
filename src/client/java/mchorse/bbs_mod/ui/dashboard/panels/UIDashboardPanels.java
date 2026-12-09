@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.dashboard.panels;
 
 import mchorse.bbs_mod.ui.framework.elements.windows.MinecraftTheme;
+import mchorse.bbs_mod.ui.framework.elements.windows.NostalgiaTheme;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -390,6 +391,15 @@ public class UIDashboardPanels extends UIElement
 
         context.batcher.box(area.x, area.y, area.ex(), area.ey(), BBSSettings.chromeSurface());
 
+        if (NostalgiaTheme.on())
+        {
+            NostalgiaTheme.dock(context.batcher, area);
+            this.renderSlots(context, this.pinned);
+            this.renderSlots(context, this.panelButtons);
+
+            return;
+        }
+
         if (MinecraftTheme.on())
         {
             this.renderSlots(context, this.pinned);
@@ -419,7 +429,17 @@ public class UIDashboardPanels extends UIElement
                 int shift = holder == this.panelButtons ? (int) this.panelButtons.scroll.getScroll() : 0;
                 boolean across = this.panelButtons.scroll.direction == ScrollDirection.HORIZONTAL;
 
-                MinecraftTheme.slot(context.batcher, icon.area.x - (across ? shift : 0), icon.area.y - (across ? 0 : shift), icon.area.w, icon.area.h);
+                int sx = icon.area.x - (across ? shift : 0);
+                int sy = icon.area.y - (across ? 0 : shift);
+
+                if (NostalgiaTheme.on())
+                {
+                    NostalgiaTheme.slot(context.batcher, sx, sy, icon.area.w, icon.area.h);
+                }
+                else
+                {
+                    MinecraftTheme.slot(context.batcher, sx, sy, icon.area.w, icon.area.h);
+                }
             }
         }
 

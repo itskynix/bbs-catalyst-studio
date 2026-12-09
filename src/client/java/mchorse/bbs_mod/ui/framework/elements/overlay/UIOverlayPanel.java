@@ -11,7 +11,6 @@ import mchorse.bbs_mod.ui.framework.elements.utils.EventPropagation;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIDraggable;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
-import mchorse.bbs_mod.ui.framework.elements.windows.FrutigerAero;
 import mchorse.bbs_mod.ui.framework.elements.windows.GlassChrome;
 import mchorse.bbs_mod.ui.framework.elements.windows.UITheme;
 import mchorse.bbs_mod.ui.framework.elements.windows.UIClipElement;
@@ -65,20 +64,7 @@ public class UIOverlayPanel extends UIElement
         super();
 
         this.title = UI.label(title);
-        this.close = new UIIcon(Icons.CLOSE, (b) -> this.close())
-        {
-            @Override
-            protected void renderSkin(UIContext context)
-            {
-                boolean aero = FrutigerAero.on();
-
-                if (aero) Batcher2D.keepWhite += 1;
-
-                super.renderSkin(context);
-
-                if (aero) Batcher2D.keepWhite -= 1;
-            }
-        };
+        this.close = new UIIcon(Icons.CLOSE, (b) -> this.close());
         this.content = new UIClipElement();
         this.icons = new UIElement();
 
@@ -457,7 +443,7 @@ public class UIOverlayPanel extends UIElement
 
         if (!this.icons.getChildren().isEmpty())
         {
-            context.batcher.box(this.icons.area.x, this.icons.area.y, this.icons.area.ex() - 1, this.icons.area.ey() - 1, FrutigerAero.on() ? 0x1a0f2742 : 0x14ffffff);
+            context.batcher.box(this.icons.area.x, this.icons.area.y, this.icons.area.ex() - 1, this.icons.area.ey() - 1, 0x14ffffff);
         }
 
         UITheme.close(context.batcher, this.close.area, this.close.area.isInside(context));

@@ -37,6 +37,7 @@ public final class VfxRenderer
 {
     private static final Link DEFAULT_PARTICLE_TEX = Link.assets("textures/default_particles.png");
     private static NativeImageBackedTexture whiteTexture;
+    private static NativeImageBackedTexture softDotTexture;
 
     private static final Vector3f CAM_RIGHT = new Vector3f();
     private static final Vector3f CAM_UP = new Vector3f();
@@ -50,6 +51,36 @@ public final class VfxRenderer
 
     private VfxRenderer()
     {}
+
+    private static int getSoftDotTextureId()
+    {
+        if (softDotTexture == null)
+        {
+            int size = 32;
+
+            softDotTexture = new NativeImageBackedTexture(size, size, false);
+
+            NativeImage image = softDotTexture.getImage();
+            float center = (size - 1) / 2F;
+
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float distance = (float) Math.sqrt((x - center) * (x - center) + (y - center) * (y - center)) / (size / 2F);
+                    float fall = Math.max(0F, Math.min(1F, 1F - distance));
+                    int alpha = Math.round(fall * fall * (3F - 2F * fall) * 255F);
+
+                    image.setColor(x, y, (alpha << 24) | 0xFFFFFF);
+                }
+            }
+
+            softDotTexture.upload();
+            softDotTexture.setFilter(true, false);
+        }
+
+        return softDotTexture.getGlId();
+    }
 
     private static int getWhiteTextureId()
     {
@@ -238,7 +269,9 @@ public final class VfxRenderer
 
         if (texLink == null)
         {
-            texLink = DEFAULT_PARTICLE_TEX;
+            RenderSystem.setShaderTexture(0, getSoftDotTextureId());
+
+            return;
         }
 
         Texture texture = BBSModClient.getTextures().getTexture(texLink);

@@ -432,8 +432,8 @@ public class UIDesktopWindow extends UIElement
         int side = 34;
         String text = font.limitToWidth(this.title.get(), "...", Math.max(10, a.w - side * 2));
 
-        context.batcher.icon(this.icon, Colors.setA(Colors.WHITE, front ? 0.9F : 0.5F), a.x + 8, a.y + 4);
-        context.batcher.text(text, a.mx() - font.getWidth(text) / 2, a.y + 1 + (TITLE_HEIGHT - font.getHeight()) / 2, front ? Colors.WHITE : Colors.setA(Colors.WHITE, 0.6F), false);
+        context.batcher.icon(this.icon, Colors.setA((NostalgiaTheme.on() ? NostalgiaTheme.titleInk() : Colors.WHITE), front ? 0.9F : 0.5F), a.x + 8, a.y + 4);
+        context.batcher.text(text, a.mx() - font.getWidth(text) / 2, a.y + 1 + (TITLE_HEIGHT - font.getHeight()) / 2, front ? (NostalgiaTheme.on() ? NostalgiaTheme.titleInk() : Colors.WHITE) : Colors.setA((NostalgiaTheme.on() ? NostalgiaTheme.NEAR_WHITE : Colors.WHITE), 0.6F), false);
 
         super.render(context);
 
@@ -458,19 +458,9 @@ public class UIDesktopWindow extends UIElement
         {
             Area a = this.area;
 
-            if (FrutigerAero.on())
-            {
-                FrutigerAero.close(context.batcher, a, this.hover);
-                Batcher2D.keepWhite += 1;
-                context.batcher.icon(Icons.CLOSE, Colors.WHITE, a.mx(), a.my(), 0.5F, 0.5F);
-                Batcher2D.keepWhite -= 1;
-
-                return;
-            }
-
             UITheme.close(context.batcher, a, this.hover);
 
-            context.batcher.icon(Icons.CLOSE, this.hover ? Colors.WHITE : Colors.setA(Colors.WHITE, 0.75F), a.mx(), a.my(), 0.5F, 0.5F);
+            context.batcher.icon(Icons.CLOSE, this.hover ? (NostalgiaTheme.on() ? NostalgiaTheme.titleInk() : Colors.WHITE) : Colors.setA((NostalgiaTheme.on() ? NostalgiaTheme.NEAR_WHITE : Colors.WHITE), 0.75F), a.mx(), a.my(), 0.5F, 0.5F);
         }
     }
 }
