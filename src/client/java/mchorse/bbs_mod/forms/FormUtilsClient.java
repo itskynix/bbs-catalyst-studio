@@ -299,6 +299,9 @@ public class FormUtilsClient
 
             FormRenderEvents.BEFORE.invoker().onFormRender(form, context);
 
+            net.minecraft.client.util.math.MatrixStack stack = context.stack;
+            net.minecraft.client.util.math.MatrixStack.Entry top = stack == null ? null : stack.peek();
+
             try
             {
                 qualet.irlite.client.light.ReplayOutlineContext.render(renderer, context);
@@ -306,6 +309,16 @@ public class FormUtilsClient
             catch (Exception e)
             {
                 reportRenderFailure(form, e);
+
+                net.minecraft.client.gl.VertexBuffer.unbind();
+
+                if (top != null)
+                {
+                    while (stack.peek() != top && !stack.isEmpty())
+                    {
+                        stack.pop();
+                    }
+                }
             }
 
             FormRenderEvents.AFTER.invoker().onFormRender(form, context);

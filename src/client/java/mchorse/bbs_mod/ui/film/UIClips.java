@@ -21,6 +21,8 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.network.PresenceClient;
+import mchorse.bbs_mod.network.StudioLocks;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.clips.renderer.IUIClipRenderer;
@@ -119,6 +121,7 @@ public class UIClips extends UITimelineCanvas
     private UICopyPasteController copyPasteController;
 
     private int layerHeight = 20;
+    private Supplier<String> presenceArea;
 
     public UIClips(IUIClipsDelegate delegate, IFactory<Clip, ClipFactoryData> factory)
     {
@@ -2167,12 +2170,51 @@ public class UIClips extends UITimelineCanvas
         }
 
         super.render(context);
+        this.renderPresence(context);
 
         if (this.delegate != null)
         {
             TimelineEvents.OVERLAY.invoker().render(this.delegate.getFilm(), context, this.area,
                 tick -> this.toGraphX((float) tick));
         }
+    }
+
+    public void presenceArea(Supplier<String> area)
+    {
+        this.presenceArea = area;
+    }
+
+    private void renderPresence(UIContext context)
+    {
+        String area = this.presenceArea == null ? null : this.presenceArea.get();
+
+        if (area == null || area.isEmpty() || this.delegate == null || this.delegate.getFilm() == null || !StudioLocks.isShared())
+        {
+            return;
+        }
+
+        String film = this.delegate.getFilm().getId();
+
+        if (this.area.isInside(context) && !this.hasEmbeddedView())
+        {
+            PresenceClient.hover(area, (float) this.fromGraphX(context.mouseX), (float) Math.max(0, this.fromLayerY(context.mouseY)));
+        }
+
+        List<PresenceClient.Peer> cursors = PresenceClient.cursors(film, area);
+
+        if (cursors.isEmpty())
+        {
+            return;
+        }
+
+        context.batcher.clip(this.area, context);
+
+        for (PresenceClient.Peer peer : cursors)
+        {
+            PresenceUi.cursor(context, peer, this.toGraphX(peer.tick), this.toLayerY((int) peer.row) + this.getLayerHeight() / 2);
+        }
+
+        context.batcher.unclip(context);
     }
 
     private void handleInput(int mouseX, int mouseY)

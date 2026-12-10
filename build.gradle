@@ -372,3 +372,12 @@ tasks.register('packetCrusherTest', JavaExec) {
 	mainClass = 'mchorse.bbs_mod.network.PacketCrusherTest'
 }
 tasks.named('check') { dependsOn tasks.named('packetCrusherTest') }
+
+tasks.register('filmHubTest', JavaExec) {
+	group = 'verification'
+	description = 'Checks shared film section patches, claims and conflicts without starting Minecraft.'
+	dependsOn tasks.named('testClasses')
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'mchorse.bbs_mod.film.sync.FilmHubTest'
+}
+tasks.named('check') { dependsOn tasks.named('filmHubTest') }

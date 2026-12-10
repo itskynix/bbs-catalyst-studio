@@ -39,6 +39,13 @@ public class ContentType
     {
         if (MinecraftClient.getInstance().isIntegratedServerRunning())
         {
+            net.minecraft.server.integrated.IntegratedServer server = MinecraftClient.getInstance().getServer();
+
+            if (server != null && server.isRemote() && ClientNetwork.isIsBBSModOnServer())
+            {
+                return FILMS_REMOTE_REPOSITORY;
+            }
+
             return FILMS_REPOSITORY;
         }
 

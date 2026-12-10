@@ -25,7 +25,7 @@ import java.util.Set;
  */
 public class BBSNetworking
 {
-    public static final int PROTOCOL = 1;
+    public static final int PROTOCOL = 2;
 
     public interface ServerReceiver
     {

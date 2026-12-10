@@ -81,6 +81,12 @@ public class SliceClipVertexConsumer implements VertexConsumer
     }
     *///?}
 
+    public void end()
+    {
+        //? if >=1.21
+        this.flush();
+    }
+
     @Override
     public VertexConsumer color(int red, int green, int blue, int alpha)
     {

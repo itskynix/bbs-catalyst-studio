@@ -34,6 +34,9 @@ import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.network.ClientNetwork;
+import mchorse.bbs_mod.network.FilmSyncClient;
+import mchorse.bbs_mod.film.sync.FilmSections;
+import net.minecraft.text.Text;
 import mchorse.bbs_mod.settings.values.IValueListener;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.ui.EditorLayoutNode;
@@ -72,6 +75,11 @@ import mchorse.bbs_mod.ui.framework.elements.layout.UIDockLayout.UIDockSlot;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIMessageOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UINumberOverlayPanel;
 import mchorse.bbs_mod.network.StudioLocks;
+import mchorse.bbs_mod.network.BBSClientNetworking;
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import mchorse.bbs_mod.network.PresenceClient;
+import mchorse.bbs_mod.network.ServerNetwork;
+import net.minecraft.network.PacketByteBuf;
 import mchorse.bbs_mod.ui.framework.elements.overlay.OverlayAnimation;
 import mchorse.bbs_mod.ui.framework.elements.overlay.SlideState;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
@@ -244,7 +252,10 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.actionEditor = new UIClipsPanel(this, BBSMod.getFactoryActionClips()).target(this.editArea);
         this.actionEditor.setVisible(false);
         this.replayEditor.attachActionTimeline(this.actionEditor);
+        this.cameraEditor.clips.presenceArea(() -> "camera");
+        this.actionEditor.clips.presenceArea(() -> "actions:" + this.selectedReplayId());
         this.povActionEditor = new UIClipsPanel(this, BBSMod.getFactoryPovActionClips()).target(this.editArea);
+        this.povActionEditor.clips.presenceArea(() -> "pov:" + this.selectedReplayId());
         this.povActionEditor.setVisible(false);
         this.replayEditor.attachPovActionTimeline(this.povActionEditor);
 
@@ -1792,114 +1803,305 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         return this.data.replays.getList().indexOf(this.replayEditor.getReplay());
     }
 
-    private final List<Replay> knownReplays = new ArrayList<>();
-    private Film knownReplaysFilm;
+    private boolean liveDirty;
+    private boolean applyingRemote;
+    private long livePushed;
+    private long lastRejectedNotice;
+    private String liveBlockedReason = "";
 
-    private boolean isSyncingReplays()
+    private boolean isLiveSyncing()
     {
-        return this.data != null && StudioLocks.isShared() && ClientNetwork.isIsBBSModOnServer() && StudioLocks.canWrite();
+        return this.data != null && !this.isTutorial() && !this.isFilmReadOnly() && FilmSyncClient.isActive(this.data.getId());
     }
 
     public void sendReplaySync(int index)
     {
-        if (!this.isSyncingReplays() || this.isTutorial())
-        {
-            return;
-        }
-
-        List<Replay> replays = this.data.replays.getList();
-
-        if (index < 0)
-        {
-            ClientNetwork.sendReplaySync(this.data.getId(), -1, this.data.replays.toData());
-            this.rememberReplays();
-        }
-        else if (index < replays.size())
-        {
-            ClientNetwork.sendReplaySync(this.data.getId(), index, replays.get(index).toData());
-        }
+        this.liveDirty = true;
+        this.livePushed = 0L;
     }
 
-    private void rememberReplays()
+    private void tickLiveSync()
     {
-        this.knownReplays.clear();
-        this.knownReplaysFilm = this.data;
-
-        if (this.data != null)
-        {
-            this.knownReplays.addAll(this.data.replays.getList());
-        }
-    }
-
-    private void watchReplayList()
-    {
-        if (this.data != this.knownReplaysFilm)
-        {
-            this.rememberReplays();
-
-            return;
-        }
-
-        if (this.data == null)
+        if (!this.liveDirty)
         {
             return;
         }
 
-        List<Replay> now = this.data.replays.getList();
-        boolean same = now.size() == this.knownReplays.size();
-
-        for (int i = 0; same && i < now.size(); i++)
+        if (!this.isLiveSyncing())
         {
-            same = now.get(i) == this.knownReplays.get(i);
-        }
+            String reason = this.data == null ? "no film" : "tutorial=" + this.isTutorial() + " lock=" + (this.getFilmLock() != null) + " canWrite=" + StudioLocks.canWrite() + " active=" + FilmSyncClient.isActive(this.data.getId()) + " shared=" + StudioLocks.isShared();
 
-        if (!same)
-        {
-            this.rememberReplays();
-            this.sendReplaySync(-1);
-        }
-    }
-
-    public void receiveReplaySync(String filmId, int index, BaseType data)
-    {
-        if (this.data == null || data == null || !this.data.getId().equals(filmId))
-        {
-            return;
-        }
-
-        int picked = this.getSelectedReplayIndex();
-        List<Replay> replays = this.data.replays.getList();
-
-        if (index < 0)
-        {
-            if (!data.isList())
+            if (!reason.equals(this.liveBlockedReason))
             {
-                return;
+                this.liveBlockedReason = reason;
+                BBSMod.LOGGER.info("[BBS sync] not pushing: " + reason);
             }
 
-            this.data.replays.fromData(data);
+            return;
+        }
+
+        this.liveBlockedReason = "";
+
+        long now = System.currentTimeMillis();
+
+        if (now - this.livePushed < 400L)
+        {
+            return;
+        }
+
+        this.liveDirty = false;
+        this.livePushed = now;
+
+        FilmSyncClient.push(this.data.getId(), this.data.toData().asMap());
+    }
+
+    public void receiveFilmChanges(String filmId, FilmSyncClient.Applied applied, String by)
+    {
+        this.liveDirty = true;
+
+        if (this.data == null || !this.data.getId().equals(filmId))
+        {
+            BBSMod.LOGGER.info("[BBS sync] changes for " + filmId + " ignored, open film is " + (this.data == null ? "none" : this.data.getId()));
+
+            return;
+        }
+
+        if (!applied.sections.isEmpty())
+        {
+            BBSMod.LOGGER.info("[BBS sync] applying " + applied.sections.keySet() + " from " + by + ", replays before=" + this.data.replays.getList().size());
+        }
+
+        if (!applied.sections.isEmpty())
+        {
+            this.applyFilmSections(applied.sections);
+        }
+
+        if (applied.rejected > 0 && System.currentTimeMillis() - this.lastRejectedNotice > 3000L)
+        {
+            MinecraftClient mc = MinecraftClient.getInstance();
+
+            this.lastRejectedNotice = System.currentTimeMillis();
+
+            if (mc.player != null)
+            {
+                mc.player.sendMessage(Text.translatable("bbs.multiplayer.change_rejected"), false);
+            }
+        }
+    }
+
+    private long lastEditAt;
+    private long presenceSentAt;
+    private long cursorSentAt;
+    private String presenceKey = "";
+    private String sentCursorArea = "";
+    private float sentCursorTick;
+    private float sentCursorRow;
+
+    public String presenceSection()
+    {
+        if (this.data == null)
+        {
+            return "";
+        }
+
+        UIElement selected = this.selectedMainEditorPanel == null ? this.cameraEditor : this.selectedMainEditorPanel;
+
+        if (selected == this.cameraEditor)
+        {
+            return FilmSections.KEY + "camera";
+        }
+
+        if (selected == this.worldEditor)
+        {
+            return FilmSections.KEY + this.data.worldTimeline.getId();
+        }
+
+        int index = this.getSelectedReplayIndex();
+        List<Replay> replays = this.data.replays.getList();
+
+        return index >= 0 && index < replays.size() ? FilmSections.REPLAY + replays.get(index).getId() : "";
+    }
+
+    public String selectedReplayId()
+    {
+        int index = this.getSelectedReplayIndex();
+        List<Replay> replays = this.data == null ? List.of() : this.data.replays.getList();
+
+        return index >= 0 && index < replays.size() ? replays.get(index).getId() : "";
+    }
+
+    private void tickPresence()
+    {
+        if (this.data == null || this.isTutorial() || !StudioLocks.isShared() || !ClientNetwork.isIsBBSModOnServer())
+        {
+            return;
+        }
+
+        long now = System.currentTimeMillis();
+        boolean recording = BBSModClient.getFilms().getRecorder() != null;
+        boolean hovering = PresenceClient.isHovering(now);
+        long active = Math.max(this.lastEditAt, PresenceClient.hoverTime());
+        String section = this.presenceSection();
+        byte kind;
+
+        if (recording)
+        {
+            kind = PresenceClient.RECORDING;
+        }
+        else if (now - this.lastEditAt < 6000L)
+        {
+            kind = PresenceClient.EDITING;
+        }
+        else if (now - active < 20000L && !section.isEmpty())
+        {
+            kind = PresenceClient.VIEWING;
         }
         else
         {
-            if (!data.isMap() || index >= replays.size())
+            kind = PresenceClient.WATCHING;
+            section = "";
+        }
+
+        String key = this.data.getId() + "|" + kind + "|" + section;
+        String area = hovering ? PresenceClient.hoverArea() : "";
+        float tick = PresenceClient.hoverTick();
+        float row = PresenceClient.hoverRow();
+        boolean cursorMoved = hovering && (!area.equals(this.sentCursorArea) || Math.abs(tick - this.sentCursorTick) > 0.25F || Math.abs(row - this.sentCursorRow) > 0.01F);
+        boolean cursorGone = !hovering && !this.sentCursorArea.isEmpty();
+        boolean changed = !key.equals(this.presenceKey);
+        boolean heartbeat = now - this.presenceSentAt > 4000L;
+
+        if (!changed && !heartbeat && !cursorGone && !(cursorMoved && now - this.cursorSentAt >= 80L))
+        {
+            return;
+        }
+
+        PacketByteBuf buf = PacketByteBufs.create();
+
+        buf.writeString(this.data.getId());
+        buf.writeByte(kind);
+        buf.writeString(section);
+        buf.writeBoolean(hovering);
+
+        if (hovering)
+        {
+            buf.writeString(area);
+            buf.writeFloat(tick);
+            buf.writeFloat(row);
+        }
+
+        BBSClientNetworking.send(ServerNetwork.SERVER_PRESENCE, buf);
+
+        this.presenceKey = key;
+        this.presenceSentAt = now;
+        this.cursorSentAt = now;
+        this.sentCursorArea = hovering ? area : "";
+        this.sentCursorTick = tick;
+        this.sentCursorRow = row;
+    }
+
+    private void renderPresence(UIContext context)
+    {
+        if (this.data == null || !StudioLocks.isShared() || !ClientNetwork.isIsBBSModOnServer())
+        {
+            return;
+        }
+
+        PresenceUi.list(context, PresenceClient.on(this.data.getId()), this.area.ex() - 8, this.area.y + 8);
+    }
+
+    private void applyFilmSections(Map<String, BaseType> sections)
+    {
+        List<Replay> current = this.data.replays.getList();
+        int picked = this.getSelectedReplayIndex();
+        String pickedId = picked >= 0 && picked < current.size() ? current.get(picked).getId() : null;
+        boolean replays = false;
+        boolean other = false;
+        List<String> order = null;
+
+        this.applyingRemote = true;
+
+        try
+        {
+            for (Map.Entry<String, BaseType> entry : sections.entrySet())
             {
-                return;
+                String section = entry.getKey();
+                BaseType value = entry.getValue();
+
+                if (FilmSections.isReplay(section))
+                {
+                    if (value == null)
+                    {
+                        this.data.replays.removeRemote(FilmSections.replayId(section));
+                    }
+                    else
+                    {
+                        this.data.replays.putRemote(FilmSections.replayId(section), value);
+                    }
+
+                    replays = true;
+                }
+                else if (section.equals(FilmSections.ORDER))
+                {
+                    order = new ArrayList<>();
+
+                    if (value != null && value.isList())
+                    {
+                        for (BaseType id : value.asList())
+                        {
+                            order.add(id.asString());
+                        }
+                    }
+
+                    replays = true;
+                }
+                else if (section.startsWith(FilmSections.KEY) && value != null)
+                {
+                    BaseValue child = this.data.get(section.substring(FilmSections.KEY.length()));
+
+                    if (child != null)
+                    {
+                        if (child == this.data.worldTimeline)
+                        {
+                            this.data.worldTimeline.blocks.clear();
+                        }
+
+                        child.fromData(value);
+
+                        other = true;
+                    }
+                }
             }
 
-            replays.get(index).fromData(data);
+            if (order != null)
+            {
+                this.data.replays.reorder(order);
+            }
         }
-
-        this.rememberReplays();
-
-        replays = this.data.replays.getList();
-
-        if (this.replayEditor.replaysList != null && this.replayEditor.replaysList.replays != null)
+        finally
         {
-            this.replayEditor.replaysList.replays.refreshReplayList();
+            this.applyingRemote = false;
         }
 
-        this.controller.createEntities();
-        this.replayEditor.setReplay(picked >= 0 && picked < replays.size() ? replays.get(picked) : null, false, UIReplaysEditor.OrbitReaction.KEEP);
+        FilmSyncClient.rebase(this.data.getId(), this.data.toData().asMap(), sections.keySet());
+
+        if (replays)
+        {
+            Replay selected = pickedId == null ? null : this.data.replays.getById(pickedId);
+
+            if (this.replayEditor.replaysList != null && this.replayEditor.replaysList.replays != null)
+            {
+                this.replayEditor.replaysList.replays.refreshReplayList();
+            }
+
+            this.controller.createEntities();
+            this.replayEditor.setReplay(selected, false, UIReplaysEditor.OrbitReaction.KEEP);
+        }
+
+        if (other)
+        {
+            this.fillData();
+        }
     }
 
     public StudioLocks.Entry getFilmLock()
@@ -1911,17 +2113,17 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     {
         int index = this.getSelectedReplayIndex();
 
-        return index < 0 ? null : StudioLocks.recordingOf(this.data.getId(), index);
+        int server = FilmSyncClient.toServer(this.data, index);
+
+        return server < 0 ? null : StudioLocks.recordingOf(this.data.getId(), server);
     }
 
     private void syncStudioLocks()
     {
-        StudioLocks.sendEditing(this.data == null ? "" : this.data.getId(), this.getSelectedReplayIndex());
+        StudioLocks.sendEditing(this.data == null ? "" : this.data.getId(), FilmSyncClient.toServer(this.data, this.getSelectedReplayIndex()));
 
-        if (StudioLocks.isShared())
-        {
-            this.watchReplayList();
-        }
+        this.tickLiveSync();
+        this.tickPresence();
 
         boolean filmLocked = this.isFilmReadOnly();
         boolean replayLocked = this.getSelectedReplayRecording() != null;
@@ -2608,6 +2810,11 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     {
         Film film = this.data;
 
+        if (film != null && film.getId().equals(filmId))
+        {
+            replayId = FilmSyncClient.toLocal(film, replayId);
+        }
+
         if (film != null && film.getId().equals(filmId) && CollectionUtils.inRange(film.replays.getList(), replayId))
         {
             BaseValue.edit(film.replays.getList().get(replayId), IValueListener.FLAG_UNMERGEABLE, (replay) ->
@@ -3051,6 +3258,20 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             this.undoHandler = new UIFilmUndoHandler(this);
 
             data.preCallback(this.undoHandler::handlePreValues);
+            Film watched = data;
+
+            data.postCallback((value, flag) ->
+            {
+                if (!this.applyingRemote)
+                {
+                    this.liveDirty = true;
+
+                    if (value != watched.timeSpentActive)
+                    {
+                        this.lastEditAt = System.currentTimeMillis();
+                    }
+                }
+            });
         }
         else
         {
@@ -3495,6 +3716,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         }
 
         this.renderTutorialRipples(context);
+        this.renderPresence(context);
 
         if (this.entered)
         {

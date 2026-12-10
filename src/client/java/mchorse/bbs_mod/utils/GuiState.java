@@ -36,12 +36,25 @@ public class GuiState
         GL11.glDisable(GL11.GL_STENCIL_TEST);
     }
 
+    public static void syncViewport(int x, int y, int w, int h)
+    {
+        RenderSystem.viewport(x, y, w, h);
+        GL11.glViewport(x, y, w, h);
+    }
+
+    public static void restoreMainTarget()
+    {
+        net.minecraft.client.gl.Framebuffer main = MinecraftClient.getInstance().getFramebuffer();
+
+        main.beginWrite(false);
+        syncViewport(0, 0, main.viewportWidth, main.viewportHeight);
+    }
+
     public static void restoreProjection()
     {
         Window window = MinecraftClient.getInstance().getWindow();
 
-        RenderSystem.viewport(0, 0, window.getFramebufferWidth(), window.getFramebufferHeight());
-        GL11.glViewport(0, 0, window.getFramebufferWidth(), window.getFramebufferHeight());
+        syncViewport(0, 0, window.getFramebufferWidth(), window.getFramebufferHeight());
 
         if (!hasBase)
         {

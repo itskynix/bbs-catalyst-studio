@@ -23,6 +23,7 @@ public class EditSessions
     private static final Map<String, Lock> locks = new HashMap<>();
     private static final Map<UUID, Lock> editing = new HashMap<>();
     private static final Map<String, Lock> recording = new HashMap<>();
+    private static final Map<UUID, Lock> viewing = new HashMap<>();
 
     public static class Lock
     {
@@ -81,6 +82,7 @@ public class EditSessions
         locks.values().removeIf((lock) -> lock.player.equals(player) && (session == null || lock.session.equals(session)));
         recording.values().removeIf((lock) -> lock.player.equals(player));
         editing.remove(player);
+        viewing.remove(player);
     }
 
     public static UUID session(ServerPlayerEntity player)
@@ -196,6 +198,60 @@ public class EditSessions
         {
             editing.put(player.getUuid(), lock(player, KIND_EDITING, film, replay));
         }
+    }
+
+    public static void setViewing(ServerPlayerEntity player, String film)
+    {
+        if (film.isEmpty())
+        {
+            viewing.remove(player.getUuid());
+        }
+        else
+        {
+            viewing.put(player.getUuid(), lock(player, KIND_EDITING, film, -1));
+        }
+    }
+
+    public static Lock viewer(String film, UUID except)
+    {
+        for (Lock lock : viewing.values())
+        {
+            if (lock.film.equals(film) && !lock.player.equals(except))
+            {
+                return lock;
+            }
+        }
+
+        return null;
+    }
+
+    public static String viewingFilm(UUID player)
+    {
+        Lock lock = viewing.get(player);
+
+        return lock == null ? "" : lock.film;
+    }
+
+    public static List<UUID> viewers(String film)
+    {
+        List<UUID> viewers = new ArrayList<>();
+
+        for (Lock lock : viewing.values())
+        {
+            if (lock.film.equals(film))
+            {
+                viewers.add(lock.player);
+            }
+        }
+
+        return viewers;
+    }
+
+    public static UUID recordingHolder(String film, int replay)
+    {
+        Lock held = recording.get(replay(film, replay));
+
+        return held == null ? null : held.player;
     }
 
     public static Lock startRecording(ServerPlayerEntity player, String film, int replay)

@@ -19,6 +19,7 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.entity.GunProjectileEntity;
 import mchorse.bbs_mod.entity.IEntityFormProvider;
 import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.film.sync.FilmHub;
 import mchorse.bbs_mod.film.FilmManager;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.forms.FormUtils;
@@ -83,8 +84,11 @@ public class ServerNetwork
     public static final Identifier CLIENT_STRUCTURE_CUT = BBSNetworking.s2c(Ids.of(BBSMod.MOD_ID, "c20"));
     public static final Identifier CLIENT_STUDIO_LOCKS = BBSNetworking.s2c(Ids.of(BBSMod.MOD_ID, "c21"));
     public static final Identifier CLIENT_RECORDING_DENIED = BBSNetworking.s2c(Ids.of(BBSMod.MOD_ID, "c22"));
-    public static final Identifier CLIENT_REPLAY_SYNC = BBSNetworking.s2c(Ids.of(BBSMod.MOD_ID, "c23"));
     public static final Identifier CLIENT_ACTIVE_PHYSICS = BBSNetworking.s2c(Ids.of(BBSMod.MOD_ID, "c24"));
+    public static final Identifier CLIENT_FILM_PATCH_RESULT = BBSNetworking.s2c(Ids.of(BBSMod.MOD_ID, "c25"));
+    public static final Identifier CLIENT_FILM_PATCH = BBSNetworking.s2c(Ids.of(BBSMod.MOD_ID, "c26"));
+    public static final Identifier CLIENT_FILM_REVISIONS = BBSNetworking.s2c(Ids.of(BBSMod.MOD_ID, "c27"));
+    public static final Identifier CLIENT_PRESENCE = BBSNetworking.s2c(Ids.of(BBSMod.MOD_ID, "c28"));
 
     public static final Identifier SERVER_MODEL_BLOCK_FORM_PACKET = BBSNetworking.c2s(Ids.of(BBSMod.MOD_ID, "s1"));
     public static final Identifier SERVER_MODEL_BLOCK_TRANSFORMS_PACKET = BBSNetworking.c2s(Ids.of(BBSMod.MOD_ID, "s2"));
@@ -103,11 +107,12 @@ public class ServerNetwork
     public static final Identifier SERVER_SAVE_STRUCTURE = BBSNetworking.c2s(Ids.of(BBSMod.MOD_ID, "s15"));
     public static final Identifier SERVER_CUT_STRUCTURE = BBSNetworking.c2s(Ids.of(BBSMod.MOD_ID, "s16"));
     public static final Identifier SERVER_REPLAY_EDITING = BBSNetworking.c2s(Ids.of(BBSMod.MOD_ID, "s17"));
-    public static final Identifier SERVER_REPLAY_SYNC = BBSNetworking.c2s(Ids.of(BBSMod.MOD_ID, "s18"));
     public static final Identifier SERVER_PHYSICS_TOOL = BBSNetworking.c2s(Ids.of(BBSMod.MOD_ID, "s19"));
 
     public static final Identifier SERVER_OPENABLE_TAKEOVER = BBSNetworking.c2s(Ids.of(BBSMod.MOD_ID, "s20"));
     public static final Identifier SERVER_HELLO = BBSNetworking.c2s(Ids.of(BBSMod.MOD_ID, "s21"));
+    public static final Identifier SERVER_FILM_PATCH = BBSNetworking.c2s(Ids.of(BBSMod.MOD_ID, "s22"));
+    public static final Identifier SERVER_PRESENCE = BBSNetworking.c2s(Ids.of(BBSMod.MOD_ID, "s23"));
 
     private static final Map<UUID, Integer> clientProtocols = new ConcurrentHashMap<>();
 
@@ -168,6 +173,8 @@ public class ServerNetwork
     {
         outgoingCrusher.reset();
         incomingCrushers.clear();
+        FilmSync.reset();
+        Presence.reset();
     }
 
     public static void setup()
@@ -189,7 +196,8 @@ public class ServerNetwork
         BBSNetworking.registerServerReceiver(SERVER_SAVE_STRUCTURE, (server, player, buf) -> handleSaveStructure(server, player, buf));
         BBSNetworking.registerServerReceiver(SERVER_CUT_STRUCTURE, (server, player, buf) -> handleCutStructure(server, player, buf));
         BBSNetworking.registerServerReceiver(SERVER_REPLAY_EDITING, (server, player, buf) -> handleReplayEditing(server, player, buf));
-        BBSNetworking.registerServerReceiver(SERVER_REPLAY_SYNC, (server, player, buf) -> handleReplaySync(server, player, buf));
+        BBSNetworking.registerServerReceiver(SERVER_FILM_PATCH, (server, player, buf) -> handleFilmPatch(server, player, buf));
+        BBSNetworking.registerServerReceiver(SERVER_PRESENCE, (server, player, buf) -> Presence.receive(server, player, buf));
         BBSNetworking.registerServerReceiver(SERVER_PHYSICS_TOOL, (server, player, buf) -> mchorse.bbs_mod.items.PhysicsToolServer.handle(server, player, buf));
         mchorse.bbs_mod.items.PhysicsToolServer.register();
         BBSNetworking.registerServerReceiver(SERVER_OPENABLE_TAKEOVER, (server, player, buf) -> mchorse.bbs_mod.actions.OpenableTakeover.receive(server, player, buf));
@@ -213,79 +221,6 @@ public class ServerNetwork
         toldKey.put(player.getUuid(), said);
         toldTime.put(player.getUuid(), now);
         player.sendMessage(net.minecraft.text.Text.translatable(key, args), false);
-    }
-
-    private static void handleReplaySync(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
-    {
-        if (!PermissionUtils.arePanelsAllowed(server, player))
-        {
-            return;
-        }
-
-        getIncomingCrusher(player).receive(buf, (bytes, packetByteBuf) ->
-        {
-            String filmId = packetByteBuf.readString();
-            int index = packetByteBuf.readInt();
-            BaseType data = DataStorageUtils.readFromBytes(bytes);
-
-            server.execute(() ->
-            {
-                if (!EditSessions.isShared(server) || data == null)
-                {
-                    return;
-                }
-
-                EditSessions.Lock held = EditSessions.recordedByOther(player, filmId, index);
-
-                if (held != null)
-                {
-                    tell(player, "bbs.multiplayer.replay_busy", held.playerName);
-
-                    return;
-                }
-
-                FilmManager films = BBSMod.getFilms();
-                Film film = films.load(filmId);
-
-                if (film == null)
-                {
-                    return;
-                }
-
-                if (index < 0)
-                {
-                    if (!data.isList())
-                    {
-                        return;
-                    }
-
-                    film.replays.fromData(data);
-                }
-                else
-                {
-                    if (!data.isMap() || index >= film.replays.getList().size())
-                    {
-                        return;
-                    }
-
-                    film.replays.getList().get(index).fromData(data);
-                }
-
-                films.save(filmId, film.toData().asMap());
-
-                for (ServerPlayerEntity other : server.getPlayerManager().getPlayerList())
-                {
-                    if (other != player)
-                    {
-                        outgoingCrusher.send(other, CLIENT_REPLAY_SYNC, data, (packet) ->
-                        {
-                            packet.writeString(filmId);
-                            packet.writeInt(index);
-                        });
-                    }
-                }
-            });
-        });
     }
 
     public static void broadcastLocks(MinecraftServer server)
@@ -322,8 +257,44 @@ public class ServerNetwork
                 return;
             }
 
+            Presence.changeFilm(server, player, film);
             EditSessions.setEditing(player, film, replay);
             broadcastLocks(server);
+        });
+    }
+
+    public static void sendCrushed(ServerPlayerEntity player, Identifier id, BaseType data)
+    {
+        outgoingCrusher.send(player, id, data, (packetByteBuf) ->
+        {});
+    }
+
+    private static void handleFilmPatch(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    {
+        if (!PermissionUtils.arePanelsAllowed(server, player))
+        {
+            return;
+        }
+
+        getIncomingCrusher(player).receive(buf, (bytes, packetByteBuf) ->
+        {
+            BaseType raw = DataStorageUtils.readFromBytes(bytes);
+
+            if (!(raw instanceof MapType map))
+            {
+                return;
+            }
+
+            String film = map.getString("film");
+            List<FilmHub.Patch> patches = FilmSync.decode(map.getList("patches"));
+
+            server.execute(() ->
+            {
+                if (!film.isEmpty() && !patches.isEmpty())
+                {
+                    FilmSync.apply(server, player, film, patches);
+                }
+            });
         });
     }
 
@@ -582,66 +553,82 @@ public class ServerNetwork
             {
                 String id = data.getString("id");
                 Film film = films.load(id);
+                boolean shared = EditSessions.isShared(server);
+                BaseType whole = film == null ? new ByteType(false) : film.toData();
 
-                EditSessions.Lock held = film == null ? null : EditSessions.acquire(EditSessions.film(id), player);
+                BBSMod.LOGGER.info("[BBS sync] server load " + id + " by " + player.getGameProfile().getName() + " found=" + (film != null) + " shared=" + shared);
 
-                if (held != null)
+                if (film != null && shared)
                 {
-                    tellLocked(player, held);
-                }
-                else
-                {
-                    broadcastLocks(server);
+                    MapType snapshot = FilmSync.hub().snapshot(id);
+
+                    whole = snapshot == null ? whole : snapshot;
+
+                    Presence.changeFilm(server, player, id);
                 }
 
-                sendManagerData(player, callbackId, op, film == null ? new ByteType(false) : film.toData());
+                sendManagerData(player, callbackId, op, whole);
+
+                if (film != null && shared)
+                {
+                    FilmSync.sendRevisions(player, id);
+                }
             }
             else if (op == RepositoryOperation.SAVE)
             {
                 String id = data.getString("id");
-                EditSessions.Lock held = EditSessions.acquire(EditSessions.film(id), player);
+                MapType whole = data.getMap("data");
 
-                if (held != null)
+                if (!EditSessions.isShared(server) || films.load(id) == null)
                 {
-                    tellLocked(player, held);
-
-                    return;
+                    films.save(id, whole);
                 }
+                else if (EditSessions.viewer(id, player.getUuid()) != null)
+                {
+                    tell(player, "bbs.multiplayer.reload_film");
+                }
+                else
+                {
+                    List<FilmHub.Patch> patches = FilmSync.hub().diff(id, whole);
 
-                films.save(id, data.getMap("data"));
+                    patches.removeIf((patch) -> patch.data == null);
+
+                    if (!patches.isEmpty())
+                    {
+                        FilmSync.apply(server, player, id, patches);
+                    }
+                }
             }
             else if (op == RepositoryOperation.RENAME)
             {
                 String from = data.getString("from");
                 String to = data.getString("to");
-                EditSessions.Lock held = EditSessions.holder(EditSessions.film(from));
+                EditSessions.Lock viewer = EditSessions.isShared(server) ? EditSessions.viewer(from, player.getUuid()) : null;
 
-                if (held != null && !held.session.equals(EditSessions.session(player)))
+                if (viewer != null)
                 {
-                    tellLocked(player, held);
+                    tell(player, "bbs.multiplayer.film_locked", viewer.playerName);
 
                     return;
                 }
 
                 films.rename(from, to);
-                EditSessions.move(EditSessions.film(from), EditSessions.film(to));
-                broadcastLocks(server);
+                FilmSync.hub().rename(from, to);
             }
             else if (op == RepositoryOperation.DELETE)
             {
                 String id = data.getString("id");
-                EditSessions.Lock held = EditSessions.holder(EditSessions.film(id));
+                EditSessions.Lock viewer = EditSessions.isShared(server) ? EditSessions.viewer(id, player.getUuid()) : null;
 
-                if (held != null && !held.session.equals(EditSessions.session(player)))
+                if (viewer != null)
                 {
-                    tellLocked(player, held);
+                    tell(player, "bbs.multiplayer.film_locked", viewer.playerName);
 
                     return;
                 }
 
                 films.delete(id);
-                EditSessions.release(EditSessions.film(id), player);
-                broadcastLocks(server);
+                FilmSync.hub().forget(id);
             }
             else if (op == RepositoryOperation.KEYS)
             {

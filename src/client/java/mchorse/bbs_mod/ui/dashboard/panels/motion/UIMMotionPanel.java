@@ -885,7 +885,7 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
         private void endExportFrame(net.minecraft.client.gl.SimpleFramebuffer fb)
         {
             fb.endWrite();
-            MinecraftClient.getInstance().getFramebuffer().beginWrite(true);
+            mchorse.bbs_mod.utils.GuiState.restoreMainTarget();
             RenderSystem.depthFunc(org.lwjgl.opengl.GL11.GL_ALWAYS);
             GlStateManager._enableScissorTest();
         }
@@ -1409,7 +1409,7 @@ public class UIMMotionPanel extends UIEditorDashboardPanel
 
                 this.stencil.unbind(this.stencilMap);
 
-                MinecraftClient.getInstance().getFramebuffer().beginWrite(true);
+                mchorse.bbs_mod.utils.GuiState.restoreMainTarget();
 
                 GlStateManager._enableScissorTest();
             }

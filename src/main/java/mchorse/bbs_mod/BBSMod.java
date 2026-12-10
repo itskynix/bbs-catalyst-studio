@@ -666,7 +666,9 @@ public class BBSMod implements ModInitializer
         {
             actions.stopFor(handler.getPlayer());
             ServerNetwork.forgetPlayer(handler.getPlayer().getUuid());
+            mchorse.bbs_mod.network.Presence.left(server, handler.getPlayer());
             mchorse.bbs_mod.network.EditSessions.end(handler.getPlayer().getUuid());
+            mchorse.bbs_mod.network.FilmSync.hub().releasePlayer(handler.getPlayer().getUuid());
             ServerNetwork.broadcastLocks(server);
         });
 

@@ -252,7 +252,7 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
             this.stencil.pickGUI(context, this.area, BBSSettings.gizmoHoverTolerance.get(), Gizmo.STENCIL_MAX);
             this.stencil.unbind(this.stencilMap);
 
-            MinecraftClient.getInstance().getFramebuffer().beginWrite(true);
+            mchorse.bbs_mod.utils.GuiState.restoreMainTarget();
 
             GlStateManager._enableScissorTest();
         }

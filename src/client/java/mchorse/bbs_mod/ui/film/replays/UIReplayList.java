@@ -76,6 +76,10 @@ import org.joml.Vector3d;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import mchorse.bbs_mod.film.sync.FilmSections;
+import mchorse.bbs_mod.network.PresenceClient;
+import mchorse.bbs_mod.network.FilmSyncClient;
+import mchorse.bbs_mod.ui.film.PresenceUi;
 import java.util.Map;
 import java.util.Random;
 import java.util.function.Consumer;
@@ -1948,7 +1952,20 @@ public class UIReplayList extends UIList<ReplayListEntry>
             return;
         }
 
-        StudioLocks.Entry recording = StudioLocks.recordingOf(film.getId(), film.replays.getList().indexOf(replay));
+        int server = FilmSyncClient.toServer(film, film.replays.getList().indexOf(replay));
+        StudioLocks.Entry recording = server < 0 ? null : StudioLocks.recordingOf(film.getId(), server);
+
+        if (StudioLocks.isShared())
+        {
+            List<PresenceClient.Peer> peers = PresenceClient.in(film.getId(), FilmSections.REPLAY + replay.getId());
+
+            if (!peers.isEmpty())
+            {
+                int shift = recording == null ? 0 : 70;
+
+                PresenceUi.heads(context, peers, this.eyeX() - 4 - shift, y + rowHeight / 2);
+            }
+        }
 
         if (recording == null)
         {

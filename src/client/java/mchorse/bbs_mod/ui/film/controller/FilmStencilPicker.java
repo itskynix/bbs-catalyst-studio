@@ -390,7 +390,7 @@ public class FilmStencilPicker
         this.stencil.pick(x, y, radius, Gizmo.STENCIL_MAX);
         this.stencil.unbind(this.stencilMap);
 
-        MinecraftClient.getInstance().getFramebuffer().beginWrite(true);
+        mchorse.bbs_mod.utils.GuiState.restoreMainTarget();
 
         BBSProfiler.end(BBSProfiler.Timer.STENCIL_PASS);
     }

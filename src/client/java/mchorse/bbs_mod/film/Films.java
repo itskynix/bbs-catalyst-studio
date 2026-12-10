@@ -193,7 +193,7 @@ public class Films
 
     public void startRecording(Film film, int replayId, int tick, boolean onMark)
     {
-        mchorse.bbs_mod.network.StudioLocks.Entry busy = mchorse.bbs_mod.network.StudioLocks.busy(film.getId(), replayId);
+        mchorse.bbs_mod.network.StudioLocks.Entry busy = mchorse.bbs_mod.network.StudioLocks.busy(film.getId(), mchorse.bbs_mod.network.FilmSyncClient.toServer(film, replayId));
 
         if (busy != null)
         {
@@ -219,7 +219,7 @@ public class Films
 
         if (ClientNetwork.isIsBBSModOnServer())
         {
-            ClientNetwork.sendActionRecording(film.getId(), replayId, this.recorder.getTick(), this.recorder.countdown, true);
+            ClientNetwork.sendActionRecording(film.getId(), mchorse.bbs_mod.network.FilmSyncClient.toServer(film, replayId), this.recorder.getTick(), this.recorder.countdown, true);
         }
 
         if (replay != null && !VehicleRide.isRidden(film, replay))
@@ -289,7 +289,7 @@ public class Films
 
             if (ClientNetwork.isIsBBSModOnServer())
             {
-                ClientNetwork.sendActionRecording(recorder.film.getId(), recorder.exception, recorder.initialTick, 0, false);
+                ClientNetwork.sendActionRecording(recorder.film.getId(), mchorse.bbs_mod.network.FilmSyncClient.toServer(recorder.film, recorder.exception), recorder.initialTick, 0, false);
             }
 
             recorder.shutdown();
