@@ -25,7 +25,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
  */
 public class BBSNetworking
 {
-    public static final int PROTOCOL = 1;
+    public static final int PROTOCOL = 2;
 
     public interface ServerReceiver
     {

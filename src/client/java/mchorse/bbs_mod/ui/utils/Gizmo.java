@@ -346,7 +346,7 @@ public class Gizmo
             this.sphereHighlight.getFramebuffer().bind();
             this.sphereHighlight.getFramebuffer().clear();
 
-            GlStateManager._viewport(
+            mchorse.bbs_mod.utils.GuiState.syncViewport(
                 Math.round(-(rectX - area.x) * scaleX),
                 Math.round(-(area.ey() - rectY - rh) * scaleY),
                 Math.round(area.w * scaleX),
@@ -360,7 +360,7 @@ public class Gizmo
             RenderSystem.enableDepthTest();
 
             this.sphereHighlight.unbind();
-            mc.getFramebuffer().beginWrite(true);
+            mchorse.bbs_mod.utils.GuiState.restoreMainTarget();
 
             if (scissor)
             {

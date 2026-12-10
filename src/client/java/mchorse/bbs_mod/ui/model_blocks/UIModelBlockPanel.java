@@ -735,7 +735,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
         this.gizmoStencil.pick((int) mc.mouse.getX(), (int) (h - mc.mouse.getY()), Math.round(BBSSettings.gizmoHoverTolerance.get() * BBSModClient.getGUIScale()), Gizmo.STENCIL_MAX);
         this.gizmoStencil.unbind(this.gizmoStencilMap);
 
-        mc.getFramebuffer().beginWrite(true);
+        mchorse.bbs_mod.utils.GuiState.restoreMainTarget();
     }
 
     private void addCameraController(UIFormPalette palette)

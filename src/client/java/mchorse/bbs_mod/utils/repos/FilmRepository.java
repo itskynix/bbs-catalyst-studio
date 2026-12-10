@@ -4,6 +4,7 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.network.ClientNetwork;
+import mchorse.bbs_mod.network.FilmSyncClient;
 import mchorse.bbs_mod.utils.manager.BackupInfo;
 
 import java.io.File;
@@ -24,6 +25,8 @@ public class FilmRepository implements IRepository<Film>
         if (data != null)
         {
             film.fromData(data);
+
+            FilmSyncClient.loaded(id, film.toData().asMap());
         }
 
         return film;
@@ -48,6 +51,13 @@ public class FilmRepository implements IRepository<Film>
     @Override
     public void save(String id, MapType data)
     {
+        if (FilmSyncClient.isActive(id))
+        {
+            FilmSyncClient.push(id, data);
+
+            return;
+        }
+
         MapType mapType = new MapType();
 
         mapType.putString("id", id);

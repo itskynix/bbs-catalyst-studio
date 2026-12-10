@@ -57,6 +57,8 @@ public class ClientNetwork
     {
         isBBSModOnServer = false;
         crusher.reset();
+        FilmSyncClient.reset();
+        PresenceClient.reset();
     }
 
     public static boolean isIsBBSModOnServer()
@@ -88,38 +90,87 @@ public class ClientNetwork
         BBSClientNetworking.registerReceiver(ServerNetwork.CLIENT_STRUCTURE_CUT, (client, buf) -> handleStructureCut(client, buf));
         BBSClientNetworking.registerReceiver(ServerNetwork.CLIENT_STUDIO_LOCKS, (client, buf) -> handleStudioLocks(client, buf));
         BBSClientNetworking.registerReceiver(ServerNetwork.CLIENT_RECORDING_DENIED, (client, buf) -> handleRecordingDenied(client, buf));
-        BBSClientNetworking.registerReceiver(ServerNetwork.CLIENT_REPLAY_SYNC, (client, buf) -> handleReplaySync(client, buf));
+        BBSClientNetworking.registerReceiver(ServerNetwork.CLIENT_FILM_PATCH_RESULT, (client, buf) -> handleFilmPatchResult(client, buf));
+        BBSClientNetworking.registerReceiver(ServerNetwork.CLIENT_FILM_PATCH, (client, buf) -> handleFilmPatch(client, buf));
+        BBSClientNetworking.registerReceiver(ServerNetwork.CLIENT_FILM_REVISIONS, (client, buf) -> handleFilmRevisions(client, buf));
+        BBSClientNetworking.registerReceiver(ServerNetwork.CLIENT_PRESENCE, (client, buf) -> PresenceClient.receive(buf));
         BBSClientNetworking.registerReceiver(ServerNetwork.CLIENT_ACTIVE_PHYSICS, (client, buf) -> handleActivePhysics(client, buf));
     }
 
-    private static void handleReplaySync(MinecraftClient client, PacketByteBuf buf)
+    private static UIFilmPanel filmPanel()
+    {
+        UIDashboard dashboard = BBSModClient.getDashboardIfCreated();
+
+        return dashboard == null ? null : dashboard.getPanel(UIFilmPanel.class);
+    }
+
+    private static void handleFilmPatchResult(MinecraftClient client, PacketByteBuf buf)
     {
         crusher.receive(buf, (bytes, packetByteBuf) ->
         {
-            String filmId = packetByteBuf.readString();
-            int index = packetByteBuf.readInt();
-            BaseType data = DataStorageUtils.readFromBytes(bytes);
+            BaseType raw = DataStorageUtils.readFromBytes(bytes);
+
+            if (!(raw instanceof MapType map))
+            {
+                return;
+            }
 
             client.execute(() ->
             {
-                UIDashboard dashboard = BBSModClient.getDashboardIfCreated();
-                UIFilmPanel panel = dashboard == null ? null : dashboard.getPanel(UIFilmPanel.class);
+                String film = map.getString("film");
+                FilmSyncClient.Applied applied = FilmSyncClient.result(film, map.getList("results"));
+                UIFilmPanel panel = filmPanel();
 
                 if (panel != null)
                 {
-                    panel.receiveReplaySync(filmId, index, data);
+                    panel.receiveFilmChanges(film, applied, "");
                 }
             });
         });
     }
 
-    public static void sendReplaySync(String filmId, int index, BaseType data)
+    private static void handleFilmPatch(MinecraftClient client, PacketByteBuf buf)
     {
-        crusher.send(MinecraftClient.getInstance().player, ServerNetwork.SERVER_REPLAY_SYNC, data, (packetByteBuf) ->
+        crusher.receive(buf, (bytes, packetByteBuf) ->
         {
-            packetByteBuf.writeString(filmId);
-            packetByteBuf.writeInt(index);
+            BaseType raw = DataStorageUtils.readFromBytes(bytes);
+
+            if (!(raw instanceof MapType map))
+            {
+                return;
+            }
+
+            client.execute(() ->
+            {
+                String film = map.getString("film");
+                FilmSyncClient.Applied applied = FilmSyncClient.broadcast(film, map.getList("sections"));
+                UIFilmPanel panel = filmPanel();
+
+                if (panel != null)
+                {
+                    panel.receiveFilmChanges(film, applied, map.getString("by"));
+                }
+            });
         });
+    }
+
+    private static void handleFilmRevisions(MinecraftClient client, PacketByteBuf buf)
+    {
+        crusher.receive(buf, (bytes, packetByteBuf) ->
+        {
+            BaseType raw = DataStorageUtils.readFromBytes(bytes);
+
+            if (raw instanceof MapType map)
+            {
+                client.execute(() -> FilmSyncClient.revisions(map.getString("film"), map.getMap("revs")));
+            }
+        });
+    }
+
+    public static void sendFilmPatch(MapType request)
+    {
+        crusher.send(MinecraftClient.getInstance().player, ServerNetwork.SERVER_FILM_PATCH, request, (packetByteBuf) ->
+        {});
     }
 
     private static void handleStudioLocks(MinecraftClient client, PacketByteBuf buf)

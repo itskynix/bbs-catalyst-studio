@@ -44,18 +44,22 @@ public class Bufs
         //?}
     }
 
-    public static void upload(VertexBuffer buffer, BufferBuilder builder)
+    public static boolean upload(VertexBuffer buffer, BufferBuilder builder)
     {
         //? if >=1.21 {
         /*BuiltBuffer built = builder.endNullable();
 
-        if (built != null)
+        if (built == null)
         {
-            buffer.upload(built);
+            return false;
         }
+
+        buffer.upload(built);
         *///?} else {
         buffer.upload(builder.end());
         //?}
+
+        return true;
     }
 
     public static class Owned implements AutoCloseable

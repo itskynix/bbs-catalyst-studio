@@ -90,7 +90,7 @@ public class Framebuffer
     {
         Texture texture = this.getMainTexture();
 
-        com.mojang.blaze3d.platform.GlStateManager._viewport(0, 0, texture.width, texture.height);
+        mchorse.bbs_mod.utils.GuiState.syncViewport(0, 0, texture.width, texture.height);
         this.bind();
     }
 

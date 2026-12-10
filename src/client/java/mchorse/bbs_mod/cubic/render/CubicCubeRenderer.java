@@ -14,8 +14,10 @@ import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.interps.Lerps;
 import mchorse.bbs_mod.utils.joml.Matrices;
+import mchorse.bbs_mod.forms.renderers.utils.SliceClipVertexConsumer;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.LightmapTextureManager;
+import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.util.math.MatrixStack;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -57,6 +59,42 @@ public class CubicCubeRenderer implements ICubicRenderer
     protected boolean cpuOverlayActive;
 
     private ShatterField shatter;
+
+    private Vector4f slicePlane;
+    private BufferBuilder sliceTarget;
+    private SliceClipVertexConsumer sliceClip;
+
+    public void setSlicePlane(Vector4f plane)
+    {
+        this.slicePlane = plane;
+        this.sliceTarget = null;
+        this.sliceClip = null;
+    }
+
+    public void endSlice()
+    {
+        if (this.sliceClip != null)
+        {
+            this.sliceClip.end();
+        }
+    }
+
+    private VertexConsumer output(BufferBuilder builder)
+    {
+        if (this.slicePlane == null)
+        {
+            return builder;
+        }
+
+        if (this.sliceTarget != builder)
+        {
+            this.endSlice();
+            this.sliceTarget = builder;
+            this.sliceClip = new SliceClipVertexConsumer(builder, this.slicePlane, 3);
+        }
+
+        return this.sliceClip;
+    }
 
     public void setShatter(ShatterField shatter)
     {
@@ -571,8 +609,10 @@ public class CubicCubeRenderer implements ICubicRenderer
         this.emit(builder, group, this.vertex.x, this.vertex.y, this.vertex.z, vertex.uv.x, vertex.uv.y, normal);
     }
 
-    private void emit(BufferBuilder builder, ModelGroup group, float x, float y, float z, float u, float v, Vector3f normal)
+    private void emit(BufferBuilder target, ModelGroup group, float x, float y, float z, float u, float v, Vector3f normal)
     {
+        VertexConsumer builder = this.output(target);
+
         builder.vertex(x, y, z)
             .color(this.r * group.color.r, this.g * group.color.g, this.b * group.color.b, this.a * group.color.a)
             .texture(u, v)

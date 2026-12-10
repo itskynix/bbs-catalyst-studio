@@ -30,6 +30,7 @@ import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
 import mchorse.bbs_mod.cubic.weld.ModelWeld;
 import mchorse.bbs_mod.cubic.weld.WeldBinding;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.forms.FormMasking;
 import mchorse.bbs_mod.forms.FormTranslucentQueue;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
@@ -64,6 +65,7 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import org.joml.Vector4f;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -711,7 +713,8 @@ public class ModelInstance implements IModelInstance
         ShaderProgram drawShader = explicitWeld ? BBSShaders.getModel() : shader;
         Color cpuOverlay = this.getCpuOverlay(stencilMap, overlay);
 
-        boolean cacheable = RenderFrame.isEnabled();
+        Vector4f slice = cpuSlicePlane(drawShader, new Matrix4f(RenderSystem.getModelViewMatrix()).mul(stack.peek().getPositionMatrix()));
+        boolean cacheable = RenderFrame.isEnabled() && slice == null;
         long key = cacheable ? this.weldKey(model, keys, light, overlay, color, cpuOverlay != null, stencilMap) : 0L;
         WeldGeometryCache.Entry entry = cacheable ? this.weldCache.find(key) : null;
         Set<ModelGroup> cpuGroups;
@@ -726,12 +729,13 @@ public class ModelInstance implements IModelInstance
                 this.captureWelds(bindings, ROOT, model, light, overlay, stencilMap, keys);
             }
 
-            cpuGroups = this.collectCpuGroups(model, bindings, weldedGroups);
+            cpuGroups = slice != null ? this.collectGeometryGroups(model) : this.collectCpuGroups(model, bindings, weldedGroups);
 
             if (!cpuGroups.isEmpty())
             {
                 CubicVAORenderer bake = new CubicVAORenderer(drawShader, this, light, overlay, stencilMap, keys, textureResolver);
 
+                bake.setSlicePlane(slice);
                 bake.setCpuOverlayActive(cpuOverlay != null);
                 bake.setColor(color.r, color.g, color.b, color.a);
                 bake.setWelds(bindings);
@@ -742,6 +746,7 @@ public class ModelInstance implements IModelInstance
                 builder = Bufs.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
                 CubicRenderer.processRenderModel(bake, builder, ROOT, model);
                 bake.finish(builder);
+                bake.endSlice();
             }
 
             if (cacheable)
@@ -758,7 +763,7 @@ public class ModelInstance implements IModelInstance
                     if (builder != null)
                     {
                         entry.vbo.bind();
-                        Bufs.upload(entry.vbo, builder);
+                        entry.hasGeometry = Bufs.upload(entry.vbo, builder);
                         VertexBuffer.unbind();
                         builder = null;
                     }
@@ -860,7 +865,14 @@ public class ModelInstance implements IModelInstance
         {
             buffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
             buffer.bind();
-            Bufs.upload(buffer, builder);
+
+            if (!Bufs.upload(buffer, builder))
+            {
+                VertexBuffer.unbind();
+                buffer.close();
+
+                return;
+            }
         }
         else
         {
@@ -919,6 +931,33 @@ public class ModelInstance implements IModelInstance
         return combined == null ? null : combined.copy();
     }
 
+    private static Vector4f cpuSlicePlane(ShaderProgram shader, Matrix4f toEye)
+    {
+        Vector4f eye = FormMasking.getSlicePlane();
+
+        if (eye == null || shader == null || shader == BBSShaders.getModel())
+        {
+            return null;
+        }
+
+        return new Matrix4f(toEye).transpose().transform(eye);
+    }
+
+    private Set<ModelGroup> collectGeometryGroups(Model model)
+    {
+        Set<ModelGroup> groups = new HashSet<>();
+
+        for (ModelGroup group : model.getAllGroups())
+        {
+            if (group.isVisible() && (!group.cubes.isEmpty() || !group.meshes.isEmpty()))
+            {
+                groups.add(group);
+            }
+        }
+
+        return groups;
+    }
+
     private Set<ModelGroup> collectCpuGroups(Model model, List<WeldBinding> bindings, Set<ModelGroup> weldedGroups)
     {
         Set<ModelGroup> groups = null;
@@ -954,11 +993,13 @@ public class ModelInstance implements IModelInstance
         {
             List<WeldBinding> bindings = this.getWeldBindings();
 
+            Vector4f slice = cpuSlicePlane(shader, RenderSystem.getModelViewMatrix());
+
             if (this.lattice == null && (!bindings.isEmpty() || (this.partialVaos && !this.vaos.isEmpty())))
             {
                 this.renderHybrid(stack, shader, color, light, overlay, stencilMap, keys, textureResolver, model, bindings);
             }
-            else if (this.lattice == null && this.isVAORendered())
+            else if (this.lattice == null && slice == null && this.isVAORendered())
             {
                 CubicVAORenderer renderProcessor = new CubicVAORenderer(shader, this, light, overlay, stencilMap, keys, textureResolver);
 
@@ -976,12 +1017,14 @@ public class ModelInstance implements IModelInstance
                 renderProcessor.setColor(color.r, color.g, color.b, color.a);
                 renderProcessor.setShatter(this.shatterFx == null ? null : ShatterField.forBones(this.shatterFx, stack.peek().getPositionMatrix()));
                 renderProcessor.setLattice(this.lattice);
+                renderProcessor.setSlicePlane(slice);
                 RenderSystem.setShader(() -> shader);
 
                 BufferBuilder builder;
 
                 builder = Bufs.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
                 CubicRenderer.processRenderModel(renderProcessor, builder, stack, model);
+                renderProcessor.endSlice();
 
                 int previousOverlay = cpuOverlay != null ? FormOverlay.bind(cpuOverlay) : 0;
 
