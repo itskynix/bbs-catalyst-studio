@@ -363,3 +363,12 @@ if (!excludedMixins.isEmpty()) {
 if (buildStage != "PUBLIC") {
 	tasks.named("remapJar") { archiveClassifier = buildStage }
 }
+
+tasks.register('packetCrusherTest', JavaExec) {
+	group = 'verification'
+	description = 'Checks chunked packet reassembly limits without starting Minecraft.'
+	dependsOn tasks.named('testClasses')
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'mchorse.bbs_mod.network.PacketCrusherTest'
+}
+tasks.named('check') { dependsOn tasks.named('packetCrusherTest') }

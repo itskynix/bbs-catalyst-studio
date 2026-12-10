@@ -13,7 +13,19 @@ public class SafeWrite
 {
     public static final String TEMP = ".tmp";
 
+    private static final java.util.concurrent.ConcurrentHashMap<String, Object> LOCKS = new java.util.concurrent.ConcurrentHashMap<>();
+
     public static void write(IDataStorage storage, File file, MapType data) throws IOException
+    {
+        Object lock = LOCKS.computeIfAbsent(file.getAbsolutePath(), (path) -> new Object());
+
+        synchronized (lock)
+        {
+            writeLocked(storage, file, data);
+        }
+    }
+
+    private static void writeLocked(IDataStorage storage, File file, MapType data) throws IOException
     {
         File parent = file.getParentFile();
 
@@ -22,7 +34,7 @@ public class SafeWrite
             throw new IOException("Can't create the folder " + parent);
         }
 
-        File temp = new File(parent, file.getName() + TEMP);
+        File temp = new File(parent, file.getName() + "." + Long.toHexString(System.nanoTime()) + TEMP);
 
         try
         {

@@ -10,7 +10,8 @@ import net.minecraft.util.Identifier;
 import java.io.ByteArrayOutputStream;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.HashMap;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Consumer;
 
@@ -20,9 +21,22 @@ public abstract class PacketCrusher
 
     public static final int MAX_TOTAL_CHUNKS = 4_000;
     public static final int MAX_ASSEMBLED_SIZE = 32 * 1024 * 1024;
+    public static final int MAX_OPEN_TRANSFERS = 8;
 
-    private Map<Integer, ByteArrayOutputStream> chunks = new HashMap<>();
+    private Map<Integer, Transfer> chunks = new LinkedHashMap<>();
     private int counter;
+
+    private static class Transfer
+    {
+        public final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        public final int total;
+        public int next;
+
+        public Transfer(int total)
+        {
+            this.total = total;
+        }
+    }
 
     public void reset()
     {
@@ -37,14 +51,43 @@ public abstract class PacketCrusher
         int total = buf.readInt();
         int size = buf.readInt();
 
-        if (total <= 0 || total > MAX_TOTAL_CHUNKS || size < 0 || size > BUFFER_SIZE || index < 0 || index >= total)
+        if (total <= 0 || total > MAX_TOTAL_CHUNKS || size < 0 || size > BUFFER_SIZE || index < 0 || index >= total || size > buf.readableBytes())
         {
+            this.chunks.remove(id);
+
             return;
         }
 
-        long declaredAssembledSize = (long) total * (long) BUFFER_SIZE;
+        if ((long) total * (long) BUFFER_SIZE > MAX_ASSEMBLED_SIZE + BUFFER_SIZE)
+        {
+            this.chunks.remove(id);
 
-        if (declaredAssembledSize > MAX_ASSEMBLED_SIZE)
+            return;
+        }
+
+        Transfer transfer = this.chunks.get(id);
+
+        if (transfer == null)
+        {
+            if (index != 0)
+            {
+                return;
+            }
+
+            while (this.chunks.size() >= MAX_OPEN_TRANSFERS)
+            {
+                Iterator<Integer> oldest = this.chunks.keySet().iterator();
+
+                oldest.next();
+                oldest.remove();
+            }
+
+            transfer = new Transfer(total);
+
+            this.chunks.put(id, transfer);
+        }
+
+        if (transfer.total != total || transfer.next != index)
         {
             this.chunks.remove(id);
 
@@ -54,13 +97,11 @@ public abstract class PacketCrusher
         byte[] bytes = new byte[size];
 
         buf.readBytes(bytes);
+        transfer.bytes.writeBytes(bytes);
 
-        int initialCapacity = (int) Math.min(declaredAssembledSize, MAX_ASSEMBLED_SIZE);
-        ByteArrayOutputStream map = this.chunks.computeIfAbsent(id, (k) -> new ByteArrayOutputStream(initialCapacity));
+        transfer.next += 1;
 
-        map.writeBytes(bytes);
-
-        if (map.size() > MAX_ASSEMBLED_SIZE)
+        if (transfer.bytes.size() > MAX_ASSEMBLED_SIZE)
         {
             this.chunks.remove(id);
 
@@ -69,7 +110,9 @@ public abstract class PacketCrusher
 
         if (index == total - 1)
         {
-            byte[] finalBytes = map.toByteArray();
+            byte[] finalBytes = transfer.bytes.toByteArray();
+
+            this.chunks.remove(id);
 
             if (finalBytes.length == 1 && finalBytes[0] == 69)
             {
@@ -77,7 +120,6 @@ public abstract class PacketCrusher
             }
 
             receiver.receiveBuffer(finalBytes, buf);
-            this.chunks.remove(id);
         }
     }
 

@@ -25,6 +25,8 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
  */
 public class BBSNetworking
 {
+    public static final int PROTOCOL = 1;
+
     public interface ServerReceiver
     {
         void receive(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf);

@@ -255,11 +255,41 @@ public class ActionManager
         }
     }
 
+    public boolean isParticipant(java.util.UUID player)
+    {
+        for (ServerPlayerEntity recorder : this.recorders.keySet())
+        {
+            if (recorder.getUuid().equals(player))
+            {
+                return true;
+            }
+        }
+
+        for (ActionPlayer next : this.players)
+        {
+            if (next.isPlayedBy(player))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private boolean isForeignChange()
+    {
+        java.util.UUID cause = ChangeCause.get();
+
+        return cause != null && !this.isParticipant(cause);
+    }
+
     public void changedBlock(BlockPos pos, BlockState state, BlockEntity blockEntity)
     {
+        boolean foreign = this.isForeignChange();
+
         for (DamageControl control : this.dc.values())
         {
-            control.addBlock(pos, state, blockEntity);
+            control.addBlock(pos, state, blockEntity, foreign);
         }
     }
 
@@ -273,6 +303,11 @@ public class ActionManager
 
     public void spawnedEntity(Entity entity)
     {
+        if (this.dc.isEmpty() || this.isForeignChange())
+        {
+            return;
+        }
+
         for (DamageControl control : this.dc.values())
         {
             control.addEntity(entity);

@@ -309,6 +309,16 @@ public class ActionPlayer
         return this.serverPlayer != null && player != null && this.serverPlayer.getUuid().equals(player.getUuid());
     }
 
+    public String getPlayerName()
+    {
+        return this.serverPlayer == null ? "" : this.serverPlayer.getGameProfile().getName();
+    }
+
+    public boolean isPlayedBy(java.util.UUID player)
+    {
+        return this.serverPlayer != null && player != null && this.serverPlayer.getUuid().equals(player);
+    }
+
     private void refreshPlayer()
     {
         if (this.serverPlayer == null)
