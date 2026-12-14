@@ -48,6 +48,7 @@ public class BBSSettings {
 	public static ValueStringKeys disabledMorphFormCategories;
 	public static ValueInt listSortMode;
 	public static ValueInt detailsTabStyle;
+	public static ValueBoolean cineBarBridge;
 	public static ValueFloat detailsSplit;
 	public static ValueBoolean detailsBoneNames;
 	public static ValueBoolean settingsSidebarAlphabetical;
@@ -685,6 +686,8 @@ public class BBSSettings {
 		listSortMode.invisible();
 		detailsTabStyle = builder.getInt("details_tab_style", 1, 0, 2);
 		detailsTabStyle.invisible();
+		cineBarBridge = builder.getBoolean("cinebar_bridge", false);
+		cineBarBridge.invisible();
 		detailsSplit = builder.getFloat("details_split", 0.5F, 0.2F, 0.8F);
 		detailsSplit.invisible();
 		detailsBoneNames = builder.getBoolean("details_bone_names", false);

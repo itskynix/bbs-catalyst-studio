@@ -494,6 +494,8 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.onOpen(this::pickUpRecording);
         this.onAppear(this::enterEditing);
         this.onDisappear(this::leaveEditing);
+        this.onDisappear(() -> this.replayEditor.closeCineBar());
+        this.onClose(() -> this.replayEditor.closeCineBar());
         this.onClose(this::leaveScreen);
         this.onClose(() -> StudioLocks.sendEditing("", -1));
         this.onClose(() -> BBSRendering.setGreenScreen(false));

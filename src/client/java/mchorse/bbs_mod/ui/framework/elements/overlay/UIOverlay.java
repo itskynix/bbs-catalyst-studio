@@ -129,7 +129,7 @@ public class UIOverlay extends UIElement
         panel.setEnabled(true);
 
         Flex flex = panel.getFlex();
-        Vector2i offset = offsets.get(panel.getClass().getSimpleName());
+        Vector2i offset = offsets.get(panel.getMemoryKey());
 
         panel.setInitialOffset(flex.x.offset, flex.y.offset);
         panel.setupResize();
@@ -140,7 +140,7 @@ public class UIOverlay extends UIElement
             flex.y.offset = offset.y;
         }
 
-        Vector2i size = sizes.get(panel.getClass().getSimpleName());
+        Vector2i size = sizes.get(panel.getMemoryKey());
 
         if (size != null && panel.isResizable())
         {
@@ -159,7 +159,7 @@ public class UIOverlay extends UIElement
     {
         for (UIOverlayPanel panel : context.menu.getRoot().getChildren(UIOverlayPanel.class))
         {
-            if (!(panel.getParent() instanceof UIOverlay overlay) || !overlay.closing)
+            if (panel.isModal() && (!(panel.getParent() instanceof UIOverlay overlay) || !overlay.closing))
             {
                 return true;
             }
@@ -228,13 +228,13 @@ public class UIOverlay extends UIElement
 
             Vector2i offset = new Vector2i(element.getFlex().x.offset, element.getFlex().y.offset);
 
-            offsets.put(element.getClass().getSimpleName(), offset);
+            offsets.put(element.getMemoryKey(), offset);
 
             if (element.wasResized())
             {
                 Vector2i size = new Vector2i(element.getFlex().w.offset, element.getFlex().h.offset);
 
-                sizes.put(element.getClass().getSimpleName(), size);
+                sizes.put(element.getMemoryKey(), size);
             }
         }
     }

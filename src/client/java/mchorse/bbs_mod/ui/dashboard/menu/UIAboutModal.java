@@ -17,7 +17,7 @@ public class UIAboutModal extends UIOverlayPanel
     public static final int WIDTH = 340;
     public static final int HEIGHT = 244;
 
-    private static final String CREDITS = "Kynix • McHorse, Wemppy, qualet, Glaxium";
+    private static final String CREDITS = "Kynix • McHorse, Wemppy, qualet, KaanMuti, Glaxium";
 
     private final UIButton changelog;
 

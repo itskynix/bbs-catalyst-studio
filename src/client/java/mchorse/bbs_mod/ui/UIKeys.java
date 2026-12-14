@@ -608,6 +608,7 @@ public class UIKeys
     public static final IKey CREDITS_ROLE_MCHORSE = L10n.lang("bbs.credits.role.mchorse");
     public static final IKey CREDITS_ROLE_WEMPPY = L10n.lang("bbs.credits.role.wemppy");
     public static final IKey CREDITS_ROLE_QUALETT = L10n.lang("bbs.credits.role.qualett");
+    public static final IKey CREDITS_ROLE_KAANMUTI = L10n.lang("bbs.credits.role.kaanmuti");
     public static final IKey CREDITS_ROLE_GLAXIUM = L10n.lang("bbs.credits.role.glaxium");
     public static final IKey CREDITS_LICENSE_MIT = L10n.lang("bbs.credits.license.mit");
     public static final IKey CREDITS_CONTRIBUTIONS = L10n.lang("bbs.credits.contributions");

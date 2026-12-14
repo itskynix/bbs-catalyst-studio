@@ -1013,6 +1013,7 @@ public class BBSModClient implements ClientModInitializer
         });
 
         ClientLifecycleEvents.CLIENT_STOPPING.register((e) -> BBSResources.stopWatchdog());
+        ClientLifecycleEvents.CLIENT_STOPPING.register((e) -> mchorse.bbs_mod.cinebar.CineBridgeServer.stop());
 
         ClientLifecycleEvents.CLIENT_STOPPING.register((e) ->
         {
@@ -1039,6 +1040,7 @@ public class BBSModClient implements ClientModInitializer
         ClientLifecycleEvents.CLIENT_STARTED.register((e) ->
         {
             BBSRendering.setupFramebuffer();
+            mchorse.bbs_mod.cinebar.CineBridgeServer.start();
 
             minecraftSourcePack = new MinecraftSourcePack();
 

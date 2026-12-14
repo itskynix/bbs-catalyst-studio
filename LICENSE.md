@@ -3,6 +3,7 @@ MIT License
 Copyright (c) 2025 McHorse
 Copyright (c) 2026 Wemppy (BBS FS)
 Copyright (c) 2026 Kynix (BBS CS / Catalyst Studio)
+Copyright (c) 2026 KaanMuti (AI CommandBar / CineBar)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
