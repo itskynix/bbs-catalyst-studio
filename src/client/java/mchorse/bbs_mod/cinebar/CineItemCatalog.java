@@ -935,7 +935,6 @@ public final class CineItemCatalog
 
     public static final List<String> BUILTIN_PARTICLES = CineParticleLibrary.BUNDLED;
 
-    public static final String AI_PART_PREFIX = "ai: ";
 
     private static final Map<Action, CineParticleLibrary.Resolved> RESOLVED = new java.util.IdentityHashMap<>();
 
@@ -956,7 +955,7 @@ public final class CineItemCatalog
         String id = options.get("id");
         String label = resolved.vanilla() ? resolved.effect() + (resolved.args().isEmpty() ? "" : " " + resolved.args()) : resolved.effect();
 
-        return AI_PART_PREFIX + label + " @ " + (bone.isEmpty() ? "root" : bone) + (id == null || id.isEmpty() ? "" : " #" + id);
+        return label.replace("minecraft:", "") + " @ " + (bone.isEmpty() ? "root" : bone) + (id == null || id.isEmpty() ? "" : " #" + id);
     }
 
     private static void applyParticle(Replay replay, Action action, float tick)
@@ -1198,7 +1197,7 @@ public final class CineItemCatalog
             {
                 Form form = part.getForm();
 
-                if (form == null || !form.name.get().startsWith(AI_PART_PREFIX)) continue;
+                if (form == null || !CineNames.isScripted(form)) continue;
 
                 boolean empty = true;
 
@@ -1274,11 +1273,11 @@ public final class CineItemCatalog
             boolean all = key.equals("all") || key.equals("*");
             boolean matches = all || bone.equals(key) || name.endsWith("#" + key) || formEffect.equals(key)
                 || formEffect.equals("minecraft:" + key) || formEffect.equals("cine_" + key) || formEffect.startsWith("cine_" + key + "_")
-                || name.startsWith(AI_PART_PREFIX + key + " ");
+                || (CineNames.isScripted(form) && name.startsWith(key.replace("minecraft:", "") + " "));
 
             if (matches && !fx.isEmpty())
             {
-                matches = formEffect.equals(fx) || formEffect.equals("minecraft:" + fx) || formEffect.equals("cine_" + fx) || formEffect.startsWith("cine_" + fx + "_") || name.startsWith(AI_PART_PREFIX + fx + " ");
+                matches = formEffect.equals(fx) || formEffect.equals("minecraft:" + fx) || formEffect.equals("cine_" + fx) || formEffect.startsWith("cine_" + fx + "_") || (CineNames.isScripted(form) && name.startsWith(fx.replace("minecraft:", "") + " "));
             }
 
             if (matches) result.add(candidate);
@@ -1477,7 +1476,7 @@ public final class CineItemCatalog
 
         clip.tick.set(Math.max(0, Math.round(tick)));
         clip.duration.set(duration);
-        clip.title.set("ai:" + type);
+        CineNames.tag(clip, type);
 
         if (clip instanceof IdleClip idle && values.length >= 6)
         {
@@ -1593,7 +1592,7 @@ public final class CineItemCatalog
 
         driver.tick.set(start);
         driver.duration.set(duration);
-        driver.title.set("ai:orbit driver");
+        CineNames.tag(driver, "orbit_driver");
         insertDriver(driver.yaw, 0F, 0D);
         insertDriver(driver.pitch, 0F, 0D);
         insertDriver(driver.z, 0F, 0D);
@@ -1610,7 +1609,7 @@ public final class CineItemCatalog
 
         orbit.tick.set(start);
         orbit.duration.set(duration);
-        orbit.title.set("ai:camOrbitMove");
+        CineNames.tag(orbit, "orbit_move");
         orbit.distance.set((float) d1);
         orbit.yaw.set((float) (values[2] + bodyYaw));
         orbit.pitch.set((float) -e1);
@@ -1662,7 +1661,7 @@ public final class CineItemCatalog
         OrbitClip orbit = (OrbitClip) BBSMod.getFactoryCameraClips().create(Link.bbs("orbit"));
         orbit.tick.set(start);
         orbit.duration.set(duration);
-        orbit.title.set("ai:shot " + shot);
+        CineNames.tag(orbit, shot + "_shot");
         orbit.distance.set(Math.max(0.8F, distance));
         orbit.yaw.set(yaw);
         orbit.pitch.set(-elevation);
@@ -1675,7 +1674,7 @@ public final class CineItemCatalog
             driver = (KeyframeClip) BBSMod.getFactoryCameraClips().create(Link.bbs("keyframe"));
             driver.tick.set(start);
             driver.duration.set(duration);
-            driver.title.set("ai:shot driver");
+            CineNames.tag(driver, "shot_driver");
             insertDriver(driver.yaw, 0F, 0D);
             insertDriver(driver.pitch, 0F, 0D);
             insertDriver(driver.z, 0F, 0D);
@@ -1715,7 +1714,7 @@ public final class CineItemCatalog
 
         path.tick.set(Math.max(0, Math.round(tick)));
         path.duration.set(duration);
-        path.title.set("ai:path");
+        CineNames.tag(path, "path");
         CineEasingSpec pathEasing = CineEasingSpec.parseOrDefault(easing, CineEasingSpec.DEFAULT);
         pathEasing.applyTo(path.interpolationPoint);
         pathEasing.applyTo(path.interpolationAngle);
@@ -1740,7 +1739,7 @@ public final class CineItemCatalog
 
     public static boolean cameraRelative = true;
 
-    private static double[] toWorld(Replay replay, float tick, double x, double y, double z)
+    static double[] toWorld(Replay replay, float tick, double x, double y, double z)
     {
         if (!cameraRelative || replay == null)
         {
@@ -1772,7 +1771,7 @@ public final class CineItemCatalog
             int from = clip.tick.get();
             int end = from + clip.duration.get();
 
-            if (clip.title.get().startsWith("ai:") && from < start && end > start)
+            if (clip.scripted.get() && from < start && end > start)
             {
                 clip.duration.set(Math.max(1, start - from));
             }
@@ -1811,7 +1810,7 @@ public final class CineItemCatalog
 
         clip.tick.set(start);
         clip.duration.set(duration);
-        clip.title.set("ai:look " + target);
+        CineNames.tag(clip, "look_" + target);
 
         boolean relative = cameraRelative;
         cameraRelative = true;
@@ -1896,7 +1895,7 @@ public final class CineItemCatalog
         return (float) Math.max(CineCameraSafety.MIN_DISTANCE, safe);
     }
 
-    private static double bodyYaw(Replay replay, float tick)
+    static double bodyYaw(Replay replay, float tick)
     {
         return replay == null ? 0D : replay.keyframes.bodyYaw.interpolate(tick, 0D);
     }
@@ -2264,7 +2263,7 @@ public final class CineItemCatalog
 
         for (Replay candidate : film.replays.getList())
         {
-            if (candidate == block || candidate.label.get().startsWith(CineBlockEngine.PREFIX)) continue;
+            if (candidate == block || CineNames.isScripted(candidate.form.get())) continue;
 
             if (name != null && !name.isBlank())
             {

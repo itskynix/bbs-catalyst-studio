@@ -1,5 +1,8 @@
 package mchorse.bbs_mod.cinebar;
 
+import mchorse.bbs_mod.camera.data.Position;
+import mchorse.bbs_mod.camera.clips.overwrite.DollyClip;
+import mchorse.bbs_mod.camera.clips.overwrite.IdleClip;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.camera.clips.fx.CinematicEffectsClip;
 import mchorse.bbs_mod.camera.clips.fx.ColorGradeClip;
@@ -43,6 +46,7 @@ public final class CineCameraEngine
     private static final Pattern NAMED = Pattern.compile("^([A-Za-z_][A-Za-z0-9_]*)\\s*=\\s*(.+)$");
 
     private static final Map<String, String> COMMANDS = new LinkedHashMap<>();
+    private static final java.util.Set<String> PLACEMENT = java.util.Set.of("x", "y", "z", "yaw", "pitch");
 
     static
     {
@@ -69,6 +73,8 @@ public final class CineCameraEngine
         COMMANDS.put("audio", "audio");
         COMMANDS.put("music", "audio");
         COMMANDS.put("marker", "marker");
+        COMMANDS.put("clip", "clip");
+        COMMANDS.put("action", "action");
     }
 
     private static final Map<String, String> FX_IDS = Map.ofEntries(
@@ -115,6 +121,7 @@ public final class CineCameraEngine
         return switch (action.kind)
         {
             case "marker" -> 0;
+            case "clip", "action" -> duration(action, 1);
             case "fx", "eye", "track", "subtitle", "audio", "postfx" -> duration(action, 1);
             default -> duration(action, 0);
         };
@@ -127,13 +134,13 @@ public final class CineCameraEngine
             return Math.abs(subtitle.backgroundOffset.get() - AI_SUBTITLE_TAG) < 0.00001F;
         }
 
-        return clip.title.get().startsWith("ai:");
+        return clip.scripted.get();
     }
 
     public static List<String> commandNames()
     {
         return List.of("fxLetterbox", "fxVignette", "fxShake", "fxColorGrade", "fxMotionBlur", "fxGrain", "fxLens", "fxWobble",
-            "fxBlink", "fxCinematic", "postFx", "fxSpeedLines", "fx", "camFovPunch", "camDollyZoom", "camSlowMo", "camEye", "camTrack", "subtitle", "audio", "marker");
+            "fxBlink", "fxCinematic", "postFx", "fxSpeedLines", "fx", "camFovPunch", "camDollyZoom", "camSlowMo", "camEye", "camTrack", "subtitle", "audio", "marker", "clip", "action");
     }
 
     public static boolean isCinemaCommand(String expr)
@@ -200,6 +207,10 @@ public final class CineCameraEngine
                 duration(a, 1);
             }
             case "marker" -> require(a.args.size() >= 1, "marker(\"label\" [, color]) expects a label");
+            case "clip", "action" -> {
+                require(a.args.size() >= 2, a.kind + "(\"name\", duration, setting=value, ...) expects a clip name and a duration");
+                configure(a, duration(a, 1));
+            }
             case "fx" -> {
                 require(a.args.size() >= 2, "fx(\"type\", duration, channel=value, ...) expects a type and a duration");
                 require(FX_IDS.containsKey(a.args.get(0).toLowerCase(Locale.ROOT)), "unknown fx type '" + a.args.get(0) + "' (" + String.join(", ", FX_IDS.keySet()) + ")");
@@ -237,6 +248,8 @@ public final class CineCameraEngine
         switch (action.kind)
         {
             case "marker" -> applyMarker(film, action, start);
+            case "clip" -> addClip(film, place(configure(action, duration(action, 1)), activeReplay, action, start), start, duration(action, 1), action);
+            case "action" -> addAction(activeReplay, configure(action, duration(action, 1)), start, duration(action, 1), action);
             case "letterbox" -> addClip(film, letterbox(action), start, duration(action, 0), action);
             case "vignette" -> addClip(film, vignette(action), start, duration(action, 0), action);
             case "shake" -> addClip(film, shake(action), start, duration(action, 0), action);
@@ -587,13 +600,72 @@ public final class CineCameraEngine
         {
             for (FilmMarker old : List.copyOf(film.markers.getList()))
             {
-                if (old.tick.get() == tick && old.title.get().equals("ai:" + label)) film.markers.remove(old);
+                if (old.tick.get() == tick && old.scripted.get() && old.title.get().equals(label)) film.markers.remove(old);
             }
 
             FilmMarker marker = film.markers.addMarker(tick);
 
-            marker.title.set("ai:" + label);
+            marker.title.set(label);
+            marker.scripted.set(true);
             if (!color.isEmpty()) marker.color.set(color(color));
+        });
+    }
+
+    private static Clip configure(ParsedCinemaAction action, int duration)
+    {
+        boolean isAction = action.kind.equals("action");
+        Clip clip = CineClipFields.create(action.arg(0, ""), isAction);
+
+        for (Map.Entry<String, String> option : action.options.entrySet())
+        {
+            if (!isAction && PLACEMENT.contains(option.getKey()) && hasPosition(clip))
+            {
+                continue;
+            }
+
+            CineClipFields.set(clip, option.getKey(), option.getValue(), duration);
+        }
+
+        return clip;
+    }
+
+    private static boolean hasPosition(Clip clip)
+    {
+        return clip instanceof IdleClip || clip instanceof DollyClip;
+    }
+
+    private static Clip place(Clip clip, Replay replay, ParsedCinemaAction action, int tick)
+    {
+        if (replay == null || !hasPosition(clip))
+        {
+            return clip;
+        }
+
+        Position position = clip instanceof IdleClip idle ? idle.position.get() : ((DollyClip) clip).position.get();
+        double[] world = CineItemCatalog.toWorld(replay, tick, action.value(Integer.MAX_VALUE, "x", 0D), action.value(Integer.MAX_VALUE, "y", 1.5D), action.value(Integer.MAX_VALUE, "z", 3.5D));
+        float yaw = (float) (CineItemCatalog.bodyYaw(replay, tick) + action.value(Integer.MAX_VALUE, "yaw", 180D));
+
+        position.point.set(world[0], world[1], world[2]);
+        position.angle.set(yaw, (float) action.value(Integer.MAX_VALUE, "pitch", 0D));
+
+        return clip;
+    }
+
+    private static void addAction(Replay replay, Clip clip, int tick, int duration, ParsedCinemaAction action)
+    {
+        if (replay == null)
+        {
+            throw new IllegalArgumentException("Action clips need a selected character.");
+        }
+
+        clip.tick.set(tick);
+        clip.duration.set(Math.max(1, duration));
+        CineNames.tag(clip, action.arg(0, ""));
+
+        BaseValue.edit(replay, (values) ->
+        {
+            clip.layer.set(replay.actions.findFreeLayer(clip));
+            replay.actions.addClip(clip);
         });
     }
 
@@ -616,7 +688,7 @@ public final class CineCameraEngine
 
         if (!(clip instanceof SubtitleClip))
         {
-            clip.title.set("ai:" + action.kind);
+            CineNames.tag(clip, action.kind);
         }
         else
         {

@@ -26,7 +26,6 @@ import java.util.Map;
 
 public final class CineWorldActions
 {
-    public static final String PREFIX = "ai:";
     private static final int MAX_BLOCKS = 512;
 
     private CineWorldActions()
@@ -373,7 +372,7 @@ public final class CineWorldActions
     {
         clip.tick.set(Math.max(0, Math.round(tick)));
         clip.duration.set(1);
-        clip.title.set(PREFIX + title);
+        CineNames.tag(clip, title);
 
         return clip;
     }
@@ -400,7 +399,7 @@ public final class CineWorldActions
             {
                 int start = clip.tick.get();
 
-                if (clip.title.get().startsWith(PREFIX) && start >= from - 0.001F && start <= to + 0.001F)
+                if (clip.scripted.get() && start >= from - 0.001F && start <= to + 0.001F)
                 {
                     replay.actions.remove(clip);
                 }

@@ -26,9 +26,9 @@ public final class CineClearAll
         "   (karakter 0. tick'teki yerinde ve yonunde birakilir)",
         " - Elindeki esya / zirh keyframe'leri (ELLE koydugun esyalar da dahil)",
         " - Tum aksiyon klipleri (blok kirma/koyma, ses, komut, saat/hava - ELLE eklediklerin de dahil)",
-        " - Komut cubugunun ekledigi partikel parcalari (\"ai:\" ile baslayanlar)",
-        " - Komut cubugunun ekledigi bloklar (giyilen bloklar ve \"ai:block:\" blok aktorleri)",
-        " - Komut cubugunun ekledigi kamera/FX/ses/altyazi klipleri ve \"ai:\" marker'lari",
+        " - SineBar'in ekledigi partikel parcalari",
+        " - SineBar'in ekledigi bloklar ve blok aktorleri",
+        " - SineBar'in ekledigi kamera, efekt, ses ve altyazi klipleri ile isaretler",
         "",
         "KORUNANLAR: karakterin kendisi ve formu, elle ekledigin govde parcalari,",
         "elle yaptigin kamera klipleri, diger karakterler.",
@@ -96,7 +96,7 @@ public final class CineClearAll
                 {
                     Form form = part.getForm();
 
-                    if (form != null && (form.name.get().startsWith(CineItemCatalog.AI_PART_PREFIX) || form.name.get().startsWith(CineBlockEngine.PREFIX)))
+                    if (form != null && CineNames.isScripted(form))
                     {
                         root.parts.removeBodyPart(part);
                         counts[3]++;
@@ -120,7 +120,7 @@ public final class CineClearAll
 
                 for (Replay block : List.copyOf(film.replays.getList()))
                 {
-                    if (block != replay && block.label.get().startsWith(CineBlockEngine.PREFIX))
+                    if (block != replay && CineNames.isScripted(block.form.get()))
                     {
                         film.replays.remove(block);
                         counts[3]++;
@@ -129,7 +129,7 @@ public final class CineClearAll
 
                 for (FilmMarker marker : List.copyOf(film.markers.getList()))
                 {
-                    if (marker.title.get().startsWith("ai:"))
+                    if (marker.scripted.get())
                     {
                         film.markers.remove(marker);
                         counts[5]++;
@@ -139,8 +139,8 @@ public final class CineClearAll
         }
 
         return "Temizlendi: " + counts[0] + " hareket/esya keyframe, " + counts[1] + " ozellik izi (poz vb.), "
-            + counts[2] + " aksiyon klibi, " + counts[3] + " AI partikel/blok, " + counts[4] + " AI kamera/FX/altyazi klibi, "
-            + counts[5] + " AI marker. "
+            + counts[2] + " aksiyon klibi, " + counts[3] + " partikel ve blok, " + counts[4] + " kamera, efekt ve altyazi klibi, "
+            + counts[5] + " isaret. "
             + "Karakter 0. tick'teki yerinde birakildi.";
     }
 }

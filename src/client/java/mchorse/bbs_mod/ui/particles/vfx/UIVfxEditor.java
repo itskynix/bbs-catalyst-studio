@@ -1175,7 +1175,7 @@ public class UIVfxEditor extends UIElement
             case CONE -> "Koni";
             case BOX -> "Kutu";
             case DISC -> "Disk / Çember";
-            case MODEL_SURFACE -> "Model Yüzeyi / Kemik";
+            case MODEL_SURFACE -> "Model yüzeyi ve kemik";
         };
     }
 

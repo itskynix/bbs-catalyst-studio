@@ -8,7 +8,7 @@ public enum VideoCodec
     H264("h264", IKey.raw("H.264 / AVC (Broad Compatibility)"), "libx264"),
     H265("h265", IKey.raw("H.265 / HEVC (High Efficiency)"), "libx265"),
     AV1("av1", IKey.raw("AV1 (Next-Gen Open Codec)"), "libsvtav1"),
-    PRORES("prores", IKey.raw("Apple ProRes (Master / Editing)"), "prores_ks"),
+    PRORES("prores", IKey.raw("Apple ProRes (Master)"), "prores_ks"),
     VP9("vp9", IKey.raw("VP9 (WebM)"), "libvpx-vp9"),
     GIF("gif", IKey.raw("GIF (Palettegen Animation)"), "gif"),
     PNG("png", IKey.raw("PNG Sequence (Lossless Image Frames)"), "png");

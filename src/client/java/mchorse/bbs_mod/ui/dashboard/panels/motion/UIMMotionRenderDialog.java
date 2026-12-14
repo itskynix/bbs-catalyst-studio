@@ -54,7 +54,7 @@ public class UIMMotionRenderDialog extends UIOverlayPanel
         this.formatSelector = new UICirculate((b) -> {});
         this.formatSelector.addLabel(IKey.raw("PNG Sequence"));
         this.formatSelector.addLabel(IKey.raw("MOV (ProRes 4444 / Transparent)"));
-        this.formatSelector.addLabel(IKey.raw("MOV (QuickTime Animation / Alpha)"));
+        this.formatSelector.addLabel(IKey.raw("MOV (QuickTime Animation with alpha)"));
         this.formatSelector.h(20);
 
         this.transparentToggle = new UIToggle(UIKeys.MMOTION_RENDER_TRANSPARENT, false, (b) ->

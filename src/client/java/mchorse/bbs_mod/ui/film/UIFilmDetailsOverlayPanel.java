@@ -50,7 +50,7 @@ public class UIFilmDetailsOverlayPanel extends UIOverlayPanel
         this.description.background().wrap(true).padding(8);
         this.description.h(68).expand();
 
-        UILabel fpsHeading = UI.label(mchorse.bbs_mod.l10n.keys.IKey.raw("Timebase / FPS:")).color(Colors.LIGHTER_GRAY);
+        UILabel fpsHeading = UI.label(mchorse.bbs_mod.l10n.keys.IKey.raw("FPS:")).color(Colors.LIGHTER_GRAY);
         mchorse.bbs_mod.ui.framework.elements.input.UITrackpad fpsTrackpad = new mchorse.bbs_mod.ui.framework.elements.input.UITrackpad((v) -> this.film.fps.set(v.intValue()));
         fpsTrackpad.limit(1, 240, true).setValue(this.film.fps.get());
         mchorse.bbs_mod.ui.framework.elements.buttons.UIButton fps24 = new mchorse.bbs_mod.ui.framework.elements.buttons.UIButton(mchorse.bbs_mod.l10n.keys.IKey.raw("24"), (b) -> fpsTrackpad.setValue(24));

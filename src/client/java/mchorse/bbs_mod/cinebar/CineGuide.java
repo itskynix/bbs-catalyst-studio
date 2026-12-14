@@ -94,7 +94,7 @@ public final class CineGuide
             Actor space: x = to the actor's right, y = up from the feet, z = in front of the actor (blocks).
             The camera is kept out of blocks and above the ground automatically; points farther than 30 blocks are pulled in.
             Every new camera command ends the previous one, so give each shot the length until the next shot.
-            BEST CHOICE - camLook(ticks, x, y, z [, x2, y2, z2] [, "head"|"chest"|"feet"] [, "easing"])
+            camLook(ticks, x, y, z [, x2, y2, z2] [, "head"|"chest"|"feet"] [, "easing"])
               camera moves from point 1 to point 2 and ALWAYS aims at the actor, even while it walks. No yaw/pitch math needed.
               Good values: closeup 0,1.6,1.8 | medium 0,1.5,3.5 | wide 0,2.5,7 | over-shoulder -0.6,1.8,-1.5 |
               side 3,1.4,0 | low hero angle 0,0.4,2.5 "head" | top-down 0,6,1 | behind (follow) 0,1.8,-4
@@ -105,7 +105,7 @@ public final class CineGuide
             camPath(ticks, x1,y1,z1,yaw1,pitch1, x2,y2,z2,yaw2,pitch2, ... [, "easing"])   (actor space points; yaw relative to the actor)
             camMove(ticks, x1,y1,z1,yaw1,pitch1, x2,y2,z2,yaw2,pitch2 [, fov1, fov2])
             camFov(ticks, fov)  camDolly(ticks, distance, yaw, elevation)  camera("idle", ticks, x, y, z, yaw, pitch)
-            Rules: keep distances 1.5..10, heights 0.3..6; prefer camLook and camShot; avoid camPath unless you need several waypoints.
+            Rules: keep distances 1.5..10, heights 0.3..6. VARY THE SHOTS: do not use only camLook or camShot. Mix camPath, camMove, camera("dolly"/"idle"), camDollyZoom, camFovPunch, camTrack, camEye and the clip() command below.
             Old scripts with world coordinates: put #camera=absolute at the top.
 
             ## World: real blocks, sounds, time, weather (played by the film on the server; BBS restores blocks after playback)
@@ -340,6 +340,13 @@ public final class CineGuide
 
             out.append('\n');
         }
+
+        out.append("\n## Any camera or action clip\n");
+        out.append("clip(\"name\", ticks, setting=value, ...)     adds a camera clip at this tick (modifiers affect the camera clips under them)\n");
+        out.append("action(\"name\", ticks, setting=value, ...)   adds an action clip to the selected character\n");
+        out.append("A number setting can ramp over the clip: setting=0>1. idle and dolly also take x, y, z, yaw, pitch in actor space.\n");
+        out.append("Camera clips and their settings:\n").append(CineClipFields.describe(false));
+        out.append("Action clips and their settings:\n").append(CineClipFields.describe(true));
 
         return out.toString();
     }

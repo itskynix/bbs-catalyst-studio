@@ -236,7 +236,7 @@ public class FilmRecordingController
         overlay.keys().register(Keys.RECORDING_GROUP_OUTSIDE, icon::clickItself);
 
         UIIcon multiIcon = new UIIcon(Icons.MORE, (b) -> overlay.submit(Arrays.asList("outside_multi")));
-        multiIcon.tooltip(IKey.raw("Live Multi-Track Recording (Switch actors with Left/Right arrows)"));
+        multiIcon.tooltip(IKey.raw("Live Multi-Track Recording (Switch actors with Left and Right arrows)"));
         overlay.bar.add(multiIcon);
 
         UIIcon range = new UIIcon(Icons.CUT, b ->
