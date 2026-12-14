@@ -14,6 +14,7 @@ import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.interps.Lerps;
 import mchorse.bbs_mod.utils.joml.Matrices;
+import mchorse.bbs_mod.utils.pose.BoneMask;
 import mchorse.bbs_mod.forms.renderers.utils.SliceClipVertexConsumer;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.LightmapTextureManager;
@@ -63,12 +64,28 @@ public class CubicCubeRenderer implements ICubicRenderer
     private Vector4f slicePlane;
     private BufferBuilder sliceTarget;
     private SliceClipVertexConsumer sliceClip;
+    private BoneMask sliceMask;
+    private boolean sliceGroup = true;
 
-    public void setSlicePlane(Vector4f plane)
+    public void setSlicePlane(Vector4f plane, BoneMask mask)
     {
         this.slicePlane = plane;
+        this.sliceMask = mask;
+        this.sliceGroup = true;
         this.sliceTarget = null;
         this.sliceClip = null;
+    }
+
+    private void pickSliceGroup(ModelGroup group)
+    {
+        boolean sliced = this.sliceMask == null || this.sliceMask.affects(group.id);
+
+        if (this.sliceGroup && !sliced)
+        {
+            this.endSlice();
+        }
+
+        this.sliceGroup = sliced;
     }
 
     public void endSlice()
@@ -81,7 +98,7 @@ public class CubicCubeRenderer implements ICubicRenderer
 
     private VertexConsumer output(BufferBuilder builder)
     {
-        if (this.slicePlane == null)
+        if (this.slicePlane == null || !this.sliceGroup)
         {
             return builder;
         }
@@ -251,6 +268,8 @@ public class CubicCubeRenderer implements ICubicRenderer
     public boolean renderGroup(BufferBuilder builder, MatrixStack stack, ModelGroup group, Model model)
     {
         this.groupRest = this.lattice != null && this.lattice.affects(group) && !this.captureOnly ? LatticeDeform.rest(group) : null;
+
+        this.pickSliceGroup(group);
 
         for (ModelCube cube : group.cubes)
         {

@@ -8,9 +8,11 @@ import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
 import mchorse.bbs_mod.cubic.weld.WeldBinding;
+import mchorse.bbs_mod.forms.FormMasking;
 import mchorse.bbs_mod.forms.FormTranslucentQueue;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.forms.utils.FormMaterial;
+import mchorse.bbs_mod.forms.renderers.utils.FormFx;
 import mchorse.bbs_mod.forms.renderers.utils.FormMaterialLevels;
 import mchorse.bbs_mod.forms.renderers.utils.FormMaterialValue;
 import mchorse.bbs_mod.forms.renderers.utils.FormOverlay;
@@ -111,6 +113,9 @@ public class CubicVAORenderer extends CubicCubeRenderer
             return false;
         }
 
+        FormMasking.applyGroupSlice(this.program, this.model.form, group.id);
+        FormFx.applyGroupDissolve(this.program, this.model.form, group.id);
+
         float groupR = this.r * group.color.r;
         float groupG = this.g * group.color.g;
         float groupB = this.b * group.color.b;
@@ -159,6 +164,8 @@ public class CubicVAORenderer extends CubicCubeRenderer
             {
                 texture = this.baseTexture != null ? this.baseTexture : BBSModClient.getTextures().getLastBound();
             }
+
+            texture = FormFx.dissolveTexture(this.model, texture, material);
 
             if (texture != null)
             {

@@ -5,6 +5,7 @@ import mchorse.bbs_mod.api.client.events.TimelineEvents;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.clips.CameraClip;
 import mchorse.bbs_mod.camera.clips.ClipFactoryData;
+import mchorse.bbs_mod.camera.clips.misc.DialogueClip;
 import mchorse.bbs_mod.camera.clips.converters.IClipConverter;
 import mchorse.bbs_mod.camera.clips.fx.CompoundFxClip;
 import mchorse.bbs_mod.camera.clips.fx.FxClip;
@@ -286,6 +287,17 @@ public class UIClips extends UITimelineCanvas
 
     public String getClipDisplayName(Clip clip)
     {
+        if (clip instanceof DialogueClip cue)
+        {
+            String speaker = cue.speaker.get().strip();
+            String line = cue.line.get().replace('\n', ' ').strip();
+
+            if (!speaker.isEmpty() || !line.isEmpty())
+            {
+                return speaker.isEmpty() ? line : line.isEmpty() ? speaker : speaker + " · " + line;
+            }
+        }
+
         if (!clip.title.get().isEmpty()) return clip.title.get();
         if (!BBSSettings.editorClipAutoName.get()) return "";
         return this.renderers.get(clip).getDefaultLabel(this, clip);

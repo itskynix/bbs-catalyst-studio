@@ -11,6 +11,7 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.film.replays.UIRangeRecording;
 import mchorse.bbs_mod.ui.film.replays.UIRecordOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
@@ -237,6 +238,14 @@ public class FilmRecordingController
         UIIcon multiIcon = new UIIcon(Icons.MORE, (b) -> overlay.submit(Arrays.asList("outside_multi")));
         multiIcon.tooltip(IKey.raw("Live Multi-Track Recording (Switch actors with Left/Right arrows)"));
         overlay.bar.add(multiIcon);
+
+        UIIcon range = new UIIcon(Icons.CUT, b ->
+        {
+            overlay.close();
+            UIRangeRecording.open(this.controller.panel);
+        });
+        range.tooltip(UIRangeRecording.key("title"));
+        overlay.bar.add(range);
 
         UIOverlay.addOverlay(this.controller.getContext(), overlay);
     }

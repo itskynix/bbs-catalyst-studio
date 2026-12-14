@@ -3,11 +3,17 @@ package mchorse.bbs_mod.mixin.client;
 import com.mojang.blaze3d.systems.RenderSystem;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.WorldBend;
 import mchorse.bbs_mod.forms.FormPortals;
 import mchorse.bbs_mod.forms.FormTranslucentQueue;
 import mchorse.bbs_mod.forms.renderers.utils.FramebufferDebug;
 import mchorse.bbs_mod.utils.colors.Color;
 import net.minecraft.client.gl.Framebuffer;
+import net.minecraft.client.render.Camera;
+import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.render.LightmapTextureManager;
+//? if >=1.21
+/*import net.minecraft.client.render.RenderTickCounter;*/
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.client.util.math.MatrixStack;
@@ -35,10 +41,25 @@ public class WorldRendererMixin
         FramebufferDebug.newFrame();
     }
 
+    //? if >=1.21 {
+    /*@Inject(method = "render", at = @At("HEAD"))
+    private void bbs$beginWorldBend(RenderTickCounter tickCounter, boolean renderBlockOutline, Camera camera, GameRenderer gameRenderer, LightmapTextureManager lightmap, Matrix4f view, Matrix4f projection, CallbackInfo info)
+    {
+        WorldBend.begin(BBSRendering.findWorldBend(), camera, view, projection);
+    }
+    *///?} else {
+    @Inject(method = "render", at = @At("HEAD"))
+    private void bbs$beginWorldBend(MatrixStack matrices, float tickDelta, long limitTime, boolean renderBlockOutline, Camera camera, GameRenderer gameRenderer, LightmapTextureManager lightmap, Matrix4f projection, CallbackInfo info)
+    {
+        WorldBend.begin(BBSRendering.findWorldBend(), camera, matrices.peek().getPositionMatrix(), projection);
+    }
+    //?}
+
     @Inject(method = "render", at = @At("RETURN"))
     public void onRenderWorldEnd(CallbackInfo info)
     {
         FormTranslucentQueue.flush();
+        WorldBend.end();
     }
 
     //? if >=1.21

@@ -1420,6 +1420,40 @@ public final class RecapScene implements ICameraController
             return false;
         }
 
+        if (mchorse.bbs_mod.client.IrisHandPass.isShaderPackInUse() && mchorse.bbs_mod.client.IrisHandPass.consumeDrawn())
+        {
+            return true;
+        }
+
+        return drawPovHands(tickDelta, true);
+    }
+
+    public static boolean renderPovHandsIris(float tickDelta)
+    {
+        if (!isActive())
+        {
+            return false;
+        }
+
+        if (mchorse.bbs_mod.client.IrisHandPass.isTranslucent())
+        {
+            return true;
+        }
+
+        mchorse.bbs_mod.client.IrisHandPass.markDrawn();
+
+        return drawPovHands(tickDelta, false);
+    }
+
+    public static boolean wantsPovHands()
+    {
+        mchorse.bbs_mod.camera.clips.modifiers.ActorEyeClip clip = isActive() && isFirstPerson() ? povClip() : null;
+
+        return clip != null && clip.hands.get();
+    }
+
+    private static boolean drawPovHands(float tickDelta, boolean projected)
+    {
         mchorse.bbs_mod.camera.clips.modifiers.ActorEyeClip clip = isFirstPerson() ? povClip() : null;
         MinecraftClient mc = MinecraftClient.getInstance();
 
@@ -1520,7 +1554,12 @@ public final class RecapScene implements ICameraController
                 }
             }
 
-            com.mojang.blaze3d.systems.RenderSystem.setProjectionMatrix(mchorse.bbs_mod.film.eye.ActorEyeHands.handProjection(), com.mojang.blaze3d.systems.VertexSorter.BY_DISTANCE);
+            if (projected)
+            {
+                com.mojang.blaze3d.systems.RenderSystem.setProjectionMatrix(mchorse.bbs_mod.film.eye.ActorEyeHands.handProjection(), com.mojang.blaze3d.systems.VertexSorter.BY_DISTANCE);
+            }
+
+            mchorse.bbs_mod.client.IrisHandPass.setDrawing(true);
 
             net.minecraft.client.util.math.MatrixStack matrices = new net.minecraft.client.util.math.MatrixStack();
             mchorse.bbs_mod.camera.data.Point offset = clip.handOffset.get();
@@ -1552,6 +1591,7 @@ public final class RecapScene implements ICameraController
         }
         finally
         {
+            mchorse.bbs_mod.client.IrisHandPass.setDrawing(false);
             lendingItemUse = false;
             lentUseStack = net.minecraft.item.ItemStack.EMPTY;
             com.mojang.blaze3d.systems.RenderSystem.setProjectionMatrix(projection, sorting);

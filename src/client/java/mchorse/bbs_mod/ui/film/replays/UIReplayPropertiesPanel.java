@@ -1,11 +1,18 @@
 package mchorse.bbs_mod.ui.film.replays;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.WeakHashMap;
 import java.util.function.BiFunction;
+import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.ReplayLookAt;
 import mchorse.bbs_mod.film.replays.PovBodyParts;
@@ -13,6 +20,10 @@ import mchorse.bbs_mod.film.replays.PovRig;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayPov;
 import mchorse.bbs_mod.forms.FormUtils;
+import mchorse.bbs_mod.nav.AiDriver;
+import mchorse.bbs_mod.ui.film.clips.pov.UIPovEntryList;
+import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.film.replays.pov.UIPovBodyPartList;
 import mchorse.bbs_mod.ui.film.replays.pov.UIPovModelEditor;
 import mchorse.bbs_mod.ui.forms.UIFormPalette;
@@ -83,6 +94,10 @@ public class UIReplayPropertiesPanel extends UIElement
     public UIButton pickAxesPreviewBone;
     public UICirculate lookAtMode;
     public UIButton lookAtTarget;
+    public UICirculate lookAtStyle;
+    public UITrackpad lookAtSmooth;
+    public UIToggle lookAtBody;
+    public UIElement lookAtNatural;
     public UITrackpad lookAtX;
     public UITrackpad lookAtY;
     public UITrackpad lookAtZ;
@@ -109,10 +124,21 @@ public class UIReplayPropertiesPanel extends UIElement
     public UIToggle povPartEnabled;
     public UIPropTransform povPartTransform;
     private UIElement povPartFields;
+    private UIElement povPartsHeader;
+
+    private final List<UIElement> extensions = new ArrayList<>();
+    private final List<Feature> features = new ArrayList<>();
+    private final Map<Replay, Set<String>> added = new WeakHashMap<>();
+    private UIPovEntryList<Feature> featureList;
+    private UIElement featureHeader;
+    private UIElement featureEmpty;
+    private UISection featureSettings;
+    private boolean stackLayout;
 
     private boolean shownPov = true;
 
     private int shownLookAtMode = -1;
+    private int shownLookAtStyle = -1;
 
     private UIReplayList list;
 
@@ -222,10 +248,18 @@ public class UIReplayPropertiesPanel extends UIElement
             }
         });
 
-        this.lookAtMode = this.bound(new UICirculate((b) -> this.edit((replay) -> replay.lookAtMode.set(b.getValue()))), (r) ->
+        this.lookAtMode = this.bound(new UICirculate((b) -> this.edit((replay) ->
+        {
+            if (replay.lookAtMode.get() == ReplayLookAt.OFF)
+            {
+                replay.lookAtStyle.set(ReplayLookAt.NATURAL);
+            }
+
+            replay.lookAtMode.set(b.getValue());
+        })), (r) ->
         {
             this.lookAtMode.setValue(r.lookAtMode.get());
-            this.showLookAtFields(r.lookAtMode.get());
+            this.showLookAtFields(r.lookAtMode.get(), r.lookAtStyle.get());
         });
         this.lookAtMode.tooltip(UIKeys.FILM_REPLAY_LOOK_AT_NOTE);
         this.lookAtMode.addLabel(UIKeys.FILM_REPLAY_LOOK_AT_OFF);
@@ -234,6 +268,16 @@ public class UIReplayPropertiesPanel extends UIElement
         this.lookAtMode.addLabel(UIKeys.FILM_REPLAY_LOOK_AT_POINT);
         this.lookAtTarget = this.bound(new UIButton(IKey.EMPTY, (b) -> this.openLookAtTargetMenu()), (r) -> this.lookAtTarget.label = this.lookAtTargetLabel(r));
         this.lookAtTarget.tooltip(UIKeys.FILM_REPLAY_LOOK_AT_TARGET);
+        this.lookAtStyle = this.bound(new UICirculate((b) -> this.edit((replay) -> replay.lookAtStyle.set(b.getValue()))), (r) ->
+        {
+            this.lookAtStyle.setValue(r.lookAtStyle.get());
+            this.showLookAtFields(r.lookAtMode.get(), r.lookAtStyle.get());
+        });
+        this.lookAtStyle.addLabel(UIKeys.FILM_REPLAY_LOOK_AT_CLASSIC);
+        this.lookAtStyle.addLabel(UIKeys.FILM_REPLAY_LOOK_AT_NATURAL);
+        this.lookAtSmooth = this.bound(new UITrackpad((v) -> this.edit((replay) -> replay.lookAtSmooth.set(v.intValue()))), (r) -> this.lookAtSmooth.setValue(r.lookAtSmooth.get()));
+        this.lookAtSmooth.limit(2, 40).integer().tooltip(UIKeys.FILM_REPLAY_LOOK_AT_SMOOTH_TOOLTIP);
+        this.lookAtBody = this.bound(new UIToggle(UIKeys.FILM_REPLAY_LOOK_AT_BODY, (b) -> this.edit((replay) -> replay.lookAtBody.set(b.getValue()))), (r) -> this.lookAtBody.setValue(r.lookAtBody.get()));
         this.lookAtX = this.bound(new UITrackpad((v) -> this.edit((replay) -> BaseValue.edit(replay.lookAtPoint, (value) -> value.get().x = v))), (r) -> this.lookAtX.setValue(r.lookAtPoint.get().x));
         this.lookAtY = this.bound(new UITrackpad((v) -> this.edit((replay) -> BaseValue.edit(replay.lookAtPoint, (value) -> value.get().y = v))), (r) -> this.lookAtY.setValue(r.lookAtPoint.get().y));
         this.lookAtZ = this.bound(new UITrackpad((v) -> this.edit((replay) -> BaseValue.edit(replay.lookAtPoint, (value) -> value.get().z = v))), (r) -> this.lookAtZ.setValue(r.lookAtPoint.get().z));
@@ -247,20 +291,77 @@ public class UIReplayPropertiesPanel extends UIElement
             trackpad.context((menu) -> menu.action(Icons.BLOCK, UIKeys.FILM_REPLAY_LOOK_AT_FROM_LOOK, this::pasteLookAtFromLook));
         }
 
+        this.lookAtNatural = UI.column(this.labelled(UIKeys.FILM_REPLAY_LOOK_AT_SMOOTH, this.lookAtSmooth), this.lookAtBody);
         this.createCrowdGlanceFields();
         this.createFollowFields();
         this.createPovSection();
+        this.createFeatures();
+
+        for (BiFunction<UIFilmPanel, Supplier<Replay>, UIElement> factory : ACTIONS)
+        {
+            UIElement action = factory.apply(this.filmPanel, () -> this.replay);
+
+            if (action != null)
+            {
+                this.extensions.add(action);
+            }
+        }
+
+        this.buildLayout();
+        this.showLookAtFields(ReplayLookAt.OFF, ReplayLookAt.CLASSIC);
+        this.setReplay(null);
+    }
+
+    private UIElement[] detach(UIElement... elements)
+    {
+        for (UIElement element : elements)
+        {
+            element.removeFromParent();
+        }
+
+        return elements;
+    }
+
+    private UIElement row(UIElement... elements)
+    {
+        return UI.row(this.detach(elements));
+    }
+
+    private void buildLayout()
+    {
+        this.stackLayout = BBSSettings.replayFeatureStack.get();
+
+        if (this.properties != null)
+        {
+            this.properties.removeFromParent();
+        }
+
+        this.properties = this.stackLayout ? this.buildStackLayout() : this.buildClassicLayout();
+        this.properties.add(this.detach(this.extensions.toArray(new UIElement[0])));
+        this.properties.relative(this).x(0).y(0).w(1F).h(1F);
+        this.properties.setVisible(this.replay != null);
+        this.add(this.properties);
+
+        if (this.hasParent())
+        {
+            this.resize();
+        }
+    }
+
+    private UIElement buildClassicLayout()
+    {
+        this.povSection.fields.add(this.detach(this.povHand, this.povHandReset, this.povHardcoreLook, this.povCameraShake, this.povPartsHeader, this.povParts, this.povPartFields));
 
         UISection lookAtSection = new UISection(UIKeys.FILM_REPLAY_LOOK_AT);
 
-        lookAtSection.fields.add(
-            this.lookAtMode, this.lookAtTarget, this.lookAtPoint
-        );
+        lookAtSection.fields.add(this.detach(
+            this.lookAtMode, this.lookAtTarget, this.lookAtPoint, this.lookAtStyle, this.lookAtNatural
+        ));
 
         UISection crowdGlanceSection = new UISection(UIKeys.FILM_REPLAY_CROWD_GLANCE);
 
+        crowdGlanceSection.fields.add(this.detach(this.crowdGlance, this.crowdGlanceTarget));
         crowdGlanceSection.fields.add(
-            this.crowdGlance, this.crowdGlanceTarget,
             this.labelled(UIKeys.FILM_REPLAY_CROWD_GLANCE_RADIUS, this.crowdGlanceRadius),
             this.labelled(UIKeys.FILM_REPLAY_CROWD_GLANCE_DURATION, this.crowdGlanceDuration),
             this.labelled(UIKeys.FILM_REPLAY_CROWD_GLANCE_NECK, this.crowdGlanceNeck),
@@ -277,19 +378,26 @@ public class UIReplayPropertiesPanel extends UIElement
 
         UISection shadowSection = new UISection(UIKeys.FILM_REPLAY_SHADOW);
 
-        shadowSection.fields.add(
+        UIElement shadowOffset = this.row(this.shadowOffsetX, this.shadowOffsetY, this.shadowOffsetZ);
+
+        shadowSection.fields.add(this.detach(
             this.shadow, this.shadowSize,
-            this.shadowFollow, UI.row(this.shadowOffsetX, this.shadowOffsetY, this.shadowOffsetZ)
-        );
+            this.shadowFollow
+        ));
+        shadowSection.fields.add(shadowOffset);
 
         UISection other = new UISection(UIKeys.FILM_REPLAY_SECTION_OTHER);
+        UIElement relativeOffset = this.row(this.relativeOffsetX, this.relativeOffsetY, this.relativeOffsetZ);
 
-        other.fields.add(
+        other.fields.add(this.detach(
             this.looping, this.actor, this.actorPickup, this.fp,
-            this.relative, UI.row(this.relativeOffsetX, this.relativeOffsetY, this.relativeOffsetZ),
+            this.relative
+        ));
+        other.fields.add(relativeOffset);
+        other.fields.add(this.detach(
             this.axesPreview, this.pickAxesPreviewBone,
             this.bakeAi, this.saccadicMovement
-        );
+        ));
 
         lookAtSection.setExpanded(false);
         crowdGlanceSection.setExpanded(false);
@@ -297,7 +405,7 @@ public class UIReplayPropertiesPanel extends UIElement
         shadowSection.setExpanded(false);
         other.setExpanded(false);
 
-        this.properties = UI.scrollView(UIConstants.MARGIN, UIConstants.SCROLL_PADDING,
+        return UI.scrollView(UIConstants.MARGIN, UIConstants.SCROLL_PADDING, this.detach(
             this.pickEdit, this.enabled, this.label, this.nameTag,
             this.povSection,
             lookAtSection,
@@ -305,20 +413,235 @@ public class UIReplayPropertiesPanel extends UIElement
             followSection,
             shadowSection,
             other
-        );
-        this.properties.relative(this).x(0).y(0).w(1F).h(1F);
-        this.bound(this.povSection, this::showPovSection);
+        ));
+    }
 
-        for (var factory : ACTIONS)
+    private UIElement buildStackLayout()
+    {
+        for (Feature feature : this.features)
         {
-            UIElement action = factory.apply(this.filmPanel, () -> this.replay);
-
-            if (action != null) this.properties.add(action);
+            feature.column = UI.column(this.detach(feature.fields.get()));
         }
 
-        this.add(this.properties);
-        this.showLookAtFields(ReplayLookAt.OFF);
-        this.setReplay(null);
+        UISection general = new UISection(UIKeys.FILM_REPLAY_GENERAL);
+        UISection extra = new UISection(UIKeys.FILM_REPLAY_EXTRA);
+
+        general.fields.add(this.detach(this.pickEdit, this.enabled, this.label, this.nameTag, this.fp));
+        extra.fields.add(this.detach(this.featureHeader, this.featureList, this.featureEmpty));
+        this.featureList.setList(new ArrayList<>());
+        this.pickFeature(null);
+
+        return UI.scrollView(UIConstants.MARGIN, UIConstants.SCROLL_PADDING, this.detach(general, extra, this.featureSettings));
+    }
+
+    private void createFeatures()
+    {
+        this.features.add(new Feature("pov", UIKeys.FILM_REPLAY_POV_SECTION, Icons.FRUSTUM, ReplayPov::supports,
+            (r) -> List.of(r.pov.handForm, r.pov.hardcoreLook, r.pov.cameraShake, r.pov.bodyParts),
+            () -> new UIElement[] {this.povHand, this.povHandReset, this.povHardcoreLook, this.povCameraShake, this.povPartsHeader, this.povParts, this.povPartFields}));
+        this.features.add(new Feature("look_at", UIKeys.FILM_REPLAY_LOOK_AT, Icons.VISIBLE, null,
+            (r) -> List.of(r.lookAtMode, r.lookAtTarget, r.lookAtPoint, r.lookAtStyle, r.lookAtSmooth, r.lookAtBody),
+            () -> new UIElement[] {this.lookAtMode, this.lookAtTarget, this.lookAtPoint, this.lookAtStyle, this.lookAtNatural}));
+        this.features.add(new Feature("crowd_glance", UIKeys.FILM_REPLAY_CROWD_GLANCE, Icons.USER, null,
+            (r) -> List.of(r.crowdGlance.enabled, r.crowdGlance.target, r.crowdGlance.radius, r.crowdGlance.duration, r.crowdGlance.maxNeckAngle, r.crowdGlance.blendTicks, r.crowdGlance.cooldownTicks),
+            () -> new UIElement[] {
+                this.crowdGlance, this.crowdGlanceTarget,
+                this.labelled(UIKeys.FILM_REPLAY_CROWD_GLANCE_RADIUS, this.crowdGlanceRadius),
+                this.labelled(UIKeys.FILM_REPLAY_CROWD_GLANCE_DURATION, this.crowdGlanceDuration),
+                this.labelled(UIKeys.FILM_REPLAY_CROWD_GLANCE_NECK, this.crowdGlanceNeck),
+                this.labelled(UIKeys.FILM_REPLAY_CROWD_GLANCE_BLEND, this.crowdGlanceBlend),
+                this.labelled(UIKeys.FILM_REPLAY_CROWD_GLANCE_COOLDOWN, this.crowdGlanceCooldown)
+            }));
+        this.features.add(new Feature("follow", UIKeys.FILM_REPLAY_AI_FOLLOW_SECTION, Icons.SHIFT_TO, null,
+            (r) -> List.of(r.aiFollowTarget, r.aiFollowDistance),
+            () -> new UIElement[] {
+                this.labelled(UIKeys.FILM_REPLAY_AI_FOLLOW_TARGET, this.aiFollowTarget),
+                this.labelled(UIKeys.FILM_REPLAY_AI_FOLLOW_DISTANCE, this.aiFollowDistance),
+                this.bakeAi
+            }));
+        this.features.add(new Feature("shadow", UIKeys.FILM_REPLAY_SHADOW, Icons.LIGHT, null,
+            (r) -> List.of(r.shadow, r.shadowSize, r.shadowFollow, r.shadowOffset),
+            () -> new UIElement[] {this.shadow, this.shadowSize, this.shadowFollow, this.row(this.shadowOffsetX, this.shadowOffsetY, this.shadowOffsetZ)}));
+        this.features.add(new Feature("looping", UIKeys.FILM_REPLAY_FEATURE_LOOPING, Icons.REFRESH, null,
+            (r) -> List.of(r.looping),
+            () -> new UIElement[] {this.looping}));
+        this.features.add(new Feature("actor", UIKeys.FILM_REPLAY_ACTOR, Icons.PLAYER, null,
+            (r) -> List.of(r.actor, r.actorPickup),
+            () -> new UIElement[] {this.actor, this.actorPickup}));
+        this.features.add(new Feature("relative", UIKeys.FILM_REPLAY_FEATURE_RELATIVE, Icons.LINK, null,
+            (r) -> List.of(r.relative, r.relativeOffset),
+            () -> new UIElement[] {this.relative, this.row(this.relativeOffsetX, this.relativeOffsetY, this.relativeOffsetZ)}));
+        this.features.add(new Feature("axes_preview", UIKeys.FILM_REPLAY_AXES_PREVIEW, Icons.ALL_DIRECTIONS, null,
+            (r) -> List.of(r.axesPreview, r.axesPreviewBone),
+            () -> new UIElement[] {this.axesPreview, this.pickAxesPreviewBone}));
+        this.features.add(new Feature("saccadic", UIKeys.FILM_REPLAY_SACCADIC, Icons.CURSOR, null,
+            (r) -> List.of(r.saccadicMovement),
+            () -> new UIElement[] {this.saccadicMovement}));
+
+        this.featureList = new UIPovEntryList<>((feature) -> feature.name.get(), (l) -> this.pickFeature(l.isEmpty() ? null : l.get(0)));
+        this.featureList.background();
+        this.featureList.h(16 * 5);
+        this.featureList.context((menu) -> menu.action(Icons.ADD, UIKeys.FILM_REPLAY_FEATURE_ADD, this::openFeatureMenu));
+
+        UIIcon add = new UIIcon(Icons.ADD, (b) -> this.openFeatureMenu());
+        UIIcon remove = new UIIcon(Icons.REMOVE, (b) -> this.removeFeature());
+
+        add.tooltip(UIKeys.FILM_REPLAY_FEATURE_ADD);
+        remove.tooltip(UIKeys.FILM_REPLAY_FEATURE_REMOVE);
+
+        this.featureHeader = UI.row(add, remove);
+        this.featureEmpty = UI.label(UIKeys.FILM_REPLAY_FEATURE_EMPTY).color(0x88ffffff);
+        this.featureSettings = new UISection(IKey.EMPTY);
+    }
+
+    private boolean isShown(Replay replay, Feature feature)
+    {
+        if (feature.available != null && !feature.available.test(replay))
+        {
+            return false;
+        }
+
+        for (BaseValue value : feature.values.apply(replay))
+        {
+            if (!value.isDefault())
+            {
+                return true;
+            }
+        }
+
+        Set<String> ids = this.added.get(replay);
+
+        return ids != null && ids.contains(feature.id);
+    }
+
+    private void refreshFeatures()
+    {
+        List<Feature> shown = new ArrayList<>();
+
+        if (this.replay != null)
+        {
+            for (Feature feature : this.features)
+            {
+                if (this.isShown(this.replay, feature))
+                {
+                    shown.add(feature);
+                }
+            }
+        }
+
+        this.featureEmpty.setVisible(shown.isEmpty());
+
+        if (shown.equals(this.featureList.getList()))
+        {
+            return;
+        }
+
+        Feature current = this.featureList.getCurrentFirst();
+
+        this.featureList.setList(shown);
+
+        if (current != null && shown.contains(current))
+        {
+            this.featureList.setCurrentScroll(current);
+        }
+        else
+        {
+            this.featureList.deselect();
+            this.pickFeature(null);
+        }
+
+        this.resizeProperties();
+    }
+
+    private void pickFeature(Feature feature)
+    {
+        this.featureSettings.fields.removeAll();
+        this.featureSettings.setVisible(feature != null);
+
+        if (feature != null)
+        {
+            this.featureSettings.title(feature.name);
+            this.featureSettings.fields.add(feature.column);
+        }
+
+        this.resizeProperties();
+    }
+
+    private void openFeatureMenu()
+    {
+        Replay replay = this.replay;
+
+        if (replay == null)
+        {
+            return;
+        }
+
+        List<Feature> missing = new ArrayList<>();
+
+        for (Feature feature : this.features)
+        {
+            if ((feature.available == null || feature.available.test(replay)) && !this.isShown(replay, feature))
+            {
+                missing.add(feature);
+            }
+        }
+
+        if (missing.isEmpty())
+        {
+            this.getContext().notifyInfo(UIKeys.FILM_REPLAY_FEATURE_ALL);
+
+            return;
+        }
+
+        this.getContext().replaceContextMenu((menu) ->
+        {
+            for (Feature feature : missing)
+            {
+                menu.action(feature.icon, feature.name, () -> this.addFeature(feature));
+            }
+        });
+    }
+
+    private void addFeature(Feature feature)
+    {
+        this.edit((replay) -> this.added.computeIfAbsent(replay, (key) -> new HashSet<>()).add(feature.id));
+        this.refreshFeatures();
+        this.featureList.setCurrentScroll(feature);
+        this.pickFeature(feature);
+    }
+
+    private void removeFeature()
+    {
+        Feature feature = this.featureList.getCurrentFirst();
+
+        if (feature == null)
+        {
+            return;
+        }
+
+        this.edit((replay) ->
+        {
+            for (BaseValue value : feature.values.apply(replay))
+            {
+                value.reset();
+            }
+
+            Set<String> ids = this.added.get(replay);
+
+            if (ids != null)
+            {
+                ids.remove(feature.id);
+            }
+        });
+        this.refreshFeatures();
+    }
+
+    private void resizeProperties()
+    {
+        if (this.properties != null && this.properties.hasParent())
+        {
+            this.properties.resize();
+        }
     }
 
     private void createCrowdGlanceFields()
@@ -354,7 +677,7 @@ public class UIReplayPropertiesPanel extends UIElement
 
         int[] baked = {0};
 
-        this.edit((replay) -> baked[0] = Math.max(baked[0], mchorse.bbs_mod.nav.AiDriver.bake(replay, this.filmPanel.getData())));
+        this.edit((replay) -> baked[0] = Math.max(baked[0], AiDriver.bake(replay, this.filmPanel.getData())));
 
         if (baked[0] > 0)
         {
@@ -368,6 +691,8 @@ public class UIReplayPropertiesPanel extends UIElement
 
     private UIElement labelled(IKey label, UIElement field)
     {
+        field.removeFromParent();
+
         return UI.row(UI.label(label, 20).labelAnchor(0F, 0.5F), field);
     }
 
@@ -508,14 +833,10 @@ public class UIReplayPropertiesPanel extends UIElement
         remove.relative(partsHeader).x(1F, -20).wh(20, 20);
         partsHeader.add(partsLabel, add, remove);
 
+        this.povPartsHeader = partsHeader;
         this.povSection = new UISection(UIKeys.FILM_REPLAY_POV_SECTION);
-        this.povSection.fields.add(
-            this.povHand, this.povHandReset,
-            this.povHardcoreLook, this.povCameraShake,
-            partsHeader,
-            this.povParts, this.povPartFields
-        );
         this.povSection.setExpanded(false);
+        this.bound(this.povSection, this::showPovSection);
     }
 
     private void fillPovPart(PovBodyParts.Part part)
@@ -537,11 +858,21 @@ public class UIReplayPropertiesPanel extends UIElement
     }
 
     @Override
-    public void render(mchorse.bbs_mod.ui.framework.UIContext context)
+    public void render(UIContext context)
     {
+        if (this.stackLayout != BBSSettings.replayFeatureStack.get())
+        {
+            this.buildLayout();
+        }
+
         if (this.replay != null)
         {
             this.showPovSection(this.replay);
+        }
+
+        if (this.stackLayout)
+        {
+            this.refreshFeatures();
         }
 
         super.render(context);
@@ -565,14 +896,17 @@ public class UIReplayPropertiesPanel extends UIElement
         }
     }
 
-    private void showLookAtFields(int mode)
+    private void showLookAtFields(int mode, int style)
     {
-        if (mode == this.shownLookAtMode)
+        if (mode == this.shownLookAtMode && style == this.shownLookAtStyle)
         {
             return;
         }
 
         this.shownLookAtMode = mode;
+        this.shownLookAtStyle = style;
+        this.lookAtStyle.setVisible(mode != ReplayLookAt.OFF);
+        this.lookAtNatural.setVisible(mode != ReplayLookAt.OFF && style == ReplayLookAt.NATURAL);
         this.lookAtTarget.setVisible(mode == ReplayLookAt.REPLAY);
         this.lookAtPoint.setVisible(mode == ReplayLookAt.POINT);
 
@@ -794,6 +1128,32 @@ public class UIReplayPropertiesPanel extends UIElement
 
         this.fillPovPart(null);
         this.showPovSection(replay);
+
+        if (this.stackLayout)
+        {
+            this.refreshFeatures();
+        }
+    }
+
+    private static final class Feature
+    {
+        private final String id;
+        private final IKey name;
+        private final Icon icon;
+        private final Predicate<Replay> available;
+        private final Function<Replay, List<BaseValue>> values;
+        private final Supplier<UIElement[]> fields;
+        private UIElement column;
+
+        private Feature(String id, IKey name, Icon icon, Predicate<Replay> available, Function<Replay, List<BaseValue>> values, Supplier<UIElement[]> fields)
+        {
+            this.id = id;
+            this.name = name;
+            this.icon = icon;
+            this.available = available;
+            this.values = values;
+            this.fields = fields;
+        }
     }
 
     private static final class PovHandsForm

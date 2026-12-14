@@ -47,6 +47,8 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIAnchorK
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIPoseKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIPoseTransformKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UITransformKeyframeFactory;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UISlicePoseKeyframeFactory;
+import mchorse.bbs_mod.ui.film.controller.FilmSliceTool;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.IUIKeyframeGraph;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -198,7 +200,7 @@ public class UIReplaysEditorUtils
         new TrackGroup("mask_slice", UIKeys.FORMS_EDITORS_MASK_SLICE_SECTION, Icons.CUT, 0x8a6cff, Set.of(
             "mask_rotation_x", "mask_rotation_y", "mask_rotation_z",
             "mask_pos_x", "mask_pos_y", "mask_scale_x", "mask_scale_y",
-            "slice_pos_x", "slice_pos_y", "slice_pos_z", "slice_yaw", "slice_pitch", "slice_roll", "slice_invert")),
+            "slice_pose")),
         new TrackGroup("dissolve", L10n.lang("bbs.ui.film.track_groups.dissolve"), Icons.FADING, 0xff7a1a, Set.of(
             "dissolveProgress", "dissolveMode", "dissolveEdge", "dissolveBurnColor")),
         new TrackGroup("shatter", L10n.lang("bbs.ui.film.track_groups.shatter"), Icons.SHARD, 0x4cd7e0, Set.of(
@@ -435,6 +437,11 @@ public class UIReplaysEditorUtils
             replayTransform,
             transition
         ));
+
+        if (panel.replayEditor.keyframeEditor != null && panel.replayEditor.keyframeEditor.editor instanceof UISlicePoseKeyframeFactory slice)
+        {
+            slice.transform.hotkeyDrag(() -> FilmSliceTool.hotkeyDrag(panel.replayEditor.getContext() == null ? 0F : panel.replayEditor.getContext().getTransition()));
+        }
 
         UIPropTransform transform = getEditableTransform(panel.replayEditor.keyframeEditor);
 

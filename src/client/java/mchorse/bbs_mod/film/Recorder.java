@@ -12,6 +12,7 @@ import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.camera.utils.TimeUtils;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.film.replays.RecordFrame;
+import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.entities.MCEntity;
@@ -20,6 +21,8 @@ import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.network.ClientNetwork;
+import mchorse.bbs_mod.ui.film.replays.UIRangeRecording;
+import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.PlayerUtils;
 import mchorse.bbs_mod.utils.joml.Matrices;
@@ -40,6 +43,7 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Vec3d;
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector4f;
@@ -78,6 +82,10 @@ public class Recorder extends WorldFilmController
 
     public int countdown;
     public final int initialTick;
+    public UIRangeRecording rangeRecording;
+    private Vector3d rangeOrigin;
+    private Vector4f rangeRotation;
+    private int rangeStart;
 
     private Vector3d mark;
     private int markWait;
@@ -85,6 +93,8 @@ public class Recorder extends WorldFilmController
     private static final double MARK_REACHED = 1D;
 
     private static final int MARK_TIMEOUT = 20;
+
+    private static final int RANGE_SETTLE = 10;
 
     public static void renderCameraPreview(Position position, Camera camera, MatrixStack stack)
     {
@@ -154,6 +164,51 @@ public class Recorder extends WorldFilmController
         this.initialTick = tick;
     }
 
+    public void prepareRange(UIRangeRecording range, ClientPlayerEntity player, int start)
+    {
+        this.rangeRecording = range;
+        this.rangeStart = start;
+        this.rangeOrigin = new Vector3d(player.getX(), player.getY(), player.getZ());
+        this.rangeRotation = new Vector4f(player.getYaw(), player.getPitch(), player.getHeadYaw(), player.getBodyYaw());
+        this.countdown = Math.min(this.countdown, RANGE_SETTLE);
+    }
+
+    public boolean missedRangeStart()
+    {
+        return this.rangeRecording != null && this.markWait > 0;
+    }
+
+    public boolean isPreRolling()
+    {
+        return this.rangeRecording != null && !this.hasNotStarted() && this.tick < this.rangeStart;
+    }
+
+    public int getRangeStart()
+    {
+        return this.rangeStart;
+    }
+
+    private void rideAlong(ClientPlayerEntity player)
+    {
+        Replay replay = CollectionUtils.getSafe(this.film.replays.getList(), this.exception);
+
+        if (replay == null || replay.keyframes.x.isEmpty())
+        {
+            return;
+        }
+
+        ReplayKeyframes frames = replay.keyframes;
+        int tick = replay.getTick(this.tick);
+
+        player.setVelocity(Vec3d.ZERO);
+        player.fallDistance = 0F;
+        player.setPosition(frames.x.interpolate(tick), frames.y.interpolate(tick), frames.z.interpolate(tick));
+        player.setYaw(frames.yaw.interpolate(tick).floatValue());
+        player.setPitch(frames.pitch.interpolate(tick).floatValue());
+        player.setHeadYaw(frames.headYaw.interpolate(tick).floatValue());
+        player.setBodyYaw(frames.bodyYaw.interpolate(tick).floatValue());
+    }
+
     public void awaitMark(Vector3d mark)
     {
         this.mark = mark;
@@ -194,6 +249,11 @@ public class Recorder extends WorldFilmController
 
             this.captureMobs(player);
             this.startRecording();
+        }
+
+        if (this.isPreRolling())
+        {
+            this.rideAlong(player);
         }
 
         if (this.tick >= 0)
@@ -349,11 +409,11 @@ public class Recorder extends WorldFilmController
     @Override
     public void shutdown()
     {
-        Vector3d pos = this.lastPosition;
+        Vector3d pos = this.rangeOrigin == null ? this.lastPosition : this.rangeOrigin;
 
         if (pos != null)
         {
-            Vector4f rot = this.lastRotation;
+            Vector4f rot = this.rangeRotation == null ? this.lastRotation : this.rangeRotation;
 
             PlayerUtils.teleport(pos.x, pos.y, pos.z, rot.z, rot.y);
             ClientNetwork.sendPlayerForm(this.lastForm);

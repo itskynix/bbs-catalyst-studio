@@ -113,6 +113,7 @@ public class TrackStyle
         COLORS.put("pose", Colors.RED);
         COLORS.put("physics_targets", Colors.MAGENTA);
         COLORS.put("transform_overlay", 0xaaff00);
+        COLORS.put("slice_pose", 0x8a6cff);
         COLORS.put("color", Colors.INACTIVE);
         COLORS.put("color_overlay", 0xc46aff);
         COLORS.put("culling", 0x8899bb);
@@ -292,6 +293,7 @@ public class TrackStyle
 
         ICONS.put("pose", Icons.POSE);
         ICONS.put("transform", Icons.ALL_DIRECTIONS);
+        ICONS.put("slice_pose", Icons.CUT);
 
         ICONS.put("text", Icons.FONT);
         ICONS.put("anchorLines", Icons.LIST);

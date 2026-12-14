@@ -53,7 +53,9 @@ import mchorse.bbs.compat.mtr.MtrCompatHelper;
 import mchorse.bbs_mod.film.world.WorldEventBlock;
 import mchorse.bbs_mod.ui.film.audio.UIAudioRecorder;
 import mchorse.bbs_mod.ui.film.controller.UIFilmController;
+import mchorse.bbs_mod.ui.film.replays.UIRangeRecording;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor;
+import mchorse.bbs_mod.ui.film.replays.UISceneMarkers;
 import mchorse.bbs_mod.ui.film.utils.UIFilmUndoHandler;
 import mchorse.bbs_mod.ui.film.utils.undo.UIUndoHistoryOverlay;
 import mchorse.bbs_mod.ui.film.world.UIWorldTimelinePanel;
@@ -574,6 +576,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         UIElement selected = this.selectedMainEditorPanel == null ? this.cameraEditor : this.selectedMainEditorPanel;
         boolean mainActive = this.dock.isPanelActive(PANEL_MAIN_ID);
         boolean editAreaActive = this.dock.isPanelActive(PANEL_EDIT_AREA_ID) || (this.rightDrawerActive && this.rightDrawerOpen);
+        boolean properties = editAreaActive && this.getDetailsTool() == null;
         boolean visible = hasFilm && (mainActive || editAreaActive);
         boolean cameraVisible = visible && selected == this.cameraEditor;
         boolean replayVisible = visible && selected == this.replayEditor;
@@ -584,13 +587,13 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.worldEditor.setVisible(worldVisible);
 
         this.cameraEditor.setTimelineVisible(mainActive && cameraVisible);
-        this.cameraEditor.setPropertiesVisible(editAreaActive && cameraVisible);
+        this.cameraEditor.setPropertiesVisible(properties && cameraVisible);
 
         this.replayEditor.setTimelineVisible(mainActive && replayVisible);
-        this.replayEditor.setPropertiesVisible(editAreaActive && replayVisible);
+        this.replayEditor.setPropertiesVisible(properties && replayVisible);
 
         this.worldEditor.setTimelineVisible(mainActive && worldVisible);
-        this.worldEditor.setPropertiesVisible(editAreaActive && worldVisible);
+        this.worldEditor.setPropertiesVisible(properties && worldVisible);
     }
 
     private ValueEditorLayout getFilmLayoutSettings()
@@ -813,6 +816,18 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         return !this.dock.isPanelHidden(PANEL_EDIT_AREA_ID) || this.rightDrawerActive;
     }
 
+    public void showTransitionDetails()
+    {
+        if (this.rightDrawerActive)
+        {
+            this.openRightDrawer();
+        }
+        else
+        {
+            this.dock.showPanel(PANEL_EDIT_AREA_ID);
+        }
+    }
+
     public void toggleRightPanel()
     {
         if (this.rightDrawerActive)
@@ -1015,6 +1030,8 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             menu.action(Icons.BLOCK, UIKeys.MENU_TOOLS_WORLD_EDITOR, this.worldEditor.isVisible(), () -> this.openWorldEditor.clickItself());
         }
 
+        menu.action(Icons.SCENE_MARKER, UISceneMarkers.key("title"), () -> this.replayEditor.sceneMarkers.open());
+        menu.action(Icons.CLIP_CHAT, UIScriptImport.key("title"), () -> UIScriptImport.open(this));
         menu.action(Icons.CAMERA, UIKeys.FILM_SCREENSHOT, () -> this.preview.takeScreenshot());
         menu.action(Icons.REFRESH, UIKeys.FILM_RESET_REPLAYS, this.recorder.resetReplays, () -> this.recorder.resetReplays = !this.recorder.resetReplays);
         menu.action(Icons.FILM, UIKeys.CAMERA_TOOLTIPS_OPEN_VIDEOS, () -> this.recorder.openMovies());
@@ -2693,6 +2710,25 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     }
 
     @Override
+    public void openDataManager()
+    {
+        UIContext context = this.getContext();
+
+        if (context != null)
+        {
+            UIOverlay.addOverlay(context, this.overlay, 480, 270);
+        }
+    }
+
+    void openFilmPackReport(String id)
+    {
+        if (id != null && !id.isEmpty() && this.overlay instanceof UIFilmOverlayPanel films)
+        {
+            films.openReport(id);
+        }
+    }
+
+    @Override
     protected UICRUDOverlayPanel createOverlayPanel()
     {
         UIFilmOverlayPanel crudPanel = new UIFilmOverlayPanel(this.getTitle(), this, this::pickData);
@@ -2711,7 +2747,8 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             UIOverlay.addOverlay(this.getContext(), panel);
         });
 
-        crudPanel.icons.add(this.duplicateFilm);
+        crudPanel.namesList.setTimeProvider(this::getModifiedTime);
+        crudPanel.setSceneDuplicate(this.duplicateFilm);
 
         return crudPanel;
     }
@@ -2794,6 +2831,53 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         }
 
         return data;
+    }
+
+    public UIRangeRecording rangeRecording;
+    private IFilmDetailsTool shownDetailsTool;
+
+    public IFilmDetailsTool getDetailsTool()
+    {
+        for (IUIElement child : this.editArea.getChildren())
+        {
+            if (child instanceof IFilmDetailsTool tool)
+            {
+                return tool;
+            }
+        }
+
+        return null;
+    }
+
+    public void showDetailsTool(UIElement tool)
+    {
+        IFilmDetailsTool current = this.getDetailsTool();
+
+        if (current != null && current != tool)
+        {
+            current.closeTool();
+        }
+
+        this.showTransitionDetails();
+
+        if (tool.getParent() != this.editArea)
+        {
+            this.editArea.add(tool.full(this.editArea));
+        }
+
+        tool.resize();
+        this.syncDetailsTool();
+    }
+
+    private void syncDetailsTool()
+    {
+        IFilmDetailsTool tool = this.getDetailsTool();
+
+        if (tool != this.shownDetailsTool)
+        {
+            this.shownDetailsTool = tool;
+            this.updateMainEditorVisibility(this.hasFilmInCurrentTab());
+        }
     }
 
     private void pickUpRecording()
@@ -3574,6 +3658,12 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             this.getContext().menu.getRoot().add(this.secretPlay);
         }
 
+        if (this.rangeRecording != null)
+        {
+            this.rangeRecording.advance();
+        }
+
+        this.syncDetailsTool();
         this.playerToCamera = BBSSettings.editorPlayerFollowsCamera.get();
         this.controller.update();
         this.updateRestartOnSeek();

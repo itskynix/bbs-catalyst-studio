@@ -26,6 +26,8 @@ public class FxOverlay
 
     public static final int DEPTH_OF_FIELD = 20;
 
+    public static final int WORLD_BEND = 24;
+
     public static final int LIBRARY = 30;
 
     public static final int PARAMS = 24;

@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.utils.repos;
 
+import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
@@ -45,6 +46,32 @@ public class FilmRepository implements IRepository<Film>
             {
                 callback.accept(null);
             }
+        });
+    }
+
+    public void loadSnapshot(String id, Consumer<Film> callback)
+    {
+        ClientNetwork.sendManagerDataSnapshot(id, (data) ->
+        {
+            Film film = null;
+
+            try
+            {
+                if (data instanceof MapType map)
+                {
+                    Film snapshot = new Film();
+
+                    snapshot.setId(id);
+                    snapshot.fromData(map);
+                    film = snapshot;
+                }
+            }
+            catch (RuntimeException e)
+            {
+                BBSMod.LOGGER.warn("Could not open saved snapshot for film {}", id, e);
+            }
+
+            callback.accept(film);
         });
     }
 

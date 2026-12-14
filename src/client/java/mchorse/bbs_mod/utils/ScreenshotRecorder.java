@@ -71,12 +71,13 @@ public class ScreenshotRecorder
         {
             for (int x = 0; x < width; ++x)
             {
-                float r = pixelData.get() * 255;
-                float g = pixelData.get() * 255;
-                float b = pixelData.get() * 255;
-                float a = pixelData.get() * 255;
+                int r = channel(pixelData.get());
+                int g = channel(pixelData.get());
+                int b = channel(pixelData.get());
                 int i = ((height - 1) - y) * width + x;
 
+                pixelData.get();
+                pixels[i] = 0xff000000 | r << 16 | g << 8 | b;
             }
         }
 
@@ -88,6 +89,11 @@ public class ScreenshotRecorder
         ScreenshotRunner runner = new ScreenshotRunner(width, height, pixels, output);
 
         new Thread(runner).start();
+    }
+
+    private static int channel(float value)
+    {
+        return Math.max(0, Math.min(255, Math.round(value * 255F)));
     }
 
     public File getScreenshotFile()

@@ -9,6 +9,8 @@ import mchorse.bbs_mod.film.ReplayCrowdGlanceDriver;
 import mchorse.bbs_mod.film.FilmControllerContext;
 import mchorse.bbs_mod.film.FilmTarget;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.ui.film.replays.ReplayTransition;
+import mchorse.bbs_mod.ui.film.replays.UIReplayTransitionPanel;
 import mchorse.bbs_mod.forms.FormPortals;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.MCEntity;
@@ -34,6 +36,12 @@ public class FilmEditorController extends BaseFilmController
 
     private int lastTick;
     private boolean fractionalPreview;
+    private ReplayTransition.Plan transitionPreview;
+
+    private Replay rangePreview(Replay replay)
+    {
+        return this.controller.panel.rangeRecording == null ? replay : this.controller.panel.rangeRecording.preview(replay);
+    }
 
     public FilmEditorController(Film film, UIFilmController controller)
     {
@@ -92,6 +100,7 @@ public class FilmEditorController extends BaseFilmController
 
         if (entity != this.controller.getControlled() || (this.controller.isRecording() && this.controller.getRecordingCountdown() <= 0 && groups != null))
         {
+            replay = this.rangePreview(replay);
             replay.keyframes.apply(time, this.sceneStep, entity, entity == this.controller.getControlled() ? groups : null);
             this.applyMtrSync(replay, time, entity, false);
             boolean warped = this.getTimeWarp().isActive();
@@ -180,7 +189,7 @@ public class FilmEditorController extends BaseFilmController
                 {
                     float tick = this.replayTime(replay, this.getTick(), this.getTransition(entity, transition));
 
-                    replay.keyframes.apply(tick, entity);
+                    this.rangePreview(replay).keyframes.apply(tick, entity);
                     this.applyMtrSync(replay, tick, entity, true);
                     entity.setPrevX(entity.getX());
                     entity.setPrevY(entity.getY());
@@ -198,8 +207,41 @@ public class FilmEditorController extends BaseFilmController
     }
 
     @Override
+    public void render(WorldRenderContext context)
+    {
+        UIReplayTransitionPanel editor = this.controller.panel.replayEditor.getTransitionPanel();
+        this.transitionPreview = editor == null || FormPortals.isPassActive() ? null : editor.preview();
+
+        try
+        {
+            super.render(context);
+
+            if (this.transitionPreview != null)
+            {
+                StubEntity preview = editor.previewEntity();
+                float tick = this.controller.panel.getReplayCursor(context./*$ wtd*/tickDelta()/**/);
+
+                ReplayTransition.applyPreview(preview, this.transitionPreview, tick);
+                FilmEntityRenderer.renderEntity(FilmControllerContext.instance
+                    .setup(this.getEntities(), preview, this.transitionPreview.source, context)
+                    .transition(0F));
+            }
+        }
+        finally
+        {
+            this.transitionPreview = null;
+        }
+    }
+
+    @Override
     protected boolean canUpdate(int i, Replay replay, IEntity entity, UpdateMode updateMode)
     {
+        if (updateMode == UpdateMode.RENDER && this.transitionPreview != null
+            && (replay == this.transitionPreview.source || replay == this.transitionPreview.target))
+        {
+            return false;
+        }
+
         if (updateMode == UpdateMode.RENDER && FormPortals.isPassActive() && i != this.exception)
         {
             return true;

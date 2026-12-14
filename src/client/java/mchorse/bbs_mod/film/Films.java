@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.film;
 
 import java.util.IdentityHashMap;
+import java.util.Locale;
 import org.slf4j.LoggerFactory;
 
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -17,9 +18,13 @@ import mchorse.bbs_mod.film.replays.MultiTakeSession;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.network.ClientNetwork;
+import mchorse.bbs_mod.network.FilmSyncClient;
 import mchorse.bbs_mod.ui.ContentType;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.film.DialogueGuide;
+import mchorse.bbs_mod.ui.film.replays.UIRangeRecording;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
+import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.PlayerUtils;
@@ -191,7 +196,39 @@ public class Films
         this.startRecording(film, replayId, tick, false);
     }
 
+    private static String seconds(int ticks)
+    {
+        return String.format(Locale.ROOT, "%.1f", Math.max(0, ticks) / 20F);
+    }
+
+    private String getRecordingLabel(Recorder recorder)
+    {
+        if (recorder.hasNotStarted())
+        {
+            return String.valueOf(TimeUtils.toSeconds(recorder.countdown));
+        }
+
+        if (recorder.isPreRolling())
+        {
+            return UIRangeRecording.key("hud_preroll").format(seconds(recorder.getRangeStart() - recorder.getTick())).get();
+        }
+
+        if (recorder.rangeRecording != null)
+        {
+            int start = recorder.getRangeStart();
+
+            return UIRangeRecording.key("hud_recording").format(seconds(recorder.getTick() - start), seconds(recorder.rangeRecording.end() - start)).get();
+        }
+
+        return UIKeys.FILM_RECORDING.format(recorder.getTick()).get();
+    }
+
     public void startRecording(Film film, int replayId, int tick, boolean onMark)
+    {
+        this.startRecording(film, replayId, tick, onMark, null);
+    }
+
+    public void startRecording(Film film, int replayId, int tick, boolean onMark, UIRangeRecording range)
     {
         mchorse.bbs_mod.network.StudioLocks.Entry busy = mchorse.bbs_mod.network.StudioLocks.busy(film.getId(), mchorse.bbs_mod.network.FilmSyncClient.toServer(film, replayId));
 
@@ -207,7 +244,12 @@ public class Films
 
         this.recorder = new Recorder(film, morph == null ? null : morph.getForm(), replayId, tick);
 
-        Vector3d mark = onMark && replay != null && BBSSettings.recordingTeleport.get()
+        if (range != null)
+        {
+            this.recorder.prepareRange(range, MinecraftClient.getInstance().player, range.start());
+        }
+
+        Vector3d mark = onMark && replay != null && (range != null || BBSSettings.recordingTeleport.get())
             ? PlayerUtils.teleportToReplay(replay, tick)
             : null;
 
@@ -219,7 +261,16 @@ public class Films
 
         if (ClientNetwork.isIsBBSModOnServer())
         {
-            ClientNetwork.sendActionRecording(film.getId(), mchorse.bbs_mod.network.FilmSyncClient.toServer(film, replayId), this.recorder.getTick(), this.recorder.countdown, true);
+            int serverReplay = FilmSyncClient.toServer(film, replayId);
+
+            if (range == null)
+            {
+                ClientNetwork.sendActionRecording(film.getId(), serverReplay, tick, this.recorder.countdown, true);
+            }
+            else
+            {
+                ClientNetwork.sendRangeRecording(film.getId(), serverReplay, tick, this.recorder.countdown, true, range.token(), range.end() - tick);
+            }
         }
 
         if (replay != null && !VehicleRide.isRidden(film, replay))
@@ -261,6 +312,11 @@ public class Films
         this.recorder = null;
         MultiTrackReplaySession.reset();
         recorder.shutdown();
+
+        if (recorder.rangeRecording != null)
+        {
+            recorder.rangeRecording.finished(null);
+        }
     }
 
     public Recorder stopRecording()
@@ -272,6 +328,16 @@ public class Films
 
         if (recorder != null)
         {
+            if (recorder.rangeRecording != null)
+            {
+                UIRangeRecording range = recorder.rangeRecording;
+                ClientNetwork.sendRangeRecording(recorder.film.getId(), recorder.exception, recorder.initialTick, 0, false, range.token(), range.end() - recorder.initialTick);
+                recorder.finishPov();
+                recorder.shutdown();
+                range.finished(recorder);
+                return null;
+            }
+
             for (KeyframeChannel<?> channel : recorder.keyframes.getChannels())
             {
                 channel.simplify();
@@ -427,6 +493,11 @@ public class Films
         if (this.recorder != null)
         {
             this.recorder.update();
+
+            if (this.recorder.missedRangeStart() || this.recorder.rangeRecording != null && this.recorder.getTick() >= this.recorder.rangeRecording.end())
+            {
+                this.stopRecording();
+            }
         }
     }
 
@@ -452,6 +523,7 @@ public class Films
         if (this.recorder != null)
         {
             this.recorder.render(context);
+            SceneMarkerRenderer.recording(context, this.recorder.film);
         }
 
         RenderSystem.disableDepthTest();
@@ -468,17 +540,36 @@ public class Films
 
         Recorder recorder = BBSModClient.getFilms().getRecorder();
 
+        if (recorder != null && BBSSettings.recordingOverlays.get())
+        {
+            int width = MinecraftClient.getInstance().getWindow().getScaledWidth();
+            int height = MinecraftClient.getInstance().getWindow().getScaledHeight();
+
+            Replay recorded = CollectionUtils.getSafe(recorder.film.replays.getList(), recorder.exception);
+
+            DialogueGuide.render(batcher2D, new Area(0, 0, width, height), recorder.film, recorder.getTick(), true, recorded == null ? null : recorded.getName());
+        }
+
         if (recorder != null && !MultiTrackReplaySession.isActive() && BBSSettings.recordingOverlays.get())
         {
-            String label = recorder.hasNotStarted() ?
-                String.valueOf(TimeUtils.toSeconds(recorder.countdown)) :
-                UIKeys.FILM_RECORDING.format(recorder.getTick()).get();
+            String label = this.getRecordingLabel(recorder);
             int x = 5;
             int y = 5;
             int w = batcher2D.getFont().getWidth(label);
+            int dot = recorder.hasNotStarted() || recorder.isPreRolling() ? Colors.YELLOW : Colors.RED;
 
             batcher2D.box(x, y, x + 18 + w + 3, y + 16, Colors.A50);
-            batcher2D.icon(Icons.SPHERE, Colors.RED | Colors.A100, x, y);
+            batcher2D.icon(Icons.SPHERE, dot | Colors.A100, x, y);
+
+            if (recorder.rangeRecording != null && !recorder.hasNotStarted())
+            {
+                int length = Math.max(1, recorder.rangeRecording.end() - recorder.getRangeStart());
+                float progress = Math.max(0F, Math.min(1F, (recorder.getTick() - recorder.getRangeStart()) / (float) length));
+                int barW = 18 + w + 3;
+
+                batcher2D.box(x, y + 17, x + barW, y + 19, Colors.A50);
+                batcher2D.box(x, y + 17, x + Math.round(barW * progress), y + 19, Colors.RED | Colors.A100);
+            }
             batcher2D.textShadow(label, x + 18, y + 4);
 
             if (BBSSettings.audioWaveformVisibleInPreview.get())

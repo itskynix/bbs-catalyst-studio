@@ -25,6 +25,9 @@ public class ReplayLookAt
     public static final int CAMERA = 2;
     public static final int POINT = 3;
 
+    public static final int CLASSIC = 0;
+    public static final int NATURAL = 1;
+
     private static final float DEFAULT_LIMIT = 45F;
     private static final double DEFAULT_EYE = 1.62D;
 
@@ -32,6 +35,7 @@ public class ReplayLookAt
     private static final int HEAD = 1;
     private static final int BODY = 2;
     private static final int PITCH = 3;
+    private static final int CAMERA_HISTORY = 128;
 
     private static final Map<IEntity, State> STATES = new WeakHashMap<>();
 
@@ -42,6 +46,8 @@ public class ReplayLookAt
         public int tick = Integer.MIN_VALUE;
         public float[] out;
         public float[] prevOut;
+        public Vector3d[] camera;
+        public int[] cameraTicks;
     }
 
     public static void apply(Replay replay, Film film, int ticks, IEntity entity)
@@ -65,7 +71,9 @@ public class ReplayLookAt
 
         State state = STATES.computeIfAbsent(entity, (e) -> new State());
         float[] base = {entity.getYaw(), entity.getHeadYaw(), entity.getBodyYaw(), entity.getPitch()};
-        float[] now = solve(replay, film, ticks, entity.getX(), entity.getY(), entity.getZ(), base, state);
+        float[] now = replay.lookAtStyle.get() == NATURAL
+            ? solveNatural(replay, film, ticks, new Vector3d(entity.getX(), entity.getY(), entity.getZ()), base, state)
+            : solve(replay, film, ticks, entity.getX(), entity.getY(), entity.getZ(), base, state);
 
         if (now == null)
         {
@@ -105,6 +113,56 @@ public class ReplayLookAt
     private static float near(float value, float reference)
     {
         return reference + MathHelper.wrapDegrees(value - reference);
+    }
+
+    private static float[] solveNatural(Replay replay, Film film, int tick, Vector3d position, float[] base, State state)
+    {
+        Form form = replay.form.get();
+        boolean head = form instanceof MobForm;
+        boolean pitching = true;
+        float limit = DEFAULT_LIMIT;
+
+        if (form instanceof ModelForm modelForm)
+        {
+            ModelInstance model = ModelFormRenderer.getModel(modelForm);
+            View view = model == null ? null : model.getView();
+
+            if (view != null)
+            {
+                head = true;
+                limit = view.constraint;
+                pitching = view.pitch;
+            }
+        }
+
+        ReplayLookAtNatural.Targets targets = replay.lookAtMode.get() == CAMERA
+            ? cameraHistory(state, tick)
+            : (at) -> target(replay, film, at);
+        double eye = form == null ? DEFAULT_EYE : form.hitboxHeight.get() * form.hitboxEyeHeight.get();
+
+        return ReplayLookAtNatural.solve(replay, targets, tick, position, eye, base, limit, head, pitching);
+    }
+
+    private static ReplayLookAtNatural.Targets cameraHistory(State state, int tick)
+    {
+        Vector3d current = new Vector3d(BBSModClient.getCameraController().camera.position);
+        int slot = Math.floorMod(tick, CAMERA_HISTORY);
+
+        if (state.camera == null)
+        {
+            state.camera = new Vector3d[CAMERA_HISTORY];
+            state.cameraTicks = new int[CAMERA_HISTORY];
+        }
+
+        state.camera[slot] = current;
+        state.cameraTicks[slot] = tick;
+
+        return (at) ->
+        {
+            int i = Math.floorMod(at, CAMERA_HISTORY);
+
+            return state.camera[i] != null && state.cameraTicks[i] == at ? state.camera[i] : current;
+        };
     }
 
     private static float[] solve(Replay replay, Film film, int tick, double sx, double sy, double sz, float[] base, State state)

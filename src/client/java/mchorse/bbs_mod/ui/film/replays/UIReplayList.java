@@ -181,6 +181,20 @@ public class UIReplayList extends UIList<ReplayListEntry>
                 }
 
                 menu.action(Icons.ALL_DIRECTIONS, UIKeys.SCENE_REPLAYS_CONTEXT_PROCESS, this::processReplays);
+
+                List<Replay> selected = this.getSelectedReplays();
+
+                if (selected.size() == 1 && film != null && UIReplayTransitionPanel.isAvailable(this.panel))
+                {
+                    Replay source = selected.get(0);
+
+                    if (ReplayTransition.supports(source))
+                    {
+                        menu.action(Icons.SHIFT_TO, UIKeys.FILM_TRANSITION_CREATE,
+                            () -> this.panel.replayEditor.openTransition(source, this::showNewReplay));
+                    }
+                }
+
                 menu.action(Icons.CROWD_GLANCE, UIKeys.SCENE_REPLAYS_CONTEXT_TOGGLE_CROWD_GLANCE, this::toggleCrowdGlance);
                 menu.action(Icons.INTERACTIVE_OPENABLES, UIKeys.SCENE_REPLAYS_CONTEXT_OPEN_DOORS, this::openDoorsOnPath);
                 menu.action(Icons.TIME, UIKeys.SCENE_REPLAYS_CONTEXT_OFFSET_TIME, this::offsetTimeReplays);

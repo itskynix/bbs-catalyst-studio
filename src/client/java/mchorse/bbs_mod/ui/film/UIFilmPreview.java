@@ -17,6 +17,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.film.Films;
 import mchorse.bbs_mod.film.eye.PovGuiRenderer;
+import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.window.Window;
 import net.minecraft.client.gl.Framebuffer;
@@ -1230,6 +1231,14 @@ public class UIFilmPreview extends UIElement
             }
         }
 
+        this.panel.replayEditor.sceneMarkers.draw(context, area);
+        if (!this.panel.recorder.isRecording() && !this.panel.recorder.isExporting() && BBSModClient.getFilms().getRecorder() == null)
+        {
+            boolean recording = this.panel.getController().isRecording();
+            Replay recorded = recording ? this.panel.replayEditor.getReplay() : null;
+
+            DialogueGuide.render(context.batcher, frame, this.panel.getData(), this.panel.getCursor(), recording, recorded == null ? null : recorded.getName());
+        }
         this.placementGizmo.render(context, area);
         mchorse.bbs_mod.physics.PhysicsToolController.render(context, this.panel, area);
 

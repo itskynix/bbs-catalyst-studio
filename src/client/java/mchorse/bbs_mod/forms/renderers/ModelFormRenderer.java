@@ -527,7 +527,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         {
             float[] range = model.getHeightRange();
 
-            dissolve = FormFx.beginDissolveVao(fx, ModelVAORenderer.captureModelView(newStack), range[0], range[1]);
+            dissolve = FormFx.beginDissolveVao(fx, model.form, ModelVAORenderer.captureModelView(newStack), range[0], range[1]);
         }
 
         model.shatterFx = shatter ? fx : null;
@@ -1114,16 +1114,22 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
             }
 
             Texture textureObject = BBSModClient.getTextures().getTexture(texture);
+            FormFx.MaskState outerMask = FormFx.captureDissolveMask();
 
-            BBSModClient.getTextures().bindTexture(FormPbr.resolveAlbedo(this.form, "", texture, textureObject));
+            FormFx.clearDissolveMask();
+
+            boolean maskDissolve = !context.isPicking() && context.stencilMap == null && this.form.fx.isDissolving()
+                && BBSRendering.isIrisWorldShadersEnabled() && FormFx.beginDissolveMask(this.form.fx, this.form, model);
+
+            BBSModClient.getTextures().bindTexture(FormFx.dissolveTexture(model, FormPbr.resolveAlbedo(this.form, "", texture, textureObject), null));
 
             boolean irisWorld = BBSRendering.isIrisShadersEnabled() && BBSRendering.isRenderingWorld();
 
             int renderLayer = this.form.renderLayer.get();
-            boolean cutout = renderLayer == Form.LAYER_AUTO
+            boolean cutout = maskDissolve || (renderLayer == Form.LAYER_AUTO
                 ? irisWorld && textureObject != null && textureObject.hasTranslucency()
                     && contextColor.a >= 1F && formColor.a >= 1F
-                : renderLayer == Form.LAYER_CUTOUT && irisWorld;
+                : renderLayer == Form.LAYER_CUTOUT && irisWorld);
             boolean noBlend = cutout || renderLayer == Form.LAYER_SOLID
                 || (renderLayer == Form.LAYER_CUTOUT && !irisWorld);
             boolean dissolve = !context.isPicking() && this.form.fx.isDissolving() && FormFx.supportsDissolve()
@@ -1169,6 +1175,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
             {
                 this.dissolving = false;
 
+                FormFx.restoreDissolveMask(outerMask);
                 RenderSystem.activeTexture(GL13.GL_TEXTURE0);
 
                 if (FramebufferDebug.inside())

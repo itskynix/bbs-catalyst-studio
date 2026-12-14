@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.film.clips.renderer;
 import mchorse.bbs_mod.ui.framework.elements.windows.MinecraftTheme;
 import mchorse.bbs_mod.utils.Bufs;
 import mchorse.bbs_mod.camera.clips.ClipFactoryData;
+import mchorse.bbs_mod.camera.clips.misc.DialogueClip;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.UIClips;
@@ -42,7 +43,7 @@ public class UIClipRenderer <T extends Clip> implements IUIClipRenderer<T>
         int right = area.ex();
 
         ClipFactoryData data = clips.getFactory().getData(clip);
-        int color = Colors.A100 | data.color;
+        int color = Colors.A100 | (clip instanceof DialogueClip cue ? cue.accent.get() : data.color);
         boolean isEnabled = clip.enabled.get();
 
         if (current && !MinecraftTheme.on())

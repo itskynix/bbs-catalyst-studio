@@ -5,6 +5,7 @@ import mchorse.bbs_mod.data.migration.FilmStableIds;
 import mchorse.bbs_mod.data.migration.SaveVersion;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.film.markers.FilmMarkers;
+import mchorse.bbs_mod.film.markers.SceneMarkers;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.Replays;
 import mchorse.bbs_mod.film.world.WorldTimeline;
@@ -31,6 +32,7 @@ public class Film extends ValueGroup
     public final Categories replayCategories = new Categories("replay_categories");
 
     public final FilmMarkers markers = new FilmMarkers("markers");
+    public final SceneMarkers sceneMarkers = new SceneMarkers();
 
     public WorldTimeline worldTimeline = new WorldTimeline();
 
@@ -57,6 +59,7 @@ public class Film extends ValueGroup
         this.add(this.replays);
         this.add(this.replayCategories);
         this.add(this.markers);
+        this.add(this.sceneMarkers);
         this.add(this.worldTimeline);
 
         this.add(this.hp);

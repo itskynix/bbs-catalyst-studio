@@ -4,6 +4,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.systems.VertexSorter;
 import mchorse.bbs_mod.camera.clips.misc.ActorEyeClientClip;
 import mchorse.bbs_mod.camera.data.Point;
+import mchorse.bbs_mod.client.IrisHandPass;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import net.minecraft.client.MinecraftClient;
@@ -31,6 +32,37 @@ public final class ActorEyeHands
     }
 
     public static boolean render(Camera camera, float tickDelta)
+    {
+        if (IrisHandPass.isShaderPackInUse() && IrisHandPass.consumeDrawn())
+        {
+            return true;
+        }
+
+        return draw(camera, tickDelta, true);
+    }
+
+    public static boolean wantsHands(Camera camera)
+    {
+        ActorEyeState.Report report = ActorEyeState.current(camera.getPos());
+
+        return report != null && report.firstPerson() && report.clip().hands.get() && report.entity().getForm() != null;
+    }
+
+    public static boolean renderIris(float tickDelta)
+    {
+        Camera camera = MinecraftClient.getInstance().gameRenderer.getCamera();
+
+        if (IrisHandPass.isTranslucent())
+        {
+            return ActorEyeState.current(camera.getPos()) != null;
+        }
+
+        IrisHandPass.markDrawn();
+
+        return draw(camera, tickDelta, false);
+    }
+
+    private static boolean draw(Camera camera, float tickDelta, boolean projected)
     {
         ActorEyeState.Report report = ActorEyeState.current(camera.getPos());
 
@@ -60,7 +92,10 @@ public final class ActorEyeHands
         VertexConsumerProvider.Immediate consumers = mc.getBufferBuilders().getEntityVertexConsumers();
         int light = mc.world == null ? LightmapTextureManager.MAX_LIGHT_COORDINATE : WorldRenderer.getLightmapCoordinates(mc.world, BlockPos.ofFloored(camera.getPos()));
 
-        RenderSystem.setProjectionMatrix(handProjection(), VertexSorter.BY_DISTANCE);
+        if (projected)
+        {
+            RenderSystem.setProjectionMatrix(handProjection(), VertexSorter.BY_DISTANCE);
+        }
 
         try
         {

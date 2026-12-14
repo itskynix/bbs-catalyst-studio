@@ -7,6 +7,7 @@ import mchorse.bbs_mod.camera.data.Point;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.settings.values.IValueListener;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -208,6 +209,18 @@ public class Clips extends ValueGroup
     public int getIndex(Clip clip)
     {
         return this.clips.indexOf(clip);
+    }
+
+    public void appendBatch(List<? extends Clip> additions)
+    {
+        if (!additions.isEmpty())
+        {
+            BaseValue.edit(this, IValueListener.FLAG_UNMERGEABLE, clips ->
+            {
+                clips.clips.addAll(additions);
+                clips.sync();
+            });
+        }
     }
 
     public void addClip(Clip clip)

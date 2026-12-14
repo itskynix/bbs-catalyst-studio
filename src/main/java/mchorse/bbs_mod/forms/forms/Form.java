@@ -30,6 +30,8 @@ import mchorse.bbs_mod.settings.values.core.ValueColor;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.core.ValueTransform;
+import mchorse.bbs_mod.settings.values.core.ValueSlicePose;
+import mchorse.bbs_mod.utils.pose.SlicePose;
 import mchorse.bbs_mod.settings.values.core.ValuePose;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
@@ -121,13 +123,10 @@ public abstract class Form extends ValueGroup
     public final ValueFloat maskScaleX = new ValueFloat("mask_scale_x", 1F);
     public final ValueFloat maskScaleY = new ValueFloat("mask_scale_y", 1F);
 
-    public final ValueFloat slicePosX = new ValueFloat("slice_pos_x", 0F);
-    public final ValueFloat slicePosY = new ValueFloat("slice_pos_y", 0F);
-    public final ValueFloat slicePosZ = new ValueFloat("slice_pos_z", 0F);
-    public final ValueFloat sliceYaw = new ValueFloat("slice_yaw", 0F);
-    public final ValueFloat slicePitch = new ValueFloat("slice_pitch", 0F);
-    public final ValueFloat sliceRoll = new ValueFloat("slice_roll", 0F);
-    public final ValueBoolean sliceInvert = new ValueBoolean("slice_invert", false);
+    public static final String SLICE_POSE = "slice_pose";
+    public static final String[] LEGACY_SLICE_IDS = {"slice_pos_x", "slice_pos_y", "slice_pos_z", "slice_pitch", "slice_yaw", "slice_roll", "slice_invert"};
+
+    public final ValueSlicePose slicePose = new ValueSlicePose(SLICE_POSE);
 
     public final FormIllusionValues illusions;
 
@@ -227,13 +226,7 @@ public abstract class Form extends ValueGroup
             value.invisible();
             this.add(value);
         }
-        this.add(this.slicePosX);
-        this.add(this.slicePosY);
-        this.add(this.slicePosZ);
-        this.add(this.sliceYaw);
-        this.add(this.slicePitch);
-        this.add(this.sliceRoll);
-        this.add(this.sliceInvert);
+        this.add(this.slicePose);
         this.add(this.maskRotationX);
         this.add(this.maskRotationY);
         this.add(this.maskRotationZ);
@@ -581,6 +574,11 @@ public abstract class Form extends ValueGroup
 
         super.fromData(data);
 
+        if (data instanceof MapType map)
+        {
+            this.readLegacySlice(map);
+        }
+
         Set<String> migratedTracks = new LinkedHashSet<>();
         for (String track : this.disabledTracks.get())
         {
@@ -611,6 +609,48 @@ public abstract class Form extends ValueGroup
                 this.additiveColor.set(false);
             }
         }
+    }
+
+    public boolean isSlicing()
+    {
+        SlicePose pose = this.slicePose.get();
+
+        return pose != null && pose.enabled;
+    }
+
+    private void readLegacySlice(MapType map)
+    {
+        if (map.has(SLICE_POSE))
+        {
+            return;
+        }
+
+        boolean legacy = false;
+
+        for (String id : LEGACY_SLICE_IDS)
+        {
+            legacy |= map.has(id);
+        }
+
+        boolean sliceMode = this.mask.mode.get() == FormMask.MODE_SLICE_3D;
+
+        if (!legacy && !sliceMode)
+        {
+            return;
+        }
+
+        SlicePose pose = new SlicePose();
+
+        pose.translate.set(map.getFloat("slice_pos_x", 0F), map.getFloat("slice_pos_y", 0F), map.getFloat("slice_pos_z", 0F));
+        pose.rotate.set(
+            (float) Math.toRadians(map.getFloat("slice_pitch", 0F)),
+            (float) Math.toRadians(map.getFloat("slice_yaw", 0F)),
+            (float) Math.toRadians(map.getFloat("slice_roll", 0F))
+        );
+        pose.invert = map.getBool("slice_invert", false);
+        pose.enabled = sliceMode;
+
+        this.slicePose.set(pose);
     }
 
     @Override

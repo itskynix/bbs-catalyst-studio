@@ -48,6 +48,7 @@ import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.joml.Matrices;
+import mchorse.bbs_mod.utils.pose.BoneMask;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.Transform;
 import mchorse.bbs_mod.utils.profiler.BBSProfiler;
@@ -713,7 +714,7 @@ public class ModelInstance implements IModelInstance
         ShaderProgram drawShader = explicitWeld ? BBSShaders.getModel() : shader;
         Color cpuOverlay = this.getCpuOverlay(stencilMap, overlay);
 
-        Vector4f slice = cpuSlicePlane(drawShader, new Matrix4f(RenderSystem.getModelViewMatrix()).mul(stack.peek().getPositionMatrix()));
+        Vector4f slice = this.cpuSlicePlane(drawShader, new Matrix4f(RenderSystem.getModelViewMatrix()).mul(stack.peek().getPositionMatrix()), true);
         boolean cacheable = RenderFrame.isEnabled() && slice == null;
         long key = cacheable ? this.weldKey(model, keys, light, overlay, color, cpuOverlay != null, stencilMap) : 0L;
         WeldGeometryCache.Entry entry = cacheable ? this.weldCache.find(key) : null;
@@ -735,7 +736,7 @@ public class ModelInstance implements IModelInstance
             {
                 CubicVAORenderer bake = new CubicVAORenderer(drawShader, this, light, overlay, stencilMap, keys, textureResolver);
 
-                bake.setSlicePlane(slice);
+                bake.setSlicePlane(slice, this.cpuSliceMask());
                 bake.setCpuOverlayActive(cpuOverlay != null);
                 bake.setColor(color.r, color.g, color.b, color.a);
                 bake.setWelds(bindings);
@@ -931,16 +932,27 @@ public class ModelInstance implements IModelInstance
         return combined == null ? null : combined.copy();
     }
 
-    private static Vector4f cpuSlicePlane(ShaderProgram shader, Matrix4f toEye)
+    private Vector4f cpuSlicePlane(ShaderProgram shader, Matrix4f toEye, boolean hybrid)
     {
-        Vector4f eye = FormMasking.getSlicePlane();
+        Vector4f eye = FormMasking.getBoneSlicePlane(this.form);
+        boolean shaderCuts = shader == BBSShaders.getModel() && !(hybrid && eye != null);
 
-        if (eye == null || shader == null || shader == BBSShaders.getModel())
+        if (eye == null)
+        {
+            eye = FormMasking.getSlicePlane();
+        }
+
+        if (eye == null || shader == null || shaderCuts)
         {
             return null;
         }
 
         return new Matrix4f(toEye).transpose().transform(eye);
+    }
+
+    private BoneMask cpuSliceMask()
+    {
+        return FormMasking.getBoneSlicePlane(this.form) == null ? null : FormMasking.getBoneSliceMask();
     }
 
     private Set<ModelGroup> collectGeometryGroups(Model model)
@@ -993,11 +1005,12 @@ public class ModelInstance implements IModelInstance
         {
             List<WeldBinding> bindings = this.getWeldBindings();
 
-            Vector4f slice = cpuSlicePlane(shader, RenderSystem.getModelViewMatrix());
+            Vector4f slice = this.cpuSlicePlane(shader, RenderSystem.getModelViewMatrix(), false);
 
             if (this.lattice == null && (!bindings.isEmpty() || (this.partialVaos && !this.vaos.isEmpty())))
             {
                 this.renderHybrid(stack, shader, color, light, overlay, stencilMap, keys, textureResolver, model, bindings);
+                FormMasking.endGroupSlice(BBSShaders.getModel());
             }
             else if (this.lattice == null && slice == null && this.isVAORendered())
             {
@@ -1006,6 +1019,7 @@ public class ModelInstance implements IModelInstance
                 renderProcessor.setColor(color.r, color.g, color.b, color.a);
                 renderProcessor.setShatter(this.shatterFx == null ? null : ShatterField.forBones(this.shatterFx, stack.peek().getPositionMatrix()));
                 CubicRenderer.processRenderModel(renderProcessor, null, stack, model);
+                FormMasking.endGroupSlice(shader);
             }
             else
             {
@@ -1017,7 +1031,7 @@ public class ModelInstance implements IModelInstance
                 renderProcessor.setColor(color.r, color.g, color.b, color.a);
                 renderProcessor.setShatter(this.shatterFx == null ? null : ShatterField.forBones(this.shatterFx, stack.peek().getPositionMatrix()));
                 renderProcessor.setLattice(this.lattice);
-                renderProcessor.setSlicePlane(slice);
+                renderProcessor.setSlicePlane(slice, this.cpuSliceMask());
                 RenderSystem.setShader(() -> shader);
 
                 BufferBuilder builder;

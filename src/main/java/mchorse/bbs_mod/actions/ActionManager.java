@@ -33,6 +33,7 @@ public class ActionManager
 
         for (ActionRecorder recorder : this.recorders.values())
         {
+            recorder.restoreInventory();
             this.stopDamage(recorder.getWorld(), recorder);
         }
 
@@ -67,6 +68,7 @@ public class ActionManager
 
         if (recorder != null)
         {
+            recorder.restoreInventory();
             this.stopDamage(recorder.getWorld(), recorder);
         }
     }
@@ -163,7 +165,22 @@ public class ActionManager
 
     public void startRecording(Film film, ServerPlayerEntity entity, int tick, int countdown, int replayId)
     {
-        ActionRecorder recorder = new ActionRecorder(film, entity, tick, countdown);
+        this.beginRecording(film, entity, tick, countdown, replayId, 0, 0);
+    }
+
+    public ActionRecorder recordingFor(ServerPlayerEntity entity)
+    {
+        return this.recorders.get(entity);
+    }
+
+    public void beginRecording(Film film, ServerPlayerEntity entity, int tick, int countdown, int replayId, int token, int length)
+    {
+        ActionRecorder recorder = new ActionRecorder(film, entity, token == 0 ? tick : 0, countdown);
+
+        if (token != 0)
+        {
+            recorder.beginRange(token, length, film.replays.getList().get(replayId).keyframes, tick);
+        }
 
         this.play(entity, entity.getServerWorld(), film, tick, countdown, replayId, PlayerType.RECORDING);
 
@@ -198,6 +215,7 @@ public class ActionManager
 
         this.stop(remove.getFilm().getId());
         this.stopDamage(remove.getWorld(), remove);
+        remove.restoreInventory();
 
         return remove;
     }

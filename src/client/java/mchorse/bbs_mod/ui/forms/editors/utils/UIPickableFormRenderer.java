@@ -292,7 +292,7 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
     {
         Form edited = this.formEditor.form;
 
-        if (edited == null || this.formEditor.editor == null || (!edited.mask.isSlicing() && edited.mask.type.get() == FormMask.NONE))
+        if (edited == null || this.formEditor.editor == null || (!edited.isSlicing() && edited.mask.type.get() == FormMask.NONE))
         {
             return;
         }
@@ -321,7 +321,7 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
             MaskEditing.update(context, edited.mask);
         }
 
-        if (edited.mask.isSlicing())
+        if (edited.isSlicing())
         {
             FormMasking.renderSliceGuide(stack, edited, handle);
         }

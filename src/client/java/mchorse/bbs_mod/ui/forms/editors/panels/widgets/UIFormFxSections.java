@@ -1,6 +1,10 @@
 package mchorse.bbs_mod.ui.forms.editors.panels.widgets;
 
+import mchorse.bbs_mod.cubic.ModelInstance;
+import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.forms.utils.FormFxValues;
+import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
@@ -9,7 +13,9 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.ui.utils.bones.UIBoneScope;
 import mchorse.bbs_mod.ui.utils.values.UIValues;
+import mchorse.bbs_mod.utils.pose.BoneMask;
 
 import java.util.function.Supplier;
 
@@ -19,6 +25,7 @@ public class UIFormFxSections
     public final UISection shatter;
 
     public final UIColor burnColor;
+    public final UIBoneScope bones;
 
     private final UICirculate mode;
 
@@ -55,12 +62,32 @@ public class UIFormFxSections
             }
         });
 
+        this.bones = new UIBoneScope(() ->
+        {
+            FormFxValues values = fx.get();
+
+            return values == null ? null : values.dissolveBones.get();
+        }, (edit) ->
+        {
+            FormFxValues values = fx.get();
+
+            if (values != null)
+            {
+                BoneMask mask = values.dissolveBones.get().copy();
+
+                edit.accept(mask);
+                values.dissolveBones.set(mask);
+            }
+        });
+        this.bones.setVisible(false);
+
         this.dissolve = new UISection(key("section.dissolve"));
         this.dissolve.fields.add(
             UI.label(key("dissolve_progress")), ranged(() -> fx.get().dissolveProgress, 0, 1, key("dissolve_progress_tooltip")),
             UI.labelRow(key("dissolve_mode"), this.mode),
             UI.label(key("dissolve_edge")), ranged(() -> fx.get().dissolveEdge, 0, 0.5, key("dissolve_edge_tooltip")),
-            UI.labelRow(key("dissolve_burn_color"), this.burnColor)
+            UI.labelRow(key("dissolve_burn_color"), this.burnColor),
+            this.bones
         );
         this.dissolve.setExpanded(false);
 
@@ -70,6 +97,13 @@ public class UIFormFxSections
             UI.label(key("shatter_spread")), ranged(() -> fx.get().shatterSpread, 0, 20, key("shatter_spread_tooltip"))
         );
         this.shatter.setExpanded(false);
+    }
+
+    public void fillBones(Form form)
+    {
+        ModelInstance instance = form instanceof ModelForm modelForm ? ModelFormRenderer.getModel(modelForm) : null;
+
+        this.bones.fill(instance == null ? null : instance.model);
     }
 
     public void finishEdit()
