@@ -11,6 +11,7 @@ import mchorse.bbs_mod.forms.forms.ILatticeForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderer;
 import mchorse.bbs_mod.forms.renderers.LatticeGuide;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.ui.film.details.FilmDetailsGuideTool;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
@@ -54,6 +55,11 @@ public class FilmLatticeTool extends FilmEditorTool
         this.controller = controller;
     }
 
+    public static boolean isShowing()
+    {
+        return shown != null;
+    }
+
     private static boolean isLattice(UIKeyframeSheet sheet)
     {
         if (sheet == null || sheet.channel == null)
@@ -81,7 +87,7 @@ public class FilmLatticeTool extends FilmEditorTool
         FormRenderer renderer = FormUtilsClient.getRenderer(root);
         Matrix4f frame = null;
 
-        if (renderer != null && !this.path.isEmpty())
+        if (renderer != null)
         {
             MatrixCache cache = renderer.collectMatrices(this.entity, transition);
 
@@ -95,7 +101,7 @@ public class FilmLatticeTool extends FilmEditorTool
             MatrixStackUtils.multiply(stack, frame);
         }
 
-        this.view.set(this.controller.panel.lastProjection).mul(stack.peek().getPositionMatrix());
+        this.view.set(FilmDetailsGuideTool.screen(this.controller.panel.lastProjection, stack.peek().getPositionMatrix()));
         this.viewReady = true;
 
         LatticeGuide.render(stack, this.form, this.selected >= 0 ? this.selected : -1, true);

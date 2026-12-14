@@ -39,6 +39,7 @@ import mchorse.bbs_mod.settings.values.ui.ValueMotionPath;
 import mchorse.bbs_mod.settings.values.ui.ValueOnionSkin;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.film.details.FilmDetailsGuideTool;
 import mchorse.bbs_mod.ui.film.PreviewHud;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.replays.UIReplayList;
@@ -211,6 +212,11 @@ public class UIFilmController extends UIElement implements GizmoViewport
 
         this.addonTools.add(slice);
         this.add(slice);
+
+        FilmDetailsGuideTool guides = new FilmDetailsGuideTool(this);
+
+        this.addonTools.add(guides);
+        this.add(guides);
 
         for (var factory : TOOL_FACTORIES)
         {

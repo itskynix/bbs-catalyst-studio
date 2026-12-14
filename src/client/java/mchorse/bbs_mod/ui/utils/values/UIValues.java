@@ -109,6 +109,7 @@ public class UIValues
         UITrackpad trackpad = new UITrackpad(null);
 
         trackpad.callback = (v) -> value.get().setNumber(v);
+        trackpad.source = value;
 
         return bound(trackpad, value, () ->
         {

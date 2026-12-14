@@ -468,6 +468,11 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
         return this.replay;
     }
 
+    public String getSelectedPart()
+    {
+        return this.selectedPart;
+    }
+
     public String getSelectedPartName()
     {
         for (var entry : this.replaysList.bodyParts.getList())
@@ -1337,6 +1342,23 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
         this.updateTimelineModeVisibility();
     }
 
+    public UIElement getOpenProperties()
+    {
+        UITimelinePanel[] panels = {this.keyframeEditor, this.actionTimeline, this.povActionTimeline};
+
+        for (UITimelinePanel panel : panels)
+        {
+            UIElement properties = panel == null ? null : panel.getCurrentPropertiesPanel();
+
+            if (properties != null && properties.isVisible())
+            {
+                return properties;
+            }
+        }
+
+        return null;
+    }
+
     private void updateTimelineModeVisibility()
     {
         boolean keyframes = !this.isClipsView();
@@ -1424,6 +1446,11 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
         }
 
         this.selectBodyPart(FormUtils.getPath(form));
+
+        if (!insert && this.filmPanel.pickDetailsBone(form, bone))
+        {
+            return;
+        }
 
         if (!(form instanceof IPosedForm) || (bone != null && !bone.isEmpty()))
         {

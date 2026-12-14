@@ -196,6 +196,7 @@ public class FilmEntityRenderer
         if (context.map == null && !relative)
         {
             mchorse.bbs_mod.ui.film.controller.FilmLatticeTool.renderGuide(entity, form, stack, transition);
+            mchorse.bbs_mod.ui.film.details.FilmDetailsGuideTool.renderGuide(entity, form, stack, transition);
         }
 
         FormFrameCache gizmoFrame = UIBaseMenu.shouldRenderAxes() ? new FormFrameCache() : null;

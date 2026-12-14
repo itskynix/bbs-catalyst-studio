@@ -293,6 +293,12 @@ public class UILatticeFormPanel<T extends Form & ILatticeForm> extends UIFormPan
         return this.selected;
     }
 
+    public void select(int point)
+    {
+        this.selected = point;
+        this.syncSelection();
+    }
+
     private void syncSelection()
     {
         if (this.form == null)

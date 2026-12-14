@@ -30,6 +30,7 @@ import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.keys.KeyAction;
 import mchorse.bbs_mod.ui.utils.keys.KeyCombo;
 import mchorse.bbs_mod.utils.Bufs;
+import mchorse.bbs_mod.utils.FFMpegInstaller;
 import mchorse.bbs_mod.utils.FFMpegUtils;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.PlayerSkinDrawer;
@@ -146,6 +147,8 @@ public class UIOobeMenu extends UIBaseMenu
 
     private volatile int encoder;
     private volatile String encoderVersion;
+    private volatile boolean installAttempted;
+    private volatile boolean installPending;
 
     public UIOobeMenu(Runnable onComplete)
     {
@@ -659,10 +662,28 @@ public class UIOobeMenu extends UIBaseMenu
 
             this.encoderVersion = version.orElse(null);
             this.encoder = version.isPresent() ? 2 : 3;
+
+            if (!version.isPresent() && !this.installAttempted)
+            {
+                this.installEncoder();
+            }
         }, "BBS ffmpeg check");
 
         thread.setDaemon(true);
         thread.start();
+    }
+
+    private void installEncoder()
+    {
+        if (!FFMpegInstaller.isSupported())
+        {
+            return;
+        }
+
+        this.installAttempted = true;
+        this.installPending = true;
+
+        FFMpegInstaller.start();
     }
 
     private void chooseLayout(int index)
@@ -1775,21 +1796,59 @@ public class UIOobeMenu extends UIBaseMenu
 
     private void encoderPage(UIContext c, float x, float y, float w)
     {
+        if (this.installPending && FFMpegInstaller.getState() == FFMpegInstaller.State.DONE)
+        {
+            this.installPending = false;
+            this.checkEncoder();
+        }
+
         int state = this.encoder;
-        int color = state == 2 ? GOOD : state == 3 ? WARN : this.muted;
+        boolean busy = state == 3 && FFMpegInstaller.isBusy();
+        boolean failed = state == 3 && FFMpegInstaller.getState() == FFMpegInstaller.State.FAILED;
+        int color = state == 2 ? GOOD : state == 3 && !busy ? WARN : this.muted;
         String line = state == 2 ? key("ffmpeg.found").format(this.encoderVersion == null ? "" : this.encoderVersion).get()
+            : busy ? this.installLine() : failed ? key("ffmpeg.failed").get()
             : state == 3 ? key("ffmpeg.internal").get() : key("ffmpeg.checking").get();
 
         this.round(c, x, y, w, 52F, 6, this.option);
         this.round(c, x + 12F, y + 14F, 24F, 24F, 12, color);
-        this.text(c, state == 2 ? "✓" : state == 3 ? "!" : "…", x + 20F, y + 21F, 0xFF101014, 1.2F);
+        this.text(c, state == 2 ? "✓" : state == 3 && !busy ? "!" : "…", x + 20F, y + 21F, 0xFF101014, 1.2F);
         this.paragraph(c, line, x + 48F, y + 10F, w - 60F, this.ink);
 
-        if (state == 3)
+        if (busy)
         {
-            this.button(c, key("ffmpeg.guide").get(), x, y + 62F, Math.min(200F, w), 24F, true, () -> UIUtils.openWebLink(DOWNLOAD_LINK));
+            float filled = w * FFMpegInstaller.getProgress();
+
+            this.round(c, x, y + 66F, w, 8F, 4, this.option);
+
+            if (filled >= 8F)
+            {
+                this.round(c, x, y + 66F, filled, 8F, 4, accent());
+            }
+
+            this.button(c, key("ffmpeg.cancel").get(), x, y + 92F, Math.min(200F, w), 24F, false, FFMpegInstaller::cancel);
+        }
+        else if (state == 3)
+        {
+            boolean supported = FFMpegInstaller.isSupported();
+            Runnable primary = supported ? this::installEncoder : () -> UIUtils.openWebLink(DOWNLOAD_LINK);
+
+            this.button(c, key(supported ? "ffmpeg.download" : "ffmpeg.guide").get(), x, y + 62F, Math.min(200F, w), 24F, true, primary);
             this.button(c, key("ffmpeg.recheck").get(), x, y + 92F, Math.min(200F, w), 24F, false, this::checkEncoder);
         }
+    }
+
+    private String installLine()
+    {
+        if (FFMpegInstaller.getState() == FFMpegInstaller.State.EXTRACTING)
+        {
+            return key("ffmpeg.extracting").get();
+        }
+
+        long downloaded = FFMpegInstaller.getDownloaded() / 1048576L;
+        long total = Math.max(0L, FFMpegInstaller.getTotal()) / 1048576L;
+
+        return key("ffmpeg.downloading").format(downloaded, total).get();
     }
 
     private void illustration(UIContext c, int page, float x, float y, float w, float h)

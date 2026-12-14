@@ -127,6 +127,7 @@ public class UIReplayPropertiesPanel extends UIElement
     private UIElement povPartsHeader;
 
     private final List<UIElement> extensions = new ArrayList<>();
+    private final List<UIElement> formSections = new ArrayList<>();
     private final List<Feature> features = new ArrayList<>();
     private final Map<Replay, Set<String>> added = new WeakHashMap<>();
     private UIPovEntryList<Feature> featureList;
@@ -337,6 +338,7 @@ public class UIReplayPropertiesPanel extends UIElement
         }
 
         this.properties = this.stackLayout ? this.buildStackLayout() : this.buildClassicLayout();
+        this.properties.add(this.detach(this.formSections.toArray(new UIElement[0])));
         this.properties.add(this.detach(this.extensions.toArray(new UIElement[0])));
         this.properties.relative(this).x(0).y(0).w(1F).h(1F);
         this.properties.setVisible(this.replay != null);
@@ -346,6 +348,14 @@ public class UIReplayPropertiesPanel extends UIElement
         {
             this.resize();
         }
+    }
+
+    public void setFormSections(List<UIElement> sections)
+    {
+        this.detach(this.formSections.toArray(new UIElement[0]));
+        this.formSections.clear();
+        this.formSections.addAll(sections);
+        this.buildLayout();
     }
 
     private UIElement buildClassicLayout()
@@ -406,7 +416,7 @@ public class UIReplayPropertiesPanel extends UIElement
         other.setExpanded(false);
 
         return UI.scrollView(UIConstants.MARGIN, UIConstants.SCROLL_PADDING, this.detach(
-            this.pickEdit, this.enabled, this.label, this.nameTag,
+            this.enabled, this.label, this.nameTag,
             this.povSection,
             lookAtSection,
             crowdGlanceSection,
@@ -426,7 +436,7 @@ public class UIReplayPropertiesPanel extends UIElement
         UISection general = new UISection(UIKeys.FILM_REPLAY_GENERAL);
         UISection extra = new UISection(UIKeys.FILM_REPLAY_EXTRA);
 
-        general.fields.add(this.detach(this.pickEdit, this.enabled, this.label, this.nameTag, this.fp));
+        general.fields.add(this.detach(this.enabled, this.label, this.nameTag, this.fp));
         extra.fields.add(this.detach(this.featureHeader, this.featureList, this.featureEmpty));
         this.featureList.setList(new ArrayList<>());
         this.pickFeature(null);

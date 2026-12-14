@@ -5,6 +5,7 @@ import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.SlantedShapes;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.IUIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.utils.renderers.EmptyStateRenderer;
 
@@ -71,6 +72,14 @@ public abstract class UITimelinePanel extends UIElement
         if (!this.propertiesVisible || this.getPropertiesPanel() != null || this.emptyStateHost == null)
         {
             return;
+        }
+
+        for (IUIElement child : this.emptyStateHost.getChildren())
+        {
+            if (child instanceof IDetailsCover cover && cover.isCovering())
+            {
+                return;
+            }
         }
 
         IKey label = this.emptyLabel.get();
