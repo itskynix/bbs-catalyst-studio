@@ -71,7 +71,12 @@ import mchorse.bbs_mod.ui.film.clips.actions.UIUseItemActionClip;
 import mchorse.bbs_mod.ui.film.clips.widgets.UIEnvelope;
 import mchorse.bbs_mod.ui.film.clips.widgets.UIPlacement;
 import mchorse.bbs_mod.ui.forms.editors.panels.widgets.UIItemStack;
+import mchorse.bbs_mod.ui.film.UIClipsPanel;
+import mchorse.bbs_mod.ui.film.details.UIDetailsTabs;
+import mchorse.bbs_mod.ui.framework.elements.IUIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.l10n.L10n;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
@@ -105,6 +110,11 @@ public abstract class UIClip <T extends Clip> extends UIElement
     public UIEnvelope envelope;
 
     public UIScrollView panels;
+
+    private static final int TABS_HEIGHT = 19;
+    private static int clipTab;
+
+    private final List<IUIElement> timing = new ArrayList<>();
 
     private final List<Runnable> fillers = new ArrayList<>();
 
@@ -238,6 +248,47 @@ public abstract class UIClip <T extends Clip> extends UIElement
         this.registerPanels();
 
         this.add(this.panels);
+
+        if (!horizontal && editor instanceof UIClipsPanel)
+        {
+            this.addTabs();
+        }
+    }
+
+    private void addTabs()
+    {
+        if (this.timing.isEmpty() || this.panels.getChildren().size() <= this.timing.size())
+        {
+            return;
+        }
+
+        UIScrollView page = UI.scrollView(UIConstants.MARGIN, UIConstants.SCROLL_PADDING);
+
+        for (IUIElement element : this.timing)
+        {
+            if (element instanceof UIElement child)
+            {
+                child.removeFromParent();
+                page.add(child);
+            }
+        }
+
+        UIDetailsTabs tabs = new UIDetailsTabs((index) ->
+        {
+            clipTab = index;
+
+            this.panels.setVisible(index == 0);
+            page.setVisible(index == 1);
+        });
+
+        tabs.addTab(L10n.lang("bbs.ui.film.character.clip"), Icons.PROPERTIES);
+        tabs.addTab(L10n.lang("bbs.ui.film.character.timing"), Icons.TIME);
+
+        tabs.relative(this).w(1F).h(TABS_HEIGHT);
+        this.panels.relative(this).y(TABS_HEIGHT).w(1F).h(1F, -TABS_HEIGHT);
+        page.relative(this).y(TABS_HEIGHT).w(1F).h(1F, -TABS_HEIGHT);
+        this.add(tabs, page);
+        tabs.select(clipTab);
     }
 
     protected void registerUI()
@@ -249,6 +300,7 @@ public abstract class UIClip <T extends Clip> extends UIElement
         this.panels.add(UI.row(this.layer, this.tick, this.duration));
 
         this.addEnvelopes();
+        this.timing.addAll(this.panels.getChildren());
     }
 
     protected void addEnvelopes()

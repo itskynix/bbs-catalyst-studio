@@ -101,6 +101,27 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
         return null;
     }
 
+    public IKey getDefaultTitle()
+    {
+        int index = this.panels.indexOf(this.defaultPanel);
+
+        return index < 0 ? IKey.EMPTY : this.panelTitles.get(index);
+    }
+
+    public Icon getDefaultIcon()
+    {
+        int index = this.panels.indexOf(this.defaultPanel);
+
+        return index < 0 ? Icons.GEAR : this.panelIcons.get(index);
+    }
+
+    public IKey getPanelTitle(UIFormPanel<?> panel)
+    {
+        int index = this.panels.indexOf(panel);
+
+        return index < 0 ? IKey.EMPTY : this.panelTitles.get(index);
+    }
+
     protected String bonePath()
     {
         UIPoseEditor poseEditor = this.getPoseEditor();

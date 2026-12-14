@@ -47,6 +47,9 @@ public class BBSSettings {
 	public static ValueTrackStyles trackStyles;
 	public static ValueStringKeys disabledMorphFormCategories;
 	public static ValueInt listSortMode;
+	public static ValueInt detailsTabStyle;
+	public static ValueFloat detailsSplit;
+	public static ValueBoolean detailsBoneNames;
 	public static ValueBoolean settingsSidebarAlphabetical;
 	public static ValueLanguage language;
 	public static ValueInt primaryColor;
@@ -680,6 +683,12 @@ public class BBSSettings {
 		builder.register(disabledMorphFormCategories);
 		listSortMode = builder.getInt("list_sort", 0, 0, 3);
 		listSortMode.invisible();
+		detailsTabStyle = builder.getInt("details_tab_style", 1, 0, 2);
+		detailsTabStyle.invisible();
+		detailsSplit = builder.getFloat("details_split", 0.5F, 0.2F, 0.8F);
+		detailsSplit.invisible();
+		detailsBoneNames = builder.getBoolean("details_bone_names", false);
+		detailsBoneNames.invisible();
 		settingsSidebarAlphabetical = builder.getBoolean("settings_sidebar_alphabetical", false);
 		settingsSidebarAlphabetical.invisible();
 

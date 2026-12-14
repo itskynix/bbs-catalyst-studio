@@ -28,6 +28,7 @@ import mchorse.bbs_mod.film.markers.FilmMarker;
 import mchorse.bbs_mod.film.Recorder;
 import mchorse.bbs_mod.film.replays.MultiTrackRecorder;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.window.Window;
@@ -44,6 +45,7 @@ import mchorse.bbs_mod.settings.values.ui.ValueEditorLayout;
 import mchorse.bbs_mod.ui.ContentType;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.film.details.UICharacterDetails;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.dashboard.panels.IFlightSupported;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDataDashboardPanel;
@@ -152,6 +154,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
     public UIElement main;
     public UIElement editArea;
+    public UICharacterDetails characterDetails;
     public UIDockLayout dock;
     public UIFilmRecorder recorder;
     public UIFilmPreview preview;
@@ -221,7 +224,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     private static final String PANEL_PREVIEW_ID = "preview";
     private static final String PANEL_EDIT_AREA_ID = "editArea";
     private static final String PANEL_REPLAYS_LIST_ID = "replaysList";
-    private static final String PANEL_REPLAY_PROPS_ID = "replayProps";
     private UIElement selectedMainEditorPanel;
 
     public UIFilmPanel(UIDashboard dashboard)
@@ -425,7 +427,8 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.dock.addPanel(PANEL_MAIN_ID, this.main, Icons.FILM, UIKeys.FILM_PANELS_MAIN);
         this.dock.addPanel(PANEL_PREVIEW_ID, this.preview, Icons.VIDEO_CAMERA, UIKeys.FILM_PANELS_PREVIEW);
         this.dock.addPanel(PANEL_REPLAYS_LIST_ID, this.replayEditor.replaysList, Icons.LIST, UIKeys.FILM_MENU_LEFT_PANEL);
-        this.dock.addPanel(PANEL_REPLAY_PROPS_ID, this.replayEditor.replayProperties, Icons.PROPERTIES, UIKeys.FILM_PANELS_REPLAY_PROPS);
+        this.characterDetails = new UICharacterDetails(this);
+        this.editArea.add(this.characterDetails.full(this.editArea));
         this.dock.mount();
 
         this.setupDrawers();
@@ -736,63 +739,19 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         HashSet<String> ids = new HashSet<>();
         EditorLayoutNode.collectPanelIds(root, ids);
 
-        boolean hasList = ids.contains(PANEL_REPLAYS_LIST_ID);
-        boolean hasProps = ids.contains(PANEL_REPLAY_PROPS_ID);
-
-        boolean listHidden = this.dock != null && this.dock.isPanelHidden(PANEL_REPLAYS_LIST_ID);
-        boolean propsHidden = this.dock != null && this.dock.isPanelHidden(PANEL_REPLAY_PROPS_ID);
-
-        if ((hasList || listHidden) && (hasProps || propsHidden))
+        if (ids.contains(PANEL_REPLAYS_LIST_ID) || (this.dock != null && this.dock.isPanelHidden(PANEL_REPLAYS_LIST_ID)))
         {
             return root;
         }
 
-        EditorLayoutNode out = root;
-
-        if (!hasList && !listHidden && !hasProps && !propsHidden)
-        {
-            EditorLayoutNode leftCol = new EditorLayoutNode.SplitterNode(
-                true,
-                0.28479657F,
-                new EditorLayoutNode.PanelNode(PANEL_REPLAY_PROPS_ID),
-                new EditorLayoutNode.PanelNode(PANEL_REPLAYS_LIST_ID)
-            );
-
-            return new EditorLayoutNode.SplitterNode(false, 0.25F, leftCol, out);
-        }
-
-        if (!hasList && !listHidden)
-        {
-            if (hasProps)
-            {
-                out = EditorLayoutNode.copyWithInsertSplitAt(out, PANEL_REPLAY_PROPS_ID, PANEL_REPLAYS_LIST_ID, EditorLayoutNode.EDGE_BOTTOM);
-            }
-            else
-            {
-                out = EditorLayoutNode.copyWithInsertSplitAtRoot(out, PANEL_REPLAYS_LIST_ID, EditorLayoutNode.EDGE_LEFT, 0.25F);
-            }
-        }
-
-        if (!hasProps && !propsHidden)
-        {
-            if (hasList)
-            {
-                out = EditorLayoutNode.copyWithInsertSplitAt(out, PANEL_REPLAYS_LIST_ID, PANEL_REPLAY_PROPS_ID, EditorLayoutNode.EDGE_TOP);
-            }
-            else
-            {
-                out = EditorLayoutNode.copyWithInsertSplitAtRoot(out, PANEL_REPLAY_PROPS_ID, EditorLayoutNode.EDGE_LEFT, 0.25F);
-            }
-        }
-
-        return out;
+        return EditorLayoutNode.copyWithInsertSplitAtRoot(root, PANEL_REPLAYS_LIST_ID, EditorLayoutNode.EDGE_LEFT, 0.2F);
     }
 
-    public static final List<String> LEFT_PANEL_IDS = List.of(PANEL_REPLAYS_LIST_ID, PANEL_REPLAY_PROPS_ID);
+    public static final List<String> LEFT_PANEL_IDS = List.of(PANEL_REPLAYS_LIST_ID);
 
     public boolean isLeftPanelVisible()
     {
-        return !this.dock.isPanelHidden(PANEL_REPLAYS_LIST_ID) || !this.dock.isPanelHidden(PANEL_REPLAY_PROPS_ID) || this.leftDrawerActive;
+        return !this.dock.isPanelHidden(PANEL_REPLAYS_LIST_ID) || this.leftDrawerActive;
     }
 
     public void toggleLeftPanel()
@@ -1205,25 +1164,17 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         UIElement content = this.leftDrawerOverlay.content;
         if (content.getChildren().isEmpty())
         {
-            UIDockSlot propsSlot = this.dock.getSlot(PANEL_REPLAY_PROPS_ID);
             UIDockSlot listSlot = this.dock.getSlot(PANEL_REPLAYS_LIST_ID);
 
-            if (propsSlot != null)
-            {
-                propsSlot.remove(this.replayEditor.replayProperties);
-            }
             if (listSlot != null)
             {
                 listSlot.remove(this.replayEditor.replaysList);
             }
 
-            this.replayEditor.replayProperties.relative(content).x(0).y(0).w(1F).h(140);
-            this.replayEditor.replaysList.relative(content).x(0).y(140).w(1F).h(1F, -140);
-
-            this.replayEditor.replayProperties.setVisible(true);
+            this.replayEditor.replaysList.relative(content).x(0).y(0).w(1F).h(1F);
             this.replayEditor.replaysList.setVisible(true);
 
-            content.add(this.replayEditor.replayProperties, this.replayEditor.replaysList);
+            content.add(this.replayEditor.replaysList);
             content.resize();
         }
     }
@@ -1241,19 +1192,11 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         {
             this.leftDrawerOverlay.setVisible(false);
             UIElement content = this.leftDrawerOverlay.content;
-            content.remove(this.replayEditor.replayProperties);
             content.remove(this.replayEditor.replaysList);
         }
 
-        UIDockSlot propsSlot = this.dock.getSlot(PANEL_REPLAY_PROPS_ID);
         UIDockSlot listSlot = this.dock.getSlot(PANEL_REPLAYS_LIST_ID);
 
-        if (propsSlot != null)
-        {
-            int inset = propsSlot.dragHandle.isVisible() ? UIDockLayout.TAB_HEADER_HEIGHT_PX : 0;
-            propsSlot.add(this.replayEditor.replayProperties);
-            this.replayEditor.replayProperties.relative(propsSlot).x(0F).y(0F, inset).w(1F).h(1F, -inset);
-        }
         if (listSlot != null)
         {
             int inset = listSlot.dragHandle.isVisible() ? UIDockLayout.TAB_HEADER_HEIGHT_PX : 0;
@@ -1276,19 +1219,11 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         if (this.leftDrawerOverlay != null)
         {
             UIElement content = this.leftDrawerOverlay.content;
-            content.remove(this.replayEditor.replayProperties);
             content.remove(this.replayEditor.replaysList);
         }
 
-        UIDockSlot propsSlot = this.dock.getSlot(PANEL_REPLAY_PROPS_ID);
         UIDockSlot listSlot = this.dock.getSlot(PANEL_REPLAYS_LIST_ID);
 
-        if (propsSlot != null)
-        {
-            int inset = propsSlot.dragHandle.isVisible() ? UIDockLayout.TAB_HEADER_HEIGHT_PX : 0;
-            propsSlot.add(this.replayEditor.replayProperties);
-            this.replayEditor.replayProperties.relative(propsSlot).x(0F).y(0F, inset).w(1F).h(1F, -inset);
-        }
         if (listSlot != null)
         {
             int inset = listSlot.dragHandle.isVisible() ? UIDockLayout.TAB_HEADER_HEIGHT_PX : 0;
@@ -2165,6 +2100,8 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             {
                 this.replayEditor.replayProperties.setEnabled(!replayLocked);
             }
+
+            this.characterDetails.setEnabled(!replayLocked);
         }
     }
 
@@ -3650,6 +3587,11 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         return new Vector2i(min, max);
     }
 
+    public boolean pickDetailsBone(Form form, String bone)
+    {
+        return this.characterDetails != null && this.characterDetails.pickBone(form, bone);
+    }
+
     @Override
     public void update()
     {
@@ -3664,6 +3606,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         }
 
         this.syncDetailsTool();
+        this.characterDetails.commit();
         this.playerToCamera = BBSSettings.editorPlayerFollowsCamera.get();
         this.controller.update();
         this.updateRestartOnSeek();
@@ -3730,6 +3673,9 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     @Override
     public void render(UIContext context)
     {
+        this.characterDetails.sync(this.getDetailsTool() == null && this.replayEditor.isVisible()
+            && this.data != null);
+
         if (this.lastTime == 0)
         {
             this.lastTime = System.currentTimeMillis();

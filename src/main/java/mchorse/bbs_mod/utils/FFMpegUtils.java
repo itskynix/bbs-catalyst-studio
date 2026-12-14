@@ -119,6 +119,13 @@ public class FFMpegUtils
 
         if (isWin)
         {
+            File downloaded = BBSMod.getSettingsPath("ffmpeg/ffmpeg.exe");
+
+            if (downloaded.isFile())
+            {
+                return downloaded.getAbsolutePath();
+            }
+
             String[] commonPaths = new String[] {
                 "C:\\ffmpeg\\bin\\ffmpeg.exe",
                 "C:\\ffmpeg\\ffmpeg.exe",

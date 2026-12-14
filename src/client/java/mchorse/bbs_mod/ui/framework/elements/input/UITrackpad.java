@@ -18,11 +18,16 @@ import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.Timer;
+import mchorse.bbs_mod.ui.framework.elements.windows.NostalgiaTheme;
 import mchorse.bbs_mod.utils.colors.Colors;
 import net.minecraft.client.MinecraftClient;
 
 public class UITrackpad extends UINumericInput<UITrackpad>
 {
+    private static final int VALUE_FADE = 8;
+
+    public java.util.function.Supplier<? extends mchorse.bbs_mod.settings.values.base.BaseValueNumber<?>> source;
+
     private boolean wasInside;
     private boolean dragging;
     private int shiftX;
@@ -341,6 +346,49 @@ public class UITrackpad extends UINumericInput<UITrackpad>
         return super.subMouseScrolled(context);
     }
 
+    private void renderValue(UIContext context, FontRenderer font, String label)
+    {
+        int width = font.getWidth(label);
+        int x = this.area.mx(width);
+        int y = this.area.my() - font.getHeight() / 2;
+        int color = this.textbox.getColor();
+
+        if (NostalgiaTheme.on() && Math.min(Colors.getR(color), Math.min(Colors.getG(color), Colors.getB(color))) > 0.69F)
+        {
+            color = NostalgiaTheme.DARK_INK;
+        }
+
+        int left = this.area.x + 1;
+        int right = this.area.ex() - 1;
+
+        if (width <= right - left)
+        {
+            context.batcher.text(label, x, y, color);
+
+            return;
+        }
+
+        int fade = Math.min(VALUE_FADE, (right - left) / 3);
+
+        this.renderValueSlice(context, label, x, y, left + fade, right - fade, color);
+
+        for (int i = 0; i < fade; i += 2)
+        {
+            int size = Math.min(2, fade - i);
+            int faded = Colors.setA(color, 0.1F + 0.9F * (i + 1) / (fade + 1));
+
+            this.renderValueSlice(context, label, x, y, left + i, left + i + size, faded);
+            this.renderValueSlice(context, label, x, y, right - i - size, right - i, faded);
+        }
+    }
+
+    private void renderValueSlice(UIContext context, String label, int x, int y, int from, int to, int color)
+    {
+        context.batcher.clip(from, this.area.y, to - from, this.area.h, context);
+        context.batcher.text(label, x, y, color);
+        context.batcher.unclip(context);
+    }
+
     @Override
     public void render(UIContext context)
     {
@@ -377,10 +425,7 @@ public class UITrackpad extends UINumericInput<UITrackpad>
 
             FontRenderer font = context.batcher.getFont();
             String label = this.forcedLabel == null ? format(this.value) : this.forcedLabel.get();
-            int lx = this.area.mx(font.getWidth(label));
-            int ly = this.area.my() - font.getHeight() / 2;
-
-            context.batcher.text(label, lx, ly, this.textbox.getColor());
+            this.renderValue(context, font, label);
 
             if (BBSSettings.enableTrackpadIncrements.get() || this.area.isInside(context))
             {
