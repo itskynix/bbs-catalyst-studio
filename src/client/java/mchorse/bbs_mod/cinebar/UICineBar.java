@@ -25,7 +25,9 @@ import mchorse.bbs_mod.ui.framework.elements.overlay.UIConfirmOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
+import mchorse.bbs_mod.ui.framework.elements.input.list.UILabelList;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextarea;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.framework.elements.input.text.utils.TextLine;
@@ -43,7 +45,6 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.utils.UI;
-import mchorse.bbs_mod.ui.utils.UIFileDialogs;
 import mchorse.bbs_mod.utils.interps.IInterp;
 import mchorse.bbs_mod.utils.interps.Interpolations;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
@@ -63,6 +64,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.UUID;
+import java.util.function.Supplier;
 import java.io.IOException;
 import java.nio.file.Path;
 
@@ -82,23 +84,12 @@ public class UICineBar extends UIOverlayPanel
 
     public final UITextarea<TextLine> prompt;
     private UIButton scanEnvironmentButton;
-    private UIButton copyEnvironmentButton;
-    private UIButton importStyleButton;
-    private UIButton pasteStyleButton;
-    private UIButton deleteStyleButton;
-    private UIButton copyStylePromptButton;
     private UIButton copyGuideButton;
-    private UIButton importMorphButton;
     private UIButton importModelButton;
     private UIButton clearAllButton;
-    private UIButton setInButton;
-    private UIButton setOutButton;
     private UIButton generateButton;
-    private UIButton randomButton;
-    private UIButton randomModeButton;
     private UIButton copyButton;
     private UIButton validateButton;
-    private UIButton formatButton;
     private UIButton undoButton;
     private UIButton redoButton;
     private UIButton pasteButton;
@@ -106,10 +97,8 @@ public class UICineBar extends UIOverlayPanel
     private UIButton copySceneButton;
     private UIButton mirrorButton;
     private UIButton reverseButton;
-    private UIButton learnRefButton;
     private UIButton saveCharacterButton;
     private UIButton insertCharacterButton;
-    private UIButton spawnCharacterButton;
     private UIButton deleteCharacterButton;
     private UIButton bridgeButton;
     private final UILabel chipsLabel;
@@ -120,21 +109,15 @@ public class UICineBar extends UIOverlayPanel
     public final UITrackpad length;
     public final UIStringList history;
     public final UIStringList easing;
-    public final UIStringList poseTrackSelector;
-    public final UIStringList categories;
+    public final UIToggle layer;
+    public final UILabelList<String> commands;
     public final UIStringList bonesList;
-    public final UIStringList styleSamplesList;
     public final UIToggle loop;
     public final UIToggle keepOpen;
     private UILabel status;
-    private final UILabel styleSummary;
     public final UIToggle clearRange;
-    public final UIToggle useRange;
-    public final UITrackpad rangeIn;
-    public final UITrackpad rangeOut;
-
     private static boolean CLEAR_RANGE = true;
-    private static boolean USE_RANGE = false;
+    private static final Map<String, Boolean> FOLDS = new HashMap<>();
     private static int RANGE_IN = 0;
     private static int RANGE_OUT = 0;
 
@@ -143,13 +126,6 @@ public class UICineBar extends UIOverlayPanel
     public static java.util.Set<String> lastApplied()
     {
         return java.util.Collections.unmodifiableSet(LAST_APPLIED);
-    }
-
-    public static void syncRange(int in, int out)
-    {
-        RANGE_IN = Math.min(in, out);
-        RANGE_OUT = Math.max(in, out);
-        USE_RANGE = true;
     }
 
     private Replay replay;
@@ -164,20 +140,26 @@ public class UICineBar extends UIOverlayPanel
 
     private UITextbox characterName;
     private UIStringList charactersList;
-    private final CineStyleLibrary styleLibrary;
-    private List<CineStyleLibrary.StyleSample> styleSamples = List.of();
-
-    private UITextbox learnTag;
-
-    private boolean randomHardMode = false;
     private String environmentSummary = "";
     private String poseTrack = "pose";
-    private final float startTick;
+    private float startTick;
+    private Supplier<Integer> playhead = () -> null;
+    private Supplier<int[]> timelineRange = () -> null;
     private final Runnable applied;
     private final List<String> undoHistory = new ArrayList<>();
     private final List<String> redoHistory = new ArrayList<>();
     private boolean changingText;
-    private String previousText = "walk";
+    private String previousText = "";
+
+    private static IKey msg(String key)
+    {
+        return L10n.lang("bbs.ui.cinebar.msg." + key);
+    }
+
+    private static IKey msg(String key, Object... args)
+    {
+        return L10n.lang("bbs.ui.cinebar.msg." + key).format(args);
+    }
 
     public UICineBar(Replay replay, Film film, float startTick, Runnable applied)
     {
@@ -195,7 +177,7 @@ public class UICineBar extends UIOverlayPanel
                 this.undoHistory.add(this.previousText);
                 this.previousText = text;
                 this.redoHistory.clear();
-                if (this.status != null) this.status.label = IKey.constant("Edited: " + text.split("\\R", -1).length + " line(s); validate to preview.");
+                if (this.status != null) this.status.label = msg("edited", text.split("\\R", -1).length);
             }
         })
         {
@@ -217,8 +199,8 @@ public class UICineBar extends UIOverlayPanel
             }
         };
         this.prompt.background().wrap();
-        this.prompt.setText("walk");
-        this.status = UI.label(IKey.constant("Ready for validation."));
+        this.prompt.setText("");
+        this.status = UI.label(msg("ready"));
 
         this.length = new UITrackpad();
         this.length.integer().limit(1, MAX_FRAMES, true);
@@ -230,34 +212,25 @@ public class UICineBar extends UIOverlayPanel
         this.easing.add(new ArrayList<>(Interpolations.MAP.keySet()));
         this.easing.setIndex(new ArrayList<>(Interpolations.MAP.keySet()).indexOf(Interpolations.SINE_INOUT.getKey()));
 
-        this.poseTrackSelector = new UIStringList((selection) ->
-        {
-            if (!selection.isEmpty())
-            {
-                this.poseTrack = selection.get(0);
-                if (this.status != null) this.status.label = IKey.constant("Animation track: " + this.poseTrack);
-            }
-        });
-        this.poseTrackSelector.h(UIStringList.DEFAULT_HEIGHT);
-        this.poseTrackSelector.background();
-        this.poseTrackSelector.add(List.of("pose", "pose_overlay"));
-        this.poseTrackSelector.setIndex(0);
-        this.poseTrack = "pose";
+        this.layer = new UIToggle(L10n.lang("bbs.ui.cinebar.layer"), false, (button) -> this.poseTrack = button.getValue() ? "pose_overlay" : "pose");
 
         this.loop = new UIToggle(L10n.lang("bbs.ui.cinebar.loop"), false, (button) -> {});
         this.keepOpen = new UIToggle(L10n.lang("bbs.ui.cinebar.keep_open"), false, (button) -> {});
-        this.categories = new UIStringList((selection) ->
+        this.commands = new UILabelList<>((selection) ->
         {
             if (!selection.isEmpty())
             {
-                List<String> templates = CinePresets.templates(selection.get(0));
-                if (!templates.isEmpty()) this.appendText(templates.get(0));
+                this.appendText(selection.get(0).value);
             }
         });
-        this.categories.h(UIStringList.DEFAULT_HEIGHT * 2);
-        this.categories.background();
-        this.categories.add(CinePresets.categories());
-        this.categories.setIndex(0);
+        this.commands.h(UIStringList.DEFAULT_HEIGHT * 9);
+        this.commands.background();
+
+        for (Map.Entry<String, String> command : CinePresets.commands().entrySet())
+        {
+            this.commands.add(L10n.lang("bbs.ui.cinebar.command." + command.getKey()), command.getValue());
+        }
+
         this.bonesList = new UIStringList((selection) ->
         {
             if (!selection.isEmpty())
@@ -281,47 +254,23 @@ public class UICineBar extends UIOverlayPanel
         this.history.background();
         this.history.add(HISTORY);
 
-        this.styleLibrary = CineStyleLibrary.createDefault();
-        this.styleSamplesList = new UIStringList((selection) -> this.updateStyleSummary());
-        this.styleSamplesList.h(UIStringList.DEFAULT_HEIGHT * 3);
-        this.styleSamplesList.background();
-        this.styleSummary = UI.label(IKey.constant("Style library is empty."));
-        this.refreshStyleLibrary();
-
-        this.scanEnvironmentButton = new UIButton(L10n.lang("bbs.ui.cinebar.scan"), (button) -> this.scanEnvironment());
-        this.copyEnvironmentButton = new UIButton(L10n.lang("bbs.ui.cinebar.copy_environment"), (button) ->
+        this.scanEnvironmentButton = new UIButton(L10n.lang("bbs.ui.cinebar.scan"), (button) ->
         {
-            if (this.environmentSummary.isBlank())
-            {
-                this.scanEnvironment();
-            }
+            this.scanEnvironment();
+
             if (!this.environmentSummary.isBlank())
             {
                 Window.setClipboard(this.environmentSummary);
-                this.status.label = IKey.constant("Environment summary copied.");
+                this.status.label = msg("environment_copied");
             }
         });
-        this.importStyleButton = new UIButton(L10n.lang("bbs.ui.cinebar.style_file"), (button) ->
-            UIFileDialogs.pickFile(
-                IKey.constant("Import animation style reference"),
-                this.styleLibrary.getDirectory().toFile(),
-                new String[] {"*.txt", "*.json"},
-                IKey.constant("BBS animation references (*.txt, *.json)"),
-                (file) -> this.importStyleFile(file.toPath())
-            )
-        );
-        this.pasteStyleButton = new UIButton(L10n.lang("bbs.ui.cinebar.style_paste"), (button) -> this.addStyleFromClipboard());
-        this.deleteStyleButton = new UIButton(L10n.lang("bbs.ui.cinebar.delete"), (button) -> this.deleteSelectedStyle());
-        this.copyStylePromptButton = new UIButton(L10n.lang("bbs.ui.cinebar.style_prompt"), (button) -> this.copyStylePrompt());
         this.copyGuideButton = new UIButton(L10n.lang("bbs.ui.cinebar.copy_guide"), (button) ->
         {
             Window.setClipboard(CineGuide.build(this.replay));
-            this.status.label = IKey.constant("CineBar guide copied: commands, " + CineParticleLibrary.presets().size() + " presets, " + CineParticleLibrary.vanillaIds().size() + " vanilla particles.");
+            this.status.label = msg("guide_copied");
         });
-        this.importMorphButton = new UIButton(L10n.lang("bbs.ui.cinebar.import_motion"), (button) -> this.askImportMotion(Window.getClipboard()));
         this.importModelButton = new UIButton(L10n.lang("bbs.ui.cinebar.import_model"), (button) -> this.askImportMorph(Window.getClipboard()));
         this.clearAllButton = new UIButton(L10n.lang("bbs.ui.cinebar.clear_all"), (button) -> this.askClearAll());
-        this.clearAllButton.color(0xC03030);
         this.particlesList = new UIStringList((selection) ->
         {
             if (!selection.isEmpty())
@@ -337,26 +286,6 @@ public class UICineBar extends UIOverlayPanel
         for (String effect : CineParticleLibrary.vanillaIds()) this.particlesList.add(effect + "  - vanilla");
 
         this.clearRange = new UIToggle(L10n.lang("bbs.ui.cinebar.clear_range"), CLEAR_RANGE, (button) -> CLEAR_RANGE = button.getValue());
-        this.useRange = new UIToggle(L10n.lang("bbs.ui.cinebar.use_range"), USE_RANGE, (button) -> USE_RANGE = button.getValue());
-
-        this.rangeIn = new UITrackpad((value) -> RANGE_IN = value.intValue());
-        this.rangeIn.integer().limit(0, Integer.MAX_VALUE, true);
-        this.rangeIn.setValue(RANGE_IN);
-
-        this.rangeOut = new UITrackpad((value) -> RANGE_OUT = value.intValue());
-        this.rangeOut.integer().limit(0, Integer.MAX_VALUE, true);
-        this.rangeOut.setValue(RANGE_OUT);
-
-        this.setInButton = new UIButton(L10n.lang("bbs.ui.cinebar.set_in"), (button) ->
-        {
-            RANGE_IN = (int) this.startTick;
-            this.rangeIn.setValue(RANGE_IN);
-        });
-        this.setOutButton = new UIButton(L10n.lang("bbs.ui.cinebar.set_out"), (button) ->
-        {
-            RANGE_OUT = (int) this.startTick;
-            this.rangeOut.setValue(RANGE_OUT);
-        });
 
         this.generateButton = new UIButton(L10n.lang("bbs.ui.cinebar.apply"), (button) ->
         {
@@ -366,30 +295,11 @@ public class UICineBar extends UIOverlayPanel
                 if (!this.keepOpen.getValue()) this.close();
             }
         });
-        this.generateButton.color(0x2B8A4E, 0x34A05B);
-
-        this.randomButton = new UIButton(L10n.lang("bbs.ui.cinebar.random"), (button) -> this.randomizePrompt());
-        this.randomButton.color(0x9E3B3B, 0xB54747);
-
-        this.randomModeButton = new UIButton(L10n.lang("bbs.ui.cinebar.random_light"), null);
-        this.randomModeButton.callback = (button) ->
-        {
-            this.randomHardMode = !this.randomHardMode;
-            button.label = L10n.lang(this.randomHardMode ? "bbs.ui.cinebar.random_hard" : "bbs.ui.cinebar.random_light");
-            button.color(this.randomHardMode ? 0x5E4A8C : 0x8A6A2E, this.randomHardMode ? 0x6E58A3 : 0xA07B36);
-            this.status.label = IKey.constant("Random mode: " + (this.randomHardMode
-                ? "HARD (style only, generated from scratch)"
-                : "LIGHT (learns from your references)"));
-        };
-        this.randomModeButton.color(0x8A6A2E, 0xA07B36);
-        this.randomModeButton.tooltip(L10n.lang("bbs.ui.cinebar.random_tooltip"));
+        this.generateButton.primary();
 
         this.copyButton = new UIButton(L10n.lang("bbs.ui.cinebar.copy_animation"), (button) -> this.copyAnimation());
-        this.copyButton.color(0x2F6690, 0x3A79A8);
 
         this.validateButton = new UIButton(L10n.lang("bbs.ui.cinebar.validate"), (button) -> this.validateInput());
-        this.formatButton = new UIButton(L10n.lang("bbs.ui.cinebar.format"), (button) -> this.setPrompt(CinePresets.format(this.prompt.getText())));
-        this.formatButton.tooltip(L10n.lang("bbs.ui.cinebar.format_tooltip"));
         this.undoButton = new UIButton(L10n.lang("bbs.ui.cinebar.undo"), (button) -> this.undo());
         this.redoButton = new UIButton(L10n.lang("bbs.ui.cinebar.redo"), (button) -> this.redo());
         this.pasteButton = new UIButton(L10n.lang("bbs.ui.cinebar.paste"), (button) -> this.appendText(Window.getClipboard()));
@@ -399,17 +309,6 @@ public class UICineBar extends UIOverlayPanel
         this.mirrorButton.tooltip(L10n.lang("bbs.ui.cinebar.mirror_tooltip"));
         this.reverseButton = new UIButton(L10n.lang("bbs.ui.cinebar.reverse"), (button) -> this.applyTransform(false));
         this.reverseButton.tooltip(L10n.lang("bbs.ui.cinebar.reverse_tooltip"));
-
-        for (UIButton secondary : List.of(this.validateButton, this.formatButton, this.undoButton, this.redoButton, this.pasteButton, this.clearButton, this.copySceneButton, this.mirrorButton, this.reverseButton))
-        {
-            secondary.color(0x262930, 0x323640);
-        }
-
-        this.learnTag = new UITextbox(32, (text) -> {});
-        this.learnTag.placeholder(L10n.lang("bbs.ui.cinebar.tag_placeholder"));
-        this.learnRefButton = new UIButton(L10n.lang("bbs.ui.cinebar.learn"), (button) -> this.learnReference());
-        this.learnRefButton.color(0x2F6690, 0x3A79A8);
-        this.learnRefButton.tooltip(L10n.lang("bbs.ui.cinebar.learn_tooltip"));
 
         this.characterName = new UITextbox(32, (text) -> {});
         this.charactersList = new UIStringList((selection) ->
@@ -425,11 +324,6 @@ public class UICineBar extends UIOverlayPanel
         {
             String name = this.selectedCharacter();
             if (name != null) this.appendText("Char-" + name);
-        });
-        this.spawnCharacterButton = new UIButton(L10n.lang("bbs.ui.cinebar.character_spawn"), (button) ->
-        {
-            String name = this.selectedCharacter();
-            if (name != null) this.appendText("spawnActor(\"" + name + "\", \"" + CineCharacterRegistry.SPEC_PREFIX + name + "\")");
         });
         this.deleteCharacterButton = new UIButton(L10n.lang("bbs.ui.cinebar.character_delete"), (button) -> this.askDeleteCharacter());
 
@@ -447,7 +341,6 @@ public class UICineBar extends UIOverlayPanel
         this.tabs = new UIDetailsTabs(this::showPage);
         this.tabs.addTab(L10n.lang("bbs.ui.cinebar.tab.commands"), Icons.CONSOLE);
         this.tabs.addTab(L10n.lang("bbs.ui.cinebar.tab.character"), Icons.PLAYER);
-        this.tabs.addTab(L10n.lang("bbs.ui.cinebar.tab.style"), Icons.BRUSH);
         this.tabs.addTab(L10n.lang("bbs.ui.cinebar.tab.scene"), Icons.SCENE);
         this.tabs.addTab(L10n.lang("bbs.ui.cinebar.tab.other"), Icons.MORE);
 
@@ -455,12 +348,9 @@ public class UICineBar extends UIOverlayPanel
             UI.scrollView(5, 6,
                 new UIText(L10n.lang("bbs.ui.cinebar.help.intro")),
                 UI.label(L10n.lang("bbs.ui.cinebar.templates")),
-                this.categories,
-                UI.label(L10n.lang("bbs.ui.cinebar.track")),
-                this.poseTrackSelector,
+                this.commands,
                 UI.label(L10n.lang("bbs.ui.cinebar.help.title")),
                 new UIText(IKey.constant("animate(\"Bone\", rx, ry, rz), animatePos(...), animateScale(...)")),
-                new UIText(IKey.constant("sit, stand, idle, walk, wave, crouch")),
                 new UIText(IKey.constant("walkForward(blocks, duration, easing), walkTo(x, z, duration), pos(x, y, z), turnTo(yaw), goToBlock(keyword)")),
                 new UIText(IKey.constant("camera, camMove, camOrbit, camFov, camDolly, camShot, camPath")),
                 new UIText(IKey.constant("particle(\"fire\", \"right_arm_end\", duration=40), particleBurst, particleStop")),
@@ -472,17 +362,10 @@ public class UICineBar extends UIOverlayPanel
                 this.characterName,
                 this.charactersList,
                 UI.row(this.saveCharacterButton, this.deleteCharacterButton),
-                UI.row(this.insertCharacterButton, this.spawnCharacterButton)
+                this.insertCharacterButton
             ),
             UI.scrollView(5, 6,
-                this.styleSamplesList,
-                this.styleSummary,
-                UI.row(this.importStyleButton, this.pasteStyleButton, this.deleteStyleButton),
-                UI.row(this.learnTag, this.learnRefButton),
-                this.copyStylePromptButton
-            ),
-            UI.scrollView(5, 6,
-                UI.row(this.scanEnvironmentButton, this.copyEnvironmentButton),
+                this.scanEnvironmentButton,
                 UI.label(L10n.lang("bbs.ui.cinebar.particles")),
                 this.particlesList,
                 UI.label(L10n.lang("bbs.ui.cinebar.bones")),
@@ -491,32 +374,34 @@ public class UICineBar extends UIOverlayPanel
             UI.scrollView(5, 6,
                 UI.label(L10n.lang("bbs.ui.cinebar.history")),
                 this.history,
-                this.importMorphButton,
                 this.importModelButton,
+                this.bridgeButton,
                 this.clearAllButton
             )
         };
 
-        this.options = UI.scrollView(5, 6,
+        UISection advanced = new UISection(L10n.lang("bbs.ui.cinebar.advanced")).remember(FOLDS, "advanced", false);
+
+        advanced.fields.add(
             UI.label(L10n.lang("bbs.ui.cinebar.frames")),
             this.length,
             UI.label(L10n.lang("bbs.ui.cinebar.easing")),
             this.easing,
+            this.layer
+        );
+
+        this.options = UI.scrollView(5, 6,
             this.loop,
             this.keepOpen,
             this.clearRange,
-            UI.row(this.formatButton, this.mirrorButton),
-            UI.row(this.reverseButton, this.clearButton),
-            UI.row(this.randomButton, this.randomModeButton),
-            UI.label(L10n.lang("bbs.ui.cinebar.copy_section")),
-            UI.row(this.rangeIn, this.setInButton),
-            UI.row(this.rangeOut, this.setOutButton),
-            this.useRange,
+            UI.row(this.mirrorButton, this.reverseButton),
+            this.clearButton,
             this.copyButton,
-            this.copySceneButton
+            this.copySceneButton,
+            advanced
         );
 
-        this.add(this.chipsLabel, this.bridgeButton, this.copyGuideButton, this.expandButton);
+        this.add(this.chipsLabel, this.copyGuideButton, this.expandButton);
         this.add(this.prompt, this.status, this.pasteButton, this.validateButton, this.undoButton, this.redoButton, this.generateButton);
         this.add(this.tabs, this.options);
 
@@ -577,6 +462,51 @@ public class UICineBar extends UIOverlayPanel
         return EXPANDED ? 240 : 150;
     }
 
+    public void follow(Supplier<Integer> playhead, Supplier<int[]> timelineRange)
+    {
+        this.playhead = playhead;
+        this.timelineRange = timelineRange;
+    }
+
+    private void syncPlayhead()
+    {
+        Integer tick = this.playhead.get();
+
+        if (tick != null && tick != (int) this.startTick)
+        {
+            this.startTick = tick;
+            this.chipsLabel.label = IKey.constant((this.replay == null ? "-" : this.replay.getName()) + "   •   tick " + tick);
+        }
+    }
+
+    private boolean readRange()
+    {
+        int[] range = this.timelineRange.get();
+
+        if (range == null)
+        {
+            return false;
+        }
+
+        RANGE_IN = Math.min(range[0], range[1]);
+        RANGE_OUT = Math.max(range[0], range[1]);
+
+        return true;
+    }
+
+    @Override
+    public void render(UIContext context)
+    {
+        this.syncPlayhead();
+
+        super.render(context);
+
+        if (this.prompt.getText().isEmpty() && !this.prompt.isFocused())
+        {
+            context.batcher.textShadow(L10n.lang("bbs.ui.cinebar.placeholder").get(), this.prompt.area.x + 10, this.prompt.area.y + 10, Colors.GRAY);
+        }
+    }
+
     public Replay getReplay()
     {
         return this.replay;
@@ -624,10 +554,9 @@ public class UICineBar extends UIOverlayPanel
         int left = EXPANDED ? LEFT_WIDTH : 0;
         int right = EXPANDED ? RIGHT_WIDTH : 0;
 
-        this.chipsLabel.relative(this).x(92).y(2).w(1F, -336).h(20);
+        this.chipsLabel.relative(this).x(92).y(2).w(1F, -264).h(20);
         this.expandButton.relative(this).x(1F, -52).y(2).wh(20, 20);
         this.copyGuideButton.relative(this).x(1F, -162).y(4).wh(106, 16);
-        this.bridgeButton.relative(this).x(1F, -234).y(4).wh(68, 16);
 
         this.prompt.relative(this).x(left + 6).y(28).w(1F, -left - right - 12).h(1F, -28 - 46);
         this.status.relative(this).x(left + 6).y(1F, -43).w(1F, -left - right - 12).h(14);
@@ -673,7 +602,7 @@ public class UICineBar extends UIOverlayPanel
         boolean enabled = BBSSettings.cineBarBridge.get();
 
         this.bridgeButton.label = L10n.lang(enabled ? "bbs.ui.cinebar.bridge_on" : "bbs.ui.cinebar.bridge_off");
-        this.bridgeButton.color(enabled ? 0x2B8A4E : 0x262930, enabled ? 0x34A05B : 0x323640);
+        this.bridgeButton.primaryStyle = enabled;
     }
 
     @Override
@@ -701,23 +630,17 @@ public class UICineBar extends UIOverlayPanel
         }
     }
 
-    private static final String IMPORT_RISKS = String.join("\n",
-        "Secili karakterin formu (gorunusu) bu morph ile DEGISTIRILECEK.",
-        " - Mevcut poz keyframe'leri yeni modelin kemik adlarina uymayabilir.",
-        " - Model/skin dosyalari kodun icinde yoktur; eksikse once kopyala (uyarilara bak).",
-        " - Geri almak icin hemen Ctrl+Z; kesin olmasi icin once filmi kaydet.");
-
     private void askImportMorph(String text)
     {
         if (this.replay == null)
         {
-            this.reportError(IKey.constant("Once bir karakter sec."));
+            this.reportError(msg("select_character"));
             return;
         }
 
         if (!CineBlockbusterImporter.looksLikeMorph(text))
         {
-            this.reportError(IKey.constant("Panoda Blockbuster/Metamorph morph kodu yok ({...Name:\"...\"...} bekleniyor)."));
+            this.reportError(msg("no_morph"));
             return;
         }
 
@@ -741,15 +664,15 @@ public class UICineBar extends UIOverlayPanel
             for (String warning : result.warnings()) message.append("\n - ").append(warning);
         }
 
-        message.append("\n\n").append(IMPORT_RISKS).append("\n\nOnayliyor musun?");
+        message.append("\n\n").append(msg("import_risks").get());
 
         UIConfirmOverlayPanel confirm = new UIConfirmOverlayPanel(
-            IKey.constant("Blockbuster morph'u ice aktar: " + this.replay.getName() + "?"),
+            msg("import_morph_title", this.replay.getName()),
             IKey.constant(message.toString()),
             (confirmed) ->
             {
                 if (confirmed) this.applyImportedForm(result.form(), result.summary());
-                else this.status.label = IKey.constant("Ice aktarma iptal edildi, hicbir sey degismedi.");
+                else this.status.label = msg("import_cancelled");
             }
         );
 
@@ -761,8 +684,8 @@ public class UICineBar extends UIOverlayPanel
         mchorse.bbs_mod.settings.values.base.BaseValue.edit(this.replay, (v) -> this.replay.form.set(form));
 
         LAST_APPLIED.clear();
-        this.status.label = IKey.constant("Ice aktarildi. " + summary.replace('\n', ' '));
-        this.reportSuccess(IKey.constant("Blockbuster morph ice aktarildi."));
+        this.status.label = msg("imported", summary.replace('\n', ' '));
+        this.reportSuccess(msg("morph_imported"));
         this.applied.run();
 
         return "Imported. " + summary;
@@ -778,13 +701,13 @@ public class UICineBar extends UIOverlayPanel
     {
         if (this.replay == null)
         {
-            this.reportError(IKey.constant("Once bir karakter sec."));
+            this.reportError(msg("select_character"));
             return;
         }
 
         if (!CineBlockbusterImporter.looksLikeMorph(text))
         {
-            this.reportError(IKey.constant("Panoda Blockbuster/Metamorph morph kodu yok ({...Name:\"...\"...} bekleniyor)."));
+            this.reportError(msg("no_morph"));
             return;
         }
 
@@ -814,12 +737,12 @@ public class UICineBar extends UIOverlayPanel
         message.append("\n\n").append(MOTION_RISKS).append("\n\nOnayliyor musun?");
 
         UIConfirmOverlayPanel confirm = new UIConfirmOverlayPanel(
-            IKey.constant("Blockbuster animasyonunu aktar (model degismez)?"),
+            msg("import_motion_title"),
             IKey.constant(message.toString()),
             (confirmed) ->
             {
                 if (confirmed) this.applyImportedMotion(motion);
-                else this.status.label = IKey.constant("Ice aktarma iptal edildi, hicbir sey degismedi.");
+                else this.status.label = msg("import_cancelled");
             }
         );
 
@@ -907,7 +830,7 @@ public class UICineBar extends UIOverlayPanel
             + (missing.isEmpty() ? "" : " | karakterde olmayan kemikler atlandi: " + String.join(", ", missing));
 
         this.status.label = IKey.constant(summary);
-        this.reportSuccess(IKey.constant("Blockbuster animasyonu karaktere eklendi (model degismedi)."));
+        this.reportSuccess(msg("motion_added"));
         this.applied.run();
 
         return summary;
@@ -947,7 +870,7 @@ public class UICineBar extends UIOverlayPanel
 
         if (!confirm)
         {
-            return "NOT APPLIED. Show this to the user and call again with confirm=true only after they agree.\n" + out + "\n\n" + IMPORT_RISKS;
+            return "NOT APPLIED. Show this to the user and call again with confirm=true only after they agree.\n" + out + "\n\n" + msg("import_risks").get();
         }
 
         return this.applyImportedForm(result.form(), out.toString());
@@ -957,18 +880,18 @@ public class UICineBar extends UIOverlayPanel
     {
         if (this.replay == null)
         {
-            this.reportError(IKey.constant("Once bir karakter sec."));
+            this.reportError(msg("select_character"));
             return;
         }
 
         UIConfirmOverlayPanel confirm = new UIConfirmOverlayPanel(
-            IKey.constant("Her seyi temizle: " + this.replay.getName() + "?"),
-            IKey.constant(CineClearAll.RISKS + "\n\nOnayliyor musun?"),
+            msg("clear_title", this.replay.getName()),
+            msg("clear_risks"),
             (confirmed) ->
             {
                 if (!confirmed)
                 {
-                    this.status.label = IKey.constant("Temizleme iptal edildi, hicbir sey silinmedi.");
+                    this.status.label = msg("clear_cancelled");
                     return;
                 }
 
@@ -1042,172 +965,13 @@ public class UICineBar extends UIOverlayPanel
         return out.toString().trim();
     }
 
-    private void refreshStyleLibrary()
-    {
-        try
-        {
-            this.styleSamples = this.styleLibrary.listSamples();
-            this.styleSamplesList.clear();
-            this.styleSamplesList.add(this.styleSamples.stream().map(CineStyleLibrary.StyleSample::name).toList());
-            this.updateStyleSummary();
-        }
-        catch (IOException exception)
-        {
-            this.styleSummary.label = IKey.constant("Could not read style library: " + exception.getMessage());
-            if (this.status != null) this.status.label = IKey.constant("Style library error: " + exception.getMessage());
-        }
-    }
-
-    private void updateStyleSummary()
-    {
-        List<CineStyleLibrary.StyleSample> selected = this.selectedStyleSamples();
-        List<CineStyleLibrary.StyleSample> samples = selected.isEmpty() ? this.styleSamples : selected;
-        if (samples.isEmpty())
-        {
-            this.styleSummary.label = IKey.constant("Style library is empty. Add a .txt or .json reference.");
-            return;
-        }
-
-        CineStyleAnalyzer.StyleProfile profile = CineStyleAnalyzer.analyze(samples);
-        String bones = profile.boneUseCounts().entrySet().stream()
-            .sorted(Map.Entry.<String, Integer>comparingByValue().reversed())
-            .limit(4)
-            .map(Map.Entry::getKey)
-            .reduce((a, b) -> a + ", " + b)
-            .orElse("-");
-        String easingNames = profile.easingCounts().keySet().stream().limit(4).reduce((a, b) -> a + ", " + b).orElse("-");
-        String spacing = profile.averageKeyframeInterval() < 0D
-            ? "n/a"
-            : String.format(Locale.ROOT, "%.1f ticks", profile.averageKeyframeInterval());
-        int keyframeCameraCount = profile.keyframeCameraCounts().values().stream().mapToInt(Integer::intValue).sum();
-        int orbitCameraCount = profile.orbitCameraCounts().values().stream().mapToInt(Integer::intValue).sum();
-        this.styleSummary.label = IKey.constant(
-            "Analyzed " + profile.sampleCount() + " reference(s); bones: " + bones + "; easing: " + easingNames
-                + "; camera keyframe/orbit: " + keyframeCameraCount + "/" + orbitCameraCount + "; avg interval: " + spacing
-        );
-    }
-
-    private List<CineStyleLibrary.StyleSample> selectedStyleSamples()
-    {
-        List<String> names = this.styleSamplesList.selection.getItems();
-        if (names.isEmpty()) return List.of();
-
-        return this.styleSamples.stream().filter(sample -> names.contains(sample.name())).toList();
-    }
-
-    private void importStyleFile(Path path)
-    {
-        try
-        {
-            Path source = path.toAbsolutePath().normalize();
-            Path destination = this.styleLibrary.getDirectory().resolve(path.getFileName()).toAbsolutePath().normalize();
-            if (source.equals(destination))
-            {
-                this.refreshStyleLibrary();
-                this.status.label = IKey.constant("Style reference is already in the library: " + path.getFileName());
-                return;
-            }
-            this.styleLibrary.importFile(path, path.getFileName().toString());
-            this.refreshStyleLibrary();
-            this.status.label = IKey.constant("Imported style reference: " + path.getFileName());
-        }
-        catch (IOException exception)
-        {
-            this.status.label = IKey.constant("Could not import style reference: " + exception.getMessage());
-        }
-    }
-
-    private void learnReference()
-    {
-        String content = this.prompt.getText();
-        if (content == null || content.isBlank())
-        {
-            this.status.label = IKey.constant("Nothing to learn: the script is empty.");
-            return;
-        }
-
-        String tag = this.learnTag.getText() == null ? "" : this.learnTag.getText().trim();
-        if (tag.isEmpty())
-        {
-            this.status.label = IKey.constant("Enter a tag first (e.g. jump, sert zıplama).");
-            return;
-        }
-
-        String safe = tag.toLowerCase(java.util.Locale.ROOT).replaceAll("[^\\p{L}\\p{N}_-]+", "_").replaceAll("^_+|_+$", "");
-        if (safe.isEmpty()) safe = "ref";
-        if (safe.length() > 40) safe = safe.substring(0, 40);
-
-        String fileName = "learn_" + safe + "_" + System.currentTimeMillis() + ".txt";
-        String body = content.stripLeading().startsWith("#tags:") ? content : "#tags: " + tag + "\n" + content;
-        try
-        {
-            this.styleLibrary.addText(fileName, body);
-            this.refreshStyleLibrary();
-            this.status.label = IKey.constant("Learned reference \"" + tag + "\": " + fileName);
-        }
-        catch (IOException exception)
-        {
-            this.status.label = IKey.constant("Could not save reference: " + exception.getMessage());
-        }
-    }
-
-    private void addStyleFromClipboard()
-    {
-        String content = Window.getClipboard();
-        if (content == null || content.isBlank())
-        {
-            this.status.label = IKey.constant("Clipboard is empty.");
-            return;
-        }
-
-        String extension = content.stripLeading().startsWith("{") || content.stripLeading().startsWith("[") ? ".json" : ".txt";
-        String fileName = "clipboard_" + System.currentTimeMillis() + extension;
-        try
-        {
-            this.styleLibrary.addText(fileName, content);
-            this.refreshStyleLibrary();
-            this.status.label = IKey.constant("Added clipboard reference: " + fileName);
-        }
-        catch (IOException exception)
-        {
-            this.status.label = IKey.constant("Could not save clipboard reference: " + exception.getMessage());
-        }
-    }
-
-    private void deleteSelectedStyle()
-    {
-        List<CineStyleLibrary.StyleSample> selected = this.selectedStyleSamples();
-        if (selected.isEmpty())
-        {
-            this.status.label = IKey.constant("Select a style reference to delete.");
-            return;
-        }
-
-        try
-        {
-            for (CineStyleLibrary.StyleSample sample : selected) this.styleLibrary.delete(sample.name());
-            this.refreshStyleLibrary();
-            this.status.label = IKey.constant("Deleted " + selected.size() + " style reference(s).");
-        }
-        catch (IOException exception)
-        {
-            this.status.label = IKey.constant("Could not delete style reference: " + exception.getMessage());
-        }
-    }
-
-    private void copyStylePrompt()
-    {
-        List<CineStyleLibrary.StyleSample> selected = this.selectedStyleSamples();
-        List<CineStyleLibrary.StyleSample> samples = selected.isEmpty() ? this.styleSamples : selected;
-        Window.setClipboard(CineStyleAnalyzer.buildAIPrompt(samples, this.environmentSummary) + "\n\n" + CineGuide.build(this.replay));
-        this.status.label = IKey.constant("CineBar style prompt copied (" + samples.size() + " reference(s)).");
-    }
-
     private void scanEnvironment()
     {
+        this.syncPlayhead();
+
         if (this.replay == null)
         {
-            this.status.label = IKey.constant("Select a replay before scanning the environment.");
+            this.status.label = msg("scan_select");
             return;
         }
 
@@ -1215,11 +979,20 @@ public class UICineBar extends UIOverlayPanel
         this.environmentSummary = CineWorldScanner.describeEnvironment(position[0], position[1], position[2], (float) position[3]);
         String shortSummary = this.environmentSummary.replaceAll("\\s+", " ");
         if (shortSummary.length() > 150) shortSummary = shortSummary.substring(0, 147) + "...";
-        this.status.label = IKey.constant("Environment: " + shortSummary);
+        this.status.label = msg("environment", shortSummary);
     }
 
     private boolean generate()
     {
+        this.syncPlayhead();
+
+        if (this.segmentScript == null && this.prompt.getText().isBlank())
+        {
+            this.status.label = L10n.lang("bbs.ui.cinebar.empty");
+
+            return false;
+        }
+
         boolean segment = this.segmentScript != null;
 
         if (!segment)
@@ -1246,7 +1019,7 @@ public class UICineBar extends UIOverlayPanel
 
         if (this.replay == null)
         {
-            this.reportError(IKey.constant("Select a replay before generating poses."));
+            this.reportError(msg("select_character"));
 
             return false;
         }
@@ -1420,7 +1193,7 @@ public class UICineBar extends UIOverlayPanel
         }
         catch (ParseException exception)
         {
-            this.reportError(IKey.constant("Line " + exception.line + ": " + exception.getMessage()));
+            this.reportError(msg("line_error", exception.line, exception.getMessage()));
 
             return false;
         }
@@ -1440,7 +1213,7 @@ public class UICineBar extends UIOverlayPanel
                 this.setPrompt(translated);
                 return this.generate();
             }
-            this.reportError(IKey.constant("Enter a motion, pose, item, particle or camera command."));
+            this.reportError(msg("enter_command"));
 
             return false;
         }
@@ -1457,7 +1230,7 @@ public class UICineBar extends UIOverlayPanel
             }
             catch (RuntimeException exception)
             {
-                this.reportError(IKey.constant("Line " + pending.line + ": " + exception.getMessage()));
+                this.reportError(msg("line_error", pending.line, exception.getMessage()));
                 return false;
             }
         }
@@ -1470,7 +1243,7 @@ public class UICineBar extends UIOverlayPanel
 
         if (hasPoseCommands && posedForm == null)
         {
-            this.reportError(IKey.constant("The selected replay does not have a pose track."));
+            this.reportError(msg("no_pose"));
             return false;
         }
 
@@ -1503,9 +1276,7 @@ public class UICineBar extends UIOverlayPanel
 
             if (bone == null)
             {
-                this.reportError(IKey.constant(
-                    "Line " + command.line + ": bone '" + command.bone + "' was not found. Available: " + abbreviate(bones)
-                ));
+                this.reportError(msg("bone_missing", command.line, command.bone, abbreviate(bones)));
 
                 return false;
             }
@@ -1553,7 +1324,7 @@ public class UICineBar extends UIOverlayPanel
         }
         catch (ParseException exception)
         {
-            this.reportError(IKey.constant("Line " + exception.line + ": " + exception.getMessage()));
+            this.reportError(msg("line_error", exception.line, exception.getMessage()));
 
             return false;
         }
@@ -1656,7 +1427,7 @@ public class UICineBar extends UIOverlayPanel
 
         if (hasPoseCommands && inserted[0] == 0)
         {
-            this.reportError(IKey.constant("Could not create a pose keyframe channel for this replay."));
+            this.reportError(msg("no_channel"));
 
             return false;
         }
@@ -1668,7 +1439,7 @@ public class UICineBar extends UIOverlayPanel
         }
         catch (ParseException exception)
         {
-            this.reportError(IKey.constant("Line " + exception.line + ": " + exception.getMessage()));
+            this.reportError(msg("line_error", exception.line, exception.getMessage()));
             return false;
         }
 
@@ -1715,7 +1486,7 @@ public class UICineBar extends UIOverlayPanel
         }
         catch (RuntimeException exception)
         {
-            this.reportError(IKey.constant("Particle: " + exception.getMessage()));
+            this.reportError(msg("particle_error", exception.getMessage()));
             return false;
         }
 
@@ -1768,7 +1539,7 @@ public class UICineBar extends UIOverlayPanel
             }
             catch (RuntimeException exception)
             {
-                this.reportError(IKey.constant("Line " + action.line + ": " + exception.getMessage()));
+                this.reportError(msg("line_error", action.line, exception.getMessage()));
                 return false;
             }
         }
@@ -1795,11 +1566,10 @@ public class UICineBar extends UIOverlayPanel
         }
 
         long world = allActions.stream().filter(a -> a.kind().startsWith("world:")).count();
-        this.status.label = IKey.constant("Applied: " + (LAST_APPLIED.isEmpty() ? "nothing" : String.join(", ", LAST_APPLIED)) + "."
-            + (world > 0 ? " " + world + " world action(s) (blocks/sounds/time) run when the film PLAYS, not while scrubbing." : ""));
+        this.status.label = msg("applied");
         if (world > 0)
         {
-            this.reportInfo(IKey.constant(world + " dünya aksiyonu eklendi (blok/ses/saat). Filmi oynatınca (Play) çalışır."));
+            this.reportInfo(msg("world_actions", world));
         }
 
         return true;
@@ -1977,7 +1747,7 @@ public class UICineBar extends UIOverlayPanel
 
                 if (name.isEmpty())
                 {
-                    this.reportError(IKey.constant("Line " + (i + 1) + ": expected '@actor <nickname>' (or '@actor default' for the selected character)"));
+                    this.reportError(msg("actor_expected", i + 1));
                     return false;
                 }
 
@@ -2022,9 +1792,7 @@ public class UICineBar extends UIOverlayPanel
 
                 if (target == null)
                 {
-                    this.reportError(IKey.constant(name == null
-                        ? "Select a replay for the lines before the first @actor."
-                        : "Line " + targetLines.get(s) + ": actor '" + name + "' was not found. Create it first with spawnActor(\"" + name + "\") above this line, or check the name."));
+                    this.reportError(msg("actor_missing", targetLines.get(s), name == null ? "-" : name));
                     return false;
                 }
 
@@ -2046,8 +1814,7 @@ public class UICineBar extends UIOverlayPanel
         }
 
         remember(input.trim());
-        this.status.label = IKey.constant("Applied to " + names.size() + " character(s) [" + String.join(", ", names) + "]: "
-            + (LAST_APPLIED.isEmpty() ? "nothing" : String.join(", ", LAST_APPLIED)) + ".");
+        this.status.label = msg("applied_actors", String.join(", ", names));
 
         return true;
     }
@@ -2060,9 +1827,8 @@ public class UICineBar extends UIOverlayPanel
             {
                 CineBlockbusterImporter.Motion motion = CineBlockbusterImporter.motion(this.prompt.getText());
 
-                this.status.label = IKey.constant("Blockbuster kodu algilandi: " + motion.summary().replace('\n', ' ')
-                    + (motion.warnings().isEmpty() ? "" : " | " + motion.warnings().size() + " uyari") + ". Apply: sadece animasyon karaktere eklenir (onay ister).");
-                this.reportInfo(IKey.constant("Blockbuster kodu: Apply ile animasyon mevcut karaktere eklenir, model degismez."));
+                this.status.label = msg("morph_found", motion.summary().replace('\n', ' '));
+                this.reportInfo(msg("morph_hint"));
             }
             catch (RuntimeException e)
             {
@@ -2158,18 +1924,18 @@ public class UICineBar extends UIOverlayPanel
                     commands++;
                 }
             }
-            this.reportSuccess(IKey.constant("Dry run: " + commands + " command(s); no changes applied."));
-            this.status.label = IKey.constant("Valid: " + commands + " command(s); no changes applied.");
+            this.reportSuccess(msg("valid", commands));
+            this.status.label = msg("valid", commands);
         }
         catch (ParseException exception)
         {
-            this.reportError(IKey.constant("Line " + exception.line + ": " + exception.getMessage()));
-            this.status.label = IKey.constant("Error on line " + exception.line + ": " + exception.getMessage());
+            this.reportError(msg("line_error", exception.line, exception.getMessage()));
+            this.status.label = msg("line_error", exception.line, exception.getMessage());
         }
         catch (IllegalArgumentException exception)
         {
             this.reportError(IKey.constant(exception.getMessage()));
-            this.status.label = IKey.constant("Error: " + exception.getMessage());
+            this.status.label = msg("error", exception.getMessage());
         }
     }
 
@@ -2336,7 +2102,7 @@ public class UICineBar extends UIOverlayPanel
         this.redoHistory.clear();
         this.setPrompt(text == null ? "" : text);
 
-        if (this.status != null) this.status.label = IKey.constant("Script loaded: " + this.prompt.getText().split("\\R", -1).length + " line(s); validate to preview.");
+        if (this.status != null) this.status.label = msg("edited", this.prompt.getText().split("\\R", -1).length);
     }
 
     private void setPrompt(String text)
@@ -2347,31 +2113,12 @@ public class UICineBar extends UIOverlayPanel
         this.changingText = false;
     }
 
-    private void randomizePrompt()
-    {
-        String current = this.prompt.getText();
-        List<String> bones = this.replay != null && this.replay.form.get() != null
-            ? FormUtilsClient.getBones(this.replay.form.get())
-            : List.of();
-        CineRandomizer.Mode mode = this.randomHardMode ? CineRandomizer.Mode.HARD : CineRandomizer.Mode.LIGHT;
-        CineRandomizer.Result result = CineRandomizer.randomize(current, bones, (int) this.length.getValue(), this.loop.getValue(), this.styleSamples, mode);
-
-        this.undoHistory.add(current);
-        this.redoHistory.clear();
-        this.setPrompt(result.script());
-
-        if (this.status != null)
-        {
-            this.status.label = IKey.constant(result.summary());
-        }
-    }
-
     private void applyTransform(boolean mirror)
     {
         String current = this.prompt.getText();
         if (current == null || current.isBlank())
         {
-            this.status.label = IKey.constant("Nothing to " + (mirror ? "mirror" : "reverse") + ": the script is empty.");
+            this.status.label = msg("empty_transform");
             return;
         }
 
@@ -2502,16 +2249,15 @@ public class UICineBar extends UIOverlayPanel
     {
         try
         {
-            CineSceneExporter.Result result = CineSceneExporter.export(this.film, this.replay, this.useRange.getValue(), RANGE_IN, RANGE_OUT);
+            CineSceneExporter.Result result = CineSceneExporter.export(this.film, this.replay, this.readRange(), RANGE_IN, RANGE_OUT);
 
             Window.setClipboard(result.script());
             this.refreshCharacters();
-            this.reportSuccess(IKey.constant("Full scene copied: " + result.actors() + " actor(s), " + result.cameraClips() + " camera clip(s), "
-                + result.characters().size() + " form(s) saved as characters" + (result.unsupported() > 0 ? ", " + result.unsupported() + " UNSUPPORTED note(s)" : "") + "."));
+            this.reportSuccess(msg("scene_copied", result.actors(), result.cameraClips()));
         }
         catch (RuntimeException exception)
         {
-            this.reportError(IKey.constant("Full scene export failed: " + exception.getMessage()));
+            this.reportError(msg("scene_failed", exception.getMessage()));
         }
     }
 
@@ -2531,7 +2277,7 @@ public class UICineBar extends UIOverlayPanel
 
         if (!CineCharacterRegistry.isValidName(name))
         {
-            this.reportError(IKey.constant("Character name must be 1-32 chars: letters, digits, _ and -."));
+            this.reportError(msg("bad_name"));
             return null;
         }
 
@@ -2548,7 +2294,7 @@ public class UICineBar extends UIOverlayPanel
 
         if (form == null)
         {
-            this.reportError(IKey.constant("Select a replay with a form first."));
+            this.reportError(msg("select_form"));
             return;
         }
 
@@ -2558,11 +2304,11 @@ public class UICineBar extends UIOverlayPanel
 
             CineCharacterRegistry.save(name, form);
             this.refreshCharacters();
-            this.reportSuccess(IKey.constant((existed ? "Updated" : "Saved") + " character '" + name + "' (full form). Use Char-" + name + " or spawnActor(\"Nick\", \"char:" + name + "\")."));
+            this.reportSuccess(msg("character_saved", name, name));
         }
         catch (IOException | RuntimeException exception)
         {
-            this.reportError(IKey.constant("Could not save character: " + exception.getMessage()));
+            this.reportError(msg("save_failed", exception.getMessage()));
         }
     }
 
@@ -2574,13 +2320,13 @@ public class UICineBar extends UIOverlayPanel
 
         if (!CineCharacterRegistry.exists(name))
         {
-            this.reportError(IKey.constant("Character '" + name + "' is not saved."));
+            this.reportError(msg("not_saved", name));
             return;
         }
 
         UIConfirmOverlayPanel confirm = new UIConfirmOverlayPanel(
-            IKey.constant("Delete character '" + name + "'?"),
-            IKey.constant("The saved form file is removed. Scripts using Char-" + name + " will stop validating."),
+            msg("delete_title", name),
+            msg("delete_body", name),
             (confirmed) ->
             {
                 if (!confirmed) return;
@@ -2590,11 +2336,11 @@ public class UICineBar extends UIOverlayPanel
                     CineCharacterRegistry.delete(name);
                     this.characterName.setText("");
                     this.refreshCharacters();
-                    this.status.label = IKey.constant("Deleted character '" + name + "'.");
+                    this.status.label = msg("deleted", name);
                 }
                 catch (IOException exception)
                 {
-                    this.reportError(IKey.constant("Could not delete character: " + exception.getMessage()));
+                    this.reportError(msg("delete_failed", exception.getMessage()));
                 }
             }
         );
@@ -2608,7 +2354,7 @@ public class UICineBar extends UIOverlayPanel
 
         if (!(form instanceof IPosedForm posedForm))
         {
-            this.reportError(IKey.constant("The selected replay does not have a pose track."));
+            this.reportError(msg("no_pose"));
 
             return;
         }
@@ -2618,7 +2364,7 @@ public class UICineBar extends UIOverlayPanel
         TreeMap<Float, Pose> merged = new TreeMap<>();
         Map<Float, String> easings = new HashMap<>();
         List<String> sources = new ArrayList<>();
-        boolean ranged = this.useRange.getValue();
+        boolean ranged = this.readRange();
         float rangeFrom = Math.min(RANGE_IN, RANGE_OUT);
         float rangeTo = Math.max(RANGE_IN, RANGE_OUT);
 
@@ -2728,7 +2474,7 @@ public class UICineBar extends UIOverlayPanel
 
         appendSceneSummary(out, this.startTick);
         Window.setClipboard(out.toString());
-        this.reportSuccess(IKey.constant("Copied " + Math.max(1, merged.size()) + " keyframe(s) from " + (sources.isEmpty() ? "form pose" : String.join(", ", sources)) + "."));
+        this.reportSuccess(msg("keyframes_copied", Math.max(1, merged.size())));
     }
 
     private void appendSceneSummary(StringBuilder out, float origin)
@@ -2740,7 +2486,7 @@ public class UICineBar extends UIOverlayPanel
             KeyframeChannel<net.minecraft.item.ItemStack> channel = this.replay.keyframes.hotbar.get(slot);
             for (Keyframe<net.minecraft.item.ItemStack> keyframe : channel.getKeyframes())
             {
-                if (this.useRange.getValue() && (keyframe.getTick() < Math.min(RANGE_IN, RANGE_OUT) || keyframe.getTick() > Math.max(RANGE_IN, RANGE_OUT))) continue;
+                if (this.readRange() && (keyframe.getTick() < Math.min(RANGE_IN, RANGE_OUT) || keyframe.getTick() > Math.max(RANGE_IN, RANGE_OUT))) continue;
                 appendSceneTick(out, keyframe.getTick(), origin);
                 net.minecraft.item.ItemStack stack = keyframe.getValue();
                 if (stack == null || stack.isEmpty()) out.append("hideItem(\"").append(slot).append("\")\n");
@@ -2750,7 +2496,7 @@ public class UICineBar extends UIOverlayPanel
 
         for (Keyframe<net.minecraft.item.ItemStack> keyframe : this.replay.keyframes.offHand.getKeyframes())
         {
-            if (this.useRange.getValue() && (keyframe.getTick() < Math.min(RANGE_IN, RANGE_OUT) || keyframe.getTick() > Math.max(RANGE_IN, RANGE_OUT))) continue;
+            if (this.readRange() && (keyframe.getTick() < Math.min(RANGE_IN, RANGE_OUT) || keyframe.getTick() > Math.max(RANGE_IN, RANGE_OUT))) continue;
             appendSceneTick(out, keyframe.getTick(), origin);
             net.minecraft.item.ItemStack stack = keyframe.getValue();
             if (stack == null || stack.isEmpty()) out.append("hideItem(\"off\")\n");

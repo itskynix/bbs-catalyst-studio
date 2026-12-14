@@ -70,6 +70,7 @@ public abstract class Form extends ValueGroup
     public static final int LAYER_CUTOUT = 2;
     public static final int LAYER_TRANSLUCENT = 3;
     public final ValueString name = new ValueString("name", "");
+    public final ValueBoolean scripted = new ValueBoolean("scripted", false);
     public final ValueTransform transform = new ValueTransform("transform", new Transform());
     public final ValueTransform transformOverlay = new ValueTransform("transform_overlay", new Transform());
     public final ValueFloat uiScale = new ValueFloat("uiScale", 1F);
@@ -185,6 +186,8 @@ public abstract class Form extends ValueGroup
         this.add(this.renderLayer);
         this.add(this.renderLast);
         this.add(this.name);
+        this.scripted.invisible();
+        this.add(this.scripted);
         this.add(this.transform);
         this.add(this.transformOverlay);
 

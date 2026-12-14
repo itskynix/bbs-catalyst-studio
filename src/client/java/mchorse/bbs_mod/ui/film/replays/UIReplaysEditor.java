@@ -32,6 +32,7 @@ import mchorse.bbs_mod.forms.forms.VanillaParticleForm;
 import mchorse.bbs_mod.forms.forms.ParticleForm;
 import mchorse.bbs_mod.cinebar.CineItemCatalog;
 import mchorse.bbs_mod.cinebar.UICineBar;
+import mchorse.bbs_mod.ui.film.UIClips;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.L10n;
@@ -457,14 +458,16 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
             return null;
         }
 
-        if (this.filmPanel.cameraEditor.clips.hasInOut())
+        UICineBar bar = new UICineBar(this.replay, this.film, this.filmPanel.getCursor(), this::refreshAfterCineBar);
+
+        bar.follow(this.filmPanel::getCursor, () ->
         {
-            UICineBar.syncRange(this.filmPanel.cameraEditor.clips.getInPoint(), this.filmPanel.cameraEditor.clips.getOutPoint());
-        }
+            UIClips clips = this.filmPanel.cameraEditor.clips;
 
-        float tick = this.keyframeEditor == null ? 0F : (float) this.keyframeEditor.view.getTick();
+            return clips.hasInOut() ? new int[] {clips.getInPoint(), clips.getOutPoint()} : null;
+        });
 
-        return new UICineBar(this.replay, this.film, tick, this::refreshAfterCineBar);
+        return bar;
     }
 
     private void refreshAfterCineBar()

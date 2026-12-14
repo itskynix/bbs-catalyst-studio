@@ -131,11 +131,11 @@ public class UIVfxTemplateOverlay extends UIOverlayPanel
             case EMPTY -> "Boş Yayıcı";
             case FIRE -> "Ateş";
             case SMOKE -> "Duman";
-            case SPARK_EXPLOSION -> "Kıvılcım / Patlama";
+            case SPARK_EXPLOSION -> "Kıvılcım patlaması";
             case RAIN -> "Yağmur";
             case SNOW -> "Kar";
             case MAGIC_AURA -> "Büyü / Enerji Aurası";
-            case LASER_BEAM -> "Lazer / Işın";
+            case LASER_BEAM -> "Lazer ışını";
             case TRAIL_PROJECTILE -> "İzi Olan Mermi";
         };
     }

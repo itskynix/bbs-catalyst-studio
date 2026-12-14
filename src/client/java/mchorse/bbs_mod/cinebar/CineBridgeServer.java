@@ -580,7 +580,7 @@ public final class CineBridgeServer
                 player == null ? Vec3d.ZERO : player.getPos(),
                 player == null ? Vec2f.ZERO : new Vec2f(player.getPitch(), player.getYaw()),
                 player == null ? integrated.getOverworld() : player.getServerWorld(),
-                4, "AI", Text.literal("AI"), integrated, player);
+                4, "CineBar", Text.literal("CineBar"), integrated, player);
 
             integrated.getCommandManager().executeWithPrefix(source, cmd);
 

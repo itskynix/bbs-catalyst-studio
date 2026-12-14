@@ -142,7 +142,7 @@ public class UICatalystTimeline extends UITimelineCanvas
                 menu.icon(MenuVerb.REMOVE, this::deleteSelected);
                 menu.icon(MenuVerb.COPY, this::duplicateSelected);
 
-                menu.action(Icons.BLADE_TOOL, IKey.raw("Cut / Split (C)"), this::cutSelected);
+                menu.action(Icons.BLADE_TOOL, IKey.raw("Split (C)"), this::cutSelected);
                 menu.action(Icons.TRASH, IKey.raw("Ripple Delete (Shift + Del)"), this::rippleDeleteSelected);
                 menu.action(Icons.COPY, IKey.raw("Duplicate"), this::duplicateSelected);
                 menu.action(Icons.REMOVE, IKey.raw("Delete (Del)"), this::deleteSelected);

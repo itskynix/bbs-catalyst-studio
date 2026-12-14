@@ -225,7 +225,7 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         }
 
         FontRenderer font = context.batcher.getFont();
-        String title = "AI " + this.aiName.get();
+        String title = this.aiName.get();
         String percent = Math.round(this.aiProgress * 100D) + "%";
         int w = Math.min(Math.max(120, area.w - 24), 300);
         int x = area.mx() - w / 2;

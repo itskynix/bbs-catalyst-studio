@@ -1,7 +1,9 @@
 package mchorse.bbs_mod.cinebar;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.Map;
 
@@ -25,62 +27,37 @@ public final class CinePresets
         return EASING.getOrDefault(value.toLowerCase(Locale.ROOT), value.toLowerCase(Locale.ROOT));
     }
 
-    public static List<String> categories()
+    public static Map<String, String> commands()
     {
-        return List.of("Tümü", "Karakter", "Eşya", "Partikel", "Kamera");
-    }
+        Map<String, String> commands = new LinkedHashMap<>();
 
-    public static List<String> templates(String category)
-    {
-        return switch (category.toLowerCase(Locale.ROOT))
-        {
-            case "karakter", "character" -> List.of(
-                "sit",
-                "stand",
-                "idle",
-                "crouch",
-                "wave",
-                "#mode=relative\n@tick 0 smooth\nanimate(\"right_arm\", -25, 0, 0)\n@tick 8 smooth\nanimate(\"right_arm\", 35, 0, 0)",
-                "#mode=absolute\n@tick 0 linear\nanimate(\"head\", 0, 0, 0)\n@tick 10 smooth\nanimate(\"head\", 0, 20, 0)",
-                "@tick 0 Name-Steve\n@tick 40 Name-Alex:pop",
-                "@tick 0 Name-Dream\n@tick 30 Name-Technoblade:flash\n@tick 60 Name-Dream:spin"
-            );
-            case "eşya", "esya", "item" -> List.of(
-                "@tick 0 linear\nitem(\"diamond_sword\", \"main\")\n@tick 16 linear\nhideItem(\"main\")",
-                "@tick 0 linear\nitem(\"iron_pickaxe\", \"main\")\n@tick 20 linear\nhideItem(\"main\")"
-            );
-            case "partikel", "particle" -> List.of(
-                "@tick 0 linear\nparticle(\"fire\", \"right_arm_end\")\n@tick 40 linear\nparticleStop(\"right_arm_end\")",
-                "@tick 0 linear\nparticleBurst(\"sparks\", \"right_arm_end\", count=40)",
-                "@tick 0 linear\nparticle(\"magic\", \"right_arm_end\", color=\"#55AAFF\", color2=\"#FFFFFF\", rate=60, duration=40)",
-                "@tick 0 linear\nparticle(\"trail\", \"right_arm_end\", duration=30)",
-                "@tick 0 linear\nparticle(\"minecraft:flame\", \"head\", count=2, speed=0.02, duration=40)",
-                "@tick 0 linear\nparticle(\"minecraft:dust\", \"right_arm_end\", color=\"#FF3030\", size=1.5, duration=40)",
-                "@tick 0 linear\nparticleBurst(\"landing\", \"root\")"
-            );
-            case "kamera", "camera" -> List.of(
-                "camShot(\"closeup\", 40, \"head\")",
-                "camShot(\"medium\", 40, \"chest\")",
-                "camShot(\"wide\", 40, \"feet\")",
-                "camShot(\"orbit\", 80, \"chest\")",
-                "camera(\"dolly\", 40, 3, 0, 0)",
-                "camFov(20, 70)"
-            );
-            default -> List.of(
-                "walk",
-                "sit",
-                "stand",
-                "idle",
-                "crouch",
-                "run",
-                "wave",
-                "jump",
-                "camShot(\"follow\", 40, \"chest\")",
-                "item(\"iron_sword\", \"main\")",
-                "particle(\"minecraft:flame\", \"head\")",
-                "camera(\"idle\", 20, 0, 0, 0, 0, 0)"
-            );
-        };
+        commands.put("walk", "walk");
+        commands.put("run", "run");
+        commands.put("sit", "sit");
+        commands.put("stand", "stand");
+        commands.put("idle", "idle");
+        commands.put("crouch", "crouch");
+        commands.put("wave", "wave");
+        commands.put("jump", "jump");
+        commands.put("arm_swing", "#mode=relative\n@tick 0 smooth\nanimate(\"right_arm\", -25, 0, 0)\n@tick 8 smooth\nanimate(\"right_arm\", 35, 0, 0)");
+        commands.put("head_turn", "#mode=absolute\n@tick 0 linear\nanimate(\"head\", 0, 0, 0)\n@tick 10 smooth\nanimate(\"head\", 0, 20, 0)");
+        commands.put("skin", "@tick 0 Name-Steve\n@tick 40 Name-Alex:pop");
+        commands.put("sword", "@tick 0 linear\nitem(\"diamond_sword\", \"main\")\n@tick 16 linear\nhideItem(\"main\")");
+        commands.put("pickaxe", "@tick 0 linear\nitem(\"iron_pickaxe\", \"main\")\n@tick 20 linear\nhideItem(\"main\")");
+        commands.put("fire", "@tick 0 linear\nparticle(\"fire\", \"right_arm_end\")\n@tick 40 linear\nparticleStop(\"right_arm_end\")");
+        commands.put("sparks", "@tick 0 linear\nparticleBurst(\"sparks\", \"right_arm_end\", count=40)");
+        commands.put("magic", "@tick 0 linear\nparticle(\"magic\", \"right_arm_end\", color=\"#55AAFF\", color2=\"#FFFFFF\", rate=60, duration=40)");
+        commands.put("trail", "@tick 0 linear\nparticle(\"trail\", \"right_arm_end\", duration=30)");
+        commands.put("landing", "@tick 0 linear\nparticleBurst(\"landing\", \"root\")");
+        commands.put("cam_follow", "camShot(\"follow\", 40, \"chest\")");
+        commands.put("cam_closeup", "camShot(\"closeup\", 40, \"head\")");
+        commands.put("cam_medium", "camShot(\"medium\", 40, \"chest\")");
+        commands.put("cam_wide", "camShot(\"wide\", 40, \"feet\")");
+        commands.put("cam_orbit", "camShot(\"orbit\", 80, \"chest\")");
+        commands.put("cam_dolly", "camera(\"dolly\", 40, 3, 0, 0)");
+        commands.put("cam_fov", "camFov(20, 70)");
+
+        return commands;
     }
 
     public static String fromNaturalLanguage(String input)

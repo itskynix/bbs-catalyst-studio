@@ -5,7 +5,7 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 
 public enum RateControl
 {
-    CRF("crf", IKey.raw("CRF / Constant Quality")),
+    CRF("crf", IKey.raw("Constant Quality (CRF)")),
     CBR("cbr", IKey.raw("CBR (Constant Bitrate)")),
     VBR("vbr", IKey.raw("VBR (Target Bitrate)")),
     LOSSLESS("lossless", IKey.raw("Lossless"));

@@ -21,7 +21,7 @@ import java.util.UUID;
 
 public final class CineBlockEngine
 {
-    public static final String PREFIX = "ai:block:";
+    public static final String WORN = "Worn block #";
     public static final List<String> BLOCK_ANIMS = List.of(
         "tnt_prime", "explode", "blink", "pulse", "glitch", "overheat", "orbit", "throw", "bounce", "anvil_drop",
         "meteor", "recoil", "topple", "vortex", "magnet", "pop_in", "shrink_out", "squash", "melt", "wobble",
@@ -62,7 +62,8 @@ public final class CineBlockEngine
     {
         requireActor(replay);
         BlockForm block = createForm(blockId);
-        block.name.set(PREFIX + "wear:" + UUID.randomUUID());
+        block.name.set(WORN + shortId());
+        block.scripted.set(true);
 
         BodyPart part = new BodyPart("");
         part.bone.set(boneForSlot(slot));
@@ -89,7 +90,7 @@ public final class CineBlockEngine
         for (BodyPart part : replay.form.get().parts.getAllTyped())
         {
             Form child = part.getForm();
-            if (child instanceof BlockForm block && block.name.get().startsWith(PREFIX + "wear:")
+            if (child instanceof BlockForm block && CineNames.isScripted(block) && block.name.get().startsWith(WORN)
                 && (filter.isEmpty() || part.bone.get().equalsIgnoreCase(filter)))
             {
                 worn.add(part);
@@ -393,11 +394,17 @@ public final class CineBlockEngine
         if (index >= 0 && index < channel.getKeyframes().size()) spec.applyTo(channel.get(index));
     }
 
+    private static String shortId()
+    {
+        return UUID.randomUUID().toString().substring(0, 8);
+    }
+
     private static Replay createActor(Film film, String blockId, String purpose)
     {
         BlockForm form = createForm(blockId);
-        String id = PREFIX + purpose + ":" + UUID.randomUUID();
+        String id = CineNames.title(purpose) + " block #" + shortId();
         form.name.set(id);
+        form.scripted.set(true);
 
         Replay block = film.replays.addReplay();
         BaseValue.edit(block, values ->

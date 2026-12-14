@@ -1499,7 +1499,7 @@ public class UIClips extends UITimelineCanvas
     public void clearInOut()
     {
         this.loopMin = this.loopMax = 0;
-        this.getContext().notifyInfo(mchorse.bbs_mod.l10n.keys.IKey.raw("Cleared In/Out Points"));
+        this.getContext().notifyInfo(mchorse.bbs_mod.l10n.keys.IKey.raw("Cleared In and Out points"));
     }
 
     public boolean hasInOut()
