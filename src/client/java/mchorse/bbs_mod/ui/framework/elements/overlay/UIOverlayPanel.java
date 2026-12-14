@@ -151,6 +151,16 @@ public class UIOverlayPanel extends UIElement
         return this.resized;
     }
 
+    public void forgetResize()
+    {
+        this.resized = false;
+    }
+
+    public String getMemoryKey()
+    {
+        return this.getClass().getSimpleName();
+    }
+
     public int getMinWidth()
     {
         return MIN_WIDTH;

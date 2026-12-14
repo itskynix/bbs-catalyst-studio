@@ -231,10 +231,11 @@ public class UICinematicCredits extends UIElement
             {"McHorse", UIKeys.CREDITS_ROLE_MCHORSE, UIKeys.CREDITS_LICENSE_MIT, 0xFF4C9CFF},
             {"Wemppy", UIKeys.CREDITS_ROLE_WEMPPY, UIKeys.CREDITS_LICENSE_MIT, 0xFF6CE08A},
             {"qualett", UIKeys.CREDITS_ROLE_QUALETT, UIKeys.CREDITS_LICENSE_MIT, 0xFFFFB347},
+            {"KaanMuti", UIKeys.CREDITS_ROLE_KAANMUTI, UIKeys.CREDITS_LICENSE_MIT, 0xFF5ED6C8},
             {"Glaxium", UIKeys.CREDITS_ROLE_GLAXIUM, null, 0xFFFF7A90}
         };
 
-        String[] heads = {"kynix", "mchorse", "wemppy", "qualett", "glaxium"};
+        String[] heads = {"kynix", "mchorse", "wemppy", "qualett", "kaanmuti", "glaxium"};
         int at = 0;
 
         for (Object[] person : people)

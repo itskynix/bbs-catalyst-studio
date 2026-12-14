@@ -28,6 +28,10 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.IPosedForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.forms.VanillaParticleForm;
+import mchorse.bbs_mod.forms.forms.ParticleForm;
+import mchorse.bbs_mod.cinebar.CineItemCatalog;
+import mchorse.bbs_mod.cinebar.UICineBar;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.L10n;
@@ -123,6 +127,8 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
     private UIClipsPanel actionTimeline;
     private UIIcon actionsToggle;
     private UIIcon graphToggle;
+    private UIIcon cineToggle;
+    private UICineBar cineBar;
     private boolean actionsMode;
     private UIIcon allToggle;
     private UIIcon sectionsToggle;
@@ -337,6 +343,9 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
         this.actionsToggle.tooltip(UIKeys.FILM_REPLAY_ACTIONS_TIMELINE, Direction.RIGHT);
         this.actionsToggle.highlight(() -> this.actionsMode, Direction.LEFT);
 
+        this.cineToggle = new UIIcon(Icons.CONSOLE, b -> this.toggleCineBar());
+        this.cineToggle.tooltip(L10n.lang("bbs.ui.cinebar.open"), Direction.RIGHT);
+        this.add(this.cineToggle);
         this.graphToggle = new UIIcon(Icons.CURVES, b -> this.toggleGraphEditor());
         this.graphToggle.tooltip(UIKeys.KEYFRAMES_GRAPH_EDITOR, Direction.RIGHT);
         this.graphToggle.highlight(() -> this.keyframeEditor != null && this.keyframeEditor.view.isEditing(), Direction.LEFT);
@@ -392,6 +401,118 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
         {
             this.keyframeEditor.view.getDopeSheet().setAllSectionsExpanded(
                 !this.keyframeEditor.view.getDopeSheet().hasExpandedSections());
+        }
+    }
+
+    private static boolean supportsCineBar(Replay replay)
+    {
+        return replay != null && replay.form.get() instanceof IPosedForm;
+    }
+
+    private void toggleCineBar()
+    {
+        if (this.cineBar != null && this.cineBar.isOpen())
+        {
+            this.cineBar.close();
+        }
+        else
+        {
+            this.openCineBar();
+        }
+    }
+
+    public UICineBar openCineBar()
+    {
+        if (this.cineBar != null && this.cineBar.isOpen() && this.cineBar.getReplay() == this.replay)
+        {
+            return this.cineBar;
+        }
+
+        UICineBar bar = this.createCineBar();
+
+        if (bar != null)
+        {
+            this.closeCineBar();
+
+            this.cineBar = bar;
+            bar.open(this.filmPanel.getContext());
+        }
+
+        return bar;
+    }
+
+    public void closeCineBar()
+    {
+        if (this.cineBar != null)
+        {
+            this.cineBar.close();
+            this.cineBar = null;
+        }
+    }
+
+    public UICineBar createCineBar()
+    {
+        if (!supportsCineBar(this.replay) || this.film == null)
+        {
+            return null;
+        }
+
+        if (this.filmPanel.cameraEditor.clips.hasInOut())
+        {
+            UICineBar.syncRange(this.filmPanel.cameraEditor.clips.getInPoint(), this.filmPanel.cameraEditor.clips.getOutPoint());
+        }
+
+        float tick = this.keyframeEditor == null ? 0F : (float) this.keyframeEditor.view.getTick();
+
+        return new UICineBar(this.replay, this.film, tick, this::refreshAfterCineBar);
+    }
+
+    private void refreshAfterCineBar()
+    {
+        Set<String> applied = UICineBar.lastApplied();
+
+        if (applied.contains("spawnActor") || applied.contains("actorLabel"))
+        {
+            this.replaysList.replays.refreshReplayList();
+            this.replaysList.replays.update();
+        }
+
+        this.filmPanel.getController().createEntities();
+
+        String particlePath = CineItemCatalog.lastParticlePath();
+        Form selected = this.replay == null || this.selectedPart.isEmpty() ? null : FormUtils.getForm(this.replay.form.get(), this.selectedPart);
+        boolean onParticle = selected instanceof ParticleForm || selected instanceof VanillaParticleForm;
+
+        if (applied.contains("particle") && particlePath != null && (onParticle || !applied.contains("pose")))
+        {
+            if (!onParticle)
+            {
+                this.selectBodyPart(particlePath);
+            }
+
+            this.setCategory(TrackCategory.FORM);
+        }
+        else if (applied.contains("pose"))
+        {
+            if (!this.selectedPart.isEmpty())
+            {
+                this.selectBodyPart("");
+            }
+
+            this.setCategory(TrackCategory.POSE);
+        }
+        else if (applied.contains("replay"))
+        {
+            if (!this.selectedPart.isEmpty())
+            {
+                this.selectBodyPart("");
+            }
+
+            this.setCategory(TrackCategory.REPLAY);
+        }
+        else
+        {
+            this.updateChannelsList();
         }
     }
 
@@ -544,6 +665,12 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
         {
             this.pendingPick = null;
             this.replay = replay;
+
+            if (this.cineBar != null && this.cineBar.getReplay() != replay)
+            {
+                this.closeCineBar();
+            }
+
             this.selectedPart = replay == null ? "" : this.selectedPartsByReplay.getOrDefault(replay.getId(), "");
             this.autoSelectAudioCategoryIfApplicable();
 
@@ -1388,7 +1515,7 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
 
     private void bringBarToFront()
     {
-        UIElement[] front = {this.iconBar, this.povBar, this.sectionsToggle, this.graphToggle, this.actionsToggle,
+        UIElement[] front = {this.iconBar, this.povBar, this.sectionsToggle, this.graphToggle, this.cineToggle, this.actionsToggle,
             this.povToggle, this.povActionsToggle, this.povBack, this.partHeader};
 
         for (UIElement element : front)
@@ -1412,6 +1539,7 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
         this.povActionsToggle.relative(this).x(0).y(1F, -40).wh(CATEGORY_BAR_WIDTH, 20);
         this.sectionsToggle.relative(this).x(0).y(1F, -bottom - 20).wh(CATEGORY_BAR_WIDTH, 20);
         this.graphToggle.relative(this).x(0).y(1F, -bottom - 40).wh(CATEGORY_BAR_WIDTH, 20);
+        this.cineToggle.relative(this).x(0).y(1F, -bottom - 60).wh(CATEGORY_BAR_WIDTH, 20);
     }
 
     private void toggleGraphEditor()
@@ -1662,6 +1790,7 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
         this.povActionsToggle.setVisible(bar && this.povMode);
         this.povBack.setVisible(bar && this.povMode);
         this.graphToggle.setVisible(this.timelineVisible && !clips && this.keyframeEditor != null);
+        this.cineToggle.setVisible(bar && !this.povMode && supportsCineBar(this.replay));
         boolean sectionsAvailable = !clips && this.keyframeEditor != null
             && this.keyframeEditor.view.getGraph() == this.keyframeEditor.view.getDopeSheet()
             && this.keyframeEditor.view.getDopeSheet().hasSections();
