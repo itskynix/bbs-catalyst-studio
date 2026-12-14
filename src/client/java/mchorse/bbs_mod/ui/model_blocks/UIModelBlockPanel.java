@@ -104,6 +104,11 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
         return this.toggleRendering;
     }
 
+    public boolean isImmersiveEditing()
+    {
+        return this.cameraController != null && !this.toggleRendering;
+    }
+
     private static final EquipmentSlot[] EQUIPMENT_SLOTS = {
         EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS,
         EquipmentSlot.FEET, EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND

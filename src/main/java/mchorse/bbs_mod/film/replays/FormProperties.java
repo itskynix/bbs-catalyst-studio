@@ -23,6 +23,8 @@ import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 import mchorse.bbs_mod.utils.pose.PoseTransform;
+import mchorse.bbs_mod.utils.pose.SlicePose;
+import org.joml.Vector3f;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import java.util.ArrayList;
@@ -32,6 +34,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 
 public class FormProperties extends ValueGroup
 {
@@ -247,6 +250,104 @@ public class FormProperties extends ValueGroup
                 behaviour.reset(form, track);
             }
         }
+    }
+
+    public void migrateLegacySlice(Form root)
+    {
+        Set<String> legacyIds = Set.of(Form.LEGACY_SLICE_IDS);
+        Map<String, Map<String, KeyframeChannel>> byForm = new LinkedHashMap<>();
+
+        for (Map.Entry<TrackId, KeyframeChannel> entry : this.tracks.entrySet())
+        {
+            TrackId track = entry.getKey();
+
+            if (track.is(TrackKind.PROPERTY) && legacyIds.contains(track.subject()))
+            {
+                byForm.computeIfAbsent(track.formPath(), (k) -> new LinkedHashMap<>()).put(track.subject(), entry.getValue());
+            }
+        }
+
+        for (Map.Entry<String, Map<String, KeyframeChannel>> entry : byForm.entrySet())
+        {
+            String path = entry.getKey();
+            Map<String, KeyframeChannel> legacy = entry.getValue();
+            TrackId target = TrackId.property(path, Form.SLICE_POSE);
+
+            for (String id : legacy.keySet())
+            {
+                this.remove(TrackId.property(path, id));
+            }
+
+            if (this.has(target))
+            {
+                continue;
+            }
+
+            Form form = root == null ? null : path.isEmpty() ? root : FormUtils.getForm(root, path);
+            SlicePose base = form == null ? new SlicePose() : form.slicePose.get().copy();
+            Map<Float, Keyframe<?>> ticks = new TreeMap<>();
+
+            if (form == null)
+            {
+                base.enabled = true;
+            }
+
+            for (KeyframeChannel channel : legacy.values())
+            {
+                for (Object keyframe : channel.getKeyframes())
+                {
+                    ticks.putIfAbsent(((Keyframe<?>) keyframe).getTick(), (Keyframe<?>) keyframe);
+                }
+            }
+
+            KeyframeChannel<SlicePose> channel = this.register(target, KeyframeFactories.SLICE_POSE);
+
+            for (Map.Entry<Float, Keyframe<?>> tick : ticks.entrySet())
+            {
+                float t = tick.getKey();
+                SlicePose pose = base.copy();
+                Vector3f degrees = new Vector3f(base.getEulerRotation(new Vector3f())).mul((float) (180D / Math.PI));
+
+                pose.setModeEuler();
+                pose.translate.set(
+                    sample(legacy.get("slice_pos_x"), t, pose.translate.x),
+                    sample(legacy.get("slice_pos_y"), t, pose.translate.y),
+                    sample(legacy.get("slice_pos_z"), t, pose.translate.z)
+                );
+                pose.rotate.set(
+                    (float) Math.toRadians(sample(legacy.get("slice_pitch"), t, degrees.x)),
+                    (float) Math.toRadians(sample(legacy.get("slice_yaw"), t, degrees.y)),
+                    (float) Math.toRadians(sample(legacy.get("slice_roll"), t, degrees.z))
+                );
+
+                KeyframeChannel invert = legacy.get("slice_invert");
+
+                if (invert != null && invert.interpolate(t, pose.invert) instanceof Boolean value)
+                {
+                    pose.invert = value;
+                }
+
+                int index = channel.insert(t, pose);
+                Keyframe<SlicePose> created = channel.get(index);
+
+                if (created != null)
+                {
+                    created.getInterpolation().fromData(tick.getValue().getInterpolation().toData());
+                }
+            }
+        }
+    }
+
+    private static float sample(KeyframeChannel channel, float tick, float fallback)
+    {
+        if (channel == null || channel.isEmpty())
+        {
+            return fallback;
+        }
+
+        Object value = channel.interpolate(tick, null);
+
+        return value instanceof Number number ? number.floatValue() : fallback;
     }
 
     public void cleanUp()

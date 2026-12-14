@@ -200,7 +200,7 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
         return overlay;
     }
 
-    private Long getModifiedTime(DataPath path)
+    protected Long getModifiedTime(DataPath path)
     {
         File folder = this.getType().getRepository().getFolder();
 
@@ -214,7 +214,8 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
             return 0L;
         }
 
-        File file = new File(folder, path.toString() + (path.folder ? "" : ".json"));
+        String extension = this.getType() == ContentType.FILMS ? ".dat" : ".json";
+        File file = new File(folder, path.toString() + (path.folder ? "" : extension));
 
         if (!file.exists())
         {

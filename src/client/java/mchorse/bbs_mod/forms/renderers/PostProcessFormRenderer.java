@@ -19,6 +19,7 @@ import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.UIScreen;
+import mchorse.bbs_mod.ui.model_blocks.UIModelBlockPanel;
 import mchorse.bbs_mod.utils.Bufs;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.BufferBuilder;
@@ -43,6 +44,7 @@ public class PostProcessFormRenderer extends FormRenderer<PostProcessForm>
     private record Entry(PostProcessFormRenderer renderer, int priority, List<FxOverlay> overlays) {}
 
     private static final List<Entry> QUEUE = new ArrayList<>();
+    private static final List<Entry> PENDING = new ArrayList<>();
     private static final List<FxOverlay> FLAT = new ArrayList<>();
 
     private static final float GUIDE_R = 0.35F;
@@ -57,6 +59,20 @@ public class PostProcessFormRenderer extends FormRenderer<PostProcessForm>
     public static void clearQueue()
     {
         QUEUE.clear();
+    }
+
+    public static void startFrame()
+    {
+        QUEUE.clear();
+        QUEUE.addAll(PENDING);
+        PENDING.clear();
+    }
+
+    private static boolean previewsWorld()
+    {
+        return UIScreen.getCurrentMenu() instanceof UIDashboard dashboard
+            && dashboard.getPanels().panel instanceof UIModelBlockPanel panel
+            && panel.isImmersiveEditing();
     }
 
     public static void collectUnbound()
@@ -114,7 +130,7 @@ public class PostProcessFormRenderer extends FormRenderer<PostProcessForm>
 
             if (form instanceof PostProcessForm volume && volume.unbound.get() && FormUtilsClient.getRenderer(form) instanceof PostProcessFormRenderer renderer)
             {
-                renderer.queue(1F, transition);
+                renderer.queue(QUEUE, 1F, transition);
             }
 
             return true;
@@ -190,6 +206,11 @@ public class PostProcessFormRenderer extends FormRenderer<PostProcessForm>
 
         if (editor)
         {
+            if (context.modelRenderer && previewsWorld())
+            {
+                this.queue(PENDING, this.weight(new Matrix4f(context.stack.peek().getPositionMatrix())), context.getTransition());
+            }
+
             if (this.form.showGuides.get())
             {
                 this.renderGuide(context.stack);
@@ -225,10 +246,10 @@ public class PostProcessFormRenderer extends FormRenderer<PostProcessForm>
 
     private void queue(FormRenderingContext context)
     {
-        this.queue(this.weight(context), context.getTransition());
+        this.queue(QUEUE, this.weight(this.relativeToEye(context)), context.getTransition());
     }
 
-    private void queue(float cameraWeight, float transition)
+    private void queue(List<Entry> target, float cameraWeight, float transition)
     {
         float weight = cameraWeight * this.form.intensity.get();
 
@@ -237,7 +258,7 @@ public class PostProcessFormRenderer extends FormRenderer<PostProcessForm>
             return;
         }
 
-        for (Entry entry : QUEUE)
+        for (Entry entry : target)
         {
             if (entry.renderer == this)
             {
@@ -283,17 +304,12 @@ public class PostProcessFormRenderer extends FormRenderer<PostProcessForm>
 
         if (!overlays.isEmpty())
         {
-            QUEUE.add(new Entry(this, this.form.priority.get(), overlays));
+            target.add(new Entry(this, this.form.priority.get(), overlays));
         }
     }
 
-    private float weight(FormRenderingContext context)
+    private Matrix4f relativeToEye(FormRenderingContext context)
     {
-        if (this.form.unbound.get())
-        {
-            return 1F;
-        }
-
         Matrix4f world;
 
         if (context.world != null && context.entity != null)
@@ -308,16 +324,23 @@ public class PostProcessFormRenderer extends FormRenderer<PostProcessForm>
         }
 
         Vec3d eye = MinecraftClient.getInstance().gameRenderer.getCamera().getPos();
-        Matrix4f inverse = new Matrix4f(world);
 
-        if (Math.abs(inverse.determinant()) < 1.0E-9F)
+        return new Matrix4f().translation((float) -eye.x, (float) -eye.y, (float) -eye.z).mul(world);
+    }
+
+    private float weight(Matrix4f relative)
+    {
+        if (this.form.unbound.get())
+        {
+            return 1F;
+        }
+
+        if (Math.abs(relative.determinant()) < 1.0E-9F)
         {
             return 0F;
         }
 
-        inverse.invert();
-
-        Vector3f local = inverse.transformPosition(new Vector3f((float) eye.x, (float) eye.y, (float) eye.z));
+        Vector3f local = new Matrix4f(relative).invert().transformPosition(new Vector3f());
         float hw = Math.max(0.5F, this.form.width.get()) / 2F;
         float hl = Math.max(0.5F, this.form.length.get()) / 2F;
         float top = Math.max(0.5F, this.form.height.get());
@@ -340,8 +363,7 @@ public class PostProcessFormRenderer extends FormRenderer<PostProcessForm>
             return 0F;
         }
 
-        Vector3f nearestWorld = world.transformPosition(nearest);
-        double distance = Math.sqrt(nearestWorld.distanceSquared((float) eye.x, (float) eye.y, (float) eye.z));
+        double distance = relative.transformPosition(new Vector3f(nearest)).length();
 
         if (distance >= blend)
         {

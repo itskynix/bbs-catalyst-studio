@@ -21,6 +21,7 @@ import mchorse.bbs_mod.actions.types.item.UseItemActionClip;
 import mchorse.bbs_mod.camera.clips.misc.AudioClientClip;
 import mchorse.bbs_mod.camera.clips.misc.CurveClientClip;
 import mchorse.bbs_mod.camera.clips.misc.ImageClip;
+import mchorse.bbs_mod.camera.clips.misc.DialogueClip;
 import mchorse.bbs_mod.camera.clips.misc.SubtitleClip;
 import mchorse.bbs_mod.camera.clips.misc.TrackerClientClip;
 import mchorse.bbs_mod.camera.clips.misc.VideoClientClip;
@@ -128,6 +129,7 @@ public abstract class UIClip <T extends Clip> extends UIElement
         register(RemapperClip.class, UIRemapperClip::new);
         register(AudioClientClip.class, UIAudioClip::new);
         register(VideoClientClip.class, UIVideoClip::new);
+        register(DialogueClip.class, UIDialogueClip::new);
         register(SubtitleClip.class, UISubtitleClip::new);
         register(ImageClip.class, UIImageClip::new);
         register(CurveClientClip.class, UICurveClip::new);
@@ -143,6 +145,7 @@ public abstract class UIClip <T extends Clip> extends UIElement
         register(mchorse.bbs_mod.camera.clips.fx.LensDistortionClip.class, UIFxClips.UILensDistortionClip::new);
         register(mchorse.bbs_mod.camera.clips.fx.ScreenShakeClip.class, UIFxClips.UIScreenShakeClip::new);
         register(mchorse.bbs_mod.camera.clips.fx.WorldWobbleClip.class, UIFxClips.UIWorldWobbleClip::new);
+        register(mchorse.bbs_mod.camera.clips.fx.WorldBendClip.class, UIFxClips.UIWorldBendClip::new);
         register(mchorse.bbs_mod.camera.clips.fx.DebrisClip.class, UIFxClips.UIDebrisClip::new);
         register(mchorse.bbs_mod.camera.clips.fx.ScreenShaderGraphClip.class, UIFxClips.UIScreenShaderGraphClip::new);
         register(mchorse.bbs_mod.camera.clips.fx.CompoundFxClip.class, UICompoundFxClip::new);

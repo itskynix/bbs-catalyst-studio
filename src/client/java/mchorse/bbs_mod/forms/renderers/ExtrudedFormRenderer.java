@@ -169,7 +169,7 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
             }
 
             boolean dissolve = defer && fx.isDissolving() && FormFx.supportsDissolve()
-                && FormFx.beginDissolveVao(fx, ModelVAORenderer.captureModelView(matrices), -0.5F, 1F);
+                && FormFx.beginDissolveVao(fx, null, ModelVAORenderer.captureModelView(matrices), -0.5F, 1F);
             boolean irisWorld = BBSRendering.isIrisShadersEnabled() && BBSRendering.isRenderingWorld();
 
             boolean cutout = defer && irisWorld && textureObject != null && textureObject.hasTranslucency()

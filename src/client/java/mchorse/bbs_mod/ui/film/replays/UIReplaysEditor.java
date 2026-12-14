@@ -8,7 +8,6 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.audio.SoundBuffer;
 import mchorse.bbs_mod.audio.Waveform;
 import mchorse.bbs_mod.camera.Camera;
-import mchorse.bbs_mod.camera.CameraUtils;
 import mchorse.bbs_mod.camera.clips.misc.AudioClip;
 import mchorse.bbs_mod.camera.utils.TimeUtils;
 import mchorse.bbs_mod.cubic.ModelInstance;
@@ -53,12 +52,14 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.UIKeyframeDo
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
 import mchorse.bbs_mod.ui.framework.elements.utils.UITimelineCategoryBar;
+import mchorse.bbs_mod.ui.framework.elements.utils.UITimelinePanel;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.utils.BoneSelection;
 import mchorse.bbs_mod.ui.utils.IBoneSelectionHost;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.Scale;
 import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
+import mchorse.bbs_mod.ui.utils.context.HintContextAction;
 import mchorse.bbs_mod.ui.utils.context.MenuVerb;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -88,9 +89,11 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 
 public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
 {
+    private UIReplayTransitionPanel transitionPanel;
     private final BoneSelection boneSelection = new BoneSelection();
 
     private static String lastFilm = "";
@@ -136,6 +139,7 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
     private PovPage povPage = PovPage.HOTBAR;
 
     private UIFilmPanel filmPanel;
+    public final UISceneMarkers sceneMarkers;
     private Film film;
     private Replay replay;
     private boolean settingReplay;
@@ -302,6 +306,7 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
     public UIReplaysEditor(UIFilmPanel filmPanel)
     {
         this.filmPanel = filmPanel;
+        this.sceneMarkers = new UISceneMarkers(filmPanel);
         this.replayProperties = new UIReplayPropertiesPanel(filmPanel);
         this.replaysList = new UIReplaysListPanel(filmPanel, (l) -> this.setReplay(l.isEmpty() ? null : l.get(0), false, OrbitReaction.SWITCH), this.replayProperties.getFormConsumer(), this::selectBodyPart);
         this.replayProperties.attachReplayList(this.replaysList.replays);
@@ -432,6 +437,7 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
 
     public void setFilm(Film film)
     {
+        this.sceneMarkers.close();
         this.expandedTracksByReplay.clear();
         this.selectedPartsByReplay.clear();
         this.replaysList.setBodyPartsReplay(null, "");
@@ -579,6 +585,177 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
         }
     }
 
+    boolean canPlaceReplay(Replay replay)
+    {
+        return replay != null && this.replay == replay && !this.filmPanel.isRecording()
+            && !this.filmPanel.isFilmReadOnly() && this.filmPanel.getSelectedReplayRecording() == null;
+    }
+
+    private void placeReplayPath(Vector3d target, boolean faceCameraDirection)
+    {
+        UIContext context = this.getContext();
+        Replay selected = this.replay;
+
+        if (context == null || !this.canPlaceReplay(selected))
+        {
+            return;
+        }
+
+        if (!ReplayPathPlacement.isSupported(selected))
+        {
+            context.notifyError(UIKeys.FILM_REPLAY_PATH_UNSUPPORTED);
+
+            return;
+        }
+
+        float cursor = this.filmPanel.getReplayCursor(context.getTransition());
+        Vector3d origin = ReplayPathPlacement.position(selected, cursor);
+        double angle = 0D;
+
+        if (faceCameraDirection)
+        {
+            if (!ReplayPathPlacement.canRotate(selected))
+            {
+                context.notifyError(UIKeys.FILM_REPLAY_PATH_ANGLE_UNSUPPORTED);
+
+                return;
+            }
+
+            float replayTick = selected.getTime(cursor);
+            double facing = MathUtils.toDeg(this.filmPanel.getCamera().rotation.y);
+
+            angle = (facing - selected.keyframes.bodyYaw.interpolate(replayTick)) % 360D;
+        }
+
+        if (angle != 0D || !origin.equals(target))
+        {
+            double yawDelta = angle;
+
+            this.applyReplayPathEdit(() -> ReplayPathPlacement.apply(selected, origin, target, yawDelta));
+        }
+    }
+
+    void walkReplayHere(World world, Vector3d target)
+    {
+        UIContext context = this.getContext();
+        Replay selected = this.replay;
+
+        if (context == null || !this.canPlaceReplay(selected))
+        {
+            return;
+        }
+
+        if (!ReplayWalk.isSupported(selected))
+        {
+            context.notifyError(UIKeys.FILM_REPLAY_WALK_UNSUPPORTED);
+
+            return;
+        }
+
+        float end = this.filmPanel.getReplayCursor(0F);
+        float start = ReplayWalk.previousPositionTick(selected, end);
+
+        if (start < 0F)
+        {
+            context.notifyError(UIKeys.FILM_REPLAY_WALK_NO_START);
+
+            return;
+        }
+
+        Vector3d origin = ReplayPathPlacement.position(selected, start);
+        int lead = ReplayWalk.minimumTicks(origin.distance(target));
+
+        if (end - start < lead)
+        {
+            start = ReplayWalk.previousPositionTick(selected, Math.nextUp(end - lead));
+
+            if (start < 0F)
+            {
+                context.notifyError(UIKeys.FILM_REPLAY_WALK_TOO_SHORT);
+
+                return;
+            }
+
+            origin = ReplayPathPlacement.position(selected, start);
+        }
+
+        ReplayWalk.Plan plan = ReplayWalk.plan(world, origin, target, start, end);
+
+        if (plan == null || world != MinecraftClient.getInstance().world || !ReplayWalk.isStillTraversable(world, plan))
+        {
+            context.notifyError(UIKeys.FILM_REPLAY_WALK_NO_ROUTE);
+
+            return;
+        }
+
+        if (end - start < ReplayWalk.minimumTicks(plan.distance()))
+        {
+            context.notifyError(UIKeys.FILM_REPLAY_WALK_TOO_SHORT);
+
+            return;
+        }
+
+        this.applyReplayPathEdit(() -> ReplayWalk.apply(selected, plan));
+    }
+
+    private void applyReplayPathEdit(Runnable edit)
+    {
+        this.filmPanel.flushUndo();
+        this.filmPanel.getUndoHandler().getUndoManager().markLastUndoNoMerging();
+        edit.run();
+        this.filmPanel.flushUndo();
+        this.filmPanel.getUndoHandler().getUndoManager().markLastUndoNoMerging();
+    }
+
+    public void openTransition(Replay source, Consumer<Replay> applied)
+    {
+        if (!UIReplayTransitionPanel.isAvailable(this.filmPanel))
+        {
+            return;
+        }
+
+        if (this.transitionPanel != null)
+        {
+            this.transitionPanel.removeFromParent();
+        }
+
+        this.filmPanel.showPanel(this);
+        this.setReplay(source);
+        this.filmPanel.showTransitionDetails();
+        this.transitionPanel = new UIReplayTransitionPanel(this.filmPanel, source, applied);
+        this.filmPanel.showDetailsTool(this.transitionPanel);
+        this.transitionPanel.seekPreview();
+    }
+
+    public UIElement getSelectionPanel()
+    {
+        UITimelinePanel[] editors = {this.keyframeEditor, this.actionTimeline, this.povActionTimeline};
+
+        for (UITimelinePanel editor : editors)
+        {
+            UIElement panel = editor == null ? null : editor.getCurrentPropertiesPanel();
+
+            if (panel != null)
+            {
+                return panel;
+            }
+        }
+
+        return null;
+    }
+
+    public UIReplayTransitionPanel getTransitionPanel()
+    {
+        return this.transitionPanel != null && this.transitionPanel.getParent() != null ? this.transitionPanel : null;
+    }
+
+    private ReplayTransition.Plan getTransitionPreview()
+    {
+        UIReplayTransitionPanel panel = this.getTransitionPanel();
+
+        return panel == null ? null : panel.preview();
+    }
+
     public void updateChannelsList()
     {
         this.poseOverlayCount = BBSSettings.recordingPoseOverlays.get();
@@ -692,7 +869,8 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
 
         if (!sheets.isEmpty() || filteredOutEverything)
         {
-            this.keyframeEditor = new UIKeyframeEditor((consumer) -> new UIFilmKeyframes(this.filmPanel.cameraEditor, consumer).absolute().sceneTime(this.filmPanel::getSceneWarp))
+            this.keyframeEditor = new UIKeyframeEditor((consumer) -> new UIFilmKeyframes(this.filmPanel.cameraEditor, consumer)
+                .absolute().sceneTime(this.filmPanel::getSceneWarp).transition(this::getTransitionPreview).range(() -> this.filmPanel.rangeRecording))
                 .target(this.filmPanel.editArea);
             this.keyframeEditor.relative(this).x(CATEGORY_BAR_WIDTH).y(0).w(1F, -CATEGORY_BAR_WIDTH).h(1F);
             this.keyframeEditor.setUndoId("replay_keyframe_editor");
@@ -1267,8 +1445,43 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
         UIReplaysEditorUtils.pickForm(this.keyframeEditor, this.filmPanel, form, bone, insert);
     }
 
+    private BlockHitResult sceneHit(UIContext context, Area area, World world)
+    {
+        Camera camera = this.filmPanel.getCamera();
+        Vector3f offset = new Vector3f();
+        Vector3f direction = camera.getMouseRay(context.mouseX, context.mouseY, area.x, area.y, area.w, area.h, offset);
+
+        return RayTracing.rayTrace(world, RayTracing.fromVector3d(new Vector3d(camera.position).add(offset.x, offset.y, offset.z)),
+            RayTracing.fromVector3f(direction), 256F);
+    }
+
     public boolean clickViewport(UIContext context, Area area)
     {
+        if (context.mouseButton == 0 && this.sceneMarkers.moving() && area.isInside(context))
+        {
+            BlockHitResult hit = this.sceneHit(context, area, MinecraftClient.getInstance().world);
+
+            if (hit.getType() != HitResult.Type.MISS)
+            {
+                double x = hit.getPos().x;
+                double z = hit.getPos().z;
+                if (Window.isShiftPressed())
+                {
+                    x = Math.floor(x) + 0.5D;
+                    z = Math.floor(z) + 0.5D;
+                }
+
+                this.sceneMarkers.place(new Vector3d(x, hit.getPos().y, z));
+            }
+
+            return true;
+        }
+
+        if (!this.filmPanel.isFlying() && this.sceneMarkers.pick(context, area))
+        {
+            return true;
+        }
+
         if (this.filmPanel.isFlying() && area.isInside(context) && context.mouseButton == 2)
         {
             this.filmPanel.dashboard.orbit.start(2, context.mouseX, context.mouseY);
@@ -1320,15 +1533,7 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
             World world = MinecraftClient.getInstance().world;
             Camera camera = this.filmPanel.getCamera();
 
-            Vector3f rayOffset = new Vector3f();
-            Vector3f rayDirection = CameraUtils.getMouseRay(camera.projection, camera.view, context.mouseX, context.mouseY, area.x, area.y, area.w, area.h, rayOffset);
-
-            BlockHitResult blockHitResult = RayTracing.rayTrace(
-                world,
-                RayTracing.fromVector3d(new Vector3d(camera.position).add(rayOffset.x, rayOffset.y, rayOffset.z)),
-                RayTracing.fromVector3f(rayDirection),
-                256F
-            );
+            BlockHitResult blockHitResult = this.sceneHit(context, area, world);
 
             if (blockHitResult.getType() != HitResult.Type.MISS)
             {
@@ -1340,6 +1545,7 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
                 }
 
                 final Vector3d finalVec = vec;
+                Vector3d walkTarget = new Vector3d(finalVec.x, blockHitResult.getPos().y, finalVec.z);
 
                 context.replaceContextMenu(menu ->
                 {
@@ -1347,7 +1553,18 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
                     float yaw = MathUtils.toDeg(camera.rotation.y);
 
                     menu.icon(MenuVerb.ADD, () -> this.replaysList.replays.addReplay(finalVec, pitch, yaw)).label(UIKeys.FILM_REPLAY_CONTEXT_ADD);
-                    menu.action(Icons.POINTER, UIKeys.FILM_REPLAY_CONTEXT_MOVE_HERE, () -> this.moveReplay(finalVec.x, finalVec.y, finalVec.z));
+                    menu.action(Icons.REPLAY_MOVE_HERE, UIKeys.FILM_REPLAY_CONTEXT_MOVE_HERE, () -> this.moveReplay(finalVec.x, finalVec.y, finalVec.z));
+
+                    if (this.canPlaceReplay(this.replay))
+                    {
+                        menu.action(Icons.REPLAY_WALK, UIKeys.FILM_REPLAY_WALK_HERE, () -> this.walkReplayHere(world, walkTarget));
+                        menu.action(new HintContextAction(Icons.REPLAY_PATH_MOVE, UIKeys.FILM_REPLAY_PATH_MOVE, UIKeys.FILM_REPLAY_PATH_ALIGN_HINT, () -> this.placeReplayPath(finalVec, Window.isAltPressed())));
+                    }
+
+                    if (this.sceneMarkers.writable())
+                    {
+                        menu.action(Icons.SCENE_MARKER_ADD, UISceneMarkers.key("add"), () -> this.sceneMarkers.create(walkTarget));
+                    }
                 });
 
                 return true;

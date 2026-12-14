@@ -870,6 +870,7 @@ public class BBSModClient implements ClientModInitializer
         ClientTickEvents.START_CLIENT_TICK.register((client) ->
         {
             LivePlayerItemUse.endFrame();
+            ClientNetwork.tickHello();
 
             videos.update();
             sounds.update();

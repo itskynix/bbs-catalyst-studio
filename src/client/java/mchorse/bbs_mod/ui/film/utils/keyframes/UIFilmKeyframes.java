@@ -12,6 +12,8 @@ import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.markers.FilmMarker;
 import mchorse.bbs_mod.film.markers.FilmMarkers;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
+import mchorse.bbs_mod.ui.film.replays.ReplayTransition;
+import mchorse.bbs_mod.ui.film.replays.UIRangeRecording;
 import mchorse.bbs_mod.ui.film.markers.UIMarkersController;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
@@ -19,6 +21,7 @@ import mchorse.bbs_mod.ui.utils.DoubleClick;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.utils.renderers.TimelineRulerRenderer;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
+import mchorse.bbs_mod.utils.colors.Colors;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.function.Consumer;
@@ -31,6 +34,15 @@ public class UIFilmKeyframes extends UIKeyframes
     public boolean absolute;
 
     private Supplier<TimeWarpMap> warp;
+    private Supplier<ReplayTransition.Plan> transitionPreview;
+    private Supplier<UIRangeRecording> rangeRecording;
+    private int rangeAnchor = -1;
+
+    public UIFilmKeyframes range(Supplier<UIRangeRecording> range)
+    {
+        this.rangeRecording = range;
+        return this;
+    }
 
     private final UIMarkersController markers = new UIMarkersController(this::getFilmMarkers);
     private final DoubleClick<FilmMarker> doubleClick = new DoubleClick<>(true);
@@ -198,6 +210,16 @@ public class UIFilmKeyframes extends UIKeyframes
     @Override
     protected boolean subMouseClicked(UIContext context)
     {
+        UIRangeRecording range = this.rangeRecording == null ? null : this.rangeRecording.get();
+
+        if (context.mouseButton == 0 && range != null && range.selecting() && this.graphArea.isInside(context)
+            && context.mouseY < TimelineRulerRenderer.getRulerBottom(this.graphArea))
+        {
+            this.rangeAnchor = this.rangeTick(context);
+            range.select(this.rangeAnchor, this.rangeAnchor + 1);
+            return true;
+        }
+
         FilmMarkers markers = this.getFilmMarkers();
 
         if (markers != null && this.graphArea.isInside(context) && context.mouseY < TimelineRulerRenderer.getRulerBottom(this.graphArea))
@@ -228,6 +250,13 @@ public class UIFilmKeyframes extends UIKeyframes
     @Override
     public boolean subMouseReleased(UIContext context)
     {
+        if (this.rangeAnchor >= 0)
+        {
+            this.dragRange(context);
+            this.rangeAnchor = -1;
+            return true;
+        }
+
         if (this.markers.isDragging())
         {
             FilmMarker marker = this.markers.getDragged();
@@ -253,9 +282,31 @@ public class UIFilmKeyframes extends UIKeyframes
         return super.subMouseReleased(context);
     }
 
+    private int rangeTick(UIContext context)
+    {
+        return Math.max(0, (int) Math.round(this.fromGraphX(context.mouseX) + this.getClipOffset()));
+    }
+
+    private void dragRange(UIContext context)
+    {
+        UIRangeRecording range = this.rangeRecording.get();
+
+        if (range != null && range.selecting())
+        {
+            int tick = this.rangeTick(context);
+            range.select(this.rangeAnchor, tick == this.rangeAnchor ? tick + 1 : tick);
+        }
+    }
+
     @Override
     protected void handleMouse(UIContext context)
     {
+        if (this.rangeAnchor >= 0)
+        {
+            this.dragRange(context);
+            return;
+        }
+
         if (this.markers.isDragging())
         {
             this.markers.dragTo(Math.max(0, (int) Math.round(this.fromGraphX(context.mouseX) + this.getClipOffset())));
@@ -326,6 +377,12 @@ public class UIFilmKeyframes extends UIKeyframes
             this.markers.render(context, this.graphArea, this.getXAxis(), (int) this.getClipOffset());
 
             context.batcher.clip(this.graphArea, context);
+            this.drawTransition(context);
+            UIRangeRecording range = this.rangeRecording == null ? null : this.rangeRecording.get();
+            if (range != null && range.hasParent())
+            {
+                this.drawRange(context, range.start(), range.end());
+            }
             UITimelineCanvas.renderCursor(context, label, this.area, cx - 1);
             context.batcher.unclip(context);
         }
@@ -336,6 +393,47 @@ public class UIFilmKeyframes extends UIKeyframes
         {
             TimelineEvents.OVERLAY.invoker().render(this.editor.getFilm(), context, this.graphArea,
                 tick -> this.toGraphX((float) (tick - this.getClipOffset())));
+        }
+    }
+
+    public UIFilmKeyframes transition(Supplier<ReplayTransition.Plan> preview)
+    {
+        this.transitionPreview = preview;
+
+        return this;
+    }
+
+    @Override
+    public int getDuration()
+    {
+        ReplayTransition.Plan plan = this.transitionPreview == null ? null : this.transitionPreview.get();
+        int duration = super.getDuration();
+
+        return plan == null ? duration : Math.max(duration, (int) Math.ceil(plan.finish()));
+    }
+
+    private void drawTransition(UIContext context)
+    {
+        ReplayTransition.Plan plan = this.transitionPreview == null ? null : this.transitionPreview.get();
+
+        if (plan == null)
+        {
+            return;
+        }
+
+        this.drawRange(context, plan.exit, plan.end());
+    }
+
+    private void drawRange(UIContext context, float start, float end)
+    {
+        int left = Math.max(this.graphArea.x, this.toGraphX(start));
+        int right = Math.min(this.graphArea.ex(), this.toGraphX(end));
+        int y = TimelineRulerRenderer.getRulerBottom(this.graphArea);
+
+        if (left < right)
+        {
+            context.batcher.box(left, y, right, this.graphArea.ey(), BBSSettings.primaryColor(Colors.A25));
+            context.batcher.box(left, y, right, y + 2, BBSSettings.primaryColor(Colors.A100));
         }
     }
 }

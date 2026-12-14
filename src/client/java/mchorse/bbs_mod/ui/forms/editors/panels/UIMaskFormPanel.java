@@ -3,10 +3,14 @@ package mchorse.bbs_mod.ui.forms.editors.panels;
 import mchorse.bbs_mod.api.client.editor.FormEditorTool;
 import mchorse.bbs_mod.forms.FormMasking;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
+import mchorse.bbs_mod.ui.utils.bones.UIBoneScope;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
 import mchorse.bbs_mod.utils.joml.Matrices;
+import mchorse.bbs_mod.utils.pose.SlicePose;
 import mchorse.bbs_mod.utils.pose.Transform;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -33,6 +37,8 @@ public class UIMaskFormPanel extends UIFormPanel implements FormEditorTool
 
     public UICirculate type;
     public UIToggle invert;
+    public UIToggle sliceInvert;
+    public UIBoneScope sliceBones;
     public UITrackpad offsetX;
     public UITrackpad offsetY;
     public UITrackpad offsetZ;
@@ -115,18 +121,34 @@ public class UIMaskFormPanel extends UIFormPanel implements FormEditorTool
         this.mode = new UICirculate((b) ->
         {
             this.form.mask.mode.set(b.getValue());
+            this.setSliceFlags(b.getValue() == FormMask.MODE_SLICE_3D, this.form.slicePose.get().invert);
             this.updateVisibility();
         });
         this.mode.addLabel(UIKeys.FORMS_EDITORS_MASK_MODE_SCREEN);
         this.mode.addLabel(UIKeys.FORMS_EDITORS_MASK_MODE_SLICE);
         this.mode.tooltip(UIKeys.FORMS_EDITORS_MASK_MODE_TOOLTIP);
 
+        this.sliceInvert = new UIToggle(UIKeys.FORMS_EDITORS_MASK_SLICE_INVERT, (b) -> this.setSliceFlags(this.form.isSlicing(), b.getValue()));
+
         this.sliceTransform = new UIPropTransform().callbacks(null, this::readSliceProxy).noScale();
         this.sliceTransform.setTransform(this.sliceProxy);
 
+        this.sliceBones = new UIBoneScope(() -> this.form == null ? null : this.form.slicePose.get().bones, (edit) ->
+        {
+            if (this.form != null)
+            {
+                SlicePose pose = this.form.slicePose.get().copy();
+
+                edit.accept(pose.bones);
+                this.form.slicePose.set(pose);
+            }
+        });
+        this.sliceBones.setVisible(false);
+
         this.slice = new UISection(UIKeys.FORMS_EDITORS_MASK_SLICE);
         this.slice.fields.add(
-            UIValues.toggle(UIKeys.FORMS_EDITORS_MASK_SLICE_INVERT, () -> this.form.sliceInvert),
+            this.sliceInvert,
+            this.sliceBones,
             this.sliceTransform,
             new UIText(UIKeys.FORMS_EDITORS_MASK_SLICE_NOTE).padding(0, 0).lineHeight(10)
         );
@@ -161,7 +183,9 @@ public class UIMaskFormPanel extends UIFormPanel implements FormEditorTool
 
         MaskEditing.reset();
         this.pen.setValue(false);
-        this.mode.setValue(form.mask.mode.get());
+        this.mode.setValue(form.isSlicing() ? FormMask.MODE_SLICE_3D : FormMask.MODE_SCREEN_2D);
+        this.sliceInvert.setValue(form.slicePose.get().invert);
+        this.sliceBones.fill(form instanceof ModelForm modelForm && ModelFormRenderer.getModel(modelForm) != null ? ModelFormRenderer.getModel(modelForm).model : null);
         this.fillSliceProxy();
         this.sliceTransform.refreshFields();
         this.type.setValue(form.mask.type.get());
@@ -186,11 +210,17 @@ public class UIMaskFormPanel extends UIFormPanel implements FormEditorTool
 
     private Vector3f formRotation()
     {
-        return new Vector3f(
-            (float) Math.toRadians(this.form.slicePitch.get()),
-            (float) Math.toRadians(this.form.sliceYaw.get()),
-            (float) Math.toRadians(this.form.sliceRoll.get())
-        );
+        return this.form.slicePose.get().getEulerRotation(new Vector3f());
+    }
+
+    private void setSliceFlags(boolean enabled, boolean invert)
+    {
+        SlicePose pose = this.form.slicePose.get().copy();
+
+        pose.enabled = enabled;
+        pose.invert = invert;
+
+        this.form.slicePose.set(pose);
     }
 
     private boolean isSliceProxyStale()
@@ -214,13 +244,12 @@ public class UIMaskFormPanel extends UIFormPanel implements FormEditorTool
 
         Vector3f translate = this.sliceProxy.translate;
         Vector3f rotate = this.sliceProxy.getEulerRotation(new Vector3f());
+        SlicePose pose = this.form.slicePose.get().copy();
 
-        this.form.slicePosX.set(translate.x);
-        this.form.slicePosY.set(translate.y);
-        this.form.slicePosZ.set(translate.z);
-        this.form.slicePitch.set((float) Math.toDegrees(rotate.x));
-        this.form.sliceYaw.set((float) Math.toDegrees(rotate.y));
-        this.form.sliceRoll.set((float) Math.toDegrees(rotate.z));
+        pose.setModeEuler();
+        pose.translate.set(translate);
+        pose.rotate.set(rotate);
+        this.form.slicePose.set(pose);
 
         this.filledTranslate.set(translate);
         this.filledRotate.set(rotate);
@@ -229,7 +258,7 @@ public class UIMaskFormPanel extends UIFormPanel implements FormEditorTool
     @Override
     public UIPropTransform getGizmoTransform()
     {
-        if (this.form == null || !this.form.mask.isSlicing())
+        if (this.form == null || !this.form.isSlicing())
         {
             return null;
         }
@@ -250,7 +279,7 @@ public class UIMaskFormPanel extends UIFormPanel implements FormEditorTool
     @Override
     public Matrix4f getGizmoOrigin(float transition, TransformSpace space)
     {
-        if (this.form == null || !this.form.mask.isSlicing())
+        if (this.form == null || !this.form.isSlicing())
         {
             return null;
         }
@@ -284,7 +313,7 @@ public class UIMaskFormPanel extends UIFormPanel implements FormEditorTool
     {
         int type = this.form == null ? FormMask.NONE : this.form.mask.type.get();
         boolean shaped = type != FormMask.NONE;
-        boolean slicing = this.form != null && this.form.mask.isSlicing();
+        boolean slicing = this.form != null && this.form.isSlicing();
 
         this.shape.setVisible(!slicing);
         this.transform.setVisible(!slicing);

@@ -195,6 +195,15 @@ preview, the recorder — so ask the controller which it is when that matters.
 
 `BBSModClient.getFilms().getControllers()` lists the films playing right now.
 
+The Film Pack report reads the last saved film. On a remote server the same film
+read permission applies. Requesting the report leaves the player's active film and
+shared editing session in place.
+
+Film Pack export stores the saved film and supported local assets in a versioned
+`.bbsfilm` archive. Import adds a separate film to the local film library and keeps
+existing asset files intact. Server-managed libraries support export through the
+read-only snapshot request.
+
 ## Vanilla fields BBS widened
 
 BBS widens access to a handful of vanilla fields (the ones the item-model predicates read, and the
@@ -357,3 +366,11 @@ start unbound. They live in the existing replay-editor keybind settings and pres
 `tab_1` through `tab_5` overrides. No addon key handler is needed. Hiding/reappearing tabs
 preserves registry order, including wrapped rows. `RegisterKeybindsEvent.register(KeyCombo)`
 also supports individual dynamically created combos for other addon actions.
+
+### Film Studio range recording
+
+The server advertises range recording through an optional handshake flag. A range request carries a take identifier and a length in ticks. The client associates the returned action clips with that take before offering a preview. Action ticks are relative to the beginning of the take. Film Studio commits the chosen replay's recorded channels and actions in one edit, including the start tick and excluding the end tick. Existing action clips that cross either boundary block recording. The server restores the player's inventory when the recording session ends.
+
+### Film Studio scene marks
+
+Films store named world positions in `scene_markers`. Each entry has a stable ID, a title, an RGB color and double-precision X, Y and Z coordinates. Film synchronization treats the list as one section. The replay editor draws the guides in its preview. Movement commands use the coordinates at the time of the edit.

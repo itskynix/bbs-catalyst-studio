@@ -554,6 +554,7 @@ public class UIFilmHubScreen extends UILandingScreen
             {
                 menu.action(Icons.FILM, UIKeys.PANELS_LANDING_OPEN, () -> hub.filmPanel.pickData(filmId));
                 menu.action(Icons.MORE, UIKeys.PANELS_LANDING_SHOW_IN_MANAGER, () -> hub.filmPanel.showInList(filmId));
+                menu.action(Icons.FILE, UIKeys.FILM_PACK_REPORT, () -> hub.filmPanel.openFilmPackReport(filmId));
                 menu.action(Icons.REMOVE, UIKeys.PANELS_LANDING_FORGET, () ->
                 {
                     BBSSettings.recentData.forget("films", filmId);

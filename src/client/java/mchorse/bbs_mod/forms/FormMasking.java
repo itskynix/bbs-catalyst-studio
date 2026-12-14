@@ -7,7 +7,7 @@ import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.ui.forms.editors.utils.MaskEditing;
 import mchorse.bbs_mod.utils.Bufs;
-import mchorse.bbs_mod.utils.joml.Matrices;
+import mchorse.bbs_mod.utils.pose.BoneMask;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.VertexFormat;
@@ -74,7 +74,7 @@ public class FormMasking
     {
         FormMask mask = form.mask;
 
-        if (mask.isSlicing() && !context.isPicking())
+        if (form.isSlicing() && !context.isPicking())
         {
             slice(context, form, draw);
 
@@ -244,27 +244,26 @@ public class FormMasking
     }
 
     private static Vector4f currentSlice;
+    private static Vector4f boneSlice;
+    private static Form boneSliceOwner;
+    private static BoneMask boneSliceMask;
 
     public static Vector4f slicePlane(Form form)
     {
         Vector3f normal = sliceRotation(form).transform(new Vector3f(0F, 1F, 0F));
         Vector4f plane = new Vector4f(normal, -normal.dot(sliceCenter(form)));
 
-        return form.sliceInvert.get() ? plane.mul(-1F) : plane;
+        return form.slicePose.get().invert ? plane.mul(-1F) : plane;
     }
 
     public static Matrix3f sliceRotation(Form form)
     {
-        return new Matrix3f().rotation(Matrices.toQuaternionZYXRadians(
-            (float) Math.toRadians(form.slicePitch.get()),
-            (float) Math.toRadians(form.sliceYaw.get()),
-            (float) Math.toRadians(form.sliceRoll.get())
-        ));
+        return form.slicePose.get().createRotationMatrix();
     }
 
     public static Vector3f sliceCenter(Form form)
     {
-        return new Vector3f(form.slicePosX.get(), form.slicePosY.get(), form.slicePosZ.get());
+        return new Vector3f(form.slicePose.get().translate);
     }
 
     public static Vector4f getSlicePlane()
@@ -275,6 +274,55 @@ public class FormMasking
     public static boolean isSliceActive()
     {
         return currentSlice != null;
+    }
+
+    public static Vector4f getBoneSlicePlane(Object form)
+    {
+        return boneSlice != null && form != null && form == boneSliceOwner ? new Vector4f(boneSlice) : null;
+    }
+
+    public static BoneMask getBoneSliceMask()
+    {
+        return boneSliceMask;
+    }
+
+    public static void applyGroupSlice(ShaderProgram shader, Object form, String bone)
+    {
+        if (boneSlice == null || shader == null || shader != BBSShaders.getModel())
+        {
+            return;
+        }
+
+        boolean picked = form == boneSliceOwner && boneSliceMask.affects(bone);
+
+        setSliceUniform(shader.getUniform("SlicePlane"), picked ? boneSlice : currentSlice);
+    }
+
+    public static void endGroupSlice(ShaderProgram shader)
+    {
+        if (boneSlice == null || shader == null || shader != BBSShaders.getModel())
+        {
+            return;
+        }
+
+        setSliceUniform(shader.getUniform("SlicePlane"), currentSlice);
+    }
+
+    private static void setSliceUniform(GlUniform uniform, Vector4f plane)
+    {
+        if (uniform == null)
+        {
+            return;
+        }
+
+        if (plane == null)
+        {
+            uniform.set(0F, 0F, 0F, 1F);
+        }
+        else
+        {
+            uniform.set(plane.x, plane.y, plane.z, plane.w);
+        }
     }
 
     private static void slice(FormRenderingContext context, Form form, Runnable draw)
@@ -291,12 +339,29 @@ public class FormMasking
 
         Matrix4f matrix = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(context.stack.peek().getPositionMatrix());
         Vector4f plane = new Matrix4f(matrix).invert().transpose().transform(slicePlane(form));
+        BoneMask mask = form.slicePose.get().bones;
         Vector4f previous = currentSlice;
+        Vector4f previousBone = boneSlice;
+        Form previousOwner = boneSliceOwner;
+        BoneMask previousMask = boneSliceMask;
 
         boolean wasQueued = FormTranslucentQueue.suspend();
 
-        currentSlice = plane;
-        uniform.set(plane.x, plane.y, plane.z, plane.w);
+        if (mask.enabled)
+        {
+            boneSlice = plane;
+            boneSliceOwner = form;
+            boneSliceMask = mask.copy();
+        }
+        else
+        {
+            currentSlice = plane;
+            boneSlice = null;
+            boneSliceOwner = null;
+            boneSliceMask = null;
+        }
+
+        setSliceUniform(uniform, currentSlice);
 
         try
         {
@@ -307,15 +372,11 @@ public class FormMasking
             FormTranslucentQueue.restore(wasQueued);
 
             currentSlice = previous;
+            boneSlice = previousBone;
+            boneSliceOwner = previousOwner;
+            boneSliceMask = previousMask;
 
-            if (previous == null)
-            {
-                uniform.set(0F, 0F, 0F, 1F);
-            }
-            else
-            {
-                uniform.set(previous.x, previous.y, previous.z, previous.w);
-            }
+            setSliceUniform(uniform, previous);
         }
     }
 
@@ -340,7 +401,7 @@ public class FormMasking
             segment(builder, matrix, corners[i], corners[(i + 1) % 4], line, 1F, 0.35F, 0.6F);
         }
 
-        Vector3f kept = new Vector3f(normal).mul(form.sliceInvert.get() ? -0.5F : 0.5F).add(center);
+        Vector3f kept = new Vector3f(normal).mul(form.slicePose.get().invert ? -0.5F : 0.5F).add(center);
 
         segment(builder, matrix, center, kept, line * 0.6F, 1F, 0.85F, 0.1F);
 

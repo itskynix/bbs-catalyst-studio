@@ -14,6 +14,7 @@ import mchorse.bbs_mod.entity.GunProjectileEntity;
 import mchorse.bbs_mod.entity.IEntityFormProvider;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.Films;
+import mchorse.bbs_mod.film.Recorder;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -43,6 +44,8 @@ import net.minecraft.util.math.BlockPos;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 public class ClientNetwork
@@ -56,6 +59,8 @@ public class ClientNetwork
     public static void resetHandshake()
     {
         isBBSModOnServer = false;
+        rangeRecordingSupported = false;
+        pendingHello = false;
         crusher.reset();
         FilmSyncClient.reset();
         PresenceClient.reset();
@@ -182,9 +187,26 @@ public class ClientNetwork
     {
         String film = buf.readString();
         int replay = buf.readInt();
-        String name = buf.readString();
+        buf.readString();
+        int token = buf.readableBytes() >= 4 ? buf.readInt() : 0;
 
-        client.execute(() -> BBSModClient.getFilms().cancelRecording(film));
+        client.execute(() ->
+        {
+            Recorder recorder = BBSModClient.getFilms().getRecorder();
+
+            if (recorder != null && (recorder.rangeRecording == null ? token == 0 : recorder.rangeRecording.token() == token))
+            {
+                BBSModClient.getFilms().cancelRecording(film);
+            }
+            else if (token != 0)
+            {
+                UIFilmPanel panel = filmPanel();
+                if (panel != null && panel.rangeRecording != null && panel.rangeRecording.token() == token)
+                {
+                    panel.rangeRecording.finished(null);
+                }
+            }
+        });
     }
 
     public static void sendReplayEditing(String film, int replay)
@@ -336,6 +358,7 @@ public class ClientNetwork
         buf.readString();
 
         int protocol = buf.readableBytes() >= 4 ? buf.readInt() : 0;
+        rangeRecordingSupported = protocol == BBSNetworking.PROTOCOL && buf.isReadable() && buf.readBoolean();
 
         StudioLocks.reset();
 
@@ -356,11 +379,45 @@ public class ClientNetwork
 
         isBBSModOnServer = true;
 
+        client.execute(ClientNetwork::sendHello);
+    }
+
+    public static boolean rangeRecordingSupported;
+    private static boolean pendingHello;
+
+    private static void sendHello()
+    {
+        MinecraftClient client = MinecraftClient.getInstance();
+
+        if (client.getNetworkHandler() == null || client.player == null)
+        {
+            pendingHello = true;
+
+            return;
+        }
+
+        pendingHello = false;
+
         PacketByteBuf hello = PacketByteBufs.create();
 
         hello.writeInt(BBSNetworking.PROTOCOL);
 
-        BBSClientNetworking.send(ServerNetwork.SERVER_HELLO, hello);
+        try
+        {
+            BBSClientNetworking.send(ServerNetwork.SERVER_HELLO, hello);
+        }
+        catch (IllegalStateException e)
+        {
+            pendingHello = true;
+        }
+    }
+
+    public static void tickHello()
+    {
+        if (pendingHello && isBBSModOnServer)
+        {
+            sendHello();
+        }
     }
 
     private static void handleRecordedActionsPacket(MinecraftClient client, PacketByteBuf buf)
@@ -370,11 +427,24 @@ public class ClientNetwork
             String filmId = packetByteBuf.readString();
             int replayId = packetByteBuf.readInt();
             int tick = packetByteBuf.readInt();
+            int token = packetByteBuf.readableBytes() >= 4 ? packetByteBuf.readInt() : 0;
             BaseType data = DataStorageUtils.readFromBytes(bytes);
 
             client.execute(() ->
             {
-                BBSModClient.getDashboard().getPanels().getPanel(UIFilmPanel.class).receiveActions(filmId, replayId, tick, data);
+                UIFilmPanel panel = BBSModClient.getDashboard().getPanels().getPanel(UIFilmPanel.class);
+
+                if (token != 0)
+                {
+                    if (panel.rangeRecording != null)
+                    {
+                        panel.rangeRecording.receiveActions(filmId, token, data);
+                    }
+
+                    return;
+                }
+
+                panel.receiveActions(filmId, replayId, tick, data);
             });
         });
     }
@@ -602,6 +672,28 @@ public class ClientNetwork
         {});
     }
 
+    public static void sendManagerDataSnapshot(String id, Consumer<BaseType> consumer)
+    {
+        MapType request = new MapType();
+        int callbackId = ids++;
+
+        request.putString("id", id);
+        callbacks.put(callbackId, consumer);
+        sendManagerData(callbackId, RepositoryOperation.READ_SNAPSHOT, request);
+
+        CompletableFuture.delayedExecutor(10, TimeUnit.SECONDS).execute(() ->
+            MinecraftClient.getInstance().execute(() ->
+            {
+                Consumer<BaseType> pending = callbacks.remove(callbackId);
+
+                if (pending != null)
+                {
+                    pending.accept(null);
+                }
+            })
+        );
+    }
+
     public static void sendManagerDataLoad(String id, Consumer<BaseType> consumer)
     {
         MapType mapType = new MapType();
@@ -631,6 +723,11 @@ public class ClientNetwork
 
     public static void sendActionRecording(String filmId, int replayId, int tick, int countdown, boolean state)
     {
+        sendRangeRecording(filmId, replayId, tick, countdown, state, 0, 0);
+    }
+
+    public static void sendRangeRecording(String filmId, int replayId, int tick, int countdown, boolean state, int token, int length)
+    {
         PacketByteBuf buf = PacketByteBufs.create();
 
         buf.writeString(filmId);
@@ -638,6 +735,12 @@ public class ClientNetwork
         buf.writeInt(tick);
         buf.writeInt(countdown);
         buf.writeBoolean(state);
+
+        if (token != 0)
+        {
+            buf.writeInt(token);
+            buf.writeInt(length);
+        }
 
         BBSClientNetworking.send(ServerNetwork.SERVER_ACTION_RECORDING, buf);
     }

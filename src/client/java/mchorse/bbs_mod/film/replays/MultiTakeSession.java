@@ -85,6 +85,11 @@ public final class MultiTakeSession
         Recorder recorder = films.getRecorder();
         int tick = 0;
 
+        if (recorder != null && recorder.rangeRecording != null)
+        {
+            return false;
+        }
+
         if (recorder != null)
         {
             tick = recorder.hasNotStarted() ? recorder.initialTick : recorder.getTick();

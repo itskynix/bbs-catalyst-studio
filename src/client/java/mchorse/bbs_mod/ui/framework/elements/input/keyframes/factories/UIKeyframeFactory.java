@@ -68,6 +68,7 @@ public abstract class UIKeyframeFactory<T> extends UIElement
         register(KeyframeFactories.CENTER, UILatticeCenterKeyframeFactory::new);
         register(KeyframeFactories.STRING, UIStringKeyframeFactory::new);
         register(KeyframeFactories.TRANSFORM, UITransformKeyframeFactory::new);
+        register(KeyframeFactories.SLICE_POSE, UISlicePoseKeyframeFactory::new);
         register(KeyframeFactories.VECTOR4F, UIVector4fKeyframeFactory::new);
         register(KeyframeFactories.BLOCK_STATE, UIBlockStateKeyframeFactory::new);
         register(KeyframeFactories.ITEM_STACK, UIItemStackKeyframeFactory::new);

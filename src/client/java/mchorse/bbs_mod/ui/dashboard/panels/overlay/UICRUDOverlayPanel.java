@@ -30,6 +30,7 @@ public abstract class UICRUDOverlayPanel extends UIOverlayPanel
     public UIDataPathList namesList;
 
     protected Consumer<String> callback;
+    protected final UIIcon sort;
 
     public UICRUDOverlayPanel(IKey title, Consumer<String> callback)
     {
@@ -58,7 +59,8 @@ public abstract class UICRUDOverlayPanel extends UIOverlayPanel
         this.names.full(this.content).x(6).w(1F, -12);
         this.namesList = (UIDataPathList) this.names.list;
         this.names.label(UIKeys.GENERAL_SEARCH);
-        this.names.searchButton(this.createSortButton());
+        this.sort = this.createSortButton();
+        this.names.searchButton(this.sort);
         this.content.add(this.names);
 
         if (this.canCreate())

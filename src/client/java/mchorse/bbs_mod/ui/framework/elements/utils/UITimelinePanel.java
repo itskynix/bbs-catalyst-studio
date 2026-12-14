@@ -25,6 +25,11 @@ public abstract class UITimelinePanel extends UIElement
 
     protected abstract UIElement getPropertiesPanel();
 
+    public UIElement getCurrentPropertiesPanel()
+    {
+        return this.getPropertiesPanel();
+    }
+
     public void setTarget(UIElement target)
     {
         this.target = target;

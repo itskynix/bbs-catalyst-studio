@@ -9,6 +9,7 @@ public class KeyframeFactories
 
     public static final ColorKeyframeFactory COLOR = new ColorKeyframeFactory();
     public static final TransformKeyframeFactory TRANSFORM = new TransformKeyframeFactory();
+    public static final SlicePoseKeyframeFactory SLICE_POSE = new SlicePoseKeyframeFactory();
     public static final PoseTransformKeyframeFactory POSE_TRANSFORM = new PoseTransformKeyframeFactory();
     public static final PoseKeyframeFactory POSE = new PoseKeyframeFactory();
     public static final IKKeyframeFactory IK = new IKKeyframeFactory();
@@ -59,6 +60,7 @@ public class KeyframeFactories
     {
         FACTORIES.put("color", COLOR);
         FACTORIES.put("transform", TRANSFORM);
+        FACTORIES.put("slice_pose", SLICE_POSE);
         FACTORIES.put("pose_transform", POSE_TRANSFORM);
         FACTORIES.put("pose", POSE);
         FACTORIES.put("ik", IK);

@@ -180,7 +180,7 @@ public class ModelManager implements IWatchDogListener
         return model;
     }
 
-    private MapType loadConfig(Link modelLink)
+    public MapType loadConfig(Link modelLink)
     {
         try (InputStream asset = this.provider.getAsset(modelLink.combine("config.json")))
         {

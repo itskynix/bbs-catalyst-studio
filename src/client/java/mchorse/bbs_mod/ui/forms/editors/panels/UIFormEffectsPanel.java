@@ -23,6 +23,14 @@ public class UIFormEffectsPanel <T extends Form> extends UIFormPanel<T>
     }
 
     @Override
+    public void startEdit(T form)
+    {
+        super.startEdit(form);
+
+        this.fx.fillBones(form);
+    }
+
+    @Override
     public void finishEdit()
     {
         super.finishEdit();

@@ -207,6 +207,7 @@ public class BBSSettings {
 	public static ValueInt editorPreviewCustomHeight;
 	public static ValueFloat editorPreviewResolutionScale;
 	public static ValueBoolean editorClipAutoName;
+	public static ValueBoolean replayFeatureStack;
 	public static ValueBoolean editorPreviewIconsAutoHide;
 	public static ValueBoolean editorPreviewSelectionHud;
 	public static ValueBoolean editorKeepFrameOnExit;
@@ -857,6 +858,7 @@ public class BBSSettings {
 		editorBackupDays = builder.getInt("backup_days", 30, 1, 365);
 		editorKeepFrameOnExit = builder.getBoolean("keep_frame_on_exit", false);
 		editorClipAutoName = builder.getBoolean("clip_auto_name", true);
+		replayFeatureStack = builder.getBoolean("feature_stack", true);
 
 		builder.category("recording", Icons.FILM);
 		recordingCountdown = builder.getFloat("countdown", 1.5F, 0F, 30F);

@@ -22,6 +22,9 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.FrameOverlays;
 import mchorse.bbs_mod.ui.film.PostFxRenderer;
+import mchorse.bbs_mod.camera.clips.fx.FxClip;
+import mchorse.bbs_mod.camera.clips.fx.FxOverlay;
+import mchorse.bbs_mod.utils.clips.ClipContext;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIScreen;
@@ -661,7 +664,7 @@ public class BBSRendering
 
         mchorse.bbs_mod.forms.renderers.AudioFormRenderer.reapOrphans();
         mchorse.bbs_mod.forms.renderers.AudioFormRenderer.clearRipples();
-        mchorse.bbs_mod.forms.renderers.PostProcessFormRenderer.clearQueue();
+        mchorse.bbs_mod.forms.renderers.PostProcessFormRenderer.startFrame();
         mchorse.bbs_mod.forms.renderers.PostProcessFormRenderer.collectUnbound();
 
         renderingWorld = true;
@@ -673,6 +676,71 @@ public class BBSRendering
         }
 
         toggleFramebuffer(true);
+    }
+
+    public static boolean isSodiumLoaded()
+    {
+        return sodium;
+    }
+
+    public static FxOverlay findWorldBend()
+    {
+        ClipContext context = null;
+
+        if (BBSModClient.getCameraController().getCurrent() instanceof PlayCameraController controller)
+        {
+            context = controller.getContext();
+        }
+        else if (customSize && UIScreen.getCurrentMenu() instanceof UIDashboard dashboard && dashboard.getPanels().panel instanceof UIFilmPanel panel)
+        {
+            context = panel.getRunner().getContext();
+        }
+        else if (customSize && mchorse.bbs_mod.recap.RecapScene.isActive() && mchorse.bbs_mod.recap.RecapScene.getContext().clips != null)
+        {
+            context = mchorse.bbs_mod.recap.RecapScene.getContext();
+        }
+
+        FxOverlay bend = findWorldBend(context);
+
+        if (bend != null)
+        {
+            return bend;
+        }
+
+        for (BaseFilmController controller : BBSModClient.getFilms().getControllers())
+        {
+            if (controller instanceof WorldFilmController world)
+            {
+                FxOverlay found = findWorldBend(world.getContext());
+
+                if (found != null)
+                {
+                    bend = found;
+                }
+            }
+        }
+
+        return bend;
+    }
+
+    private static FxOverlay findWorldBend(ClipContext context)
+    {
+        if (context == null)
+        {
+            return null;
+        }
+
+        FxOverlay bend = null;
+
+        for (FxOverlay overlay : FxClip.getOverlays(context))
+        {
+            if (overlay.kind == FxOverlay.WORLD_BEND)
+            {
+                bend = overlay;
+            }
+        }
+
+        return bend;
     }
 
     public static void captureWobbleDepth()

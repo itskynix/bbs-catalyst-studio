@@ -40,10 +40,12 @@ import mchorse.bbs_mod.camera.clips.fx.ScreenShakeClip;
 import mchorse.bbs_mod.camera.clips.fx.MotionBlurClip;
 import mchorse.bbs_mod.camera.clips.fx.ScreenShaderGraphClip;
 import mchorse.bbs_mod.camera.clips.fx.VignetteClip;
+import mchorse.bbs_mod.camera.clips.fx.WorldBendClip;
 import mchorse.bbs_mod.camera.clips.fx.WorldWobbleClip;
 import mchorse.bbs_mod.camera.clips.misc.AudioClip;
 import mchorse.bbs_mod.camera.clips.misc.CurveClip;
 import mchorse.bbs_mod.camera.clips.misc.ImageClip;
+import mchorse.bbs_mod.camera.clips.misc.DialogueClip;
 import mchorse.bbs_mod.camera.clips.misc.SubtitleClip;
 import mchorse.bbs_mod.camera.clips.misc.VideoClip;
 import mchorse.bbs_mod.camera.clips.modifiers.AngleClip;
@@ -517,6 +519,7 @@ public class BBSMod implements ModInitializer
             .register(Link.bbs("remapper"), RemapperClip.class, new ClipFactoryData(Icons.TIME, 0x222222))
             .register(Link.bbs("speed"), mchorse.bbs_mod.camera.clips.misc.SpeedClip.class, new ClipFactoryData(Icons.RECAP_SPEED, 0x3fa7d6))
             .register(Link.bbs("audio"), AudioClip.class, new ClipFactoryData(Icons.SOUND, 0xffc825))
+            .register(Link.bbs("dialogue"), DialogueClip.class, new ClipFactoryData(Icons.CLIP_CHAT, 0x278e9b))
             .register(Link.bbs("subtitle"), SubtitleClip.class, new ClipFactoryData(Icons.CLIP_SUBTITLE, 0x888899))
             .register(Link.bbs("image"), ImageClip.class, new ClipFactoryData(Icons.PICTURE, 0x2d4fd2))
             .register(Link.bbs("video"), VideoClip.class, new ClipFactoryData(Icons.VIDEO_CAMERA, 0xd21f3c))
@@ -536,6 +539,7 @@ public class BBSMod implements ModInitializer
             .register(Link.bbs("lens_distortion"), LensDistortionClip.class, new ClipFactoryData(Icons.CLIP_LENS_DISTORTION, 0x2f8f83))
             .register(Link.bbs("screen_shake"), ScreenShakeClip.class, new ClipFactoryData(Icons.CLIP_SCREEN_SHAKE, 0xc2562f))
             .register(Link.bbs("world_wobble"), WorldWobbleClip.class, new ClipFactoryData(Icons.CLIP_WORLD_WOBBLE, 0x6a4fb5))
+            .register(Link.bbs("world_bend"), WorldBendClip.class, new ClipFactoryData(Icons.CLIP_WORLD_WOBBLE, 0x4f7ab5))
             .register(Link.bbs("debris"), DebrisClip.class, new ClipFactoryData(Icons.CLIP_DEBRIS, 0xd9822b))
             .register(Link.bbs("screen_shader_graph"), ScreenShaderGraphClip.class, new ClipFactoryData(Icons.CLIP_SCREEN_SHADER_GRAPH, 0x7a3fb0))
             .register(Link.bbs("compound_fx"), CompoundFxClip.class, new ClipFactoryData(Icons.CLIP_COMPOUND_FX, 0x9b59b6))

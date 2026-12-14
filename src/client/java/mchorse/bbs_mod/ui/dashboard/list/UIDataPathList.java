@@ -55,6 +55,13 @@ public class UIDataPathList extends UIList<DataPath>
         return this;
     }
 
+    public DataPath getVisibleSelection()
+    {
+        DataPath selected = this.getCurrentFirst();
+
+        return !this.isFiltering() || this.visible().contains(selected) ? selected : null;
+    }
+
     private void open(DataPath dataPath)
     {
         if (this.openCallback == null)

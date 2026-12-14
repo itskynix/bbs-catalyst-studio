@@ -5,6 +5,12 @@
     "compatibilityLevel": "JAVA_17",
     "client": [
         "BackgroundRendererMixin",
+        "WorldBendSourceMixin",
+        "PovIrisHandsMixin",
+        "WorldBendFrustumMixin",
+        "sodium.WorldBendSourceSodiumMixin",
+        "sodium.WorldBendFrustumSodiumMixin",
+        "iris.WorldBendSourceIrisMixin",
         "CameraMixin",
         "GameRendererMixin",
         "MouseMixin",

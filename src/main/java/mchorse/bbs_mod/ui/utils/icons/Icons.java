@@ -451,6 +451,12 @@ public class Icons
     public static final Icon CLIP_POV_SCREEN_EFFECTS = register(new Icon(ATLAS, "clip_pov_screen_effects", 176, 448));
     public static final Icon SHADER_ON = register(new Icon(ATLAS, "shader_on", 192, 448));
     public static final Icon SHADER_OFF = register(new Icon(ATLAS, "shader_off", 208, 448));
+    public static final Icon SCENE_MARKER = register(new Icon(ATLAS, "scene_marker", 0, 464));
+    public static final Icon SCENE_MARKER_ADD = register(new Icon(ATLAS, "scene_marker_add", 16, 464));
+    public static final Icon REPLAY_MOVE_HERE = register(new Icon(ATLAS, "replay_move_here", 32, 464));
+    public static final Icon REPLAY_PATH_MOVE = register(new Icon(ATLAS, "replay_path_move", 48, 464));
+    public static final Icon REPLAY_WALK = register(new Icon(ATLAS, "replay_walk", 64, 464));
+    public static final Icon RANGE_RECORD = register(new Icon(ATLAS, "range_record", 80, 464));
 
     public static final Icon CATALYST_STUDIO = register(new Icon(ATLAS, "catalyst_studio", 16, 368));
     public static final Icon MMOTION_STUDIO = register(new Icon(ATLAS, "mmotion_studio", 32, 368));

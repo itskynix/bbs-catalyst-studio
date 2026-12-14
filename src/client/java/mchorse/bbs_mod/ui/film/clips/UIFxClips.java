@@ -9,6 +9,7 @@ import mchorse.bbs_mod.camera.clips.fx.LensDistortionClip;
 import mchorse.bbs_mod.camera.clips.fx.LetterboxClip;
 import mchorse.bbs_mod.camera.clips.fx.ScreenShakeClip;
 import mchorse.bbs_mod.camera.clips.fx.WorldWobbleClip;
+import mchorse.bbs_mod.camera.clips.fx.WorldBendClip;
 import mchorse.bbs_mod.camera.clips.fx.MotionBlurClip;
 import mchorse.bbs_mod.camera.clips.fx.ScreenShaderGraphClip;
 import mchorse.bbs_mod.camera.clips.fx.TransformFxClip;
@@ -113,6 +114,95 @@ public class UIFxClips
         {
             this.panels.add(this.section(key("wobble_mode"), this.mode));
             this.panels.add(this.section(key("wobble_center"), this.centerX, this.centerY));
+        }
+    }
+
+    public static class UIWorldBendClip extends UIFxClip<WorldBendClip>
+    {
+        public UIToggle anchored;
+        public UITrackpad x;
+        public UITrackpad y;
+        public UITrackpad z;
+        public UITrackpad direction;
+        public UIButton fromCamera;
+        public UIButton presets;
+
+        public UIWorldBendClip(WorldBendClip clip, IUIClipsDelegate editor)
+        {
+            super(clip, editor);
+        }
+
+        @Override
+        protected void registerUI()
+        {
+            super.registerUI();
+
+            this.anchored = this.toggle(key("bend_anchored"), this.clip.anchored);
+            this.x = this.trackpad(this.clip.anchorX);
+            this.y = this.trackpad(this.clip.anchorY);
+            this.z = this.trackpad(this.clip.anchorZ);
+            this.direction = this.trackpad(this.clip.direction);
+            this.direction.limit(this.clip.direction);
+            this.fromCamera = new UIButton(key("bend_from_camera"), (b) ->
+            {
+                Camera camera = this.editor.getCamera();
+                Vector3f look = camera.getLookDirection();
+
+                this.editor.editMultiple(this.clip.anchorX, (v) -> v.set((float) camera.position.x));
+                this.editor.editMultiple(this.clip.anchorY, (v) -> v.set((float) camera.position.y));
+                this.editor.editMultiple(this.clip.anchorZ, (v) -> v.set((float) camera.position.z));
+                this.editor.editMultiple(this.clip.direction, (v) -> v.set((float) Math.toDegrees(Math.atan2(look.x, look.z))));
+                this.editor.editMultiple(this.clip.anchored, (v) -> v.set(true));
+                this.fillData();
+            });
+            this.presets = new UIButton(key("bend_presets"), (b) -> this.getContext().replaceContextMenu((menu) ->
+            {
+                for (int i = 0; i < WorldBendClip.PRESETS.length; i++)
+                {
+                    double[] values = WorldBendClip.PRESET_VALUES[i];
+                    double[] end = WorldBendClip.PRESET_END[i];
+
+                    menu.action(Icons.SPARKLES, key("bend_preset_" + WorldBendClip.PRESETS[i]), () -> this.applyPreset(values, end));
+                }
+            }));
+        }
+
+        private void applyPreset(double[] values, double[] end)
+        {
+            WorldBendClip.Channel[] channels = this.clip.presetChannels();
+            int duration = this.clip.duration.get();
+
+            for (int i = 0; i < channels.length; i++)
+            {
+                WorldBendClip.Channel channel = channels[i];
+                double value = values[i];
+                double last = end == null ? Double.NaN : end[i];
+
+                this.editor.editMultiple(channel.channel, (c) ->
+                {
+                    c.removeAll();
+
+                    if (value != channel.fallback || !Double.isNaN(last))
+                    {
+                        c.insert(0, value);
+                    }
+
+                    if (!Double.isNaN(last))
+                    {
+                        c.insert(duration, last);
+                    }
+                });
+            }
+
+            this.fillData();
+        }
+
+        @Override
+        protected void addFxPanels()
+        {
+            this.panels.add(this.section(key("bend_presets"), this.presets));
+            this.panels.add(this.section(key("bend_anchor"), this.anchored, this.fromCamera, this.x, this.y, this.z));
+            this.panels.add(this.section(key("bend_direction"), this.direction));
         }
     }
 

@@ -540,7 +540,7 @@ public class ServerNetwork
 
             RepositoryOperation op = operations[opOrdinal];
             FilmManager films = BBSMod.getFilms();
-            boolean reading = op == RepositoryOperation.LOAD || op == RepositoryOperation.KEYS || op == RepositoryOperation.BACKUPS || op == RepositoryOperation.BACKUP_LIST;
+            boolean reading = op == RepositoryOperation.LOAD || op == RepositoryOperation.KEYS || op == RepositoryOperation.BACKUPS || op == RepositoryOperation.BACKUP_LIST || op == RepositoryOperation.READ_SNAPSHOT;
 
             if (reading ? !canReadFilms(server, player) : !PermissionUtils.arePanelsAllowed(server, player))
             {
@@ -549,7 +549,13 @@ public class ServerNetwork
                 return;
             }
 
-            if (op == RepositoryOperation.LOAD)
+            if (op == RepositoryOperation.READ_SNAPSHOT)
+            {
+                Film film = films.load(data.getString("id"));
+
+                sendManagerData(player, callbackId, op, film == null ? new ByteType(false) : film.toData());
+            }
+            else if (op == RepositoryOperation.LOAD)
             {
                 String id = data.getString("id");
                 Film film = films.load(id);
@@ -686,9 +692,24 @@ public class ServerNetwork
         int tick = buf.readInt();
         int countdown = buf.readInt();
         boolean recording = buf.readBoolean();
+        int token = buf.readableBytes() >= 8 ? buf.readInt() : 0;
+        int length = token != 0 ? buf.readInt() : 0;
 
         server.execute(() ->
         {
+            ActionRecorder active = BBSMod.getActions().recordingFor(player);
+
+            if (token < 0 || !recording && (active == null || active.getRangeToken() != token))
+            {
+                return;
+            }
+
+            if (recording && active != null && (token != 0 || active.getRangeToken() != 0))
+            {
+                denyRecording(player, filmId, replayId, "", token);
+                return;
+            }
+
             if (recording)
             {
                 ActionPlayer busy = otherPlayerOf(server, player, filmId);
@@ -697,30 +718,27 @@ public class ServerNetwork
                 {
                     tell(player, "bbs.multiplayer.film_busy", busy.getPlayerName());
 
-                    PacketByteBuf denied = PacketByteBufs.create();
-
-                    denied.writeString(filmId);
-                    denied.writeInt(replayId);
-                    denied.writeString(busy.getPlayerName());
-                    BBSNetworking.send(player, CLIENT_RECORDING_DENIED, denied);
+                    denyRecording(player, filmId, replayId, busy.getPlayerName(), token);
 
                     return;
                 }
 
                 if (EditSessions.isShared(server))
                 {
+                    EditSessions.Lock filmLock = EditSessions.holder(EditSessions.film(filmId));
+                    if (token != 0 && filmLock != null && !filmLock.session.equals(EditSessions.session(player)))
+                    {
+                        denyRecording(player, filmId, replayId, filmLock.playerName, token);
+                        return;
+                    }
+
                     EditSessions.Lock held = EditSessions.startRecording(player, filmId, replayId);
 
                     if (held != null)
                     {
                         tell(player, "bbs.multiplayer.replay_busy", held.playerName);
 
-                        PacketByteBuf denied = PacketByteBufs.create();
-
-                        denied.writeString(filmId);
-                        denied.writeInt(replayId);
-                        denied.writeString(held.playerName);
-                        BBSNetworking.send(player, CLIENT_RECORDING_DENIED, denied);
+                        denyRecording(player, filmId, replayId, held.playerName, token);
 
                         return;
                     }
@@ -732,7 +750,28 @@ public class ServerNetwork
 
                 if (film != null)
                 {
-                    BBSMod.getActions().startRecording(film, player, 0, countdown, replayId);
+                    if (token == 0)
+                    {
+                        BBSMod.getActions().startRecording(film, player, 0, countdown, replayId);
+                        return;
+                    }
+
+                    if (tick >= 0 && length > 0 && (long) tick + length <= film.calculateDuration()
+                        && replayId >= 0 && replayId < film.replays.getList().size())
+                    {
+                        BBSMod.getActions().beginRecording(film, player, tick, countdown, replayId, token, length);
+                        return;
+                    }
+                }
+
+                if (token != 0)
+                {
+                    if (EditSessions.stopRecording(player))
+                    {
+                        broadcastLocks(server);
+                    }
+
+                    denyRecording(player, filmId, replayId, "", token);
                 }
             }
             else
@@ -748,10 +787,25 @@ public class ServerNetwork
                 {
                     Clips clips = recorder.composeClips();
 
-                    sendRecordedActions(player, filmId, replayId, tick, clips);
+                    sendRecordedActions(player, recorder.getFilm().getId(), replayId, tick, clips, recorder.getRangeToken());
                 }
             }
         });
+    }
+
+    private static void denyRecording(ServerPlayerEntity player, String filmId, int replayId, String owner, int token)
+    {
+        PacketByteBuf denied = PacketByteBufs.create();
+        denied.writeString(filmId);
+        denied.writeInt(replayId);
+        denied.writeString(owner);
+
+        if (token != 0)
+        {
+            denied.writeInt(token);
+        }
+
+        BBSNetworking.send(player, CLIENT_RECORDING_DENIED, denied);
     }
 
     private static ActionPlayer otherPlayerOf(MinecraftServer server, ServerPlayerEntity player, String filmId)
@@ -1232,11 +1286,20 @@ public class ServerNetwork
 
     public static void sendRecordedActions(ServerPlayerEntity player, String filmId, int replayId, int tick, Clips clips)
     {
+        sendRecordedActions(player, filmId, replayId, tick, clips, 0);
+    }
+
+    private static void sendRecordedActions(ServerPlayerEntity player, String filmId, int replayId, int tick, Clips clips, int token)
+    {
         outgoingCrusher.send(player, CLIENT_RECORDED_ACTIONS, clips.toData(), (packetByteBuf) ->
         {
             packetByteBuf.writeString(filmId);
             packetByteBuf.writeInt(replayId);
             packetByteBuf.writeInt(tick);
+            if (token != 0)
+            {
+                packetByteBuf.writeInt(token);
+            }
         });
     }
 
@@ -1266,6 +1329,7 @@ public class ServerNetwork
 
         buf.writeString(id);
         buf.writeInt(BBSNetworking.PROTOCOL);
+        buf.writeBoolean(true);
 
         return buf;
     }

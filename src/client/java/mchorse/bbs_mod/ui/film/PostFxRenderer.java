@@ -339,7 +339,7 @@ public class PostFxRenderer
 
                     libraryPass(main, overlay, overlay.params[10] > 0.5F && libraryDepth == 1);
                 }
-                else if (program != null && overlay.kind != FxOverlay.DEPTH_OF_FIELD && overlay.kind != FxOverlay.TRANSFORM)
+                else if (program != null && overlay.kind != FxOverlay.DEPTH_OF_FIELD && overlay.kind != FxOverlay.TRANSFORM && overlay.kind != FxOverlay.WORLD_BEND)
                 {
                     pass(program, main, overlay);
                 }

@@ -15,6 +15,7 @@ import org.joml.Vector3d;
 import org.joml.Vector3f;
 import org.lwjgl.glfw.GLFW;
 
+import mchorse.bbs_mod.film.SceneMarkerRenderer;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
@@ -205,6 +206,11 @@ public class UIFilmController extends UIElement implements GizmoViewport
 
         this.addonTools.add(lattice);
         this.add(lattice);
+
+        FilmSliceTool slice = new FilmSliceTool(this);
+
+        this.addonTools.add(slice);
+        this.add(slice);
 
         for (var factory : TOOL_FACTORIES)
         {
@@ -907,6 +913,7 @@ public class UIFilmController extends UIElement implements GizmoViewport
             }
         }
 
+        SceneMarkerRenderer.editor(context, this.panel);
         this.renderOrbitCenterMarker(context);
 
         FocusPlaneGuide.render(this.panel, context);

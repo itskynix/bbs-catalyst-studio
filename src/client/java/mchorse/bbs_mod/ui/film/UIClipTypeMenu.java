@@ -34,8 +34,8 @@ public class UIClipTypeMenu extends UIContextMenu
 
     private static final String[][] CATEGORIES = {
         {"idle", "dolly", "path", "keyframe", "pro_camera", "actor_eye", "third_person", "pov"},
-        {"audio", "video", "image"},
-        {"cinematic_effects", "color_grade", "compound_fx", "motion_blur", "vignette", "letterbox", "grain", "lens_distortion", "screen_shake", "world_wobble", "debris", "screen_shader_graph", "eye", "transform"},
+        {"audio", "video", "image", "dialogue", "subtitle"},
+        {"cinematic_effects", "color_grade", "compound_fx", "motion_blur", "vignette", "letterbox", "grain", "lens_distortion", "screen_shake", "world_wobble", "world_bend", "debris", "screen_shader_graph", "eye", "transform"},
         {"translate", "angle", "drag", "shake", "math", "look", "orbit", "remapper", "speed", "tracker", "dolly_zoom", "fov_punch"},
         {}
     };
@@ -104,7 +104,7 @@ public class UIClipTypeMenu extends UIContextMenu
     {
         String path = type.path;
 
-        return path.equals("subtitle") || path.contains("hotbar") || path.contains("boss");
+        return path.contains("hotbar") || path.contains("boss");
     }
 
     public UIClipTypeMenu(IFactory<Clip, ClipFactoryData> factory, Consumer<Link> pick)

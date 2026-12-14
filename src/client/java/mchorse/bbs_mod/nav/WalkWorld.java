@@ -13,6 +13,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.PriorityQueue;
+import java.util.function.BiPredicate;
 
 public final class WalkWorld
 {
@@ -175,6 +176,11 @@ public final class WalkWorld
 
     public static Route path(World world, double sx, double sy, double sz, double gx, double gz, int limit)
     {
+        return path(world, sx, sy, sz, gx, gz, limit, (from, to) -> true);
+    }
+
+    public static Route path(World world, double sx, double sy, double sz, double gx, double gz, int limit, BiPredicate<double[], double[]> traversable)
+    {
         int startX = (int) Math.floor(sx);
         int startZ = (int) Math.floor(sz);
         int goalX = (int) Math.floor(gx);
@@ -239,6 +245,11 @@ public final class WalkWorld
                         continue;
                     }
 
+                    if (!traversable.test(new double[] {cell.x + 0.5D, cell.y, cell.z + 0.5D}, new double[] {nx + 0.5D, floor, nz + 0.5D}))
+                    {
+                        continue;
+                    }
+
                     if (dx != 0 && dz != 0 && (Double.isNaN(floor(world, cell.x + dx + 0.5D, cell.y, cell.z + 0.5D)) || Double.isNaN(floor(world, cell.x + 0.5D, cell.y, cell.z + dz + 0.5D))))
                     {
                         continue;
@@ -289,10 +300,10 @@ public final class WalkWorld
             points.add(new double[] {cell.x + 0.5D, cell.z + 0.5D, cell.y});
         }
 
-        return new Route(pull(world, points), reached != null);
+        return new Route(pull(world, points, traversable), reached != null);
     }
 
-    private static List<double[]> pull(World world, List<double[]> points)
+    private static List<double[]> pull(World world, List<double[]> points, BiPredicate<double[], double[]> traversable)
     {
         if (points.size() < 3)
         {
@@ -313,7 +324,8 @@ public final class WalkWorld
                 double[] a = points.get(at);
                 double[] b = points.get(i);
 
-                if (clear(world, a[0], a[2], a[1], b[0], b[1]))
+                if (clear(world, a[0], a[2], a[1], b[0], b[1])
+                    && traversable.test(new double[] {a[0], a[2], a[1]}, new double[] {b[0], b[2], b[1]}))
                 {
                     far = i;
 

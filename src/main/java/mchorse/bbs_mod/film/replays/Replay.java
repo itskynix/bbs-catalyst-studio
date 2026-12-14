@@ -54,6 +54,9 @@ public class Replay extends ValueGroup
 
     public final ValueInt lookAtMode = new ValueInt("look_at_mode", 0);
     public final ValueString lookAtTarget = new ValueString("look_at_target", "");
+    public final ValueInt lookAtStyle = new ValueInt("look_at_style", 0);
+    public final ValueInt lookAtSmooth = new ValueInt("look_at_smooth", 12, 2, 40);
+    public final ValueBoolean lookAtBody = new ValueBoolean("look_at_body", true);
 
     public final ValueString aiFollowTarget = new ValueString("ai_follow_target", "");
 
@@ -94,6 +97,9 @@ public class Replay extends ValueGroup
 
         this.add(this.lookAtMode);
         this.add(this.lookAtTarget);
+        this.add(this.lookAtStyle);
+        this.add(this.lookAtSmooth);
+        this.add(this.lookAtBody);
         this.add(this.aiFollowTarget);
         this.add(this.aiFollowDistance);
         this.add(this.lookAtPoint);
@@ -131,6 +137,8 @@ public class Replay extends ValueGroup
         super.fromData(data);
 
         Form root = this.form.get();
+
+        this.properties.migrateLegacySlice(root);
 
         if (root != null && data.isMap())
         {
