@@ -236,6 +236,13 @@ public class BBSSettings {
 	public static ValueInt recapSmartBefore;
 	public static ValueInt recapSmartAfter;
 	public static ValueBoolean recapCreativeMoments;
+	public static ValueBoolean danceFaceCamera;
+	public static ValueBoolean danceWalk;
+	public static ValueBoolean danceSimplify;
+	public static ValueBoolean danceCamera;
+	public static ValueBoolean danceSound;
+	public static ValueBoolean danceOnlyNew;
+	public static ValueBoolean danceModels;
 
 	public static ValueBoolean renderAllModelBlocks;
 	public static ValueBoolean clickModelBlocks;
@@ -897,6 +904,15 @@ public class BBSSettings {
 		recapSmartBefore = builder.getInt("smart_before", 15, 3, 300);
 		recapSmartAfter = builder.getInt("smart_after", 8, 2, 120);
 		recapCreativeMoments = builder.getBoolean("creative_moments", false);
+
+		builder.category("video_dance", Icons.POSE);
+		danceModels = builder.getBoolean("models", false);
+		danceFaceCamera = builder.getBoolean("face_camera", true);
+		danceWalk = builder.getBoolean("walk", true);
+		danceSimplify = builder.getBoolean("simplify", true);
+		danceCamera = builder.getBoolean("camera", false);
+		danceSound = builder.getBoolean("sound", true);
+		danceOnlyNew = builder.getBoolean("only_new", true);
 
 		builder.category("video", Icons.VIDEO_CAMERA);
 		videoWidth = builder.getInt("width", 1280, 2, 8096);
