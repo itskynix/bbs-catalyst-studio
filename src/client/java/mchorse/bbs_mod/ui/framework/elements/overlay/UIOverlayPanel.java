@@ -59,6 +59,9 @@ public class UIOverlayPanel extends UIElement
 
     private boolean resized;
 
+    private int defaultWidth;
+    private int defaultHeight;
+
     public UIOverlayPanel(IKey title)
     {
         super();
@@ -163,12 +166,12 @@ public class UIOverlayPanel extends UIElement
 
     public int getMinWidth()
     {
-        return MIN_WIDTH;
+        return Math.max(MIN_WIDTH, this.defaultWidth);
     }
 
     public int getMinHeight()
     {
-        return MIN_HEIGHT;
+        return Math.max(MIN_HEIGHT, this.defaultHeight);
     }
 
     public void setupResize()
@@ -200,6 +203,12 @@ public class UIOverlayPanel extends UIElement
         bottomLeft.relative(this).x(0).y(1F, -GRIP).wh(GRIP, GRIP);
 
         this.add(left, right, top, bottom, topLeft, topRight, bottomLeft, this.grip);
+    }
+
+    void rememberDefaultSize()
+    {
+        this.defaultWidth = this.area.w;
+        this.defaultHeight = this.area.h;
     }
 
     private UIDraggable handle(int mask, int cursor)

@@ -253,10 +253,29 @@ public abstract class UIModelRenderer extends UIElement
     {
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
 
+        MatrixStack stack = context.render.batcher.getContext().getMatrices();
+        Matrix4f ui = stack.peek().getPositionMatrix();
+        float scaleX = ui.m00();
+        float scaleY = ui.m11();
+        boolean moved = scaleX != 1F || scaleY != 1F || ui.m30() != 0F || ui.m31() != 0F;
+        int x = this.area.x;
+        int y = this.area.y;
+        int w = this.area.w;
+        int h = this.area.h;
+
+        if (moved)
+        {
+            this.area.set(
+                Math.round(x * scaleX + ui.m30()),
+                Math.round(y * scaleY + ui.m31()),
+                Math.max(1, Math.round(w * scaleX)),
+                Math.max(1, Math.round(h * scaleY))
+            );
+        }
+
         this.setupPosition();
         this.setupViewport(context);
-
-        MatrixStack stack = context.render.batcher.getContext().getMatrices();
+        this.area.set(x, y, w, h);
 
         MatrixStackUtils.cacheMatrices();
 
@@ -264,6 +283,7 @@ public abstract class UIModelRenderer extends UIElement
         InverseViewRotation.setOverride(new Matrix3f(this.camera.view).invert());
 
         stack.push();
+        stack.loadIdentity();
         MatrixStackUtils.multiply(stack, this.camera.view);
         stack.translate(-this.camera.position.x, -this.camera.position.y, -this.camera.position.z);
         MatrixStackUtils.multiply(stack, this.transform);

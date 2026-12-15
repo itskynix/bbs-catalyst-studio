@@ -140,19 +140,21 @@ public class UIOverlay extends UIElement
             flex.y.offset = offset.y;
         }
 
+        overlay.full(context.menu.overlay);
+        context.menu.overlay.add(overlay);
+        overlay.add(panel);
+        context.menu.overlay.resize();
+        panel.rememberDefaultSize();
+
         Vector2i size = sizes.get(panel.getMemoryKey());
 
         if (size != null && panel.isResizable())
         {
             flex.w.max = flex.h.max = 0;
-            flex.w.set(0F, size.x);
-            flex.h.set(0F, size.y);
+            flex.w.set(0F, Math.max(size.x, panel.getMinWidth()));
+            flex.h.set(0F, Math.max(size.y, panel.getMinHeight()));
+            context.menu.overlay.resize();
         }
-
-        overlay.full(context.menu.overlay);
-        context.menu.overlay.add(overlay);
-        overlay.add(panel);
-        context.menu.overlay.resize();
     }
 
     public static boolean has(UIContext context)
