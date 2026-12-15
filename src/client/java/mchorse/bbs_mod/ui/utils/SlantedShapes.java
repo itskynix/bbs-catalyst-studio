@@ -12,7 +12,7 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 public class SlantedShapes
 {
-    private static final int SLANT = 8;
+    public static final int SLANT = 8;
     private static final int STRIP = 3;
 
     public static void header(UIContext context, Area area, Icon icon, String title, int height)

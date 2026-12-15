@@ -26,7 +26,7 @@ public class JitterControl implements IMapSerializable
 
     public boolean isEnabled()
     {
-        return (this.enabled || this.intensity > 0.0001F) && this.intensity > 0.0001F;
+        return this.enabled && this.intensity > 0.0001F;
     }
 
     public boolean matchesTarget(String boneName)

@@ -10,6 +10,7 @@ public class DanceFrame
     public final float[] score = new float[JOINTS];
     public final boolean[] valid = new boolean[JOINTS];
 
+    public float[] box;
     public boolean found;
     public boolean cut;
     public float width;

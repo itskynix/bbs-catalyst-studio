@@ -17,6 +17,8 @@ public class DanceMotion
     public final Vector3f[] anchor;
     public final boolean[] cut;
     public final Vector3d[][] points;
+    public double originX = Double.NaN;
+    public double originDistance = Double.NaN;
 
     public DanceMotion(int length)
     {

@@ -1,6 +1,10 @@
 package mchorse.bbs_mod.videodance;
 
+import mchorse.bbs_mod.camera.Camera;
+import mchorse.bbs_mod.camera.clips.CameraClipContext;
+import mchorse.bbs_mod.camera.clips.overwrite.IdleClip;
 import mchorse.bbs_mod.camera.clips.overwrite.KeyframeClip;
+import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
@@ -116,6 +120,36 @@ public class DanceWriter
             clip.fov.insert(0, DanceCameraSolver.FOV);
             clips.addClip(clip);
         }
+    }
+
+    public static void extend(Clips clips, int end, Camera fallback, String name)
+    {
+        int duration = clips.calculateDuration();
+
+        if (end <= duration || duration <= 0)
+        {
+            return;
+        }
+
+        IdleClip idle = new IdleClip();
+        CameraClipContext context = new CameraClipContext();
+        Position position = new Position();
+
+        position.set(fallback);
+        context.clips = clips;
+        context.setup(duration - 1, 0F);
+
+        for (Clip clip : clips.getClips(duration - 1))
+        {
+            context.apply(clip, position);
+        }
+
+        idle.position.get().copy(position);
+        idle.title.set(name);
+        idle.tick.set(duration);
+        idle.duration.set(end - duration);
+        idle.layer.set(0);
+        clips.addClip(idle);
     }
 
     public static Pose dancePose(Pose base, DanceMotion motion, int index)

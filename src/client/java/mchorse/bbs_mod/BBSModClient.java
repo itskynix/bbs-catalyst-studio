@@ -466,6 +466,8 @@ public class BBSModClient implements ClientModInitializer
     @Override
     public void onInitializeClient()
     {
+        mchorse.bbs_mod.film.world.WorldTimeline.setChangeBridge(new mchorse.bbs_mod.film.WorldChangePlayer());
+
         mchorse.bbs_mod.film.replays.ReplayPov.modelSupport = (id) ->
         {
             mchorse.bbs_mod.cubic.ModelInstance instance = getModels() == null ? null : getModels().getModel(id);

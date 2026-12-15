@@ -239,9 +239,13 @@ public abstract class BaseFilmController
     {
         FilmEvents.TICK_BEFORE.invoker().onFilmTick(this, ticks);
 
-        if (this.film != null && this.film.worldTimeline != null && MtrCompatHelper.isMtrLoaded())
+        if (this.film != null && this.film.worldTimeline != null)
         {
-            MtrCompatHelper.registerWorldTimelineBridge();
+            if (MtrCompatHelper.isMtrLoaded())
+            {
+                MtrCompatHelper.registerWorldTimelineBridge();
+            }
+
             this.film.worldTimeline.apply(ticks);
         }
 
@@ -583,9 +587,13 @@ public abstract class BaseFilmController
 
     public void startRenderFrame(float transition)
     {
-        if (this.film != null && this.film.worldTimeline != null && MtrCompatHelper.isMtrLoaded())
+        if (this.film != null && this.film.worldTimeline != null)
         {
-            MtrCompatHelper.registerWorldTimelineBridge();
+            if (MtrCompatHelper.isMtrLoaded())
+            {
+                MtrCompatHelper.registerWorldTimelineBridge();
+            }
+
             this.film.worldTimeline.apply(this.getTick() + (this.paused ? 0F : transition));
         }
 

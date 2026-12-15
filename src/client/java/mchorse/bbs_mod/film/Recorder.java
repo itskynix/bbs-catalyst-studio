@@ -65,6 +65,7 @@ public class Recorder extends WorldFilmController
     public ReplayKeyframes keyframes = new ReplayKeyframes("keyframes");
     public final mchorse.bbs_mod.film.eye.PovRecorder pov = new mchorse.bbs_mod.film.eye.PovRecorder();
     public final MtrEventTracker mtrTracker = new MtrEventTracker();
+    public final WorldChangeRecorder worldChanges = new WorldChangeRecorder();
     public final SaccadeRecorder saccades = new SaccadeRecorder();
 
     public final List<RecordedMob> mobs = new ArrayList<>();
@@ -287,6 +288,7 @@ public class Recorder extends WorldFilmController
             }
 
             this.mtrTracker.update(this.film, this.tick);
+            this.worldChanges.update(this.tick);
             this.recordMobs();
             this.pov.record(this.tick, player);
             mchorse.bbs_mod.film.replays.Replay saccadeReplay = mchorse.bbs_mod.utils.CollectionUtils.getSafe(this.film.replays.getList(), this.exception);
@@ -303,6 +305,7 @@ public class Recorder extends WorldFilmController
     public void startRecording()
     {
         this.mtrTracker.startRecording(this.film, Math.max(0, this.tick));
+        this.worldChanges.start(this.film);
     }
 
     public void stopRecording()
@@ -409,6 +412,8 @@ public class Recorder extends WorldFilmController
     @Override
     public void shutdown()
     {
+        this.worldChanges.stop();
+
         Vector3d pos = this.rangeOrigin == null ? this.lastPosition : this.rangeOrigin;
 
         if (pos != null)

@@ -46,12 +46,14 @@ import mchorse.bbs_mod.ui.ContentType;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.details.UICharacterDetails;
+import mchorse.bbs_mod.ui.film.details.UIDetailsTabs;
+import mchorse.bbs_mod.settings.values.core.ValueGroup;
+import mchorse.bbs_mod.ui.framework.elements.utils.UITimelinePanel;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.dashboard.panels.IFlightSupported;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDataDashboardPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.overlay.UICRUDOverlayPanel;
 import mchorse.bbs_mod.ui.dashboard.utils.IUIOrbitKeysHandler;
-import mchorse.bbs.compat.mtr.MtrCompatHelper;
 import mchorse.bbs_mod.film.world.WorldEventBlock;
 import mchorse.bbs_mod.ui.film.audio.UIAudioRecorder;
 import mchorse.bbs_mod.ui.film.controller.UIFilmController;
@@ -73,6 +75,7 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.IUIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIClickable;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
+import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.ui.framework.elements.layout.ILayoutSource;
 import mchorse.bbs_mod.ui.framework.elements.layout.UIDockLayout;
 import mchorse.bbs_mod.ui.framework.elements.layout.UIDockLayout.UIDockSlot;
@@ -225,6 +228,15 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     private static final String PANEL_EDIT_AREA_ID = "editArea";
     private static final String PANEL_REPLAYS_LIST_ID = "replaysList";
     private UIElement selectedMainEditorPanel;
+    private UITimelineHeader timelineHeader;
+    private UIDetailsTabs detailsModes;
+    private int detailsMode;
+    private final java.util.List<Integer> detailsModeIds = new java.util.ArrayList<>();
+    private String detailsModeSignature = "";
+    private boolean detailsModesActive;
+    private int detailsKeyBaseline = -1;
+    private UIElement lastModeClip;
+    private UIElement lastModeKey;
 
     public UIFilmPanel(UIDashboard dashboard)
     {
@@ -244,7 +256,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.preview = new UIFilmPreview(this);
 
         this.cameraEditor = new UIClipsPanel(this, BBSMod.getFactoryCameraClips()).target(this.editArea);
-        this.cameraEditor.full(this.main);
+        this.cameraEditor.relative(this.main).y(UITimelineHeader.HEIGHT).w(1F).h(1F, -UITimelineHeader.HEIGHT);
 
         this.cameraEditor.clips.context((menu) ->
         {
@@ -252,7 +264,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         });
 
         this.replayEditor = new UIReplaysEditor(this);
-        this.replayEditor.full(this.main).setVisible(false);
+        this.replayEditor.relative(this.main).y(UITimelineHeader.HEIGHT).w(1F).h(1F, -UITimelineHeader.HEIGHT).setVisible(false);
         this.actionEditor = new UIClipsPanel(this, BBSMod.getFactoryActionClips()).target(this.editArea);
         this.actionEditor.setVisible(false);
         this.replayEditor.attachActionTimeline(this.actionEditor);
@@ -264,7 +276,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.replayEditor.attachPovActionTimeline(this.povActionEditor);
 
         this.worldEditor = new UIWorldTimelinePanel(this).target(this.editArea);
-        this.worldEditor.full(this.main).setVisible(false);
+        this.worldEditor.relative(this.main).y(UITimelineHeader.HEIGHT).w(1F).h(1F, -UITimelineHeader.HEIGHT).setVisible(false);
 
         this.selectedMainEditorPanel = this.cameraEditor;
 
@@ -295,20 +307,18 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.openWorldEditor.tooltip(UIKeys.FILM_OPEN_WORLD_EDITOR);
 
         TourAnchors.register("film.preview", () -> this.preview);
-        TourAnchors.register("film.editors", () -> this.openCameraEditor, () -> this.openReplayEditor, () -> this.openPovEditor);
+        TourAnchors.register("film.editors", () -> this.timelineHeader.getTabs());
         TourAnchors.register("film.timeline", () -> this.main);
         TourAnchors.register("film.properties", () -> this.editArea);
         TourAnchors.register("film.export", () -> this.preview.recordVideo);
 
-        this.actions()
-            .editor(this.openCameraEditor, this.cameraEditor::isVisible)
-            .editor(this.openReplayEditor, () -> this.replayEditor.isVisible() && !this.replayEditor.isPovMode())
-            .editor(this.openPovEditor, () -> this.replayEditor.isVisible() && this.replayEditor.isPovMode());
+        this.openCameraEditor.highlight(this.cameraEditor::isVisible, Direction.BOTTOM);
+        this.openReplayEditor.highlight(() -> this.replayEditor.isVisible() && !this.replayEditor.isPovMode(), Direction.BOTTOM);
+        this.openPovEditor.highlight(() -> this.replayEditor.isVisible() && this.replayEditor.isPovMode(), Direction.BOTTOM);
+        this.openWorldEditor.highlight(this.worldEditor::isVisible, Direction.BOTTOM);
 
-        if (MtrCompatHelper.isMtrLoaded())
-        {
-            this.actions().editor(this.openWorldEditor, this.worldEditor::isVisible);
-        }
+        this.timelineHeader = new UITimelineHeader(this, this.openCameraEditor, this.openReplayEditor, this.openPovEditor, this.openWorldEditor);
+        this.timelineHeader.relative(this.main).w(1F).h(UITimelineHeader.HEIGHT);
 
         this.unpackTutorial = new UIIcon(Icons.UNLOCKED, (b) -> this.confirmUnpackTutorial());
         this.unpackTutorial.tooltip(UIKeys.FILM_TUTORIAL_UNPACK_TOOLTIP);
@@ -323,7 +333,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.openOverlay.setVisible(false);
         this.actions().sync();
 
-        this.main.add(this.cameraEditor, this.replayEditor, this.worldEditor);
+        this.main.add(this.timelineHeader, this.cameraEditor, this.replayEditor, this.worldEditor);
         this.add(this.controller);
         this.overlay.namesList.setFileIcon(Icons.FILM);
 
@@ -429,6 +439,15 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.dock.addPanel(PANEL_REPLAYS_LIST_ID, this.replayEditor.replaysList, Icons.LIST, UIKeys.FILM_MENU_LEFT_PANEL);
         this.characterDetails = new UICharacterDetails(this);
         this.editArea.add(this.characterDetails.full(this.editArea));
+
+        this.detailsModes = new UIDetailsTabs((index) ->
+        {
+            this.detailsMode = this.detailsModeIds.size() > index ? this.detailsModeIds.get(index) : 0;
+            this.detailsKeyBaseline = -1;
+        }).style(2);
+        this.detailsModes.relative(this.editArea).x(0).y(0).w(1F).h(19);
+        this.detailsModes.setVisible(false);
+        this.editArea.add(this.detailsModes);
         this.dock.mount();
 
         this.setupDrawers();
@@ -441,10 +460,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.panels.add(this.cameraEditor);
         this.panels.add(this.replayEditor);
 
-        if (MtrCompatHelper.isMtrLoaded())
-        {
-            this.panels.add(this.worldEditor);
-        }
+        this.panels.add(this.worldEditor);
 
         this.secretPlay = new UIElement();
         this.secretPlay.keys().register(Keys.PLAUSE, () -> this.preview.plause.clickItself()).active(() -> !this.isFlying() && !this.canBeSeen() && this.data != null).category(editor);
@@ -585,8 +601,9 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         boolean visible = hasFilm && (mainActive || editAreaActive);
         boolean cameraVisible = visible && selected == this.cameraEditor;
         boolean replayVisible = visible && selected == this.replayEditor;
-        boolean worldVisible = visible && selected == this.worldEditor && MtrCompatHelper.isMtrLoaded();
+        boolean worldVisible = visible && selected == this.worldEditor;
 
+        this.timelineHeader.setVisible(hasFilm);
         this.cameraEditor.setVisible(cameraVisible);
         this.replayEditor.setVisible(replayVisible);
         this.worldEditor.setVisible(worldVisible);
@@ -610,6 +627,184 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     {
         this.dock.toggleLock();
         this.getFilmLayoutSettings().setDockUnlocked(ValueEditorLayout.FILM, !this.dock.isLocked());
+    }
+
+    private static int countKeyframes(BaseValue value)
+    {
+        if (value instanceof KeyframeChannel<?> channel)
+        {
+            return channel.getKeyframes().size();
+        }
+
+        int total = 0;
+
+        if (value instanceof ValueGroup group)
+        {
+            for (BaseValue child : group.getAll())
+            {
+                total += countKeyframes(child);
+            }
+        }
+
+        return total;
+    }
+
+    private void insetModePanel(UIElement panel, int inset)
+    {
+        if (panel == null || panel.getParent() != this.editArea)
+        {
+            return;
+        }
+
+        if (panel.area.y != this.editArea.area.y + inset || panel.area.h != this.editArea.area.h - inset)
+        {
+            panel.relative(this.editArea).x(0).y(0F, inset).w(1F).h(1F, -inset);
+            panel.resize();
+        }
+    }
+
+    private void syncDetailsModes()
+    {
+        boolean inReplay = this.replayEditor.isVisible();
+        UIElement selected = this.selectedMainEditorPanel == null ? this.cameraEditor : this.selectedMainEditorPanel;
+        Replay replay = this.data == null ? null : this.replayEditor.getReplay();
+        boolean free = this.getDetailsTool() == null && this.data != null;
+        boolean active = free && !inReplay && replay != null && selected instanceof UITimelinePanel
+            && (selected == this.cameraEditor || selected == this.worldEditor)
+            && (this.cameraEditor.isVisible() || this.worldEditor.isVisible());
+
+        UIElement clip = active ? ((UITimelinePanel) selected).getCurrentPropertiesPanel() : null;
+        UIElement key = active && this.replayEditor.keyframeEditor != null ? this.replayEditor.keyframeEditor.getCurrentPropertiesPanel() : null;
+
+        if (active)
+        {
+            this.detailsModeIds.clear();
+
+            if (clip != null)
+            {
+                this.detailsModeIds.add(0);
+            }
+
+            this.detailsModeIds.add(1);
+
+            if (key != null)
+            {
+                this.detailsModeIds.add(2);
+            }
+
+            if (clip != null && clip != this.lastModeClip)
+            {
+                this.detailsMode = 0;
+            }
+
+            if (!this.detailsModeIds.contains(this.detailsMode))
+            {
+                this.detailsMode = this.detailsModeIds.get(0);
+            }
+
+            String signature = this.detailsModeIds.toString();
+
+            if (!signature.equals(this.detailsModeSignature))
+            {
+                this.detailsModeSignature = signature;
+                this.detailsModes.clear();
+
+                for (int id : this.detailsModeIds)
+                {
+                    this.detailsModes.addTab(id == 0 ? UIKeys.FILM_DETAILS_CLIP : id == 1 ? UIKeys.FILM_DETAILS_CHARACTER : UIKeys.FILM_DETAILS_KEYFRAME, id == 0 ? Icons.PROPERTIES : id == 1 ? Icons.SCENE : Icons.KEY);
+                }
+
+                this.detailsModes.select(this.detailsModeIds.indexOf(this.detailsMode));
+            }
+
+            int count = countKeyframes(replay.keyframes) + countKeyframes(replay.properties);
+
+            if (this.detailsMode != 1)
+            {
+                this.detailsKeyBaseline = -1;
+            }
+            else if (this.detailsKeyBaseline < 0)
+            {
+                this.detailsKeyBaseline = count;
+            }
+            else if (count > this.detailsKeyBaseline)
+            {
+                this.detailsKeyBaseline = -1;
+                this.detailsMode = 1;
+                this.showPanel(this.replayEditor);
+                this.replayEditor.setPovMode(false);
+            }
+        }
+
+        if (active != this.detailsModesActive)
+        {
+            this.detailsModesActive = active;
+            this.detailsModeSignature = "";
+            this.insetModePanel(this.lastModeClip, 0);
+            this.insetModePanel(this.lastModeKey, 0);
+            this.characterDetails.setInset(0);
+            this.updateMainEditorVisibility(this.hasFilmInCurrentTab());
+        }
+
+        this.lastModeClip = clip != null ? clip : this.lastModeClip;
+        this.lastModeKey = key != null ? key : this.lastModeKey;
+
+        if (!active)
+        {
+            this.lastModeClip = null;
+            this.lastModeKey = null;
+        }
+
+        this.detailsModes.setVisible(active);
+        this.characterDetails.setInset(active ? 19 : 0);
+        this.characterDetails.sync(free && (inReplay || (active && this.detailsMode == 1)));
+
+        if (active)
+        {
+            if (clip != null)
+            {
+                clip.setVisible(this.detailsMode == 0 && this.propertiesVisibleNow());
+                this.insetModePanel(clip, 19);
+            }
+
+            if (key != null)
+            {
+                key.setVisible(this.detailsMode == 2);
+                this.insetModePanel(key, 19);
+            }
+        }
+    }
+
+    private boolean propertiesVisibleNow()
+    {
+        return this.dock.isPanelActive(PANEL_EDIT_AREA_ID) || (this.rightDrawerActive && this.rightDrawerOpen);
+    }
+
+    public int getTimelineIndex()
+    {
+        if (this.worldEditor.isVisible())
+        {
+            return 3;
+        }
+
+        if (this.replayEditor.isVisible())
+        {
+            return this.replayEditor.isPovMode() ? 2 : 1;
+        }
+
+        return 0;
+    }
+
+    public String getTimelineTime()
+    {
+        if (this.cameraEditor.clips.getClips() == null)
+        {
+            return "";
+        }
+
+        float cursor = this.cameraEditor.getTimelineCursor(this.getContext() == null ? 0F : this.getContext().getTransition());
+
+        return this.cameraEditor.formatCursorLabel(cursor, this.cameraEditor.getTimelineDuration(this.cameraEditor.clips.getClips()));
     }
 
     public boolean isReplayEditorSelected()
@@ -986,10 +1181,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         menu.action(Icons.EDITOR, UIKeys.MENU_TOOLS_REPLAY_EDITOR, this.replayEditor.isVisible() && !this.replayEditor.isPovMode(), () -> this.openReplayEditor.clickItself());
         menu.action(Icons.LOOKING, UIKeys.MENU_TOOLS_POV_EDITOR, this.replayEditor.isVisible() && this.replayEditor.isPovMode(), () -> this.openPovEditor.clickItself());
 
-        if (MtrCompatHelper.isMtrLoaded())
-        {
-            menu.action(Icons.BLOCK, UIKeys.MENU_TOOLS_WORLD_EDITOR, this.worldEditor.isVisible(), () -> this.openWorldEditor.clickItself());
-        }
+        menu.action(Icons.BLOCK, UIKeys.MENU_TOOLS_WORLD_EDITOR, this.worldEditor.isVisible(), () -> this.openWorldEditor.clickItself());
 
         menu.action(Icons.SCENE_MARKER, UISceneMarkers.key("title"), () -> this.replayEditor.sceneMarkers.open());
         menu.action(Icons.CLIP_CHAT, UIScriptImport.key("title"), () -> UIScriptImport.open(this));
@@ -2867,6 +3059,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             {
                 multiTrack.commitToFilm(f);
                 recorder.mtrTracker.commitToFilm(f);
+                recorder.worldChanges.commitToFilm(f);
             });
 
             this.applyRecordedMobs(recorder, film);
@@ -2899,6 +3092,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
                 rp.keyframes.copyOver(recorder.keyframes, 0);
                 recorder.pov.applyTo(rp);
                 recorder.mtrTracker.commitToFilm(f);
+                recorder.worldChanges.commitToFilm(f);
 
                 f.hp.set(recorder.hp);
                 f.hunger.set(recorder.hunger);
@@ -2911,6 +3105,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             BaseValue.edit(film, (f) ->
             {
                 recorder.mtrTracker.commitToFilm(f);
+                recorder.worldChanges.commitToFilm(f);
             });
         }
 
@@ -3675,8 +3870,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     @Override
     public void render(UIContext context)
     {
-        this.characterDetails.sync(this.getDetailsTool() == null && this.replayEditor.isVisible()
-            && this.data != null);
+        this.syncDetailsModes();
 
         if (this.lastTime == 0)
         {

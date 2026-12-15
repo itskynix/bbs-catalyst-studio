@@ -67,7 +67,7 @@ public class UIJitterKeyframeFactory extends UIKeyframeFactory<JitterControl>
 
         try
         {
-            this.enabled.setValue(control.enabled || control.intensity > 0.0001F);
+            this.enabled.setValue(control.enabled);
             this.intensity.setValue(control.intensity);
             this.frequency.setValue(control.frequency);
             this.target.setValue(Math.max(0, Math.min(3, control.target)));

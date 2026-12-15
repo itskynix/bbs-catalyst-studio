@@ -149,10 +149,13 @@ public class UIWorldTimeline extends UITimelineCanvas
             {
                 WorldEventBlock targetBlock = this.selectedBlock;
 
-                menu.action(Icons.EDIT, UIKeys.WORLD_TIMELINE_CONTEXT_EDIT_SUB_DOPE, () ->
+                if (!targetBlock.isWorldEvent())
                 {
-                    this.panel.openSubDopeSheet(targetBlock);
-                });
+                    menu.action(Icons.EDIT, UIKeys.WORLD_TIMELINE_CONTEXT_EDIT_SUB_DOPE, () ->
+                    {
+                        this.panel.openSubDopeSheet(targetBlock);
+                    });
+                }
                 menu.action(Icons.CUT, UIKeys.CAMERA_TIMELINE_CONTEXT_CUT, () ->
                 {
                     this.cutBlockAtCursor(targetBlock);
@@ -197,16 +200,6 @@ public class UIWorldTimeline extends UITimelineCanvas
 
         context.replaceContextMenu((menu) ->
         {
-            menu.icon(MenuVerb.BACK, () ->
-            {
-                UIContextMenu backMenu = this.createContextMenu(context);
-
-                if (backMenu != null && !backMenu.isEmpty())
-                {
-                    context.setContextMenu(backMenu);
-                }
-            });
-
             menu.action(Icons.CURSOR, UIKeys.CAMERA_TIMELINE_CONTEXT_ADD_AT_CURSOR, () ->
             {
                 this.showClipTypeMenu(clickTick, clickLayer, reopenAdds);
@@ -864,7 +857,7 @@ public class UIWorldTimeline extends UITimelineCanvas
 
     private int getBlockKeyframeHit(WorldEventBlock block, int mouseX, int mouseY, int h)
     {
-        if (block == null || block.subDopeSheet == null)
+        if (block == null || block.subDopeSheet == null || block.isWorldEvent())
         {
             return -1;
         }
@@ -982,7 +975,11 @@ public class UIWorldTimeline extends UITimelineCanvas
                     this.lastClickedBlock = null;
                     this.setSelectedBlock(clicked);
                     this.panel.pickBlock(clicked);
-                    this.panel.openSubDopeSheet(clicked);
+                    if (!clicked.isWorldEvent())
+                    {
+                        this.panel.openSubDopeSheet(clicked);
+                    }
+
                     UIUtils.playClick();
 
                     return true;
@@ -1359,7 +1356,7 @@ public class UIWorldTimeline extends UITimelineCanvas
                 batcher.box(blockArea.x, blockArea.y, blockArea.ex(), blockArea.ey(), Colors.setA(baseColor, 0.85F));
                 batcher.box(blockArea.x, blockArea.y, blockArea.ex(), blockArea.y + 3, Colors.setA(Colors.WHITE, 0.25F));
 
-                MtrDispatchTrack track = block.subDopeSheet != null ? block.subDopeSheet.getPrimaryTrack() : null;
+                MtrDispatchTrack track = block.subDopeSheet != null && !block.isWorldEvent() ? block.subDopeSheet.getPrimaryTrack() : null;
 
                 if (track != null && blockArea.w > 24)
                 {

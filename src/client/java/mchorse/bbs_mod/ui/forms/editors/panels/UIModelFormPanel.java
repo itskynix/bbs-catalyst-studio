@@ -304,7 +304,7 @@ public class UIModelFormPanel extends UIFormPanel<ModelForm>
 
         JitterControl jc = this.form.jitter.get();
 
-        this.jitterEnable.setValue(jc.enabled || jc.intensity > 0.0001F);
+        this.jitterEnable.setValue(jc.enabled);
         this.jitterIntensity.setValue(jc.intensity);
         this.jitterFrequency.setValue(jc.frequency);
         this.jitterTarget.setValue(Math.max(0, Math.min(3, jc.target)));

@@ -21,6 +21,21 @@ public class DanceRetargeter
 
     private static final double ARM_TURN = Math.toRadians(100D);
     private static final double LEG_TURN = Math.toRadians(60D);
+    private static final double NECK = Math.toRadians(80D);
+    private static final double TURNED = 0.75D;
+    private static final double SLACK = 0.92D;
+    private static final double FOV = Math.toRadians(DanceCameraSolver.FOV);
+    private static final double CAMERA_HEIGHT = 1.3D;
+    private static final int ORIGIN_SAMPLES = 12;
+    private static final double JUMP_FLOOR = 0.05D;
+    private static final double JUMP_MAX = 1.5D;
+    private static final int JUMP_WINDOW = 20;
+    private static final int SETTLE = 14;
+
+    private static final int[][] BONES = {
+        {5, 7, 29}, {7, 9, 26}, {6, 8, 29}, {8, 10, 26},
+        {11, 13, 42}, {13, 15, 40}, {12, 14, 42}, {14, 16, 40}
+    };
 
     private static final int[] PARENTS = {-1, ANCHOR, BODY, CHEST, CHEST, LEFT_ARM, CHEST, RIGHT_ARM, BODY, LEFT_LEG, BODY, RIGHT_LEG};
 
@@ -51,12 +66,17 @@ public class DanceRetargeter
             return null;
         }
 
-        Vector3d[][] points = points(frames, cuts, scales);
+        double[] reach = reach(frames, cuts);
+        Vector3d[][] points = points(frames, cuts, scales, reach);
+        double[] facing = facing(frames, cuts, reach);
+
+        lift(frames, points, cuts, facing, hidden(frames));
+
         Matrix3d[][] worlds = new Matrix3d[count][];
 
         for (int shot = 0; shot < cuts.size() - 1; shot++)
         {
-            pose(frames, points, turns, travel(frames, points, cuts), worlds, cuts.get(shot), cuts.get(shot + 1));
+            pose(frames, points, facing, turns, travel(frames, points, cuts), worlds, cuts.get(shot), cuts.get(shot + 1));
         }
 
         Matrix3d[][] smoothed = new Matrix3d[count][];
@@ -67,8 +87,17 @@ public class DanceRetargeter
         }
 
         double[] travel = walk ? travel(frames, points, cuts) : new double[count];
+        double[] depth = walk ? depth(frames, cuts, reach) : new double[count];
 
-        DanceMotion motion = local(smoothed, rest, cuts, turns, travel);
+        DanceMotion motion = local(smoothed, rest, cuts, turns, travel, depth, walk ? heights(frames, cuts, reach) : null);
+
+        if (walk)
+        {
+            double[] origin = origin(frames, cuts, reach);
+
+            motion.originX = origin[0];
+            motion.originDistance = origin[1];
+        }
 
         for (int shot = 1; shot < cuts.size() - 1; shot++)
         {
@@ -76,6 +105,72 @@ public class DanceRetargeter
         }
 
         return motion;
+    }
+
+    public static void place(DanceMotion motion, Matrix3d[] rest, double[] turns, double side, double away)
+    {
+        Matrix3d inverse = new Matrix3d(rest[ANCHOR]).transpose();
+
+        for (int i = 0; i < motion.length(); i++)
+        {
+            Vector3d moved = new Matrix3d().rotationY(turns[i]).transform(new Vector3d(side, 0D, -away));
+            Vector3d offset = inverse.transform(new Vector3d(moved));
+
+            motion.anchor[i].add((float) offset.x, (float) offset.y, (float) offset.z);
+
+            for (Vector3d point : motion.points[i])
+            {
+                if (point != null)
+                {
+                    point.add(moved);
+                }
+            }
+        }
+    }
+
+    private static double[] origin(List<DanceFrame> frames, List<Integer> cuts, double[] reach)
+    {
+        double[] origin = {Double.NaN, Double.NaN};
+        int end = cuts.get(1);
+        double focal = frames.get(0).height / 2D / Math.tan(FOV / 2D);
+        double[] distance = distances(frames, 0, end, focal, reach);
+        List<Double> sides = new ArrayList<>();
+        List<Double> aways = new ArrayList<>();
+
+        for (int i = 0; i < end && sides.size() < ORIGIN_SAMPLES; i++)
+        {
+            DanceFrame frame = frames.get(i);
+            double sum = 0D;
+            int count = 0;
+
+            if (!frame.found || reach[i] <= 0D || distance[i] <= 0D)
+            {
+                continue;
+            }
+
+            for (int joint : new int[] {5, 6, 11, 12})
+            {
+                if (frame.valid[joint])
+                {
+                    sum += frame.x[joint];
+                    count += 1;
+                }
+            }
+
+            if (count > 0)
+            {
+                sides.add((sum / count - frame.width / 2D) * reach[i]);
+                aways.add(distance[i]);
+            }
+        }
+
+        if (!sides.isEmpty())
+        {
+            origin[0] = median(sides);
+            origin[1] = median(aways);
+        }
+
+        return origin;
     }
 
     private static double[] scales(List<DanceFrame> frames)
@@ -133,7 +228,7 @@ public class DanceRetargeter
         return scales;
     }
 
-    private static Vector3d[][] points(List<DanceFrame> frames, List<Integer> cuts, double[] scales)
+    private static Vector3d[][] points(List<DanceFrame> frames, List<Integer> cuts, double[] scales, double[] reach)
     {
         int count = frames.size();
         Vector3d[][] points = new Vector3d[count][DanceFrame.JOINTS];
@@ -173,6 +268,7 @@ public class DanceRetargeter
             }
 
             double scale = median(values);
+            double[] near = nearness(reach, start, end);
 
             for (int joint = 0; joint < DanceFrame.JOINTS; joint++)
             {
@@ -184,8 +280,8 @@ public class DanceRetargeter
                 {
                     DanceFrame source = sources[i];
 
-                    axes[0][i] = source.x[joint] * scale;
-                    axes[1][i] = -source.y[joint] * scale;
+                    axes[0][i] = (source.x[joint] - source.width / 2D) * scale * near[i - start];
+                    axes[1][i] = -(source.y[joint] - source.height / 2D) * scale * near[i - start];
                     axes[2][i] = -source.z[joint];
                     good[i] = frames.get(i).valid[joint];
                     any |= good[i];
@@ -216,6 +312,529 @@ public class DanceRetargeter
         }
 
         return points;
+    }
+
+    private static double[] reach(List<DanceFrame> frames, List<Integer> cuts)
+    {
+        int count = frames.size();
+        double[] reach = new double[count];
+        boolean[] known = new boolean[count];
+        double[][] ratios = new double[count][LENGTHS.length];
+
+        for (int i = 0; i < count; i++)
+        {
+            DanceFrame frame = frames.get(i);
+
+            for (int bone = 0; bone < LENGTHS.length; bone++)
+            {
+                int a = (int) LENGTHS[bone][0];
+                int b = (int) LENGTHS[bone][1];
+                double flat = Math.hypot(frame.x[a] - frame.x[b], frame.y[a] - frame.y[b]);
+
+                ratios[i][bone] = frame.found && frame.valid[a] && frame.valid[b] && flat > 8D ? LENGTHS[bone][2] / flat : Double.NaN;
+            }
+        }
+
+        for (int shot = 0; shot < cuts.size() - 1; shot++)
+        {
+            int start = cuts.get(shot);
+            int end = cuts.get(shot + 1);
+            double[] lowest = new double[LENGTHS.length];
+            List<Double> lows = new ArrayList<>();
+
+            for (int bone = 0; bone < LENGTHS.length; bone++)
+            {
+                List<Double> values = new ArrayList<>();
+
+                for (int i = start; i < end; i++)
+                {
+                    if (!Double.isNaN(ratios[i][bone]))
+                    {
+                        values.add(ratios[i][bone]);
+                    }
+                }
+
+                lowest[bone] = values.size() >= 5 ? percentile(values, 0.1D) : Double.NaN;
+
+                if (!Double.isNaN(lowest[bone]))
+                {
+                    lows.add(lowest[bone]);
+                }
+            }
+
+            double common = lows.isEmpty() ? Double.NaN : median(lows);
+
+            for (int i = start; i < end; i++)
+            {
+                double best = Double.MAX_VALUE;
+
+                for (int bone = 0; bone < LENGTHS.length; bone++)
+                {
+                    if (!Double.isNaN(ratios[i][bone]) && !Double.isNaN(lowest[bone]))
+                    {
+                        best = Math.min(best, ratios[i][bone] * common / lowest[bone]);
+                    }
+                }
+
+                if (best < Double.MAX_VALUE)
+                {
+                    reach[i] = best;
+                    known[i] = true;
+                }
+            }
+
+            fill(reach, known, start, end);
+
+            double[] middle = new double[end - start];
+
+            for (int i = start; i < end; i++)
+            {
+                List<Double> around = new ArrayList<>();
+
+                for (int j = Math.max(start, i - 4); j < Math.min(end, i + 5); j++)
+                {
+                    around.add(reach[j]);
+                }
+
+                middle[i - start] = median(around);
+            }
+
+            System.arraycopy(gaussian(middle, 4D), 0, reach, start, middle.length);
+        }
+
+        return reach;
+    }
+
+    private static double[] nearness(double[] reach, int start, int end)
+    {
+        List<Double> values = new ArrayList<>();
+        double[] near = new double[end - start];
+
+        for (int i = start; i < end; i++)
+        {
+            if (reach[i] > 0D)
+            {
+                values.add(reach[i]);
+            }
+        }
+
+        double typical = values.isEmpty() ? 0D : median(values);
+
+        for (int i = start; i < end; i++)
+        {
+            near[i - start] = typical > 0D && reach[i] > 0D ? clamp(reach[i] / typical, 0.75D, 1.33D) : 1D;
+        }
+
+        return near;
+    }
+
+    private static double[] facing(List<DanceFrame> frames, List<Integer> cuts, double[] reach)
+    {
+        int count = frames.size();
+        double[] facing = new double[count];
+        boolean[] known = new boolean[count];
+
+        for (int shot = 0; shot < cuts.size() - 1; shot++)
+        {
+            int start = cuts.get(shot);
+            int end = cuts.get(shot + 1);
+            List<Double> shoulders = new ArrayList<>();
+            List<Double> hips = new ArrayList<>();
+            boolean any = false;
+
+            for (int i = start; i < end; i++)
+            {
+                DanceFrame frame = frames.get(i);
+
+                if (frame.found && frame.valid[5] && frame.valid[6])
+                {
+                    shoulders.add(Math.abs(frame.x[5] - frame.x[6]) * reach[i]);
+                }
+
+                if (frame.found && frame.valid[11] && frame.valid[12])
+                {
+                    hips.add(Math.abs(frame.x[11] - frame.x[12]) * reach[i]);
+                }
+            }
+
+            double wideShoulders = shoulders.size() >= 3 ? percentile(shoulders, 0.9D) : 0.36D;
+            double wideHips = hips.size() >= 3 ? percentile(hips, 0.9D) : 0.25D;
+
+            for (int i = start; i < end; i++)
+            {
+                DanceFrame frame = frames.get(i);
+                double best = Double.NaN;
+
+                if (frame.found && frame.valid[5] && frame.valid[6] && wideShoulders > 1.0E-6D)
+                {
+                    best = clamp((frame.x[5] - frame.x[6]) * reach[i] / wideShoulders, -1D, 1D);
+                }
+
+                if (frame.found && frame.valid[11] && frame.valid[12] && wideHips > 1.0E-6D)
+                {
+                    double hip = clamp((frame.x[11] - frame.x[12]) * reach[i] / wideHips, -1D, 1D);
+
+                    if (Double.isNaN(best) || Math.abs(hip) > Math.abs(best))
+                    {
+                        best = hip;
+                    }
+                }
+
+                if (!Double.isNaN(best))
+                {
+                    facing[i] = best;
+                    known[i] = true;
+                    any = true;
+                }
+            }
+
+            if (any)
+            {
+                fill(facing, known, start, end);
+            }
+            else
+            {
+                Arrays.fill(facing, start, end, 1D);
+            }
+        }
+
+        return facing;
+    }
+
+    private static void lift(List<DanceFrame> frames, Vector3d[][] points, List<Integer> cuts, double[] facing, boolean[][] hidden)
+    {
+        for (int shot = 0; shot < cuts.size() - 1; shot++)
+        {
+            int start = cuts.get(shot);
+            int end = cuts.get(shot + 1);
+            List<Double> torsos = new ArrayList<>();
+
+            for (int i = start; i < end; i++)
+            {
+                DanceFrame frame = frames.get(i);
+
+                if (frame.found && frame.valid[5] && frame.valid[6] && frame.valid[11] && frame.valid[12])
+                {
+                    Vector3d[] p = points[i];
+
+                    torsos.add(Math.hypot(
+                        (p[5].x + p[6].x - p[11].x - p[12].x) / 2D,
+                        (p[5].y + p[6].y - p[11].y - p[12].y) / 2D
+                    ));
+                }
+            }
+
+            double torso = torsos.size() >= 3 ? percentile(torsos, 0.9D) : 0D;
+            double[] memory = new double[BONES.length + 1];
+
+            for (int i = start; i < end; i++)
+            {
+                Vector3d[] p = points[i];
+                double forward = facing[i] >= 0D ? 1D : -1D;
+
+                if (torso > 0D)
+                {
+                    Vector3d hips = new Vector3d(p[11]).add(p[12]).mul(0.5D);
+                    Vector3d shoulders = new Vector3d(p[5]).add(p[6]).mul(0.5D);
+                    double dz = raise(new Vector3d(shoulders).sub(hips), torso, 0.8D, memory, BONES.length, forward, false);
+                    double shift = hips.z + dz - shoulders.z;
+
+                    for (int joint = 0; joint <= 10; joint++)
+                    {
+                        p[joint].z += shift;
+                    }
+                }
+
+                for (int k = 0; k < BONES.length; k++)
+                {
+                    int a = BONES[k][0];
+                    int b = BONES[k][1];
+                    double dz = raise(new Vector3d(p[b]).sub(p[a]), BONES[k][2] / 100D, SLACK, memory, k, forward, hidden[i][b]);
+                    double shift = p[a].z + dz - p[b].z;
+
+                    p[b].z += shift;
+
+                    if (b == 7 || b == 8 || b == 13 || b == 14)
+                    {
+                        p[b + 2].z += shift;
+                    }
+                }
+            }
+        }
+    }
+
+    private static double raise(Vector3d bone, double length, double slack, double[] memory, int index, double forward, boolean behind)
+    {
+        double flat = Math.hypot(bone.x, bone.y);
+        double needed = Math.sqrt(Math.max(0D, slack * slack * length * length - flat * flat));
+
+        if (behind)
+        {
+            memory[index] = -1D;
+
+            return bone.z < 0D && -bone.z >= needed ? bone.z : -needed;
+        }
+
+        if (Math.abs(bone.z) > 0.03D)
+        {
+            memory[index] = Math.signum(bone.z);
+        }
+
+        if (Math.abs(bone.z) >= needed)
+        {
+            return bone.z;
+        }
+
+        double sign = Math.abs(bone.z) > 0.03D ? Math.signum(bone.z) : memory[index] != 0D ? memory[index] : forward;
+
+        memory[index] = sign;
+
+        return sign * needed;
+    }
+
+    private static boolean[][] hidden(List<DanceFrame> frames)
+    {
+        int count = frames.size();
+        boolean[][] inside = new boolean[count][DanceFrame.JOINTS];
+        boolean[][] hidden = new boolean[count][DanceFrame.JOINTS];
+
+        for (int i = 0; i < count; i++)
+        {
+            DanceFrame frame = frames.get(i);
+
+            if (!frame.found || !frame.valid[5] || !frame.valid[6] || !frame.valid[11] || !frame.valid[12])
+            {
+                continue;
+            }
+
+            double minX = Math.min(Math.min(frame.x[5], frame.x[6]), Math.min(frame.x[11], frame.x[12]));
+            double maxX = Math.max(Math.max(frame.x[5], frame.x[6]), Math.max(frame.x[11], frame.x[12]));
+            double minY = Math.min(frame.y[5], frame.y[6]);
+            double maxY = Math.max(frame.y[11], frame.y[12]);
+            double margin = (maxX - minX) * 0.15D;
+            double torso = Math.hypot((frame.x[5] + frame.x[6] - frame.x[11] - frame.x[12]) / 2D, (frame.y[5] + frame.y[6] - frame.y[11] - frame.y[12]) / 2D);
+
+            for (int joint = 7; joint <= 10; joint++)
+            {
+                inside[i][joint] = !frame.valid[joint]
+                    && frame.x[joint] > minX - margin && frame.x[joint] < maxX + margin
+                    && frame.y[joint] > minY && frame.y[joint] < maxY;
+            }
+
+            for (int joint = 13; joint <= 16; joint++)
+            {
+                int other = joint % 2 == 1 ? joint + 1 : joint - 1;
+                int hip = other <= 14 ? other - 2 : other - 4;
+                int knee = other <= 14 ? other : other - 2;
+
+                if (frame.valid[joint] || !frame.valid[knee])
+                {
+                    continue;
+                }
+
+                double near = Math.min(
+                    segment(frame.x[joint], frame.y[joint], frame.x[hip], frame.y[hip], frame.x[knee], frame.y[knee]),
+                    frame.valid[knee + 2] ? segment(frame.x[joint], frame.y[joint], frame.x[knee], frame.y[knee], frame.x[knee + 2], frame.y[knee + 2]) : Double.MAX_VALUE
+                );
+
+                inside[i][joint] = near < torso * 0.18D;
+            }
+        }
+
+        for (int i = 0; i < count; i++)
+        {
+            for (int joint = 7; joint <= 16; joint++)
+            {
+                if (frames.get(i).valid[joint])
+                {
+                    continue;
+                }
+
+                for (int j = Math.max(0, i - 2); j <= Math.min(count - 1, i + 2); j++)
+                {
+                    hidden[i][joint] |= inside[j][joint];
+                }
+            }
+        }
+
+        return hidden;
+    }
+
+    private static double segment(double x, double y, double ax, double ay, double bx, double by)
+    {
+        double dx = bx - ax;
+        double dy = by - ay;
+        double length = dx * dx + dy * dy;
+        double t = length > 1.0E-9D ? clamp(((x - ax) * dx + (y - ay) * dy) / length, 0D, 1D) : 0D;
+
+        return Math.hypot(x - (ax + dx * t), y - (ay + dy * t));
+    }
+
+    private static double[] heights(List<DanceFrame> frames, List<Integer> cuts, double[] reach)
+    {
+        double[] heights = new double[frames.size()];
+
+        Arrays.fill(heights, Double.NaN);
+
+        for (int shot = 0; shot < cuts.size() - 1; shot++)
+        {
+            int start = cuts.get(shot);
+            int end = cuts.get(shot + 1);
+            double focal = frames.get(start).height / 2D / Math.tan(FOV / 2D);
+            double[] size = new double[end - start];
+            List<Double> residues = new ArrayList<>();
+
+            for (int i = start; i < end; i++)
+            {
+                size[i - start] = focal * reach[i];
+            }
+
+            size = gaussian(size, 6D);
+
+            for (int i = start; i < end; i++)
+            {
+                DanceFrame frame = frames.get(i);
+
+                if (frame.found && reach[i] > 0D && size[i - start] > 0D && (frame.valid[15] || frame.valid[16]))
+                {
+                    double feet = Math.max(frame.valid[15] ? frame.y[15] : 0D, frame.valid[16] ? frame.y[16] : 0D);
+
+                    residues.add(feet - focal * CAMERA_HEIGHT / size[i - start]);
+                }
+            }
+
+            if (residues.size() < 10)
+            {
+                continue;
+            }
+
+            double ground = percentile(residues, 0.8D);
+
+            for (int i = start + (shot > 0 ? SETTLE : 0); i < end; i++)
+            {
+                DanceFrame frame = frames.get(i);
+
+                if (!frame.found || reach[i] <= 0D || size[i - start] <= 0D || !(frame.valid[11] || frame.valid[12]) || !(frame.valid[15] || frame.valid[16]))
+                {
+                    continue;
+                }
+
+                double hip = frame.valid[11] && frame.valid[12] ? (frame.y[11] + frame.y[12]) / 2D : frame.valid[11] ? frame.y[11] : frame.y[12];
+
+                heights[i] = (ground + focal * CAMERA_HEIGHT / size[i - start] - hip) * reach[i];
+            }
+        }
+
+        return heights;
+    }
+
+    private static double[] depth(List<DanceFrame> frames, List<Integer> cuts, double[] reach)
+    {
+        double[] depth = new double[frames.size()];
+        double carried = 0D;
+
+        for (int shot = 0; shot < cuts.size() - 1; shot++)
+        {
+            int start = cuts.get(shot);
+            int end = cuts.get(shot + 1);
+            double focal = frames.get(start).height / 2D / Math.tan(FOV / 2D);
+            double[] distance = distances(frames, start, end, focal, reach);
+
+            for (int i = start; i < end; i++)
+            {
+                depth[i] = reach[start] > 0D ? carried + distance[i - start] - distance[0] : carried;
+            }
+
+            carried = depth[end - 1];
+        }
+
+        return depth;
+    }
+
+    private static double[] distances(List<DanceFrame> frames, int start, int end, double focal, double[] reach)
+    {
+        double[] distance = new double[end - start];
+
+        for (int i = start; i < end; i++)
+        {
+            distance[i - start] = focal * reach[i];
+        }
+
+        distance = gaussian(distance, 6D);
+
+        return ground(frames, start, end, focal, distance);
+    }
+
+    private static double[] ground(List<DanceFrame> frames, int start, int end, double focal, double[] distance)
+    {
+        int length = end - start;
+        double[] feet = new double[length];
+        boolean[] known = new boolean[length];
+        List<Double> heights = new ArrayList<>();
+        List<Double> distances = new ArrayList<>();
+
+        for (int i = 0; i < length; i++)
+        {
+            DanceFrame frame = frames.get(start + i);
+
+            if (frame.found && (frame.valid[15] || frame.valid[16]))
+            {
+                feet[i] = Math.max(frame.valid[15] ? frame.y[15] : 0D, frame.valid[16] ? frame.y[16] : 0D);
+                known[i] = true;
+                heights.add(feet[i]);
+            }
+
+            if (distance[i] > 0D)
+            {
+                distances.add(distance[i]);
+            }
+        }
+
+        if (heights.size() < Math.max(5, length / 2) || distances.isEmpty())
+        {
+            return distance;
+        }
+
+        double typical = median(heights);
+        double lift = focal * CAMERA_HEIGHT / median(distances);
+        double[] result = new double[length];
+
+        fill(feet, known, 0, length);
+
+        for (int i = 0; i < length; i++)
+        {
+            List<Double> around = new ArrayList<>();
+
+            for (int j = Math.max(0, i - 7); j < Math.min(length, i + 8); j++)
+            {
+                around.add(feet[j]);
+            }
+
+            double away = focal * CAMERA_HEIGHT / Math.max(lift * 0.25D, percentile(around, 0.8D) - typical + lift);
+
+            result[i] = distance[i] > 0D ? clamp(away, distance[i] * 0.6D, distance[i] * 1.6D) : away;
+        }
+
+        return gaussian(result, 3D);
+    }
+
+    private static double percentile(List<Double> values, double fraction)
+    {
+        double[] sorted = new double[values.size()];
+
+        for (int i = 0; i < sorted.length; i++)
+        {
+            sorted[i] = values.get(i);
+        }
+
+        Arrays.sort(sorted);
+
+        return sorted[(int) Math.min(sorted.length - 1, Math.floor(fraction * (sorted.length - 1) + 0.5D))];
+    }
+
+    private static double angle(double value)
+    {
+        return value - Math.PI * 2D * Math.floor((value + Math.PI) / (Math.PI * 2D));
     }
 
     private static boolean hipsSeen(List<DanceFrame> frames, int start, int end)
@@ -350,7 +969,7 @@ public class DanceRetargeter
         return travel;
     }
 
-    private static void pose(List<DanceFrame> frames, Vector3d[][] points, double[] turns, double[] travel, Matrix3d[][] worlds, int start, int end)
+    private static void pose(List<DanceFrame> frames, Vector3d[][] points, double[] facing, double[] turns, double[] travel, Matrix3d[][] worlds, int start, int end)
     {
         int length = end - start;
         boolean hipsSeen = hipsSeen(frames, start, end);
@@ -369,6 +988,8 @@ public class DanceRetargeter
         pace = gaussian(pace, 3D);
         double[] heading = new double[length];
         double[][] head = new double[3][length];
+        double[] glance = new double[length];
+        double[] backward = new double[length];
 
         for (int i = 0; i < length; i++)
         {
@@ -376,16 +997,18 @@ public class DanceRetargeter
             Vector3d ears = new Vector3d(p[3]).sub(p[4]);
             Vector3d nose = new Vector3d(p[0]).sub(new Vector3d(p[3]).add(p[4]).mul(0.5D));
             double wide = Math.max(Math.abs(ears.x), 0.08D);
-            double across = p[5].x - p[6].x;
+            double front = facing[start + i];
+            double across = front * 0.36D;
             double deep = p[5].z - p[6].z;
 
-            if (hipsSeen && Math.abs(across) < 0.36D * 0.85D)
+            if (hipsSeen && Math.abs(front) < TURNED)
             {
-                deep = -Math.copySign(Math.sqrt(Math.max(0D, 0.36D * 0.36D - across * across)), nose.x);
+                deep = -Math.copySign(0.36D * Math.sqrt(Math.max(0D, 1D - front * front)), nose.x);
             }
 
             heading[i] = Math.atan2(-deep, across) * (hipsSeen ? 1D : 0.35D);
-            head[0][i] = Math.atan2(nose.x, wide * 0.6D);
+            glance[i] = Math.atan2(nose.x, wide * 0.6D);
+            backward[i] = Math.abs(ears.x) > 0.04D ? -Math.signum(ears.x) : 0D;
             head[1][i] = Math.atan2(-nose.y - wide * 0.25D, wide * 1.2D);
             head[2][i] = Math.atan2(ears.y, wide);
         }
@@ -396,6 +1019,23 @@ public class DanceRetargeter
         }
 
         heading = gaussian(heading, 2D);
+
+        for (int i = 0; i < length; i++)
+        {
+            double ahead = glance[i];
+            double behind = Math.PI - glance[i];
+            double costAhead = Math.abs(angle(ahead - heading[i])) + (backward[i] > 0D ? 0.3D : 0D);
+            double costBehind = Math.abs(angle(behind - heading[i])) + (backward[i] < 0D ? 0.3D : 0D);
+            double chosen = costBehind < costAhead ? behind : ahead;
+            double relative = clamp(angle(chosen - heading[i]), -NECK, NECK);
+
+            head[0][i] = heading[i] + relative;
+        }
+
+        for (int i = 1; i < length; i++)
+        {
+            head[0][i] -= Math.PI * 2D * Math.round((head[0][i] - head[0][i - 1]) / (Math.PI * 2D));
+        }
 
         for (int i = 0; i < 3; i++)
         {
@@ -642,7 +1282,7 @@ public class DanceRetargeter
         return current;
     }
 
-    private static DanceMotion local(Matrix3d[][] worlds, Matrix3d[] rest, List<Integer> cuts, double[] turns, double[] travel)
+    private static DanceMotion local(Matrix3d[][] worlds, Matrix3d[] rest, List<Integer> cuts, double[] turns, double[] travel, double[] depth, double[] heights)
     {
         int count = worlds.length;
         DanceMotion motion = new DanceMotion(count);
@@ -687,10 +1327,35 @@ public class DanceRetargeter
         {
             int start = cuts.get(shot);
             double[] smooth = gaussian(Arrays.copyOfRange(lows, start, cuts.get(shot + 1)), 2D);
+            double[] air = new double[smooth.length];
+
+            double[] raw = new double[air.length];
+
+            for (int i = 0; heights != null && i < air.length; i++)
+            {
+                raw[i] = Double.isNaN(heights[start + i]) ? Double.NaN : heights[start + i] - (0.75D - smooth[i]);
+            }
+
+            for (int i = 0; heights != null && i < air.length; i++)
+            {
+                List<Double> around = new ArrayList<>();
+
+                for (int j = Math.max(0, i - JUMP_WINDOW); j <= Math.min(air.length - 1, i + JUMP_WINDOW); j++)
+                {
+                    if (!Double.isNaN(raw[j]))
+                    {
+                        around.add(raw[j]);
+                    }
+                }
+
+                air[i] = Double.isNaN(raw[i]) || around.size() < 5 ? 0D : clamp(raw[i] - percentile(around, 0.2D) - JUMP_FLOOR, 0D, JUMP_MAX);
+            }
+
+            air = gaussian(air, 1.5D);
 
             for (int i = 0; i < smooth.length; i++)
             {
-                Vector3d moved = new Matrix3d().rotationY(turns[start + i]).transform(new Vector3d(travel[start + i], 0D, 0D)).add(0D, -smooth[i], 0D);
+                Vector3d moved = new Matrix3d().rotationY(turns[start + i]).transform(new Vector3d(travel[start + i], 0D, -depth[start + i])).add(0D, air[i] - smooth[i], 0D);
                 Vector3d offset = new Matrix3d(rest[ANCHOR]).transpose().transform(moved);
 
                 motion.anchor[start + i] = new Vector3f((float) offset.x, (float) offset.y, (float) offset.z);

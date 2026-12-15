@@ -11,6 +11,7 @@ import mchorse.bbs_mod.film.replays.Replays;
 import mchorse.bbs_mod.film.world.WorldTimeline;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueString;
+import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.settings.values.numeric.ValueLong;
@@ -42,6 +43,7 @@ public class Film extends ValueGroup
     public final ValueFloat xpProgress = new ValueFloat("xp_progress", 0F);
 
     public final ValueFloat mobRecordingRadius = new ValueFloat("mob_recording_radius", 0F);
+    public final ValueBoolean recordWorldEvents = new ValueBoolean("record_world_events", false);
 
     public final ValueString description = new ValueString("description", "");
     public final ValueString navigation = new ValueString("navigation", "");
@@ -67,6 +69,7 @@ public class Film extends ValueGroup
         this.add(this.xpLevel);
         this.add(this.xpProgress);
         this.add(this.mobRecordingRadius);
+        this.add(this.recordWorldEvents);
 
         this.add(this.description);
         this.add(this.navigation);
@@ -154,6 +157,14 @@ public class Film extends ValueGroup
             for (KeyframeChannel<?> channel : replay.keyframes.getChannels())
             {
                 duration = Math.max(duration, (int) channel.getLength() + 1);
+            }
+
+            for (KeyframeChannel<?> channel : replay.properties.tracks.values())
+            {
+                if (!channel.isEmpty())
+                {
+                    duration = Math.max(duration, (int) channel.getLength() + 1);
+                }
             }
         }
 

@@ -166,15 +166,23 @@ public class UIWorldEventBlockPanel extends UIElement
         this.add(UI.label(UIKeys.CAMERA_PANELS_DURATION), this.duration);
         this.add(UI.label(UIKeys.CAMERA_PANELS_LAYER), this.layer);
 
-        this.add(UI.label(UIKeys.WORLD_TIMELINE_PANEL_SIDING_ID).marginTop(6), this.sidingId, this.pickVehicle);
-        this.add(UI.label(UIKeys.WORLD_TIMELINE_PANEL_TARGET_STATION), this.targetStationId);
-        this.add(UI.label(UIKeys.WORLD_TIMELINE_PANEL_DWELL_TIME), this.dwellTimeTicks);
+        if (this.block.isWorldEvent())
+        {
+            this.add(UI.label(UIKeys.WORLD_TIMELINE_PANEL_CHANGES.format(this.block.changes.size())).marginTop(6));
+        }
+        else
+        {
+            this.add(UI.label(UIKeys.WORLD_TIMELINE_PANEL_SIDING_ID).marginTop(6), this.sidingId, this.pickVehicle);
+            this.add(UI.label(UIKeys.WORLD_TIMELINE_PANEL_TARGET_STATION), this.targetStationId);
+            this.add(UI.label(UIKeys.WORLD_TIMELINE_PANEL_DWELL_TIME), this.dwellTimeTicks);
 
-        this.add(UI.label(UIKeys.WORLD_TIMELINE_PANEL_KF_DISPATCH).marginTop(6), this.dispatchTick);
-        this.add(UI.label(UIKeys.WORLD_TIMELINE_PANEL_KF_OPEN_DOORS), this.openDoorsTick);
-        this.add(UI.label(UIKeys.WORLD_TIMELINE_PANEL_KF_CLOSE_DOORS), this.closeDoorsTick);
-        this.add(UI.label(UIKeys.WORLD_TIMELINE_PANEL_KF_HORN), this.hornTick);
-        this.add(this.openSubDopeSheet.marginTop(6));
+            this.add(UI.label(UIKeys.WORLD_TIMELINE_PANEL_KF_DISPATCH).marginTop(6), this.dispatchTick);
+            this.add(UI.label(UIKeys.WORLD_TIMELINE_PANEL_KF_OPEN_DOORS), this.openDoorsTick);
+            this.add(UI.label(UIKeys.WORLD_TIMELINE_PANEL_KF_CLOSE_DOORS), this.closeDoorsTick);
+            this.add(UI.label(UIKeys.WORLD_TIMELINE_PANEL_KF_HORN), this.hornTick);
+            this.add(this.openSubDopeSheet.marginTop(6));
+
+        }
 
         this.fillData();
     }

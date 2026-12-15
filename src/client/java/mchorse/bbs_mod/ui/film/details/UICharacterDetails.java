@@ -97,6 +97,7 @@ public class UICharacterDetails extends UIElement implements IDetailsCover
     private boolean loading;
     private int partsHeight = -1;
     private int bottom = -1;
+    private int inset;
     private boolean dragging;
     private UIElement split;
     private UISection latticeSection;
@@ -279,6 +280,15 @@ public class UICharacterDetails extends UIElement implements IDetailsCover
         return editor == null ? null : editor.getCurrentPropertiesPanel();
     }
 
+    public void setInset(int inset)
+    {
+        if (this.inset != inset)
+        {
+            this.inset = inset;
+            this.partsHeight = -1;
+        }
+    }
+
     private void layout(int height, int bottom)
     {
         if (height == this.partsHeight && bottom == this.bottom)
@@ -292,7 +302,7 @@ public class UICharacterDetails extends UIElement implements IDetailsCover
         int top = CARD_HEIGHT + height + TABS_HEIGHT;
         int rest = bottom > 0 ? HANDLE_HEIGHT : 0;
 
-        this.h(1F, -bottom);
+        this.y(0F, this.inset).h(1F, -bottom - this.inset);
         this.parts.relative(this).y(CARD_HEIGHT).w(1F).h(height);
         this.parts.setVisible(height > 0);
         this.tabs.relative(this).y(CARD_HEIGHT + height).w(1F).h(TABS_HEIGHT);
