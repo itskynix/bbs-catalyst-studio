@@ -45,7 +45,7 @@ public final class WorldTimelineAddonRegistry
             registerOperation(new OperationEntry(
                 "mtr:dispatch_train",
                 ADDON_MTR,
-                CATEGORY_TRANSIT,
+                CATEGORY_ADDONS,
                 WorldEventBlock.TYPE_DISPATCH_TRAIN,
                 UIKeys.WORLD_TIMELINE_CONTEXT_DISPATCH_TRAIN,
                 Icons.DISPATCH_TRAIN,
@@ -56,7 +56,7 @@ public final class WorldTimelineAddonRegistry
             registerOperation(new OperationEntry(
                 "mtr:flight_operation",
                 ADDON_MTR,
-                CATEGORY_FLIGHT,
+                CATEGORY_ADDONS,
                 WorldEventBlock.TYPE_FLIGHT_OPERATION,
                 UIKeys.WORLD_TIMELINE_CONTEXT_FLIGHT_OPERATION,
                 Icons.FLIGHT_OPERATION,
@@ -67,7 +67,7 @@ public final class WorldTimelineAddonRegistry
             registerOperation(new OperationEntry(
                 "mtr:station_doors",
                 ADDON_MTR,
-                CATEGORY_STATION,
+                CATEGORY_ADDONS,
                 WorldEventBlock.TYPE_STATION_DOORS,
                 UIKeys.WORLD_TIMELINE_CONTEXT_STATION_DOORS,
                 Icons.STATION_DOORS,

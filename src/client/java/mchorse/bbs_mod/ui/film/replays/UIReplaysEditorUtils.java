@@ -212,7 +212,19 @@ public class UIReplaysEditorUtils
         new TrackGroup("illusions", L10n.lang("bbs.ui.film.track_groups.illusions"), Icons.FOUR_STAR, 0xb48cff, Set.of(
             "illusions_count", "illusions_spread", "illusions_opacity", "illusions_pattern", "illusions_plane", "illusions_face", "illusions_front", "illusions_back", "illusions_left",
             "illusions_right", "illusions_up", "illusions_down", "illusions_diagonal", "illusions_cumulative", "illusions_fade_out", "illusions_invert_fade", "illusions_offset",
-            "illusions_jitter", "illusions_delay"))
+            "illusions_jitter", "illusions_delay")),
+        new TrackGroup("appearance", L10n.lang("bbs.ui.film.track_groups.appearance"), Icons.VISIBLE, 0x40bfff, Set.of(
+            "visible", "color_overlay", "additive_color", "lighting", "shaderShadow", "render_layer", "render_last", "pickable")),
+        new TrackGroup("transform", L10n.lang("bbs.ui.film.track_groups.transform"), Icons.ORBIT, 0x4cd7e0, Set.of(
+            "transform", "transform_overlay", "anchor", "uiScale")),
+        new TrackGroup("hitbox", L10n.lang("bbs.ui.film.track_groups.hitbox"), Icons.BLOCK, 0xff5a5a, Set.of(
+            "hitbox", "hitboxWidth", "hitboxHeight", "hitboxSneakMultiplier", "hitboxEyeHeight")),
+        new TrackGroup("movement", L10n.lang("bbs.ui.film.track_groups.movement"), Icons.FORWARD, 0x6bd66b, Set.of(
+            "hp", "movement_speed", "step_height", "locomotion_smoothing", "locomotion_time", "orient_to_movement", "use_controller_desired_rotation", "rotation_rate")),
+        new TrackGroup("behavior", L10n.lang("bbs.ui.film.track_groups.behavior"), Icons.PLAYER, 0xffa733, Set.of(
+            "has_ai", "ai_idle_min", "ai_idle_max", "ai_speed", "ai_seed", "ai_avoidance")),
+        new TrackGroup("openables", L10n.lang("bbs.ui.film.track_groups.openables"), Icons.GEAR, 0xb480ff, Set.of(
+            "interactive_openables", "openable_angle", "hold_open_angle", "openable_threshold", "auto_open"))
     );
 
     private static TrackGroup groupOf(UIKeyframeSheet sheet)

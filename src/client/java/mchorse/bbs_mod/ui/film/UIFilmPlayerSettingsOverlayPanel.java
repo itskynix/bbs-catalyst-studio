@@ -26,6 +26,7 @@ public class UIFilmPlayerSettingsOverlayPanel extends UIMessageBarOverlayPanel
     public final UITrackpad xpLevel;
     public final UISliderTrackpad xpProgress;
     public final UITrackpad mobRecordingRadius;
+    public final mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle recordWorldEvents;
 
     public final UIButton recordHotbar;
     public final UIButton applyToPlayer;
@@ -61,6 +62,10 @@ public class UIFilmPlayerSettingsOverlayPanel extends UIMessageBarOverlayPanel
         this.mobRecordingRadius.valueBinding(() -> this.mobRecordingRadius.setValue(this.film.mobRecordingRadius.get()));
         this.mobRecordingRadius.tooltip(UIKeys.FILM_PLAYER_SETTINGS_MOB_RECORDING_RADIUS_TOOLTIP);
 
+        this.recordWorldEvents = new mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle(UIKeys.FILM_PLAYER_SETTINGS_RECORD_WORLD_EVENTS, (b) -> BaseValue.edit(this.film.recordWorldEvents, (value) -> value.set(b.getValue())));
+        this.recordWorldEvents.setValue(this.film.recordWorldEvents.get());
+        this.recordWorldEvents.tooltip(UIKeys.FILM_PLAYER_SETTINGS_RECORD_WORLD_EVENTS_TOOLTIP);
+
         this.recordHotbar = new UIButton(UIKeys.FILM_RECORD_HOTBAR, (b) -> this.recordHotbar());
         this.recordHotbar.tooltip(UIKeys.FILM_RECORD_HOTBAR_TOOLTIP);
         this.recordHotbar.setEnabled(MinecraftClient.getInstance().player != null && film.getFirstPersonReplay() != null);
@@ -74,6 +79,7 @@ public class UIFilmPlayerSettingsOverlayPanel extends UIMessageBarOverlayPanel
             UI.labelRow(UIKeys.FILM_PLAYER_SETTINGS_XP_LEVEL, this.xpLevel),
             UI.labelRow(UIKeys.FILM_PLAYER_SETTINGS_XP_PROGRESS, this.xpProgress),
             UI.labelRow(UIKeys.FILM_PLAYER_SETTINGS_MOB_RECORDING_RADIUS, this.mobRecordingRadius),
+            this.recordWorldEvents,
             UI.row(this.recordHotbar, this.applyToPlayer).marginTop(UIConstants.SECTION_GAP)
         );
         this.editor.relative(this.content).x(6).w(1F, -12).y(6).hTo(this.bar.area, -6);

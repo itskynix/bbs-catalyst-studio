@@ -43,6 +43,7 @@ public class WorldBlockChangeMixin
             return;
         }
 
+        mchorse.bbs_mod.film.WorldChangeRecorder.onBlockChanged(world, pos, oldState, newState);
         BlockShadowCache.invalidateChange(world, pos, oldState, newState);
 
         NbtCompound toNbt = null;

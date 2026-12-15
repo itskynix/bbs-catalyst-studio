@@ -859,6 +859,14 @@ public class UIKeys
     public static final IKey FILM_OPEN_REPLAY_EDITOR = L10n.lang("bbs.ui.film.open_replay_editor");
     public static final IKey FILM_OPEN_POV_EDITOR = L10n.lang("bbs.ui.film.open_pov_editor");
     public static final IKey FILM_OPEN_WORLD_EDITOR = L10n.lang("bbs.ui.film.open_world_editor");
+    public static final IKey FILM_DETAILS_CLIP = L10n.lang("bbs.ui.film.details_mode.clip");
+    public static final IKey FILM_DETAILS_CHARACTER = L10n.lang("bbs.ui.film.details_mode.character");
+    public static final IKey FILM_DETAILS_KEYFRAME = L10n.lang("bbs.ui.film.details_mode.keyframe");
+    public static final IKey FILM_TIMELINE_CAMERA = L10n.lang("bbs.ui.film.timeline_title.camera");
+    public static final IKey FILM_TIMELINE_CHARACTER = L10n.lang("bbs.ui.film.timeline_title.character");
+    public static final IKey FILM_TIMELINE_ACTION = L10n.lang("bbs.ui.film.timeline_title.action");
+    public static final IKey FILM_TIMELINE_POV = L10n.lang("bbs.ui.film.timeline_title.pov");
+    public static final IKey FILM_TIMELINE_WORLD = L10n.lang("bbs.ui.film.timeline_title.world");
     public static final IKey WORLD_TIMELINE_EMPTY_ADD = L10n.lang("bbs.ui.world.timeline.empty_add");
     public static final IKey WORLD_TIMELINE_EMPTY_PICK = L10n.lang("bbs.ui.world.timeline.empty_pick");
     public static final IKey WORLD_TIMELINE_CONTEXT_MTR_OPERATIONS = L10n.lang("bbs.ui.world.timeline.context.mtr_operations");
@@ -891,6 +899,8 @@ public class UIKeys
     public static final IKey WORLD_TIMELINE_MENU_TAB_ADDONS = L10n.lang("bbs.ui.world.menu.tab_addons");
     public static final IKey WORLD_TIMELINE_MENU_ALL_ADDONS = L10n.lang("bbs.ui.world.menu.all_addons");
     public static final IKey WORLD_TIMELINE_MENU_ADDON_MTR = L10n.lang("bbs.ui.world.menu.addon_mtr");
+    public static final IKey WORLD_TIMELINE_MENU_EMPTY = L10n.lang("bbs.ui.world.menu.empty");
+    public static final IKey WORLD_TIMELINE_PANEL_CHANGES = L10n.lang("bbs.ui.world.panel.changes");
     public static final IKey FILM_RECORDING = L10n.lang("bbs.ui.film.recording");
     public static final IKey FILM_RENDER_AUDIO = L10n.lang("bbs.ui.film.render_audio");
     public static final IKey FILM_RENDER_AUDIO_ERROR = L10n.lang("bbs.ui.film.render_audio.error");
@@ -911,6 +921,8 @@ public class UIKeys
     public static final IKey FILM_PLAYER_SETTINGS_XP_PROGRESS = L10n.lang("bbs.ui.film.player_settings.xp_progress");
     public static final IKey FILM_PLAYER_SETTINGS_MOB_RECORDING_RADIUS = L10n.lang("bbs.ui.film.player_settings.mob_recording_radius");
     public static final IKey FILM_PLAYER_SETTINGS_MOB_RECORDING_RADIUS_TOOLTIP = L10n.lang("bbs.ui.film.player_settings.mob_recording_radius_tooltip");
+    public static final IKey FILM_PLAYER_SETTINGS_RECORD_WORLD_EVENTS = L10n.lang("bbs.ui.film.player_settings.record_world_events");
+    public static final IKey FILM_PLAYER_SETTINGS_RECORD_WORLD_EVENTS_TOOLTIP = L10n.lang("bbs.ui.film.player_settings.record_world_events_tooltip");
     public static final IKey FILM_APPLY_PLAYER_SETTINGS_TO_PLAYER = L10n.lang("bbs.ui.film.apply_player_settings_to_player");
     public static final IKey FILM_RECORD_HOTBAR = L10n.lang("bbs.ui.film.record_hotbar");
     public static final IKey FILM_RECORD_HOTBAR_TOOLTIP = L10n.lang("bbs.ui.film.record_hotbar_tooltip");

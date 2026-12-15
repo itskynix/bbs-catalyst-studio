@@ -11,6 +11,7 @@ public class DanceTracker
     private static final int SHADES = 4;
     private static final float LIKENESS = 0.3F;
     private static final float MARGIN = 0.05F;
+    private static final float DUPLICATE = 0.55F;
 
     private final Slot[] slots;
 
@@ -258,12 +259,25 @@ public class DanceTracker
             int s = (int) pair[1];
             int c = (int) pair[2];
 
-            if (result[s] == null && !taken[c])
+            if (result[s] == null && !taken[c] && !duplicate(result, candidates.get(c).box))
             {
                 result[s] = candidates.get(c).box;
                 taken[c] = true;
             }
         }
+    }
+
+    private static boolean duplicate(float[][] result, float[] box)
+    {
+        for (float[] other : result)
+        {
+            if (other != null && overlap(other, box) > DUPLICATE)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private boolean confusable(int index, Candidate candidate, float unlike)
@@ -470,6 +484,30 @@ public class DanceTracker
         public List<float[]> getBoxes()
         {
             return this.boxes;
+        }
+
+        public Sight without(List<float[]> claimed, float limit)
+        {
+            List<float[]> freeBoxes = new ArrayList<>();
+            List<float[]> freeLooks = new ArrayList<>();
+
+            for (int i = 0; i < this.boxes.size(); i++)
+            {
+                boolean taken = false;
+
+                for (float[] other : claimed)
+                {
+                    taken |= overlap(this.boxes.get(i), other) > limit;
+                }
+
+                if (!taken)
+                {
+                    freeBoxes.add(this.boxes.get(i));
+                    freeLooks.add(this.looks.get(i));
+                }
+            }
+
+            return new Sight(freeBoxes, freeLooks, this.cut);
         }
 
         public boolean isCut()

@@ -11,6 +11,7 @@ import java.util.List;
 public class WorldTimeline extends BaseValue
 {
     private static IMtrWorldBridge mtrBridge;
+    private static IWorldChangeBridge changeBridge;
 
     public final List<WorldEventBlock> blocks = new ArrayList<>();
 
@@ -27,6 +28,11 @@ public class WorldTimeline extends BaseValue
     public static void setMtrBridge(IMtrWorldBridge bridge)
     {
         mtrBridge = bridge;
+    }
+
+    public static void setChangeBridge(IWorldChangeBridge bridge)
+    {
+        changeBridge = bridge;
     }
 
     public static IMtrWorldBridge getMtrBridge()
@@ -59,7 +65,18 @@ public class WorldTimeline extends BaseValue
         }
 
         this.preNotify();
-        block.onScrubBeforeStart(mtrBridge);
+        if (block.isWorldEvent())
+        {
+            if (changeBridge != null)
+            {
+                changeBridge.reset(block);
+            }
+        }
+        else
+        {
+            block.onScrubBeforeStart(mtrBridge);
+        }
+
         this.blocks.remove(block);
         this.postNotify();
     }
@@ -81,7 +98,7 @@ public class WorldTimeline extends BaseValue
 
     public void apply(float tick)
     {
-        if (this.blocks.isEmpty() || mtrBridge == null)
+        if (this.blocks.isEmpty())
         {
             return;
         }
@@ -89,6 +106,21 @@ public class WorldTimeline extends BaseValue
         for (WorldEventBlock block : this.blocks)
         {
             if (block == null)
+            {
+                continue;
+            }
+
+            if (block.isWorldEvent())
+            {
+                if (changeBridge != null)
+                {
+                    changeBridge.apply(block, tick);
+                }
+
+                continue;
+            }
+
+            if (mtrBridge == null)
             {
                 continue;
             }
@@ -119,14 +151,21 @@ public class WorldTimeline extends BaseValue
 
     public void resetAll()
     {
-        if (mtrBridge == null)
-        {
-            return;
-        }
-
         for (WorldEventBlock block : this.blocks)
         {
-            if (block != null)
+            if (block == null)
+            {
+                continue;
+            }
+
+            if (block.isWorldEvent())
+            {
+                if (changeBridge != null)
+                {
+                    changeBridge.reset(block);
+                }
+            }
+            else if (mtrBridge != null)
             {
                 block.onScrubBeforeStart(mtrBridge);
             }
@@ -213,6 +252,13 @@ public class WorldTimeline extends BaseValue
         {
             this.blocks.clear();
         }
+    }
+
+    public interface IWorldChangeBridge
+    {
+        void apply(WorldEventBlock block, float tick);
+
+        void reset(WorldEventBlock block);
     }
 
     public interface IMtrWorldBridge

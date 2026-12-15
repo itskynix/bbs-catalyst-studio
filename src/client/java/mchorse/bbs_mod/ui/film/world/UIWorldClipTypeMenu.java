@@ -21,7 +21,10 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.function.BooleanSupplier;
 import java.util.Locale;
 import java.util.function.Consumer;
 
@@ -29,42 +32,19 @@ public class UIWorldClipTypeMenu extends UIContextMenu
 {
     private static final int MENU_WIDTH = 240;
     private static final int MAX_MENU_HEIGHT = 270;
-    private static final int TAB_HEIGHT = 22;
+    private static final int TOP_HEIGHT = 22;
     private static final int SEARCH_HEIGHT = 20;
-    private static final int ADDON_BAR_HEIGHT = 20;
     private static final int ROW_HEIGHT = 20;
 
-    private static final Icon[] TAB_ICONS = new Icon[]
-    {
-        Icons.FORWARD,
-        Icons.PLANE,
-        Icons.TIME,
-        Icons.POSE
-    };
-
-    private static final IKey[] TAB_LABELS = new IKey[]
-    {
-        UIKeys.WORLD_TIMELINE_MENU_TAB_TRANSIT,
-        UIKeys.WORLD_TIMELINE_MENU_TAB_FLIGHT,
-        UIKeys.WORLD_TIMELINE_MENU_TAB_STATION,
-        UIKeys.WORLD_TIMELINE_MENU_TAB_ADDONS
-    };
-
-    private static int lastSelectedTab = WorldTimelineAddonRegistry.CATEGORY_TRANSIT;
-    private static String lastSelectedAddonId = "";
+    private static final Set<String> COLLAPSED = new HashSet<>();
 
     private final Consumer<WorldTimelineAddonRegistry.OperationEntry> callback;
     private final Runnable onBack;
 
     private UITextbox searchBox;
     private UIScrollView scrollArea;
-    private UIElement addonFilterBar;
-    private UIButton addonFilterButton;
 
-    private int activeTab;
-    private String activeAddonId;
     private String searchQuery = "";
-    private final List<UICategoryTab> tabButtons = new ArrayList<>();
 
     public UIWorldClipTypeMenu(Consumer<WorldTimelineAddonRegistry.OperationEntry> callback)
     {
@@ -77,37 +57,19 @@ public class UIWorldClipTypeMenu extends UIContextMenu
 
         this.callback = callback;
         this.onBack = onBack;
-        this.activeTab = lastSelectedTab;
-        this.activeAddonId = lastSelectedAddonId;
 
         WorldTimelineAddonRegistry.ensureInitialized();
 
-        int backW = this.onBack != null ? TAB_HEIGHT : 0;
+        int backW = this.onBack != null ? TOP_HEIGHT : 0;
 
         if (this.onBack != null)
         {
             UIIcon back = new UIIcon(Icons.ARROW_LEFT, (b) -> this.onBack.run());
 
             back.tooltip(UIKeys.GENERAL_BACK);
-            back.relative(this).x(0).y(0).w(backW).h(TAB_HEIGHT);
+            back.relative(this).x(0).y(0).w(backW).h(TOP_HEIGHT);
             this.add(back);
         }
-
-        UIElement tabStrip = UI.row(0);
-
-        tabStrip.relative(this).x(backW).y(0).w(1F, -backW).h(TAB_HEIGHT);
-
-        for (int i = 0; i < TAB_ICONS.length; i++)
-        {
-            final int tabIdx = i;
-            UICategoryTab tab = new UICategoryTab(TAB_ICONS[i], TAB_LABELS[i], () -> this.selectTab(tabIdx));
-
-            tab.h(TAB_HEIGHT);
-            this.tabButtons.add(tab);
-            tabStrip.add(tab);
-        }
-
-        this.add(tabStrip);
 
         this.searchBox = new UITextbox(100, (text) ->
         {
@@ -115,147 +77,83 @@ public class UIWorldClipTypeMenu extends UIContextMenu
             this.rebuildList();
         });
         this.searchBox.placeholder(L10n.lang("bbs.ui.camera.fx.search"));
-        this.searchBox.relative(this).x(4).y(TAB_HEIGHT + 2).w(1F, -8).h(SEARCH_HEIGHT);
+        this.searchBox.relative(this).x(backW + 4).y(1).w(1F, -backW - 8).h(SEARCH_HEIGHT);
         this.add(this.searchBox);
 
-        this.addonFilterBar = new UIElement();
-        this.addonFilterBar.relative(this).x(4).y(TAB_HEIGHT + SEARCH_HEIGHT + 4).w(1F, -8).h(ADDON_BAR_HEIGHT);
-
-        this.addonFilterButton = new UIButton(this.getSelectedAddonLabel(), (b) -> this.cycleAddonFilter());
-        this.addonFilterButton.full(this.addonFilterBar);
-        this.addonFilterBar.add(this.addonFilterButton);
-        this.add(this.addonFilterBar);
-
         this.scrollArea = UI.scrollView(2, 4);
-        this.scrollArea.relative(this).x(0).w(1F);
+        this.scrollArea.relative(this).x(0).y(TOP_HEIGHT + 2).w(1F).h(1F, -TOP_HEIGHT - 2);
         this.add(this.scrollArea);
 
-        this.updateTabVisuals();
         this.rebuildList();
-    }
-
-    private IKey getSelectedAddonLabel()
-    {
-        if (this.activeAddonId != null && !this.activeAddonId.isEmpty())
-        {
-            for (WorldTimelineAddonRegistry.AddonDescriptor addon : WorldTimelineAddonRegistry.getAddons())
-            {
-                if (this.activeAddonId.equals(addon.id))
-                {
-                    return addon.title;
-                }
-            }
-        }
-
-        return UIKeys.WORLD_TIMELINE_MENU_ALL_ADDONS;
-    }
-
-    private void cycleAddonFilter()
-    {
-        List<WorldTimelineAddonRegistry.AddonDescriptor> addons = WorldTimelineAddonRegistry.getAddons();
-
-        if (addons.isEmpty())
-        {
-            this.activeAddonId = "";
-        }
-        else if (this.activeAddonId == null || this.activeAddonId.isEmpty())
-        {
-            this.activeAddonId = addons.get(0).id;
-        }
-        else
-        {
-            int idx = -1;
-
-            for (int i = 0; i < addons.size(); i++)
-            {
-                if (this.activeAddonId.equals(addons.get(i).id))
-                {
-                    idx = i;
-                    break;
-                }
-            }
-
-            if (idx >= 0 && idx + 1 < addons.size())
-            {
-                this.activeAddonId = addons.get(idx + 1).id;
-            }
-            else
-            {
-                this.activeAddonId = "";
-            }
-        }
-
-        lastSelectedAddonId = this.activeAddonId;
-        this.addonFilterButton.label = this.getSelectedAddonLabel();
-        this.rebuildList();
-        UIUtils.playClick();
-    }
-
-    private void selectTab(int tabIdx)
-    {
-        this.activeTab = tabIdx;
-        lastSelectedTab = tabIdx;
-        this.updateTabVisuals();
-        this.rebuildList();
-        UIUtils.playClick();
-    }
-
-    private void updateTabVisuals()
-    {
-        for (int i = 0; i < this.tabButtons.size(); i++)
-        {
-            this.tabButtons.get(i).setActive(i == this.activeTab);
-        }
-
-        boolean showAddonBar = this.activeTab == WorldTimelineAddonRegistry.CATEGORY_ADDONS && this.searchQuery.isEmpty();
-
-        this.addonFilterBar.setVisible(showAddonBar);
-        this.addonFilterButton.label = this.getSelectedAddonLabel();
     }
 
     private void rebuildList()
     {
         this.scrollArea.removeAll();
 
-        boolean showAddonBar = this.activeTab == WorldTimelineAddonRegistry.CATEGORY_ADDONS && this.searchQuery.isEmpty();
+        boolean searching = !this.searchQuery.isEmpty();
+        int shown = 0;
 
-        this.addonFilterBar.setVisible(showAddonBar);
-
-        int topPad = TAB_HEIGHT + SEARCH_HEIGHT + 4 + (showAddonBar ? ADDON_BAR_HEIGHT + 4 : 0);
-
-        this.scrollArea.y(topPad).h(1F, -topPad);
-
-        List<WorldTimelineAddonRegistry.OperationEntry> allEntries = this.searchQuery.isEmpty()
-            ? WorldTimelineAddonRegistry.getOperationsForTab(this.activeTab, this.activeAddonId)
-            : WorldTimelineAddonRegistry.getOperations();
-
-        for (WorldTimelineAddonRegistry.OperationEntry entry : allEntries)
+        for (WorldTimelineAddonRegistry.AddonDescriptor addon : WorldTimelineAddonRegistry.getAddons())
         {
-            String name = entry.title.get();
+            List<WorldTimelineAddonRegistry.OperationEntry> entries = new ArrayList<>();
 
-            if (!this.searchQuery.isEmpty())
+            for (WorldTimelineAddonRegistry.OperationEntry entry : WorldTimelineAddonRegistry.getOperationsForTab(WorldTimelineAddonRegistry.CATEGORY_ADDONS, addon.id))
             {
-                boolean matchesName = name.toLowerCase(Locale.ROOT).contains(this.searchQuery);
-                boolean matchesId = entry.id.toLowerCase(Locale.ROOT).contains(this.searchQuery);
-
-                if (!matchesName && !matchesId)
+                if (searching)
                 {
-                    continue;
+                    String name = entry.title.get().toLowerCase(Locale.ROOT);
+
+                    if (!name.contains(this.searchQuery) && !entry.id.toLowerCase(Locale.ROOT).contains(this.searchQuery))
+                    {
+                        continue;
+                    }
                 }
+
+                entries.add(entry);
             }
 
-            UIOperationRow row = new UIOperationRow(entry, () ->
+            if (entries.isEmpty())
             {
-                if (this.callback != null)
+                continue;
+            }
+
+            this.scrollArea.add(new UIAddonHeader(addon, () -> !COLLAPSED.contains(addon.id) || searching, () ->
+            {
+                if (!COLLAPSED.remove(addon.id))
                 {
-                    this.callback.accept(entry);
+                    COLLAPSED.add(addon.id);
                 }
 
-                this.removeFromParent();
+                this.rebuildList();
                 UIUtils.playClick();
-            });
+            }));
+            shown++;
 
-            this.scrollArea.add(row);
+            if (COLLAPSED.contains(addon.id) && !searching)
+            {
+                continue;
+            }
+
+            for (WorldTimelineAddonRegistry.OperationEntry entry : entries)
+            {
+                this.scrollArea.add(new UIOperationRow(entry, () ->
+                {
+                    if (this.callback != null)
+                    {
+                        this.callback.accept(entry);
+                    }
+
+                    this.removeFromParent();
+                    UIUtils.playClick();
+                }));
+                shown++;
+            }
+        }
+
+        if (shown == 0)
+        {
+            this.scrollArea.add(new UIEmptyRow());
         }
 
         this.resize();
@@ -264,17 +162,15 @@ public class UIWorldClipTypeMenu extends UIContextMenu
     @Override
     public boolean isEmpty()
     {
-        return WorldTimelineAddonRegistry.getOperations().isEmpty();
+        return false;
     }
 
     @Override
     public void setMouse(UIContext context)
     {
-        boolean showAddonBar = this.activeTab == WorldTimelineAddonRegistry.CATEGORY_ADDONS && this.searchQuery.isEmpty();
-        int headerH = TAB_HEIGHT + SEARCH_HEIGHT + (showAddonBar ? ADDON_BAR_HEIGHT + 4 : 0) + 12;
-        int itemCount = this.scrollArea.getChildren().size();
-        int contentH = headerH + itemCount * (ROW_HEIGHT + 2);
-        int finalH = Math.min(MAX_MENU_HEIGHT, Math.max(100, contentH));
+        int itemCount = Math.max(1, this.scrollArea.getChildren().size());
+        int contentH = TOP_HEIGHT + 12 + itemCount * (ROW_HEIGHT + 2);
+        int finalH = Math.min(MAX_MENU_HEIGHT, Math.max(70, contentH));
 
         this.xy(context.mouseX(), context.mouseY()).w(MENU_WIDTH).h(finalH).bounds(context.menu.overlay, 5);
     }
@@ -298,29 +194,46 @@ public class UIWorldClipTypeMenu extends UIContextMenu
     {
         super.renderBackground(context);
 
-        int lineY = this.area.y + TAB_HEIGHT;
+        int lineY = this.area.y + TOP_HEIGHT;
 
         context.batcher.box(this.area.x, lineY, this.area.ex(), lineY + 1, Colors.A50);
     }
 
-    private static class UICategoryTab extends UIElement
+    private static class UIEmptyRow extends UIElement
     {
-        private final Icon icon;
-        private final Runnable onClick;
-        private boolean active;
-
-        public UICategoryTab(Icon icon, IKey tooltip, Runnable onClick)
+        public UIEmptyRow()
         {
             super();
 
-            this.icon = icon;
-            this.onClick = onClick;
-            this.tooltip(tooltip);
+            this.h(ROW_HEIGHT * 2);
         }
 
-        public void setActive(boolean active)
+        @Override
+        public void render(UIContext context)
         {
-            this.active = active;
+            FontRenderer font = context.batcher.getFont();
+            String label = font.limitToWidth(UIKeys.WORLD_TIMELINE_MENU_EMPTY.get(), this.area.w - 16);
+
+            context.batcher.textShadow(label, this.area.x + 8, this.area.my() - font.getHeight() / 2, Colors.GRAY);
+
+            super.render(context);
+        }
+    }
+
+    private static class UIAddonHeader extends UIElement
+    {
+        private final WorldTimelineAddonRegistry.AddonDescriptor addon;
+        private final BooleanSupplier expanded;
+        private final Runnable toggle;
+
+        public UIAddonHeader(WorldTimelineAddonRegistry.AddonDescriptor addon, BooleanSupplier expanded, Runnable toggle)
+        {
+            super();
+
+            this.addon = addon;
+            this.expanded = expanded;
+            this.toggle = toggle;
+            this.h(ROW_HEIGHT);
         }
 
         @Override
@@ -328,7 +241,7 @@ public class UIWorldClipTypeMenu extends UIContextMenu
         {
             if (this.area.isInside(context) && context.mouseButton == 0)
             {
-                this.onClick.run();
+                this.toggle.run();
 
                 return true;
             }
@@ -340,21 +253,13 @@ public class UIWorldClipTypeMenu extends UIContextMenu
         public void render(UIContext context)
         {
             boolean hovered = this.area.isInside(context);
+            FontRenderer font = context.batcher.getFont();
             int primary = BBSSettings.primaryColor.get();
 
-            if (this.active)
-            {
-                RoundedDraw.fill(context.batcher, this.area.x + 2, this.area.y + 2, this.area.ex() - 2, this.area.ey() - 2, 4, RoundedDraw.ALL, Colors.setA(primary, 0.25F));
-                context.batcher.box(this.area.x + 6, this.area.ey() - 3, this.area.ex() - 6, this.area.ey() - 1, Colors.A100 | primary);
-            }
-            else if (hovered)
-            {
-                RoundedDraw.fill(context.batcher, this.area.x + 2, this.area.y + 2, this.area.ex() - 2, this.area.ey() - 2, 4, RoundedDraw.ALL, Colors.setA(Colors.WHITE, 0.08F));
-            }
-
-            int iconColor = this.active ? Colors.WHITE : (hovered ? Colors.LIGHTEST_GRAY : Colors.GRAY);
-
-            context.batcher.icon(this.icon, iconColor, this.area.mx(), this.area.my(), 0.5F, 0.5F);
+            context.batcher.box(this.area.x + 2, this.area.y + 1, this.area.ex() - 2, this.area.ey() - 1, Colors.setA(primary, hovered ? 0.35F : 0.22F));
+            context.batcher.icon(this.addon.icon, Colors.WHITE, this.area.x + 12, this.area.my(), 0.5F, 0.5F);
+            context.batcher.textShadow(font.limitToWidth(this.addon.title.get(), Math.max(20, this.area.w - 52)), this.area.x + 24, this.area.my() - font.getHeight() / 2, Colors.WHITE);
+            context.batcher.icon(this.expanded.getAsBoolean() ? Icons.ARROW_DOWN : Icons.ARROW_RIGHT, Colors.LIGHTEST_GRAY, this.area.ex() - 12, this.area.my(), 0.5F, 0.5F);
 
             super.render(context);
         }

@@ -37,7 +37,6 @@ import java.util.function.Consumer;
 
 public class UIClipsPanel extends UITimelinePanel implements IUIClipsDelegate
 {
-    private static final int HEADER_HEIGHT = 18;
     private static final int GUTTER_WIDTH = 52;
 
     public UIClips clips;
@@ -51,28 +50,27 @@ public class UIClipsPanel extends UITimelinePanel implements IUIClipsDelegate
         this.filmPanel = panel;
         this.clips = new UIClips(this, factory);
 
-        this.clips.relative(this).x(GUTTER_WIDTH).y(HEADER_HEIGHT).w(1F, -GUTTER_WIDTH).h(1F, -HEADER_HEIGHT);
+        this.clips.relative(this).x(GUTTER_WIDTH).w(1F, -GUTTER_WIDTH).h(1F);
         this.add(new UIRenderable(this::renderFrame), this.clips);
     }
 
     private void renderFrame(UIContext context)
     {
-        if (!this.clips.isVisible() || this.clips.getClips() == null)
+        if (!this.clips.isVisible())
         {
             return;
         }
 
         Area timeline = this.clips.area;
-        Area header = new Area(timeline.x - GUTTER_WIDTH, timeline.y - HEADER_HEIGHT, timeline.w + GUTTER_WIDTH, HEADER_HEIGHT);
-
-        context.batcher.box(header.x, header.y, header.ex(), timeline.ey(), BBSSettings.deepSurface());
-        SlantedShapes.header(context, header, Icons.TIME, L10n.lang("bbs.ui.film.timeline.title").get(), HEADER_HEIGHT);
-
         FontRenderer font = context.batcher.getFont();
-        float cursor = this.getTimelineCursor(context.getTransition());
-        String time = this.formatCursorLabel(cursor, this.getTimelineDuration(this.clips.getClips()));
+        int gutter = timeline.x - GUTTER_WIDTH;
 
-        context.batcher.text(time, header.ex() - font.getWidth(time) - 6, header.y + (HEADER_HEIGHT - font.getHeight()) / 2 + 1, Colors.LIGHTEST_GRAY);
+        context.batcher.box(gutter, timeline.y, timeline.x, timeline.ey(), BBSSettings.deepSurface());
+
+        if (this.clips.getClips() == null)
+        {
+            return;
+        }
 
         if (this.clips.hasEmbeddedView())
         {
@@ -83,7 +81,7 @@ public class UIClipsPanel extends UITimelinePanel implements IUIClipsDelegate
         int height = this.clips.toLayerY(0) - this.clips.toLayerY(1);
         String key = "bbs.ui.film.timeline.layer";
 
-        context.batcher.clip(header.x, top, GUTTER_WIDTH, timeline.ey() - top, context);
+        context.batcher.clip(gutter, top, GUTTER_WIDTH, timeline.ey() - top, context);
 
         for (int layer = 0; height > 0; layer++)
         {
@@ -98,8 +96,13 @@ public class UIClipsPanel extends UITimelinePanel implements IUIClipsDelegate
             {
                 String label = L10n.lang(key).format(layer + 1).get();
 
-                context.batcher.box(header.x, y + height - 1, timeline.x, y + height, Colors.setA(Colors.WHITE, 0.06F));
-                context.batcher.text(label, header.x + 5, y + (height - font.getHeight()) / 2 + 1, Colors.LIGHTEST_GRAY);
+                if (layer % 2 != 0)
+                {
+                    context.batcher.box(gutter, y, timeline.x, y + height, BBSSettings.baseSurface());
+                }
+
+                context.batcher.box(gutter, y + height - 1, timeline.x, y + height, Colors.setA(Colors.WHITE, 0.06F));
+                context.batcher.text(label, gutter + 5, y + (height - font.getHeight()) / 2 + 1, Colors.LIGHTEST_GRAY);
             }
         }
 

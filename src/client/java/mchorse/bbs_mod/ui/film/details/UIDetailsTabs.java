@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.film.details;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -36,6 +37,8 @@ public class UIDetailsTabs extends UIElement
     private final List<Icon> icons = new ArrayList<>();
     private final IntConsumer callback;
 
+    private ValueInt styleValue;
+    private int fixedStyle = -1;
     private int current;
     private float scroll;
     private int target;
@@ -48,6 +51,66 @@ public class UIDetailsTabs extends UIElement
         this.callback = callback;
 
         this.context(this::fillMenu);
+    }
+
+    public UIDetailsTabs style(int style)
+    {
+        this.fixedStyle = style;
+
+        return this;
+    }
+
+    public UIDetailsTabs style(ValueInt style)
+    {
+        this.styleValue = style;
+
+        return this;
+    }
+
+    private int style()
+    {
+        if (this.fixedStyle >= 0)
+        {
+            return this.fixedStyle;
+        }
+
+        return (this.styleValue == null ? BBSSettings.detailsTabStyle : this.styleValue).get();
+    }
+
+    public void setCurrent(int index)
+    {
+        int clamped = Math.max(0, Math.min(index, this.titles.size() - 1));
+
+        if (clamped != this.current)
+        {
+            this.current = clamped;
+            this.reveal = true;
+        }
+    }
+
+    public int preferredWidth(FontRenderer font)
+    {
+        int style = this.style();
+        int total = 0;
+
+        for (int i = 0; i < this.titles.size(); i++)
+        {
+            int width = SLANT * 2;
+
+            if (style != TITLE_ONLY)
+            {
+                width += ICON;
+            }
+
+            if (style != ICON_ONLY)
+            {
+                width += font.getWidth(this.titles.get(i).get()) + (style == ICON_AND_TITLE ? 3 : 0);
+            }
+
+            total += width;
+        }
+
+        return total;
     }
 
     public void addTab(IKey title, Icon icon)
@@ -82,6 +145,11 @@ public class UIDetailsTabs extends UIElement
 
     private void fillMenu(ContextMenuManager menu)
     {
+        if (this.fixedStyle >= 0)
+        {
+            return;
+        }
+
         this.addStyle(menu, ICON_ONLY, Icons.IMAGE, "icon_only");
         this.addStyle(menu, ICON_AND_TITLE, Icons.PROPERTIES, "both");
         this.addStyle(menu, TITLE_ONLY, Icons.FONT, "title_only");
@@ -89,9 +157,9 @@ public class UIDetailsTabs extends UIElement
 
     private void addStyle(ContextMenuManager menu, int style, Icon icon, String key)
     {
-        menu.action(icon, L10n.lang("bbs.ui.film.character.tabs." + key), BBSSettings.detailsTabStyle.get() == style, () ->
+        menu.action(icon, L10n.lang("bbs.ui.film.character.tabs." + key), this.style() == style, () ->
         {
-            BBSSettings.detailsTabStyle.set(style);
+            (this.styleValue == null ? BBSSettings.detailsTabStyle : this.styleValue).set(style);
 
             this.reveal = true;
         });
@@ -101,7 +169,7 @@ public class UIDetailsTabs extends UIElement
     {
         FontRenderer font = this.getContext().batcher.getFont();
         int count = this.titles.size();
-        int style = BBSSettings.detailsTabStyle.get();
+        int style = this.style();
         int[] widths = new int[count];
         int total = 0;
         int widest = 0;
@@ -261,7 +329,7 @@ public class UIDetailsTabs extends UIElement
     {
         int index = -1;
 
-        if (BBSSettings.detailsTabStyle.get() == ICON_ONLY && this.area.isInside(context))
+        if (this.style() == ICON_ONLY && this.area.isInside(context))
         {
             index = this.getTabAt(context.mouseX, context.mouseY, edges);
         }
@@ -287,7 +355,7 @@ public class UIDetailsTabs extends UIElement
         boolean first = index == 0;
         boolean last = index == this.titles.size() - 1;
         boolean active = index == this.current;
-        int style = BBSSettings.detailsTabStyle.get();
+        int style = this.style();
         boolean themed = this.isThemed();
         int start = first || themed ? x1 : x1 - SLANT / 2;
         int end = last || themed ? x2 : x2 - SLANT / 2;
