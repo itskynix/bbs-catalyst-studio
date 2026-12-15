@@ -54,6 +54,12 @@ tasks.named('runClient', JavaExec) {
 
 apply from: rootProject.file("versions/${project.name}/build.gradle")
 
+configurations {
+	onnxBundle {
+		transitive = false
+	}
+}
+
 def buildStage = (project.findProperty("stage") ?: "PUBLIC").toString().trim().toUpperCase()
 
 if (!["TESTER", "DEVELOPMENT", "PRIVATE", "UNDERRATING", "PUBLIC"].contains(buildStage)) {
@@ -64,6 +70,9 @@ if (!["TESTER", "DEVELOPMENT", "PRIVATE", "UNDERRATING", "PUBLIC"].contains(buil
 dependencies {
 	modImplementation "org.anarres:jcpp:1.4.14"
 	modImplementation "io.github.douira:glsl-transformer:2.0.0-pre13"
+
+	implementation "com.microsoft.onnxruntime:onnxruntime:1.24.3"
+	onnxBundle "com.microsoft.onnxruntime:onnxruntime:1.24.3"
 
 	implementation "javazoom:jlayer:1.0.1"
 	include "javazoom:jlayer:1.0.1"
@@ -183,6 +192,11 @@ java {
 jar {
 	from(rootProject.file("LICENSE.md")) {
 		rename { "${it}_${project.base.archivesName.get()}"}
+	}
+	from({ configurations.onnxBundle.collect { zipTree(it) } }) {
+		include "ai/onnxruntime/**"
+		exclude { it.path.startsWith("ai/onnxruntime/native/") && !it.directory && !it.path.endsWith("win-x64/onnxruntime4j_jni.dll") }
+		includeEmptyDirs = false
 	}
 }
 
