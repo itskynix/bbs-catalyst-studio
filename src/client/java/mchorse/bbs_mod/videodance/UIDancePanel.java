@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.videodance;
 
+import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.audio.SoundBuffer;
@@ -15,10 +16,12 @@ import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
+import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.settings.ui.UISettingsOverlayPanel;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -84,11 +87,9 @@ public class UIDancePanel extends UIOverlayPanel
     private final UITrackpad from;
     private final UITrackpad length;
     private final UITrackpad tick;
-    private final UIToggle faceCamera;
-    private final UIToggle walk;
-    private final UIToggle simplify;
-    private final UIToggle camera;
     private final UIToggle onlyNew;
+    private final UIButton settingsButton;
+    private boolean walking = BBSSettings.danceWalk.get();
     private final UIButton copyButton;
     private final UIIcon playIcon;
     private final UIButton bones;
@@ -155,20 +156,15 @@ public class UIDancePanel extends UIOverlayPanel
 
         this.manualTools = UI.column(2, dropPin, clearPins);
 
-        this.faceCamera = new UIToggle(L10n.lang("bbs.ui.video_dance.face_camera"), true, (b) -> {});
-        this.walk = new UIToggle(L10n.lang("bbs.ui.video_dance.walk"), true, (b) -> this.rebuildAll());
-        this.simplify = new UIToggle(L10n.lang("bbs.ui.video_dance.simplify"), true, (b) -> {});
-        this.camera = new UIToggle(L10n.lang("bbs.ui.video_dance.camera"), false, (b) -> {});
-        this.onlyNew = new UIToggle(L10n.lang("bbs.ui.video_dance.only_new"), true, (b) -> {});
+        this.onlyNew = new UIToggle(L10n.lang("bbs.ui.video_dance.only_new"), BBSSettings.danceOnlyNew.get(), (b) -> BBSSettings.danceOnlyNew.set(b.getValue()));
+        this.settingsButton = new UIButton(L10n.lang("bbs.ui.video_dance.open_settings"), (b) -> this.openSettings());
+        this.settingsButton.h(18);
+        this.settingsButton.tooltip(L10n.lang("bbs.ui.video_dance.open_settings_tooltip"));
         this.onlyNew.tooltip(L10n.lang("bbs.ui.video_dance.only_new_tooltip"));
         this.onlyNew.setVisible(false);
         this.copyButton = new UIButton(L10n.lang("bbs.ui.video_dance.copy_script"), (b) -> this.copyScript());
         this.copyButton.h(18);
         this.copyButton.tooltip(L10n.lang("bbs.ui.video_dance.copy_script_tooltip"));
-        this.faceCamera.tooltip(L10n.lang("bbs.ui.video_dance.face_camera_tooltip"));
-        this.walk.tooltip(L10n.lang("bbs.ui.video_dance.walk_tooltip"));
-        this.simplify.tooltip(L10n.lang("bbs.ui.video_dance.simplify_tooltip"));
-        this.camera.tooltip(L10n.lang("bbs.ui.video_dance.camera_tooltip"));
 
         for (UIButton button : new UIButton[] {this.videoButton, setIn, setOut, this.autoButton, this.manualButton, add, dropPin, clearPins})
         {
@@ -194,10 +190,7 @@ public class UIDancePanel extends UIOverlayPanel
             this.onlyNew,
             this.manualTools,
             section("bbs.ui.video_dance.section.options"),
-            this.faceCamera,
-            this.walk,
-            this.simplify,
-            this.camera,
+            this.settingsButton,
             section("bbs.ui.video_dance.section.export"),
             this.copyButton
         );
@@ -650,6 +643,14 @@ public class UIDancePanel extends UIOverlayPanel
         this.rebuildAll();
     }
 
+    private void openSettings()
+    {
+        UISettingsOverlayPanel panel = new UISettingsOverlayPanel();
+
+        panel.showCategory("bbs", "video_dance");
+        UIOverlay.addOverlay(this.getContext(), panel, 430, 400);
+    }
+
     private void rebuildAll()
     {
         for (int i = 0; i < this.slots.size(); i++)
@@ -676,7 +677,7 @@ public class UIDancePanel extends UIOverlayPanel
 
         if (rest != null)
         {
-            slot.motion = DanceRetargeter.retarget(slot.frames, rest, new double[slot.frames.size()], this.walk.getValue());
+            slot.motion = DanceRetargeter.retarget(slot.frames, rest, new double[slot.frames.size()], BBSSettings.danceWalk.get());
         }
     }
 
@@ -1015,11 +1016,11 @@ public class UIDancePanel extends UIOverlayPanel
         }
 
         double seen = Math.toDegrees(Math.atan2(-(view.position.x - x), view.position.z - z));
-        double facing = this.faceCamera.getValue() ? seen : this.actors.get(0).keyframes.bodyYaw.interpolate((float) start);
+        double facing = BBSSettings.danceFaceCamera.get() ? seen : this.actors.get(0).keyframes.bodyYaw.interpolate((float) start);
         List<List<DanceFrame>> frames = new ArrayList<>();
         List<Vector3d[][]> points = new ArrayList<>();
         int[] missing = new int[1];
-        boolean fewer = this.simplify.getValue();
+        boolean fewer = BBSSettings.danceSimplify.get();
         int[] length = new int[1];
         List<Take> takes = this.compose(start, seen, missing);
 
@@ -1036,13 +1037,18 @@ public class UIDancePanel extends UIOverlayPanel
             }
         });
 
-        boolean filmed = !this.camera.getValue() || this.writeCamera(frames, points, start, facing);
+        boolean filmed = !BBSSettings.danceCamera.get() || this.writeCamera(frames, points, start, facing);
 
         this.applied = true;
 
         if (length[0] > 0)
         {
             BaseValue.edit(this.film.camera, (clips) -> DanceWriter.extend(clips, start + length[0], view, L10n.lang("bbs.ui.video_dance.title").get()));
+
+            if (BBSSettings.danceSound.get())
+            {
+                this.writeSound(start, length[0]);
+            }
         }
 
         this.pause();
@@ -1052,6 +1058,18 @@ public class UIDancePanel extends UIOverlayPanel
                 ? L10n.lang("bbs.ui.video_dance.status.done")
                 : L10n.lang("bbs.ui.video_dance.status.partial").format(missing[0]);
         this.refresh.run();
+    }
+
+    private void writeSound(int start, int duration)
+    {
+        String base = this.film.getId() == null || this.film.getId().isEmpty() ? "video_dance" : this.film.getId();
+        String name = base + "/koreograf_" + System.currentTimeMillis();
+        double from = this.getRangeStart() / (double) DanceVideo.RATE;
+
+        if (this.clip.saveSound(new File(BBSMod.getAudioFolder(), name + ".wav"), from, duration / 20D))
+        {
+            BaseValue.edit(this.film.camera, (clips) -> DanceWriter.writeSound(clips, Link.assets("audio/" + name + ".wav"), start, duration, L10n.lang("bbs.ui.video_dance.title").get()));
+        }
     }
 
     private static class Take
@@ -1090,10 +1108,10 @@ public class UIDancePanel extends UIOverlayPanel
                 {
                     double yaw = actor.keyframes.bodyYaw.interpolate((float) (start + j));
 
-                    turns[j] = this.faceCamera.getValue() ? Math.toRadians(yaw - seen) : 0D;
+                    turns[j] = BBSSettings.danceFaceCamera.get() ? Math.toRadians(yaw - seen) : 0D;
                 }
 
-                motion = DanceRetargeter.retarget(slot.frames, rest, turns, this.walk.getValue());
+                motion = DanceRetargeter.retarget(slot.frames, rest, turns, BBSSettings.danceWalk.get());
             }
 
             if (motion == null)
@@ -1181,7 +1199,7 @@ public class UIDancePanel extends UIOverlayPanel
             }
 
             out.append("// ").append(take.actor.getName()).append("\n");
-            DanceScript.write(out, take.motion, this.simplify.getValue());
+            DanceScript.write(out, take.motion, BBSSettings.danceSimplify.get());
         }
 
         Window.setClipboard(out.toString());
@@ -1514,6 +1532,17 @@ public class UIDancePanel extends UIOverlayPanel
             this.partialShown = partial;
             this.onlyNew.setVisible(partial);
             this.settings.resize();
+        }
+
+        if (this.walking != BBSSettings.danceWalk.get())
+        {
+            this.walking = BBSSettings.danceWalk.get();
+            this.rebuildAll();
+        }
+
+        if (this.onlyNew.getValue() != BBSSettings.danceOnlyNew.get())
+        {
+            this.onlyNew.setValue(BBSSettings.danceOnlyNew.get());
         }
 
         this.playIcon.both(this.playing ? Icons.PAUSE : Icons.PLAY);

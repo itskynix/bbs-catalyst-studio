@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.audio.SoundBuffer;
 import mchorse.bbs_mod.audio.Wave;
 import mchorse.bbs_mod.audio.wav.WaveReader;
+import mchorse.bbs_mod.audio.wav.WaveWriter;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
 import mchorse.bbs_mod.resources.Link;
@@ -39,6 +40,7 @@ public class DanceClip
 
     private volatile boolean closed;
     private volatile boolean finished;
+    private volatile boolean voiced;
     private volatile Wave wave;
 
     private RandomAccessFile reader;
@@ -197,6 +199,7 @@ public class DanceClip
                 try (InputStream stream = new BufferedInputStream(new FileInputStream(this.sound)))
                 {
                     this.wave = new WaveReader().read(stream);
+                    this.voiced = true;
                 }
             }
         }
@@ -206,6 +209,40 @@ public class DanceClip
             {
                 BBSMod.LOGGER.warn("Video dance sound failed: " + e.getMessage());
             }
+        }
+    }
+
+    public boolean hasSound()
+    {
+        return this.voiced && !this.closed;
+    }
+
+    public boolean saveSound(File target, double from, double length)
+    {
+        if (!this.hasSound() || !this.sound.isFile())
+        {
+            return false;
+        }
+
+        try (InputStream stream = new BufferedInputStream(new FileInputStream(this.sound)))
+        {
+            Wave excerpt = new WaveReader().read(stream).excerpt((float) from, (float) (from + length));
+
+            if (excerpt.data.length == 0)
+            {
+                return false;
+            }
+
+            target.getParentFile().mkdirs();
+            WaveWriter.write(target, excerpt);
+
+            return true;
+        }
+        catch (Exception e)
+        {
+            BBSMod.LOGGER.warn("Video dance sound could not be saved: " + e.getMessage());
+
+            return false;
         }
     }
 

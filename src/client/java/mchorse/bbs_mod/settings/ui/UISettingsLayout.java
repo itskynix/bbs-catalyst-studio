@@ -57,6 +57,7 @@ public class UISettingsLayout
         register(new UIExportPathRow(BBSSettings.videoExportPath));
         register(new UIEncoderPathRow(BBSSettings.videoEncoderPath));
 
+        register(new UIDanceModelsRow.Row());
         register(new OnboardingRow());
     }
 

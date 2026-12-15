@@ -2,6 +2,7 @@ package mchorse.bbs_mod.videodance;
 
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.camera.clips.CameraClipContext;
+import mchorse.bbs_mod.camera.clips.misc.AudioClientClip;
 import mchorse.bbs_mod.camera.clips.overwrite.IdleClip;
 import mchorse.bbs_mod.camera.clips.overwrite.KeyframeClip;
 import mchorse.bbs_mod.camera.data.Position;
@@ -11,6 +12,7 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.tracks.TrackId;
 import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.Clips;
@@ -120,6 +122,26 @@ public class DanceWriter
             clip.fov.insert(0, DanceCameraSolver.FOV);
             clips.addClip(clip);
         }
+    }
+
+    public static void writeSound(Clips clips, Link sound, int start, int duration, String name)
+    {
+        for (Clip clip : new ArrayList<>(clips.get()))
+        {
+            if (clip instanceof AudioClientClip && clip.title.get().equals(name) && clip.tick.get() < start + duration && clip.tick.get() + clip.duration.get() > start)
+            {
+                clips.remove(clip);
+            }
+        }
+
+        AudioClientClip clip = new AudioClientClip();
+
+        clip.audio.set(sound);
+        clip.title.set(name);
+        clip.tick.set(start);
+        clip.duration.set(duration);
+        clip.layer.set(clips.get().isEmpty() ? 0 : clips.getTopLayer() + 1);
+        clips.addClip(clip);
     }
 
     public static void extend(Clips clips, int end, Camera fallback, String name)
