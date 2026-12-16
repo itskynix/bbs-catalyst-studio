@@ -30,6 +30,7 @@ import net.minecraft.util.math.Vec3d;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
+import mchorse.bbs_mod.camera.clips.misc.StopMotionClip;
 import mchorse.bbs_mod.utils.clips.TimeWarpMap;
 import java.util.List;
 import java.util.Map;
@@ -343,16 +344,23 @@ public class ActionPlayer
     {
         TimeWarpMap warp = this.timeWarp();
         float before;
+        boolean stopped = this.film != null && this.type != PlayerType.RECORDING;
+        float heldBefore = stopped ? StopMotionClip.quantize(this.film.camera, tick - 1F, false) : tick - 1F;
+
+        if (stopped)
+        {
+            tick = StopMotionClip.quantize(this.film.camera, tick, false);
+        }
 
         if (warp.isActive())
         {
-            before = replay.getTime(warp.sourceTime(tick - 1F));
+            before = replay.getTime(warp.sourceTime(heldBefore));
             tick = replay.getTime(warp.sourceTime(tick));
         }
         else
         {
             tick = replay.getTick((int) tick);
-            before = tick - 1F;
+            before = stopped && heldBefore != tick - 1F ? replay.getTick((int) heldBefore) : tick - 1F;
         }
 
         double x = replay.keyframes.x.interpolateDouble(tick);

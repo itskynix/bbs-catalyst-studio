@@ -209,6 +209,7 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
 
         this.registerPanel(new UIMaterialFormPanel(this), UIKeys.FORMS_EDITORS_MATERIAL, Icons.MATERIAL);
         this.registerPanel(new mchorse.bbs_mod.ui.forms.editors.panels.UIIllusionsFormPanel<T>(this), L10n.lang("bbs.ui.forms.editors.illusions.title"), Icons.ILLUSIONS);
+        this.registerPanel(new mchorse.bbs_mod.ui.forms.editors.panels.UIFormEffectStackPanel<T>(this), UIKeys.FORMS_EDITORS_EFFECTS, Icons.POST_PROCESS_STACK);
 
         UIGeneralFormPanel panel = new UIGeneralFormPanel(this);
 
@@ -217,6 +218,19 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
         this.generalPanel = panel;
         this.general = panel.transform;
         this.general.hotkeyDrag(() -> this.editor == null ? null : this.editor.buildHotkeyDrag(this.general));
+    }
+
+    protected void attachFx(java.util.function.Function<T, mchorse.bbs_mod.forms.forms.utils.FormFxValues> values)
+    {
+        for (UIFormPanel<T> panel : this.panels)
+        {
+            if (panel instanceof mchorse.bbs_mod.ui.forms.editors.panels.UIFormEffectStackPanel stack)
+            {
+                stack.attachFx(values);
+
+                return;
+            }
+        }
     }
 
     protected void registerMaskPanel()

@@ -2,6 +2,8 @@ package mchorse.bbs_mod.forms.renderers.utils;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.forms.effects.GlintCompositor;
+import mchorse.bbs_mod.forms.effects.TextureTransitionCompositor;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.film.replays.tracks.TrackId;
 import mchorse.bbs_mod.forms.forms.utils.FormMaterial;
@@ -19,6 +21,21 @@ public class FormPbr
 
     public static Texture resolveAlbedo(ModelForm form, String material, Link link, Texture texture)
     {
+        if (form != null && texture != null && GlintCompositor.isActive(form))
+        {
+            return GlintCompositor.apply(texture);
+        }
+
+        if (form != null && texture != null && !form.effects.isEmpty())
+        {
+            Texture transitioned = TextureTransitionCompositor.apply(form, mchorse.bbs_mod.forms.renderers.ModelFormRenderer.getModel(form), material, texture);
+
+            if (transitioned != texture)
+            {
+                return transitioned;
+            }
+        }
+
         if (form == null || link == null || texture == null || !BBSRendering.isIrisShadersEnabled())
         {
             return texture;

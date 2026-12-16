@@ -28,6 +28,7 @@ import mchorse.bbs_mod.film.replays.tracks.TrackContext;
 import mchorse.bbs_mod.forms.FormPortals;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.entities.EntityState;
+import mchorse.bbs_mod.camera.clips.misc.StopMotionClip;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
@@ -125,13 +126,70 @@ public abstract class BaseFilmController
     public float replayTime(Replay replay, int tick, float delta)
     {
         TimeWarpMap warp = this.getTimeWarp();
+        float film = tick + delta;
+        float held = this.heldTime(film);
 
         if (!warp.isActive())
         {
-            return replay.getTick(tick) + delta;
+            if (held == film)
+            {
+                return replay.getTick(tick) + delta;
+            }
+
+            int whole = (int) Math.floor(held);
+
+            return replay.getTick(whole) + (held - whole);
         }
 
-        return replay.getTime(warp.sourceTime(tick + delta));
+        return replay.getTime(warp.sourceTime(held));
+    }
+
+    protected float heldTime(float time)
+    {
+        if (this.film == null || !this.usesTimeWarp())
+        {
+            return time;
+        }
+
+        return StopMotionClip.quantize(this.film.camera, time, false);
+    }
+
+    private void applyBoil(Replay replay, int tick, IEntity entity)
+    {
+        if (this.film == null || !this.usesTimeWarp())
+        {
+            return;
+        }
+
+        StopMotionClip stop = StopMotionClip.find(this.film.camera, tick, false);
+
+        if (stop == null || stop.boil.get() <= 0F)
+        {
+            return;
+        }
+
+        float[] offset = stop.boilOffset(tick, replay.getId());
+
+        entity.setPosition(entity.getX() + offset[0], entity.getY() + offset[1], entity.getZ() + offset[2]);
+        entity.setYaw(entity.getYaw() + offset[3]);
+        entity.setHeadYaw(entity.getHeadYaw() + offset[3]);
+        entity.setBodyYaw(entity.getBodyYaw() + offset[3]);
+    }
+
+    private boolean steppedAt(int tick)
+    {
+        return this.film != null && this.usesTimeWarp() && StopMotionClip.steps(this.film.camera, tick, false);
+    }
+
+    private static void snapPrevious(IEntity entity)
+    {
+        entity.setPrevX(entity.getX());
+        entity.setPrevY(entity.getY());
+        entity.setPrevZ(entity.getZ());
+        entity.setPrevYaw(entity.getYaw());
+        entity.setPrevHeadYaw(entity.getHeadYaw());
+        entity.setPrevPitch(entity.getPitch());
+        entity.setPrevBodyYaw(entity.getBodyYaw());
     }
 
     private static int whole(float time)
@@ -284,6 +342,13 @@ public abstract class BaseFilmController
                 this.prepareMtrLimbDelta(replay, replayTicks, entity);
                 this.updateEntityAndForm(entity, replayTicks);
                 this.applyReplay(replay, time, entity);
+
+                this.applyBoil(replay, ticks, entity);
+
+                if (this.steppedAt(ticks))
+                {
+                    snapPrevious(entity);
+                }
 
                 if (fresh)
                 {

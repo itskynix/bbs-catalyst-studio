@@ -121,6 +121,12 @@ public class RunnerCameraController extends CameraWorkCameraController
     }
 
     @Override
+    protected boolean stopMotionEnabled()
+    {
+        return this.panel.getController() == null || !this.panel.getController().isRecording();
+    }
+
+    @Override
     protected void applyEditedClipEnd(int ticks)
     {
         if (this.context.playing || this.cursorFraction != 0F)

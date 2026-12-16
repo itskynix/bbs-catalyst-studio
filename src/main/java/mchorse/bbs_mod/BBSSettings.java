@@ -238,10 +238,15 @@ public class BBSSettings {
 	public static ValueBoolean recapCreativeMoments;
 	public static ValueBoolean danceFaceCamera;
 	public static ValueBoolean danceWalk;
+	public static ValueBoolean danceAdvancedDepth;
+	public static ValueBoolean danceDepthMap;
+	public static ValueBoolean danceContacts;
 	public static ValueBoolean danceSimplify;
 	public static ValueBoolean danceCamera;
 	public static ValueBoolean danceSound;
 	public static ValueBoolean danceOnlyNew;
+	public static ValueBoolean danceLegGuess;
+	public static ValueString viewportBackdrop;
 	public static ValueBoolean danceModels;
 
 	public static ValueBoolean renderAllModelBlocks;
@@ -823,6 +828,7 @@ public class BBSSettings {
 		editorClipPreview = builder.getBoolean("clip_preview", true);
 		editorPreviewIconsAutoHide = builder.getBoolean("preview_icons_auto_hide", false);
 		editorPreviewSelectionHud = builder.getBoolean("preview_selection_hud", true);
+		viewportBackdrop = builder.getString("backdrop", "none");
 		builder.register(editorOnionSkin = new ValueOnionSkin("onion_skin"));
 		builder.register(editorMotionPath = new ValueMotionPath("motion_path"));
 		builder.register(ikDebug = new ValueIKDebug("ik_debug"));
@@ -909,10 +915,14 @@ public class BBSSettings {
 		danceModels = builder.getBoolean("models", false);
 		danceFaceCamera = builder.getBoolean("face_camera", true);
 		danceWalk = builder.getBoolean("walk", true);
+		danceAdvancedDepth = builder.getBoolean("advanced_depth", false);
+		danceDepthMap = builder.getBoolean("depth_map", false);
+		danceContacts = builder.getBoolean("contacts", true);
 		danceSimplify = builder.getBoolean("simplify", true);
 		danceCamera = builder.getBoolean("camera", false);
 		danceSound = builder.getBoolean("sound", true);
 		danceOnlyNew = builder.getBoolean("only_new", true);
+		danceLegGuess = builder.getBoolean("leg_guess", true);
 
 		builder.category("video", Icons.VIDEO_CAMERA);
 		videoWidth = builder.getInt("width", 1280, 2, 8096);

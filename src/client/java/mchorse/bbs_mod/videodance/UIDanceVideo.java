@@ -40,13 +40,22 @@ public class UIDanceVideo extends UIElement
     @Override
     protected boolean subMouseClicked(UIContext context)
     {
-        if (!this.area.isInside(context) || context.mouseButton != 0)
+        if (!this.area.isInside(context) || context.mouseButton != 0 || this.panel.isWorking())
         {
             return false;
         }
 
         if (!this.panel.isManual() || !this.panel.showBones())
         {
+            int hit = this.personAt(context);
+
+            if (hit >= 0)
+            {
+                this.panel.assign(hit);
+
+                return true;
+            }
+
             this.panel.togglePlay();
 
             return true;
@@ -98,6 +107,7 @@ public class UIDanceVideo extends UIElement
         {
             this.panel.pause();
             this.panel.select(slot);
+            this.panel.depthEditor.select(joint);
             this.drag = this.panel.figure(slot);
             this.dragSlot = slot;
             this.dragJoint = joint;
@@ -123,6 +133,92 @@ public class UIDanceVideo extends UIElement
         }
 
         return false;
+    }
+
+    private int personAt(UIContext context)
+    {
+        float[][] boxes = this.panel.peopleVisible() ? this.panel.peopleNow() : null;
+
+        if (boxes == null)
+        {
+            return -1;
+        }
+
+        float scaleX = this.wide / this.panel.imageWidth();
+        float scaleY = this.tall / this.panel.imageHeight();
+        int hit = -1;
+        float smallest = Float.MAX_VALUE;
+
+        for (int i = 0; i < boxes.length; i++)
+        {
+            float[] box = boxes[i];
+
+            if (box == null)
+            {
+                continue;
+            }
+
+            float x1 = this.left + box[0] * scaleX;
+            float y1 = this.top + box[1] * scaleY;
+            float x2 = this.left + box[2] * scaleX;
+            float y2 = this.top + box[3] * scaleY;
+
+            if (context.mouseX >= x1 && context.mouseX <= x2 && context.mouseY >= y1 && context.mouseY <= y2)
+            {
+                float area = (x2 - x1) * (y2 - y1);
+
+                if (area < smallest)
+                {
+                    smallest = area;
+                    hit = i;
+                }
+            }
+        }
+
+        return hit;
+    }
+
+    private void renderPeople(UIContext context)
+    {
+        float[][] boxes = this.panel.peopleNow();
+
+        if (boxes == null)
+        {
+            return;
+        }
+
+        float scaleX = this.wide / this.panel.imageWidth();
+        float scaleY = this.tall / this.panel.imageHeight();
+        int hover = this.personAt(context);
+
+        for (int i = 0; i < boxes.length; i++)
+        {
+            float[] box = boxes[i];
+
+            if (box == null)
+            {
+                continue;
+            }
+
+            int owner = this.panel.owner(i);
+            int color = owner >= 0 ? this.panel.color(owner) : 0xFFC8D2DC;
+            int border = owner == this.panel.getSelected() && owner >= 0 ? 3 : hover == i ? 3 : 2;
+            float x1 = this.left + box[0] * scaleX;
+            float y1 = this.top + box[1] * scaleY;
+            float x2 = this.left + box[2] * scaleX;
+            float y2 = this.top + box[3] * scaleY;
+            String label = (i + 1) + (owner >= 0 ? " " + this.panel.name(owner) : "");
+            int width = context.batcher.getFont().getWidth(label);
+
+            if (owner >= 0 || hover == i)
+            {
+                context.batcher.box(x1, y1, x2, y2, (color & 0xFFFFFF) | (hover == i ? 0x40000000 : 0x22000000));
+            }
+
+            context.batcher.outline(x1, y1, x2, y2, color, border);
+            context.batcher.box(x1, y1 - 12F, x1 + width + 6F, y1, (color & 0xFFFFFF) | 0xE0000000);
+            context.batcher.text(label, x1 + 3F, y1 - 10F, 0xFF05080C, false);
+        }
     }
 
     private float distance(UIContext context, float x, float y)
@@ -208,6 +304,11 @@ public class UIDanceVideo extends UIElement
         {
             context.batcher.texturedBox(texture, Colors.WHITE, this.left, this.top, this.wide, this.tall, 0, 0, texture.width, texture.height);
 
+            if (this.panel.peopleVisible())
+            {
+                this.renderPeople(context);
+            }
+
             if (this.panel.showBones())
             {
                 this.renderFigures(context);
@@ -282,6 +383,11 @@ public class UIDanceVideo extends UIElement
 
                 float x = this.left + figure.x[joint] * this.wide;
                 float y = this.top + figure.y[joint] * this.tall;
+
+                if (this.panel.getSelected() == i && this.panel.depthEditor.selected(joint))
+                {
+                    draw.arc(x, y, 4F, 5.5F, 0F, 360F, 0xFFD09AFF, 0xFFD09AFF);
+                }
 
                 if (figure.hidden[joint])
                 {

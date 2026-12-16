@@ -33,12 +33,15 @@ import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIConfirmOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlayPanel;
+import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIFileDialogs;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.FFMpegUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
+import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import mchorse.bbs_mod.utils.pose.Pose;
 import org.joml.Matrix3d;
 import org.joml.Vector3d;
@@ -56,6 +59,8 @@ import java.util.TreeMap;
 
 public class UIDancePanel extends UIOverlayPanel
 {
+    public static final int SIDE = 190;
+    private static final int LEFT = SIDE + 6;
     private static final int MEGABYTE = 1024 * 1024;
     private static final int MOST_DANCERS = 8;
     private static final double FORMATION_LIMIT = 6D;
@@ -80,6 +85,7 @@ public class UIDancePanel extends UIOverlayPanel
     private final UIScrollView settings;
     private final UIElement dancerList;
     private final UIElement manualTools;
+    final UIDanceDepth depthEditor;
     private final UIButton videoButton;
     private final UIButton autoButton;
     private final UIButton manualButton;
@@ -90,12 +96,26 @@ public class UIDancePanel extends UIOverlayPanel
     private final UIToggle onlyNew;
     private final UIButton settingsButton;
     private boolean walking = BBSSettings.danceWalk.get();
+    private boolean advancedDepth = BBSSettings.danceAdvancedDepth.get();
+    private boolean depthMap = DanceFiles.useDepth();
+    private boolean contacts = BBSSettings.danceContacts.get();
+    private final List<DanceMotion> contactPreview = new ArrayList<>();
+    private final List<DanceScene.Track> previewTracks = new ArrayList<>();
+    private boolean sharedPreview;
     private final UIButton copyButton;
     private final UIIcon playIcon;
     private final UIButton bones;
     private final UIButton speedButton;
     private final UIButton analyse;
     private final UIButton apply;
+    private final UIButton resetButton;
+    private final UIButton clearPosesButton;
+    private final UIButton redetect;
+    private final UIButton peopleButton;
+    private final UIButton frontButton;
+    private final UIButton sideButton;
+    private final UIElement videoHeader;
+    private final UIElement previewHeader;
 
     private DanceClip clip;
     private SoundPlayer player;
@@ -119,6 +139,17 @@ public class UIDancePanel extends UIOverlayPanel
     private List<DanceTracker.Sight> sightsCache;
     private int analysedStart;
     private int selected;
+    private boolean detected;
+    private boolean detectedShown;
+    private boolean showPeople = true;
+    private boolean fitted;
+    private float[][][] people;
+    private int peopleCount;
+    private int detectedStart;
+    private int imageWidth = 1;
+    private int imageHeight = 1;
+    private long lastShown;
+    private int shownReady;
 
     public UIDancePanel(Film film, Replay replay, int cursor, Runnable refresh)
     {
@@ -145,6 +176,16 @@ public class UIDancePanel extends UIOverlayPanel
         UIButton setIn = new UIButton(L10n.lang("bbs.ui.video_dance.set_in"), (b) -> this.markIn());
         UIButton setOut = new UIButton(L10n.lang("bbs.ui.video_dance.set_out"), (b) -> this.markOut());
 
+        this.resetButton = new UIButton(L10n.lang("bbs.ui.video_dance.reset"), (b) -> this.askReset());
+        this.resetButton.color(0xFF8A2F2F);
+        this.resetButton.tooltip(L10n.lang("bbs.ui.video_dance.reset_tooltip"));
+        this.clearPosesButton = new UIButton(L10n.lang("bbs.ui.video_dance.clear_poses"), (b) -> this.askClearPoses());
+        this.clearPosesButton.color(0xFF8A2F2F);
+        this.clearPosesButton.tooltip(L10n.lang("bbs.ui.video_dance.clear_poses_tooltip"));
+        this.redetect = new UIButton(L10n.lang("bbs.ui.video_dance.redetect"), (b) -> this.detect());
+        this.redetect.tooltip(L10n.lang("bbs.ui.video_dance.redetect_tooltip"));
+        this.redetect.setVisible(false);
+
         this.autoButton = new UIButton(L10n.lang("bbs.ui.video_dance.auto"), (b) -> this.setManual(false));
         this.manualButton = new UIButton(L10n.lang("bbs.ui.video_dance.manual"), (b) -> this.setManual(true));
         this.help = new UIText(IKey.raw(""));
@@ -154,7 +195,8 @@ public class UIDancePanel extends UIOverlayPanel
         UIButton dropPin = new UIButton(L10n.lang("bbs.ui.video_dance.drop_pin"), (b) -> this.dropPin());
         UIButton clearPins = new UIButton(L10n.lang("bbs.ui.video_dance.clear_pins"), (b) -> this.clearPins());
 
-        this.manualTools = UI.column(2, dropPin, clearPins);
+        this.depthEditor = new UIDanceDepth(this);
+        this.manualTools = UI.column(2, dropPin, clearPins, this.depthEditor.controls);
 
         this.onlyNew = new UIToggle(L10n.lang("bbs.ui.video_dance.only_new"), BBSSettings.danceOnlyNew.get(), (b) -> BBSSettings.danceOnlyNew.set(b.getValue()));
         this.settingsButton = new UIButton(L10n.lang("bbs.ui.video_dance.open_settings"), (b) -> this.openSettings());
@@ -166,7 +208,7 @@ public class UIDancePanel extends UIOverlayPanel
         this.copyButton.h(18);
         this.copyButton.tooltip(L10n.lang("bbs.ui.video_dance.copy_script_tooltip"));
 
-        for (UIButton button : new UIButton[] {this.videoButton, setIn, setOut, this.autoButton, this.manualButton, add, dropPin, clearPins})
+        for (UIButton button : new UIButton[] {this.videoButton, setIn, setOut, this.autoButton, this.manualButton, add, dropPin, clearPins, this.resetButton, this.clearPosesButton, this.redetect})
         {
             button.h(18);
         }
@@ -174,11 +216,13 @@ public class UIDancePanel extends UIOverlayPanel
         this.settings = UI.scrollView(4, 6,
             section("bbs.ui.video_dance.section.video"),
             this.videoButton,
+            this.resetButton,
             UI.label(L10n.lang("bbs.ui.video_dance.from")),
             this.from,
             UI.label(L10n.lang("bbs.ui.video_dance.length")),
             this.length,
-            UI.row(2, setIn, setOut),
+            setIn,
+            setOut,
             UI.label(L10n.lang("bbs.ui.video_dance.tick")),
             this.tick,
             section("bbs.ui.video_dance.section.tracking"),
@@ -187,35 +231,43 @@ public class UIDancePanel extends UIOverlayPanel
             section("bbs.ui.video_dance.dancers"),
             this.dancerList,
             add,
+            this.redetect,
             this.onlyNew,
             this.manualTools,
             section("bbs.ui.video_dance.section.options"),
             this.settingsButton,
+            this.clearPosesButton,
             section("bbs.ui.video_dance.section.export"),
             this.copyButton
         );
-        this.settings.relative(this.content).xy(2, 2).w(154).h(1F, -4);
+        this.settings.relative(this.content).xy(2, 2).w(SIDE).h(1F, -4);
 
         UIElement videoHeader = header("bbs.ui.video_dance.section.video");
         UIElement previewHeader = new UIElement();
+
+        this.videoHeader = videoHeader;
+        this.previewHeader = previewHeader;
 
         this.previewTitle = header("bbs.ui.video_dance.preview");
         this.previewTitle.relative(previewHeader).wh(1F, 1F);
         previewHeader.add(this.previewTitle);
 
-        videoHeader.relative(this.content).xy(160, 4).w(0.5F, -83).h(14);
+        videoHeader.relative(this.content).xy(LEFT, 4).w(0.5F, 77 - LEFT).h(14);
         previewHeader.relative(this.content).x(0.5F, 81).y(4).w(0.5F, -85).h(14);
-        this.video.relative(this.content).xy(160, 18).w(0.5F, -83).h(1F, -160);
+        this.video.relative(this.content).xy(LEFT, 18).w(0.5F, 77 - LEFT).h(1F, -160);
         this.stage.relative(this.content).x(0.5F, 81).y(18).w(0.5F, -85).h(1F, -160);
 
         this.bones = new UIButton(L10n.lang("bbs.ui.video_dance.bones"), (b) -> this.toggleBones());
+        this.peopleButton = new UIButton(L10n.lang("bbs.ui.video_dance.people"), (b) -> this.showPeople = !this.showPeople);
+        this.peopleButton.tooltip(L10n.lang("bbs.ui.video_dance.people_tooltip"));
         this.bones.relative(videoHeader).x(1F, -62).y(0).wh(62, 14);
+        this.peopleButton.relative(videoHeader).x(1F, -110).y(0).wh(46, 14);
 
-        UIButton front = new UIButton(L10n.lang("bbs.ui.video_dance.view_front"), (b) -> this.stage.look(0F));
-        UIButton side = new UIButton(L10n.lang("bbs.ui.video_dance.view_side"), (b) -> this.stage.look(90F));
+        this.frontButton = new UIButton(L10n.lang("bbs.ui.video_dance.view_front"), (b) -> this.stage.look(0F));
+        this.sideButton = new UIButton(L10n.lang("bbs.ui.video_dance.view_side"), (b) -> this.stage.look(90F));
 
-        front.relative(previewHeader).x(1F, -106).y(0).wh(64, 14);
-        side.relative(previewHeader).x(1F, -40).y(0).wh(40, 14);
+        this.frontButton.relative(previewHeader).x(1F, -106).y(0).wh(64, 14);
+        this.sideButton.relative(previewHeader).x(1F, -40).y(0).wh(40, 14);
 
         UIElement transport = new UIElement()
         {
@@ -227,7 +279,7 @@ public class UIDancePanel extends UIOverlayPanel
             }
         };
 
-        transport.relative(this.content).x(160).y(1F, -139).w(1F, -164).h(18);
+        transport.relative(this.content).x(LEFT).y(1F, -139).w(1F, -(LEFT + 4)).h(18);
 
         UIIcon home = new UIIcon(Icons.SHIFT_BACKWARD, (b) -> this.seek(this.getRangeStart()));
         UIIcon previous = new UIIcon(Icons.FRAME_PREV, (b) -> this.nudge(-1));
@@ -250,7 +302,7 @@ public class UIDancePanel extends UIOverlayPanel
 
         UIDanceTimeline timeline = new UIDanceTimeline(this);
 
-        timeline.relative(this.content).x(160).y(1F, -119).w(1F, -164).h(82);
+        timeline.relative(this.content).x(LEFT).y(1F, -119).w(1F, -(LEFT + 4)).h(82);
 
         UIElement status = new UIElement()
         {
@@ -262,9 +314,9 @@ public class UIDancePanel extends UIOverlayPanel
             }
         };
 
-        status.relative(this.content).x(160).y(1F, -33).w(1F, -360).h(30);
+        status.relative(this.content).x(LEFT).y(1F, -33).w(1F, -(LEFT + 240)).h(30);
         this.analyse = new UIButton(L10n.lang("bbs.ui.video_dance.create"), (b) -> this.act());
-        this.analyse.relative(this.content).x(1F, -194).y(1F, -28).wh(114, 20);
+        this.analyse.relative(this.content).x(1F, -232).y(1F, -28).wh(150, 20);
         this.apply = new UIButton(L10n.lang("bbs.ui.video_dance.apply"), (b) -> this.write());
         this.apply.relative(this.content).x(1F, -76).y(1F, -28).wh(72, 20);
         this.apply.color(0xFF2E9E63);
@@ -272,8 +324,8 @@ public class UIDancePanel extends UIOverlayPanel
         this.lock.setVisible(false);
 
         this.content.add(this.settings, videoHeader, previewHeader, this.video, this.stage, transport, timeline, status, this.analyse, this.apply);
-        videoHeader.add(this.bones);
-        previewHeader.add(front, side);
+        videoHeader.add(this.bones, this.peopleButton);
+        previewHeader.add(this.frontButton, this.sideButton);
         this.content.add(this.lock);
 
         this.rebuildDancers();
@@ -289,7 +341,7 @@ public class UIDancePanel extends UIOverlayPanel
     @Override
     public int getMinWidth()
     {
-        return 560;
+        return 660;
     }
 
     @Override
@@ -311,6 +363,181 @@ public class UIDancePanel extends UIOverlayPanel
     public int getDancerCount()
     {
         return this.actors.size();
+    }
+
+    public boolean isWorking()
+    {
+        return this.job != null;
+    }
+
+    public boolean isOverViewport(UIContext context)
+    {
+        return this.video.area.isInside(context) || this.stage.area.isInside(context);
+    }
+
+    public boolean peopleVisible()
+    {
+        return this.showPeople && this.people != null && this.job == null;
+    }
+
+    public float[][] peopleNow()
+    {
+        if (this.people == null)
+        {
+            return null;
+        }
+
+        int index = this.getFrame() - this.detectedStart;
+
+        return index >= 0 && index < this.people.length ? this.people[index] : null;
+    }
+
+    public int imageWidth()
+    {
+        return this.imageWidth;
+    }
+
+    public int imageHeight()
+    {
+        return this.imageHeight;
+    }
+
+    public int owner(int person)
+    {
+        for (int i = 0; i < this.slots.size(); i++)
+        {
+            if (this.slots.get(i).person == person)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    public void assign(int person)
+    {
+        this.give(this.selected, this.slots.get(this.selected).person == person ? -1 : person);
+    }
+
+    private void give(int index, int person)
+    {
+        DanceSlot slot = this.slots.get(index);
+        int other = person < 0 ? -1 : this.owner(person);
+
+        if (other >= 0 && other != index)
+        {
+            this.slots.get(other).person = slot.person;
+        }
+
+        slot.person = person;
+        this.applied = false;
+
+        if (this.analysed)
+        {
+            this.stale = true;
+        }
+
+        this.rebuildDancers();
+    }
+
+    private void cyclePerson(int index)
+    {
+        int next = this.slots.get(index).person + 1;
+
+        this.give(index, next >= this.peopleCount ? -1 : next);
+    }
+
+    private void autoAssign(boolean all)
+    {
+        if (this.people == null || this.peopleCount <= 0)
+        {
+            return;
+        }
+
+        double[] weight = new double[this.peopleCount];
+        double[] sideSum = new double[this.peopleCount];
+        int[] seen = new int[this.peopleCount];
+
+        for (float[][] boxes : this.people)
+        {
+            if (boxes == null)
+            {
+                continue;
+            }
+
+            for (int p = 0; p < Math.min(boxes.length, this.peopleCount); p++)
+            {
+                if (boxes[p] != null)
+                {
+                    weight[p] += DanceTracker.area(boxes[p]);
+                    sideSum[p] += (boxes[p][0] + boxes[p][2]) / 2D;
+                    seen[p] += 1;
+                }
+            }
+        }
+
+        List<Integer> order = new ArrayList<>();
+
+        for (int p = 0; p < this.peopleCount; p++)
+        {
+            order.add(p);
+        }
+
+        order.sort((a, b) -> Double.compare(weight[b], weight[a]));
+
+        if (all)
+        {
+            for (DanceSlot slot : this.slots)
+            {
+                slot.person = -1;
+            }
+        }
+
+        for (DanceSlot slot : this.slots)
+        {
+            if (slot.person >= 0 && slot.person < this.peopleCount)
+            {
+                continue;
+            }
+
+            slot.person = -1;
+
+            for (int p : order)
+            {
+                if (this.owner(p) < 0 && seen[p] > 0)
+                {
+                    slot.person = p;
+
+                    break;
+                }
+            }
+        }
+
+        if (all)
+        {
+            List<Integer> chosen = new ArrayList<>();
+
+            for (DanceSlot slot : this.slots)
+            {
+                if (slot.person >= 0)
+                {
+                    chosen.add(slot.person);
+                }
+            }
+
+            chosen.sort((a, b) -> Double.compare(sideSum[a] / Math.max(1, seen[a]), sideSum[b] / Math.max(1, seen[b])));
+
+            int next = 0;
+
+            for (DanceSlot slot : this.slots)
+            {
+                if (slot.person >= 0)
+                {
+                    slot.person = chosen.get(next++);
+                }
+            }
+        }
     }
 
     public int getSelected()
@@ -451,6 +678,116 @@ public class UIDancePanel extends UIOverlayPanel
         }
     }
 
+    void depthChanged()
+    {
+        this.pause();
+        this.applied = false;
+        this.message = null;
+        this.previewTracks.clear();
+        this.contactPreview.clear();
+    }
+
+    boolean prepareFormation()
+    {
+        boolean groupMode = this.advancedDepth && this.walking && this.slots.size() >= 2;
+        boolean edits = this.slots.stream().anyMatch(slot -> !slot.depth.empty());
+
+        if (!groupMode && !edits)
+        {
+            return false;
+        }
+
+        boolean changed = this.previewTracks.size() != this.slots.size();
+        boolean complete = true;
+
+        for (int i = 0; i < this.slots.size(); i++)
+        {
+            DanceMotion motion = this.slots.get(i).motion;
+
+            complete &= motion != null;
+            changed |= i >= this.previewTracks.size() || (this.previewTracks.get(i) == null ? null : this.previewTracks.get(i).motion) != motion;
+        }
+
+        if (changed)
+        {
+            this.previewTracks.clear();
+
+            for (DanceSlot slot : this.slots)
+            {
+                this.previewTracks.add(slot.motion == null ? null : new DanceScene.Track(slot.motion, slot.frames, new double[slot.motion.length()]));
+            }
+
+            this.sharedPreview = groupMode && complete && DanceScene.solve(this.previewTracks, FORMATION_LIMIT);
+            this.contactPreview.clear();
+
+            if (this.sharedPreview && this.contacts || edits)
+            {
+                List<DanceContact.Actor> group = new ArrayList<>();
+                List<DanceDepthKeys> keys = new ArrayList<>();
+
+                for (int i = 0; i < this.previewTracks.size(); i++)
+                {
+                    DanceScene.Track track = this.previewTracks.get(i);
+
+                    if (track == null)
+                    {
+                        this.contactPreview.add(null);
+
+                        continue;
+                    }
+
+                    Replay actor = this.actors.get(i);
+                    Matrix3d[] rest = restRotations(actor);
+
+                    if (rest == null)
+                    {
+                        this.contactPreview.clear();
+
+                        return false;
+                    }
+
+                    DanceMotion copy = track.motion.copyForContacts();
+                    Vector3d scale = contactScale(actor);
+                    Vector3d[] positions = new Vector3d[copy.length()];
+
+                    for (int t = 0; t < positions.length; t++)
+                    {
+                        positions[t] = this.sharedPreview
+                            ? new Vector3d(track.side[t] * scale.x, 0D, -track.away[t] * scale.z)
+                            : new Vector3d(UIDanceStage.spacing(i, this.slots.size()), 0D, 0D);
+                    }
+
+                    group.add(new DanceContact.Actor(copy, track.frames, rest, scale, positions, track.turns));
+                    keys.add(this.slots.get(i).depth);
+                    this.contactPreview.add(copy);
+                }
+
+                if (this.sharedPreview && this.contacts)
+                {
+                    DanceContact.solve(group);
+                }
+
+                DanceManual.solve(group, keys, this.analysedStart, 0D);
+            }
+        }
+
+        int frame = this.getFrame() - this.analysedStart;
+
+        return this.sharedPreview && frame >= 0 && frame < this.previewTracks.get(0).motion.length();
+    }
+
+    Vector3d previewOffset(int index)
+    {
+        DanceScene.Track track = this.previewTracks.get(index);
+        int frame = this.getFrame() - this.analysedStart;
+
+        ModelForm form = (ModelForm) this.actors.get(index).form.get();
+        Vector3f scale = ModelFormRenderer.getModel(form).getScale();
+        Vector3f own = form.transform.get().scale;
+
+        return new Vector3d(track.side[frame] * scale.x * own.x, 0D, -track.away[frame] * scale.z * own.z);
+    }
+
     public Form preview(int index)
     {
         Replay actor = this.actors.get(index);
@@ -469,7 +806,8 @@ public class UIDancePanel extends UIOverlayPanel
             this.poses.put(actor, form.pose.get().copy());
         }
 
-        DanceMotion motion = this.slots.get(index).motion;
+        DanceMotion motion = this.contactPreview.size() == this.slots.size()
+            ? this.contactPreview.get(index) : this.slots.get(index).motion;
         int offset = this.getFrame() - this.analysedStart;
         Pose base = this.poses.get(actor);
         boolean moving = motion != null && offset >= 0 && offset < motion.length();
@@ -491,7 +829,12 @@ public class UIDancePanel extends UIOverlayPanel
             return L10n.lang("bbs.ui.video_dance.status.loading");
         }
 
-        if (this.job.getProgress() < 0.5F)
+        if (this.job.getKind() == DanceJob.Kind.DETECT)
+        {
+            return L10n.lang("bbs.ui.video_dance.status.detecting");
+        }
+
+        if (this.job.getKind() == DanceJob.Kind.FULL && this.job.getProgress() < 0.5F)
         {
             return L10n.lang("bbs.ui.video_dance.status.finding");
         }
@@ -544,7 +887,16 @@ public class UIDancePanel extends UIOverlayPanel
     private void rangeChanged()
     {
         this.rangeStale = true;
+        this.invalidateDetection();
         this.changed();
+    }
+
+    private void invalidateDetection()
+    {
+        this.detected = false;
+        this.people = null;
+        this.peopleCount = 0;
+        this.sightsCache = null;
     }
 
     private boolean partial()
@@ -661,6 +1013,7 @@ public class UIDancePanel extends UIOverlayPanel
 
     private void rebuild(int index)
     {
+        this.contactPreview.clear();
         DanceSlot slot = this.slots.get(index);
 
         slot.frames = null;
@@ -673,12 +1026,32 @@ public class UIDancePanel extends UIOverlayPanel
 
         slot.frames = DanceEdits.apply(slot.raw, slot.pins, this.analysedStart);
 
+        if (BBSSettings.danceAdvancedDepth.get())
+        {
+            DanceDepth.stabilize(slot.raw, slot.frames);
+
+            if (DanceFiles.useDepth())
+            {
+                for (int i = 0; i < slot.frames.size(); i++)
+                {
+                    slot.frames.get(i).surface = slot.raw.get(i).surface;
+                }
+            }
+        }
+
         Matrix3d[] rest = restRotations(this.actors.get(index));
 
         if (rest != null)
         {
-            slot.motion = DanceRetargeter.retarget(slot.frames, rest, new double[slot.frames.size()], BBSSettings.danceWalk.get());
+            slot.motion = this.retarget(slot, rest, new double[slot.frames.size()]);
         }
+    }
+
+    private DanceMotion retarget(DanceSlot slot, Matrix3d[] rest, double[] turns)
+    {
+        DanceOcclusion occlusion = BBSSettings.danceAdvancedDepth.get() ? new DanceOcclusion(slot, this.slots) : null;
+
+        return DanceRetargeter.retarget(slot.frames, rest, turns, BBSSettings.danceWalk.get(), occlusion);
     }
 
     private void rebuildDancers()
@@ -709,8 +1082,20 @@ public class UIDancePanel extends UIOverlayPanel
             up.relative(row).x(1F, -52).wh(17, 18);
             down.relative(row).x(1F, -35).wh(17, 18);
             remove.relative(row).x(1F, -18).wh(18, 18);
-            row.h(18);
+            row.h(this.people != null ? 38 : 18);
             row.add(name, up, down, remove);
+
+            if (this.people != null)
+            {
+                int person = this.slots.get(i).person;
+                UIButton who = new UIButton(person < 0 ? L10n.lang("bbs.ui.video_dance.person_none") : L10n.lang("bbs.ui.video_dance.person").format(person + 1), (b) -> this.cyclePerson(index));
+
+                who.color(person < 0 ? 0xFF3A2A2A : 0xFF1B3A2C);
+                who.tooltip(L10n.lang("bbs.ui.video_dance.person_tooltip"));
+                who.relative(row).x(4).y(20).w(1F, -4).h(16);
+                row.add(who);
+            }
+
             this.dancerList.add(row);
         }
 
@@ -741,8 +1126,21 @@ public class UIDancePanel extends UIOverlayPanel
         }
 
         this.actors.remove(index);
-        this.slots.remove(index);
+        DanceSlot removed = this.slots.remove(index);
+
+        for (DanceSlot slot : this.slots)
+        {
+            slot.depth.forget(removed.depth);
+        }
+
+        this.depthChanged();
         this.selected = Math.min(this.selected, this.actors.size() - 1);
+
+        if (this.advancedDepth)
+        {
+            this.rebuildAll();
+        }
+
         this.rebuildDancers();
         this.stage.look(0F);
     }
@@ -779,6 +1177,7 @@ public class UIDancePanel extends UIOverlayPanel
                 {
                     this.actors.add(other);
                     this.slots.add(new DanceSlot());
+                    this.autoAssign(false);
                     this.selected = this.actors.size() - 1;
                     this.message = null;
                     this.changed();
@@ -820,10 +1219,13 @@ public class UIDancePanel extends UIOverlayPanel
     private void openVideo(File file)
     {
         this.closeVideo();
+        this.previewTracks.clear();
+        this.contactPreview.clear();
 
         lastVideo = file;
         this.clip = new DanceClip(file);
         this.videoButton.label = IKey.raw(file.getName());
+        this.videoButton.tooltip(IKey.raw(file.getName()));
         this.time = 0D;
         this.playing = false;
         this.analysed = false;
@@ -832,14 +1234,111 @@ public class UIDancePanel extends UIOverlayPanel
         this.applied = false;
         this.sightsCache = null;
         this.message = null;
+        this.invalidateDetection();
 
         for (DanceSlot slot : this.slots)
         {
             slot.pins.clear();
+            slot.depth.clear();
             slot.raw = null;
             slot.frames = null;
             slot.motion = null;
+            slot.person = -1;
         }
+    }
+
+    private void askReset()
+    {
+        if (this.getContext() == null)
+        {
+            return;
+        }
+
+        UIConfirmOverlayPanel confirm = new UIConfirmOverlayPanel(L10n.lang("bbs.ui.video_dance.reset"), L10n.lang("bbs.ui.video_dance.reset_confirm"), (yes) ->
+        {
+            if (yes)
+            {
+                this.reset();
+            }
+        });
+
+        UIOverlay.addOverlay(this.getContext(), confirm);
+    }
+
+    private void reset()
+    {
+        this.cancelJob();
+        this.closeVideo();
+        this.previewTracks.clear();
+        this.contactPreview.clear();
+
+        lastVideo = null;
+        this.videoButton.label = L10n.lang("bbs.ui.video_dance.video");
+        this.time = 0D;
+        this.playing = false;
+        this.analysed = false;
+        this.stale = false;
+        this.rangeStale = false;
+        this.applied = false;
+        this.message = null;
+        this.invalidateDetection();
+        this.from.setValue(0D);
+        this.length.setValue(10D);
+
+        for (DanceSlot slot : this.slots)
+        {
+            slot.pins.clear();
+            slot.depth.clear();
+            slot.raw = null;
+            slot.frames = null;
+            slot.motion = null;
+            slot.person = -1;
+        }
+
+        this.rebuildDancers();
+    }
+
+    private void askClearPoses()
+    {
+        if (this.getContext() == null)
+        {
+            return;
+        }
+
+        UIConfirmOverlayPanel confirm = new UIConfirmOverlayPanel(L10n.lang("bbs.ui.video_dance.clear_poses"), L10n.lang("bbs.ui.video_dance.clear_poses_confirm"), (yes) ->
+        {
+            if (yes)
+            {
+                this.clearPoses();
+            }
+        });
+
+        UIOverlay.addOverlay(this.getContext(), confirm);
+    }
+
+    private void clearPoses()
+    {
+        int[] cleared = new int[1];
+
+        for (Replay actor : this.actors)
+        {
+            BaseValue.edit(actor.properties, (properties) ->
+            {
+                for (KeyframeChannel<?> channel : new ArrayList<KeyframeChannel>(properties.tracks.values()))
+                {
+                    if (channel.getFactory() == KeyframeFactories.POSE && !channel.isEmpty())
+                    {
+                        channel.removeAll();
+                        cleared[0] += 1;
+                    }
+                }
+            });
+        }
+
+        this.message = cleared[0] == 0
+            ? L10n.lang("bbs.ui.video_dance.status.no_poses")
+            : L10n.lang("bbs.ui.video_dance.status.poses_cleared").format(this.actors.size());
+        this.refresh.run();
     }
 
     private void closeVideo()
@@ -873,13 +1372,17 @@ public class UIDancePanel extends UIOverlayPanel
             this.message = null;
             DanceFiles.install();
         }
-        else
+        else if (this.detected || this.analysed && this.partial() && this.onlyNew.getValue())
         {
             this.analyse();
         }
+        else
+        {
+            this.detect();
+        }
     }
 
-    private void analyse()
+    private boolean ready()
     {
         for (Replay actor : this.actors)
         {
@@ -887,7 +1390,7 @@ public class UIDancePanel extends UIOverlayPanel
             {
                 this.message = L10n.lang("bbs.ui.video_dance.status.model");
 
-                return;
+                return false;
             }
         }
 
@@ -895,18 +1398,148 @@ public class UIDancePanel extends UIOverlayPanel
         {
             this.message = L10n.lang("bbs.ui.video_dance.status.ffmpeg");
 
-            return;
+            return false;
         }
 
         if (this.clip == null || this.clip.getCount() == 0)
         {
             this.message = L10n.lang("bbs.ui.video_dance.status.no_video");
 
+            return false;
+        }
+
+        return !DanceJob.isBusy();
+    }
+
+    private void detect()
+    {
+        if (!this.ready())
+        {
             return;
         }
 
-        if (DanceJob.isBusy())
+        int start = this.getRangeStart();
+        int limit = this.clip.isFinished() ? this.getRangeEnd() - start : (int) Math.round(this.length.getValue() * DanceVideo.RATE);
+
+        this.pause();
+        this.message = null;
+        this.analysed = false;
+        this.stale = false;
+        this.applied = false;
+        this.invalidateDetection();
+
+        for (DanceSlot slot : this.slots)
         {
+            slot.raw = null;
+            slot.frames = null;
+            slot.motion = null;
+        }
+
+        this.job = DanceJob.detect(this.clip.getVideo(), start, Math.max(1, limit), this.slots.size());
+        this.job.start();
+        this.lock.setVisible(true);
+        this.seek(start);
+    }
+
+    private void finishDetect()
+    {
+        this.people = this.job.getPeople();
+        this.peopleCount = this.job.getPeopleCount();
+        this.sightsCache = this.job.getSights();
+        this.imageWidth = Math.max(1, this.job.getWidth());
+        this.imageHeight = Math.max(1, this.job.getHeight());
+        this.detectedStart = this.job.getStart();
+        this.detected = true;
+        this.rangeStale = false;
+        this.showPeople = true;
+        this.job = null;
+        this.lock.setVisible(false);
+        this.autoAssign(true);
+        this.rebuildDancers();
+        this.seek(this.detectedStart);
+        this.message = L10n.lang("bbs.ui.video_dance.status.detected").format(this.peopleCount);
+    }
+
+    private void discardPartial()
+    {
+        for (DanceSlot slot : this.slots)
+        {
+            slot.raw = null;
+            slot.frames = null;
+            slot.motion = null;
+        }
+
+        this.analysed = false;
+    }
+
+    private void syncJob()
+    {
+        DanceJob.Kind kind = this.job.getKind();
+
+        if (kind == DanceJob.Kind.DETECT)
+        {
+            this.seek(this.job.getStart() + this.job.getSeen());
+
+            return;
+        }
+
+        if (kind != DanceJob.Kind.POSE)
+        {
+            return;
+        }
+
+        int ready = this.job.getReady();
+        long now = System.nanoTime();
+
+        this.analysedStart = this.job.getStart();
+        this.seek(this.analysedStart + Math.max(0, ready - 1));
+
+        List<List<DanceFrame>> partial = this.job.getPartial();
+
+        if (partial == null || ready < 8 || ready == this.shownReady || now - this.lastShown < 250_000_000L)
+        {
+            return;
+        }
+
+        this.lastShown = now;
+        this.shownReady = ready;
+
+        try
+        {
+            for (int i = 0; i < this.slots.size() && i < partial.size(); i++)
+            {
+                this.slots.get(i).raw = new ArrayList<>(partial.get(i));
+            }
+
+            for (int i = 0; i < this.slots.size() && i < partial.size(); i++)
+            {
+                this.rebuild(i);
+            }
+        }
+        catch (RuntimeException e)
+        {
+            this.shownReady = 0;
+        }
+    }
+
+    private void analyse()
+    {
+        if (!this.ready())
+        {
+            return;
+        }
+
+        if (!(this.onlyNew.getValue() && this.partial()) && this.people != null && this.sightsCache != null)
+        {
+            this.extract();
+
+            return;
+        }
+
+        if (!this.detected && !(this.onlyNew.getValue() && this.partial()))
+        {
+            this.detect();
+
             return;
         }
 
@@ -944,11 +1577,61 @@ public class UIDancePanel extends UIOverlayPanel
         this.lock.setVisible(true);
     }
 
+    private void extract()
+    {
+        int[] assign = new int[this.slots.size()];
+        boolean any = false;
+
+        for (int i = 0; i < assign.length; i++)
+        {
+            assign[i] = this.slots.get(i).person;
+            any |= assign[i] >= 0;
+        }
+
+        if (!any)
+        {
+            this.message = L10n.lang("bbs.ui.video_dance.status.pick_person");
+
+            return;
+        }
+
+        List<TreeMap<Integer, DancePin>> pins = null;
+
+        if (this.manual)
+        {
+            pins = new ArrayList<>();
+
+            for (DanceSlot slot : this.slots)
+            {
+                pins.add(new TreeMap<>(slot.pins));
+            }
+        }
+
+        this.pause();
+        this.message = null;
+        this.discardPartial();
+        this.applied = false;
+        this.stale = false;
+        this.shownReady = 0;
+        this.analysedStart = this.detectedStart;
+        this.showPeople = false;
+        this.job = DanceJob.pose(this.clip.getVideo(), this.detectedStart, this.slots.size(), pins, this.sightsCache, this.people, assign, this.imageWidth, this.imageHeight);
+        this.job.start();
+        this.lock.setVisible(true);
+        this.seek(this.detectedStart);
+    }
+
     private void cancelJob()
     {
         if (this.job != null)
         {
             this.job.cancel();
+
+            if (this.job.getKind() == DanceJob.Kind.POSE)
+            {
+                this.discardPartial();
+            }
+
             this.job = null;
         }
 
@@ -959,7 +1642,11 @@ public class UIDancePanel extends UIOverlayPanel
     {
         DanceJob.State state = this.job.getState();
 
-        if (state == DanceJob.State.DONE)
+        if (state == DanceJob.State.DONE && this.job.getKind() == DanceJob.Kind.DETECT)
+        {
+            this.finishDetect();
+        }
+        else if (state == DanceJob.State.DONE)
         {
             List<List<DanceFrame>> found = this.job.getDancers();
 
@@ -975,6 +1662,12 @@ public class UIDancePanel extends UIOverlayPanel
                 this.slots.get(i).raw = i < found.size() ? found.get(i) : null;
             }
 
+            this.showPeople = false;
+            if (this.job.depthFailed())
+            {
+                this.message = L10n.lang("bbs.ui.video_dance.status.depth_fallback");
+            }
+
             this.job = null;
             this.lock.setVisible(false);
             this.rebuildAll();
@@ -984,6 +1677,11 @@ public class UIDancePanel extends UIOverlayPanel
         else if (state == DanceJob.State.FAILED)
         {
             DanceJob.Failure failure = this.job.getFailure();
+
+            if (this.job.getKind() == DanceJob.Kind.POSE)
+            {
+                this.discardPartial();
+            }
 
             this.job = null;
             this.lock.setVisible(false);
@@ -1091,6 +1789,8 @@ public class UIDancePanel extends UIOverlayPanel
         List<Take> takes = new ArrayList<>();
         List<Matrix3d[]> rests = new ArrayList<>();
         List<double[]> allTurns = new ArrayList<>();
+        boolean sharedScene = BBSSettings.danceAdvancedDepth.get() && BBSSettings.danceWalk.get() && this.actors.size() > 1;
+        double sceneYaw = BBSSettings.danceFaceCamera.get() ? seen : this.actors.get(0).keyframes.bodyYaw.interpolate((float) start);
 
         for (int i = 0; i < this.actors.size(); i++)
         {
@@ -1108,10 +1808,10 @@ public class UIDancePanel extends UIOverlayPanel
                 {
                     double yaw = actor.keyframes.bodyYaw.interpolate((float) (start + j));
 
-                    turns[j] = BBSSettings.danceFaceCamera.get() ? Math.toRadians(yaw - seen) : 0D;
+                    turns[j] = BBSSettings.danceFaceCamera.get() || sharedScene ? Math.toRadians(yaw - sceneYaw) : 0D;
                 }
 
-                motion = DanceRetargeter.retarget(slot.frames, rest, turns, BBSSettings.danceWalk.get());
+                motion = this.retarget(slot, rest, turns);
             }
 
             if (motion == null)
@@ -1133,6 +1833,43 @@ public class UIDancePanel extends UIOverlayPanel
             motions.add(take.motion);
         }
 
+        if (BBSSettings.danceAdvancedDepth.get() && BBSSettings.danceWalk.get() && takes.size() > 1)
+        {
+            List<DanceScene.Track> tracks = new ArrayList<>();
+
+            for (int i = 0; i < takes.size(); i++)
+            {
+                tracks.add(new DanceScene.Track(motions.get(i), takes.get(i).slot.frames, allTurns.get(i)));
+            }
+
+            if (DanceScene.solve(tracks, FORMATION_LIMIT))
+            {
+                Vector3d centrePoint = new Vector3d();
+
+                for (Take take : takes)
+                {
+                    centrePoint.add(take.actor.keyframes.x.interpolate(start), 0D, take.actor.keyframes.z.interpolate(start));
+                }
+
+                centrePoint.div(takes.size());
+
+                for (int i = 0; i < tracks.size(); i++)
+                {
+                    Replay actor = takes.get(i).actor;
+                    ModelForm form = (ModelForm) actor.form.get();
+                    Vector3f scale = ModelFormRenderer.getModel(form).getScale();
+                    Vector3f own = form.transform.get().scale;
+                    Vector3d offset = new Vector3d(centrePoint).sub(actor.keyframes.x.interpolate(start), 0D, actor.keyframes.z.interpolate(start));
+
+                    tracks.get(i).apply(rests.get(i)[0], offset, scale.x * own.x, scale.z * own.z, Math.toRadians(sceneYaw), FORMATION_LIMIT);
+                }
+
+                this.finishMotion(takes, rests, start, sceneYaw, BBSSettings.danceContacts.get());
+
+                return takes;
+            }
+        }
+
         double[] centre = formation(motions);
 
         for (int i = 0; i < takes.size(); i++)
@@ -1145,7 +1882,46 @@ public class UIDancePanel extends UIOverlayPanel
             }
         }
 
+        this.finishMotion(takes, rests, start, sceneYaw, false);
+
         return takes;
+    }
+
+    private void finishMotion(List<Take> takes, List<Matrix3d[]> rests, int start, double seen, boolean contacts)
+    {
+        if (!contacts && takes.stream().allMatch(take -> take.slot.depth.empty()))
+        {
+            return;
+        }
+
+        List<DanceDepthKeys> keys = new ArrayList<>();
+        List<DanceContact.Actor> group = new ArrayList<>();
+
+        for (int i = 0; i < takes.size(); i++)
+        {
+            Take take = takes.get(i);
+            Replay actor = take.actor;
+            Vector3d[] positions = new Vector3d[take.motion.length()];
+            double[] yaw = new double[positions.length];
+
+            for (int t = 0; t < positions.length; t++)
+            {
+                float tick = start + t;
+
+                positions[t] = new Vector3d(actor.keyframes.x.interpolate(tick), actor.keyframes.y.interpolate(tick), actor.keyframes.z.interpolate(tick));
+                yaw[t] = Math.toRadians(actor.keyframes.bodyYaw.interpolate(tick));
+            }
+
+            group.add(new DanceContact.Actor(take.motion, take.slot.frames, rests.get(i), contactScale(actor), positions, yaw));
+            keys.add(take.slot.depth);
+        }
+
+        if (contacts)
+        {
+            DanceContact.solve(group);
+        }
+
+        DanceManual.solve(group, keys, this.analysedStart, Math.toRadians(seen));
     }
 
     private void copyScript()
@@ -1281,6 +2057,15 @@ public class UIDancePanel extends UIOverlayPanel
         return true;
     }
 
+    private static Vector3d contactScale(Replay actor)
+    {
+        ModelForm form = (ModelForm) actor.form.get();
+        Vector3f model = ModelFormRenderer.getModel(form).getScale();
+        Vector3f own = form.transform.get().scale;
+
+        return new Vector3d(model.x * own.x, model.y * own.y, model.z * own.z);
+    }
+
     private static Matrix3d[] restRotations(Replay replay)
     {
         if (!(replay.form.get() instanceof ModelForm modelForm))
@@ -1384,6 +2169,11 @@ public class UIDancePanel extends UIOverlayPanel
 
     private void renderStatus(UIContext context, int x, int y, int width)
     {
+        if (this.job != null)
+        {
+            return;
+        }
+
         IKey text;
         int color = 0xFFAAB6C3;
 
@@ -1411,12 +2201,17 @@ public class UIDancePanel extends UIOverlayPanel
         }
         else if (!DanceFiles.isInstalled())
         {
-            text = L10n.lang("bbs.ui.video_dance.consent").format(DanceFiles.getMissingBytes() / MEGABYTE);
+            text = L10n.lang(DanceFiles.useDepth() ? "bbs.ui.video_dance.consent_depth" : "bbs.ui.video_dance.consent").format(DanceFiles.getMissingBytes() / MEGABYTE);
         }
         else if (this.analysed && this.stale)
         {
             text = L10n.lang("bbs.ui.video_dance.status.stale");
             color = 0xFFFFB02E;
+        }
+        else if (this.detected && !this.analysed)
+        {
+            text = L10n.lang("bbs.ui.video_dance.status.detected").format(this.peopleCount);
+            color = 0xFF37D67A;
         }
         else if (this.analysed)
         {
@@ -1491,6 +2286,28 @@ public class UIDancePanel extends UIOverlayPanel
         UIOverlay.addOverlay(this.getContext(), confirm);
     }
 
+    private void fit(UIContext context)
+    {
+        FontRenderer font = context.batcher.getFont();
+        int right = 0;
+
+        right = place(font, this.sideButton, this.previewHeader, right);
+        place(font, this.frontButton, this.previewHeader, right);
+        right = place(font, this.bones, this.videoHeader, 0);
+        place(font, this.peopleButton, this.videoHeader, right);
+        this.videoHeader.resize();
+        this.previewHeader.resize();
+    }
+
+    private static int place(FontRenderer font, UIButton button, UIElement parent, int right)
+    {
+        int width = font.getWidth(button.label.get()) + 14;
+
+        button.relative(parent).x(1F, -(right + width)).y(0).wh(width, 14);
+
+        return right + width + 2;
+    }
+
     @Override
     public void onClose()
     {
@@ -1503,14 +2320,25 @@ public class UIDancePanel extends UIOverlayPanel
     @Override
     public void render(UIContext context)
     {
+        if (!this.fitted)
+        {
+            this.fitted = true;
+            this.fit(context);
+        }
+
         if (this.job != null)
         {
             this.updateJob();
         }
 
+        if (this.job != null)
+        {
+            this.syncJob();
+        }
+
         this.updatePlayback();
 
-        String key = this.analysed ? "bbs.ui.video_dance.again" : "bbs.ui.video_dance.create";
+        String key = this.analysed ? "bbs.ui.video_dance.again" : this.detected ? "bbs.ui.video_dance.create" : "bbs.ui.video_dance.detect";
 
         if (DanceFiles.isDownloading())
         {
@@ -1522,8 +2350,19 @@ public class UIDancePanel extends UIOverlayPanel
         }
 
         this.analyse.label = L10n.lang(key);
+        this.analyse.setVisible(this.job == null);
+        this.apply.setVisible(this.job == null);
         this.apply.setEnabled(this.analysed && !this.stale);
         this.copyButton.setEnabled(this.analysed && !this.stale);
+        this.peopleButton.setVisible(this.people != null);
+        this.peopleButton.color(this.showPeople ? 0xFF0F6F82 : IDLE);
+
+        if (this.detected != this.detectedShown)
+        {
+            this.detectedShown = this.detected;
+            this.redetect.setVisible(this.detected);
+            this.rebuildDancers();
+        }
 
         boolean partial = this.partial();
 
@@ -1534,15 +2373,30 @@ public class UIDancePanel extends UIOverlayPanel
             this.settings.resize();
         }
 
-        if (this.walking != BBSSettings.danceWalk.get())
+        if (this.contacts != BBSSettings.danceContacts.get())
+        {
+            this.contacts = BBSSettings.danceContacts.get();
+            this.previewTracks.clear();
+            this.contactPreview.clear();
+        }
+
+        if (this.walking != BBSSettings.danceWalk.get() || this.advancedDepth != BBSSettings.danceAdvancedDepth.get()
+            || this.depthMap != DanceFiles.useDepth())
         {
             this.walking = BBSSettings.danceWalk.get();
+            this.advancedDepth = BBSSettings.danceAdvancedDepth.get();
+            this.depthMap = DanceFiles.useDepth();
             this.rebuildAll();
         }
 
         if (this.onlyNew.getValue() != BBSSettings.danceOnlyNew.get())
         {
             this.onlyNew.setValue(BBSSettings.danceOnlyNew.get());
+        }
+
+        if (this.manual)
+        {
+            this.depthEditor.refresh(this.analysed && !this.stale && this.job == null);
         }
 
         this.playIcon.both(this.playing ? Icons.PAUSE : Icons.PLAY);

@@ -193,13 +193,14 @@ public class DanceEdits
         frame.found = true;
     }
 
-    private static DanceFrame copy(DanceFrame source)
+    static DanceFrame copy(DanceFrame source)
     {
         DanceFrame frame = new DanceFrame();
 
         System.arraycopy(source.x, 0, frame.x, 0, DanceFrame.JOINTS);
         System.arraycopy(source.y, 0, frame.y, 0, DanceFrame.JOINTS);
         System.arraycopy(source.z, 0, frame.z, 0, DanceFrame.JOINTS);
+        System.arraycopy(source.depthConfidence, 0, frame.depthConfidence, 0, DanceFrame.JOINTS);
         System.arraycopy(source.score, 0, frame.score, 0, DanceFrame.JOINTS);
         System.arraycopy(source.valid, 0, frame.valid, 0, DanceFrame.JOINTS);
         frame.found = source.found;

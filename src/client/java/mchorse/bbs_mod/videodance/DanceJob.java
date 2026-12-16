@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.videodance;
 
 import mchorse.bbs_mod.BBSMod;
+import ai.onnxruntime.OrtEnvironment;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -19,7 +20,13 @@ public class DanceJob
         NONE, JAVA, VIDEO, NOBODY, OTHER
     }
 
+    public enum Kind
+    {
+        FULL, DETECT, POSE
+    }
+
     private static final float CLAIMED = 0.5F;
+    private static final int MOST_PEOPLE = 8;
 
     private static volatile boolean busy;
 
@@ -30,6 +37,12 @@ public class DanceJob
     private final List<TreeMap<Integer, DancePin>> pins;
     private final List<List<DanceFrame>> kept;
     private final List<DanceTracker.Sight> cached;
+    private final Kind kind;
+    private final boolean useDepth = DanceFiles.useDepth();
+    private volatile boolean depthFailed;
+    private final int minimum;
+    private final float[][][] chosen;
+    private final int[] assign;
 
     private volatile State state = State.LOADING;
     private volatile Failure failure = Failure.NONE;
@@ -39,6 +52,12 @@ public class DanceJob
     private volatile List<List<DanceFrame>> dancers;
     private volatile List<DanceTracker.Sight> sights;
     private volatile List<Integer> fresh;
+    private volatile int ready;
+    private volatile List<List<DanceFrame>> partial;
+    private volatile float[][][] people;
+    private volatile int peopleCount;
+    private volatile int width;
+    private volatile int height;
 
     public static boolean isBusy()
     {
@@ -52,6 +71,12 @@ public class DanceJob
 
     public DanceJob(File video, int start, int limit, int count, List<TreeMap<Integer, DancePin>> pins, List<List<DanceFrame>> kept, List<DanceTracker.Sight> cached)
     {
+        this(Kind.FULL, video, start, limit, count, pins, kept, cached, 0, null, null, 0, 0);
+    }
+
+    private DanceJob(Kind kind, File video, int start, int limit, int count, List<TreeMap<Integer, DancePin>> pins, List<List<DanceFrame>> kept, List<DanceTracker.Sight> cached, int minimum, float[][][] chosen, int[] assign, int width, int height)
+    {
+        this.kind = kind;
         this.video = video;
         this.start = start;
         this.limit = limit;
@@ -59,6 +84,61 @@ public class DanceJob
         this.pins = pins;
         this.kept = kept;
         this.cached = cached;
+        this.minimum = minimum;
+        this.chosen = chosen;
+        this.assign = assign;
+        this.width = width;
+        this.height = height;
+    }
+
+    public static DanceJob detect(File video, int start, int limit, int minimum)
+    {
+        return new DanceJob(Kind.DETECT, video, start, limit, 0, null, null, null, minimum, null, null, 0, 0);
+    }
+
+    public static DanceJob pose(File video, int start, int count, List<TreeMap<Integer, DancePin>> pins, List<DanceTracker.Sight> sights, float[][][] people, int[] assign, int width, int height)
+    {
+        return new DanceJob(Kind.POSE, video, start, sights.size(), count, pins, null, sights, 0, people, assign, width, height);
+    }
+
+    public Kind getKind()
+    {
+        return this.kind;
+    }
+
+    public int getReady()
+    {
+        return this.ready;
+    }
+
+    public int getSeen()
+    {
+        return this.frames;
+    }
+
+    public List<List<DanceFrame>> getPartial()
+    {
+        return this.partial;
+    }
+
+    public float[][][] getPeople()
+    {
+        return this.people;
+    }
+
+    public int getPeopleCount()
+    {
+        return this.peopleCount;
+    }
+
+    public int getWidth()
+    {
+        return this.width;
+    }
+
+    public int getHeight()
+    {
+        return this.height;
     }
 
     public List<DanceTracker.Sight> getSights()
@@ -86,8 +166,41 @@ public class DanceJob
         return this.gpu;
     }
 
+    public boolean depthFailed()
+    {
+        return this.depthFailed;
+    }
+
+    private DanceMap openMap()
+    {
+        if (this.useDepth && !this.cancelled)
+        {
+            try
+            {
+                return new DanceMap(OrtEnvironment.getEnvironment(), DanceFiles.getFile(DanceFiles.DEPTH).getAbsolutePath());
+            }
+            catch (Exception e)
+            {
+                this.mapFailure(e);
+            }
+        }
+
+        return null;
+    }
+
+    private void mapFailure(Exception error)
+    {
+        this.depthFailed = true;
+        BBSMod.LOGGER.warn("Koreograf depth map unavailable, continuing with pose data: " + error.getMessage());
+    }
+
     public float getProgress()
     {
+        if (this.kind == Kind.DETECT || this.kind == Kind.POSE)
+        {
+            return Math.min(1F, this.frames / (float) Math.max(1, this.limit));
+        }
+
         return Math.min(1F, this.frames / (this.limit * 2F));
     }
 
@@ -118,6 +231,13 @@ public class DanceJob
         {
             this.gpu = models.isGpu();
             this.state = State.READING;
+
+            if (this.kind == Kind.DETECT)
+            {
+                this.detectPeople(models);
+
+                return;
+            }
 
             List<List<DanceFrame>> read = this.read(models);
 
@@ -164,6 +284,83 @@ public class DanceJob
         }
     }
 
+    private void detectPeople(DanceModels models) throws Exception
+    {
+        List<DanceTracker.Sight> sights = new ArrayList<>();
+        float[] last = null;
+        float from = this.start / (float) DanceVideo.RATE;
+        float seconds = this.limit / (float) DanceVideo.RATE;
+
+        try (DanceVideo reader = new DanceVideo(this.video, from, seconds))
+        {
+            DanceImage image;
+
+            while (!this.cancelled && sights.size() < this.limit && (image = reader.next()) != null)
+            {
+                float[] thumbnail = image.thumbnail();
+                boolean cut = last != null && difference(last, thumbnail) > 22F;
+
+                last = thumbnail;
+                this.width = image.width;
+                this.height = image.height;
+                sights.add(DanceTracker.look(image, models.detect(image), cut));
+                this.frames += 1;
+            }
+        }
+
+        if (this.cancelled)
+        {
+            this.state = State.CANCELLED;
+
+            return;
+        }
+
+        if (sights.isEmpty())
+        {
+            this.fail(Failure.VIDEO);
+
+            return;
+        }
+
+        int people = Math.max(this.minimum, Math.min(MOST_PEOPLE, crowd(sights)));
+
+        if (people <= 0 || sights.stream().noneMatch((sight) -> !sight.getBoxes().isEmpty()))
+        {
+            this.fail(Failure.NOBODY);
+
+            return;
+        }
+
+        this.sights = sights;
+        this.peopleCount = people;
+        this.people = new DanceTracker(people).track(sights);
+        this.state = State.DONE;
+    }
+
+    private static int crowd(List<DanceTracker.Sight> sights)
+    {
+        int[] counts = new int[sights.size()];
+
+        for (int i = 0; i < counts.length; i++)
+        {
+            float tallest = 0F;
+
+            for (float[] box : sights.get(i).getBoxes())
+            {
+                tallest = Math.max(tallest, box[3] - box[1]);
+            }
+
+            for (float[] box : sights.get(i).getBoxes())
+            {
+                counts[i] += box[3] - box[1] >= tallest * 0.4F ? 1 : 0;
+            }
+        }
+
+        java.util.Arrays.sort(counts);
+
+        return counts[Math.min(counts.length - 1, (int) (counts.length * 0.85F))];
+    }
+
     private List<List<DanceFrame>> read(DanceModels models) throws Exception
     {
         List<List<DanceFrame>> result = new ArrayList<>();
@@ -177,8 +374,10 @@ public class DanceJob
 
         for (int i = 0; i < this.count; i++)
         {
-            result.add(new ArrayList<>());
+            result.add(new java.util.concurrent.CopyOnWriteArrayList<>());
         }
+
+        this.partial = result;
 
         if (again)
         {
@@ -202,6 +401,13 @@ public class DanceJob
             this.fresh = fresh;
             this.frames = this.limit;
         }
+        else if (this.kind == Kind.POSE)
+        {
+            sights.addAll(this.cached);
+            width = this.width;
+            height = this.height;
+            this.frames = 0;
+        }
         else
         {
             try (DanceVideo reader = new DanceVideo(this.video, from, seconds))
@@ -224,21 +430,33 @@ public class DanceJob
 
         this.sights = sights;
 
-        float[][][] boxes = again ? this.followFresh(sights, width, height) : this.followAll(sights, width, height);
+        float[][][] boxes = again ? this.followFresh(sights, width, height) : this.kind == Kind.POSE ? this.followChosen(sights, width, height) : this.followAll(sights, width, height);
 
-        this.frames = this.limit + this.limit - sights.size();
+        this.frames = this.kind == Kind.POSE ? 0 : this.limit + this.limit - sights.size();
 
-        try (DanceVideo reader = new DanceVideo(this.video, from, seconds))
+        try (DanceVideo reader = new DanceVideo(this.video, from, seconds); DanceMap map = this.openMap())
         {
             DanceImage image;
 
             for (int index = 0; !this.cancelled && index < sights.size() && (image = reader.next()) != null; index++)
             {
+                DanceFrame[] current = new DanceFrame[this.count];
+                boolean found = false;
+
                 for (int i = 0; i < this.count; i++)
                 {
                     if (again && this.kept.get(i) != null)
                     {
-                        result.get(i).add(this.kept.get(i).get(index));
+                        DanceFrame keptFrame = this.kept.get(i).get(index);
+
+                        current[i] = map == null ? keptFrame : DanceEdits.copy(keptFrame);
+
+                        if (map != null)
+                        {
+                            current[i].box = keptFrame.box;
+                        }
+
+                        found |= keptFrame.found;
 
                         continue;
                     }
@@ -255,10 +473,29 @@ public class DanceJob
                         models.estimate(image, boxes[index][i], frame);
                     }
 
-                    result.get(i).add(frame);
+                    current[i] = frame;
+                    found |= frame.found;
+                }
+
+                if (map != null && found && !this.cancelled && !this.depthFailed)
+                {
+                    try
+                    {
+                        map.estimate(image, current);
+                    }
+                    catch (Exception e)
+                    {
+                        this.mapFailure(e);
+                    }
+                }
+
+                for (int i = 0; i < this.count; i++)
+                {
+                    result.get(i).add(current[i]);
                 }
 
                 this.frames += 1;
+                this.ready = index + 1;
             }
         }
 
@@ -292,6 +529,38 @@ public class DanceJob
     private float[][][] followAll(List<DanceTracker.Sight> sights, int width, int height)
     {
         float[][][] boxes = new DanceTracker(this.count).track(sights);
+        float[][][] tracked = new float[boxes.length][][];
+
+        for (int i = 0; i < boxes.length; i++)
+        {
+            tracked[i] = boxes[i].clone();
+        }
+
+        for (int i = 0; this.pins != null && i < this.count; i++)
+        {
+            DanceFollower.follow(boxes, tracked, i, sights, this.pins.get(i), this.start, width, height);
+        }
+
+        return boxes;
+    }
+
+    private float[][][] followChosen(List<DanceTracker.Sight> sights, int width, int height)
+    {
+        float[][][] boxes = new float[sights.size()][this.count][];
+
+        for (int index = 0; index < boxes.length; index++)
+        {
+            for (int i = 0; i < this.count; i++)
+            {
+                int person = i < this.assign.length ? this.assign[i] : -1;
+
+                if (person >= 0 && index < this.chosen.length && this.chosen[index] != null && person < this.chosen[index].length)
+                {
+                    boxes[index][i] = this.chosen[index][person];
+                }
+            }
+        }
+
         float[][][] tracked = new float[boxes.length][][];
 
         for (int i = 0; i < boxes.length; i++)

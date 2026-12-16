@@ -786,6 +786,8 @@ public class BBSRendering
             mchorse.bbs_mod.forms.renderers.PostProcessFormRenderer.flush();
         }
 
+        mchorse.bbs_mod.camera.controller.StopMotionHold.apply(mc.getFramebuffer());
+
         if (BBSModClient.getCameraController().getCurrent() instanceof PlayCameraController controller)
         {
             DrawContext drawContext = new DrawContext(mc, mc.getBufferBuilders().getEntityVertexConsumers());

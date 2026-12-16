@@ -8,6 +8,7 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.TreeMap;
 
 public class UIDanceTimeline extends UIElement
 {
@@ -302,6 +303,19 @@ public class UIDanceTimeline extends UIElement
                     float x = this.position(frame, total);
 
                     context.batcher.box(x - 2, y + row / 2F - 3, x + 2, y + row / 2F + 2, 0xFFFFB02E);
+                }
+            }
+
+            for (TreeMap<Integer, DanceDepthKeys.Key> track : slot.depth.tracks)
+            {
+                for (int frame : track.keySet())
+                {
+                    if (this.visible(frame, total))
+                    {
+                        float x = this.position(frame, total);
+
+                        context.batcher.box(x - 2, y + row - 4, x + 2, y + row - 1, 0xFFD09AFF);
+                    }
                 }
             }
         }

@@ -518,6 +518,7 @@ public class BBSMod implements ModInitializer
             .register(Link.bbs("orbit"), OrbitClip.class, new ClipFactoryData(Icons.CLIP_ORBIT, 0xd82253))
             .register(Link.bbs("remapper"), RemapperClip.class, new ClipFactoryData(Icons.TIME, 0x222222))
             .register(Link.bbs("speed"), mchorse.bbs_mod.camera.clips.misc.SpeedClip.class, new ClipFactoryData(Icons.RECAP_SPEED, 0x3fa7d6))
+            .register(Link.bbs("stop_motion"), mchorse.bbs_mod.camera.clips.misc.StopMotionClip.class, new ClipFactoryData(Icons.INTERP_STEP, 0xd9822b))
             .register(Link.bbs("audio"), AudioClip.class, new ClipFactoryData(Icons.SOUND, 0xffc825))
             .register(Link.bbs("dialogue"), DialogueClip.class, new ClipFactoryData(Icons.CLIP_CHAT, 0x278e9b))
             .register(Link.bbs("subtitle"), SubtitleClip.class, new ClipFactoryData(Icons.CLIP_SUBTITLE, 0x888899))

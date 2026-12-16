@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.forms;
 
+import mchorse.bbs_mod.forms.effects.FormEffects;
 import mchorse.bbs_mod.forms.forms.utils.FormIllusionValues;
 import mchorse.bbs_mod.utils.VersionCompat;
 import java.util.LinkedHashSet;
@@ -134,6 +135,7 @@ public abstract class Form extends ValueGroup
     public final FormMask mask = new FormMask("mask", this.maskRotationX, this.maskRotationY, this.maskRotationZ, this.maskPosX, this.maskPosY, this.maskScaleX, this.maskScaleY);
 
     public final BodyPartManager parts = new BodyPartManager("parts");
+    public final FormEffects effects = new FormEffects("effects");
     public final AnimationStates states = new AnimationStates("states");
 
     protected Object renderer;
@@ -240,6 +242,7 @@ public abstract class Form extends ValueGroup
         this.add(this.mask);
         this.illusions = new FormIllusionValues(this);
 
+        this.add(this.effects);
         this.add(this.parts);
         this.add(this.states);
     }
@@ -549,6 +552,12 @@ public abstract class Form extends ValueGroup
                 it.remove();
             }
         }
+    }
+
+    @Override
+    protected boolean canPersist(BaseValue value)
+    {
+        return value != this.effects || !this.effects.isEmpty();
     }
 
     @Override

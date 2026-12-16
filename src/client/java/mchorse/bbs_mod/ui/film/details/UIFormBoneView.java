@@ -143,6 +143,12 @@ public class UIFormBoneView extends UIFormRenderer
     }
 
     @Override
+    protected boolean usesBackdrop()
+    {
+        return false;
+    }
+
+    @Override
     public void render(UIContext context)
     {
         context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), BBSSettings.lightSurfaces() ? BACKDROP_ON_LIGHT : Colors.A50);
