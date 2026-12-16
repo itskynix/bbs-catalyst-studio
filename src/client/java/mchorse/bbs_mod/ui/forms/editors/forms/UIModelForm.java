@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.ui.forms.editors.forms;
 
-import mchorse.bbs_mod.ui.forms.editors.panels.UIFormEffectsPanel;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.ik.ModelIKRuntime;
 import mchorse.bbs_mod.data.DataStorageUtils;
@@ -52,7 +51,7 @@ public class UIModelForm extends UIForm<ModelForm>
         this.registerPanel(new UIActionsFormPanel(this), UIKeys.FORMS_EDITORS_ACTIONS_TITLE, Icons.ACTION_STATES);
         this.registerDefaultPanels();
         this.registerMaskPanel();
-        this.registerPanel(new UIFormEffectsPanel<ModelForm>(this, (f) -> f.fx), UIKeys.FORMS_EDITORS_EFFECTS, Icons.DISSOLVE_SHATTER);
+        this.attachFx((f) -> f.fx);
 
         this.defaultPanel.keys().register(Keys.FORMS_PICK_TEXTURE, () ->
         {

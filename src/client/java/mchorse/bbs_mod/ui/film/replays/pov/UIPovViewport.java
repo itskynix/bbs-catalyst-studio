@@ -507,6 +507,12 @@ public class UIPovViewport extends UIModelRenderer
     }
 
     @Override
+    protected boolean usesBackdrop()
+    {
+        return false;
+    }
+
+    @Override
     public void render(UIContext context)
     {
         if (this.dragAxis >= 0)

@@ -110,6 +110,12 @@ public class UIParticleSchemeRenderer extends UIModelRenderer
     }
 
     @Override
+    protected boolean usesBackdrop()
+    {
+        return !this.solidBackdrop && this.vfxRunner == null;
+    }
+
+    @Override
     public void render(UIContext context)
     {
         if (this.solidBackdrop || this.vfxRunner != null)

@@ -5,6 +5,7 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.forms.effects.FormEffect;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.IPosedForm;
@@ -162,6 +163,11 @@ public class FormUtils
             return form;
         }
 
+        if (property.getParent() instanceof FormEffect effect && effect.getStack() != null)
+        {
+            return effect.getStack().getOwner();
+        }
+
         return null;
     }
 
@@ -209,6 +215,12 @@ public class FormUtils
         List<String> path = new ArrayList<>();
 
         path.add(property.getId());
+
+        if (property.getParent() instanceof FormEffect effect)
+        {
+            path.add(effect.getId());
+        }
+
         appendPartPath(getForm(property), path);
         Collections.reverse(path);
 
@@ -264,6 +276,17 @@ public class FormUtils
             }
         }
 
+        for (FormEffect effect : form.effects.getAllTyped())
+        {
+            for (BaseValue property : effect.getAll())
+            {
+                if (property instanceof BaseValueBasic<?> && property.isVisible())
+                {
+                    properties.add(StringUtils.combinePaths(StringUtils.combinePaths(prefix, effect.getId()), property.getId()));
+                }
+            }
+        }
+
         for (BodyPart part : form.parts.getAllTyped())
         {
             String newPrefix = StringUtils.combinePaths(prefix, part.getId());
@@ -279,13 +302,27 @@ public class FormUtils
             return null;
         }
 
+        FormEffect effectProperty = null;
+
         for (String segment : splitPath(path))
         {
+            if (effectProperty != null)
+            {
+                return effectProperty.getBasic(segment);
+            }
+
             BaseValueBasic property = form.getBasic(segment);
 
             if (property != null)
             {
                 return property;
+            }
+
+            if (form.effects.get(segment) instanceof FormEffect effect)
+            {
+                effectProperty = effect;
+
+                continue;
             }
 
             BodyPart part = form.parts.get(segment) instanceof BodyPart bodyPart ? bodyPart : null;

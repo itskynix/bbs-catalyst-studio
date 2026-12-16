@@ -1182,6 +1182,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         menu.action(Icons.LOOKING, UIKeys.MENU_TOOLS_POV_EDITOR, this.replayEditor.isVisible() && this.replayEditor.isPovMode(), () -> this.openPovEditor.clickItself());
 
         menu.action(Icons.BLOCK, UIKeys.MENU_TOOLS_WORLD_EDITOR, this.worldEditor.isVisible(), () -> this.openWorldEditor.clickItself());
+        menu.action(Icons.REPLAY_WALK, L10n.lang("bbs.ui.video_dance.title"), () -> this.replayEditor.openVideoDance());
 
         menu.action(Icons.SCENE_MARKER, UISceneMarkers.key("title"), () -> this.replayEditor.sceneMarkers.open());
         menu.action(Icons.CLIP_CHAT, UIScriptImport.key("title"), () -> UIScriptImport.open(this));
@@ -4212,7 +4213,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
     public mchorse.bbs_mod.utils.clips.TimeWarpMap getSceneWarp()
     {
-        return this.data == null || this.isRecording() ? mchorse.bbs_mod.utils.clips.TimeWarpMap.IDENTITY : this.data.camera.getTimeWarp();
+        return this.data == null || (this.controller != null && this.controller.isRecording()) ? mchorse.bbs_mod.utils.clips.TimeWarpMap.IDENTITY : this.data.camera.getTimeWarp();
     }
 
     public float getReplayCursor(float transition)

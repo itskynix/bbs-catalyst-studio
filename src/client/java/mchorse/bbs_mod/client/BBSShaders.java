@@ -28,6 +28,8 @@ public class BBSShaders
     private static ShaderProgram decay;
     private static ShaderProgram recapOutline;
     private static ShaderProgram frostedGlass;
+    private static ShaderProgram formGlow;
+    private static ShaderProgram formGlowAdd;
 
     private static ShaderProgram pickerPreview;
     private static ShaderProgram pickerOutline;
@@ -165,6 +167,30 @@ public class BBSShaders
             System.err.println("[BBS] Shader 'frosted_glass' failed to compile or link; glass windows stay plainly see-through: " + e.getMessage());
         }
 
+        if (formGlow != null) formGlow.close();
+        if (formGlowAdd != null) formGlowAdd.close();
+
+        formGlow = null;
+        formGlowAdd = null;
+
+        try
+        {
+            ResourceFactory glowFactory = new ProxyResourceFactory(MinecraftClient.getInstance().getResourceManager());
+
+            formGlow = new ShaderProgram(glowFactory, "form_glow", VertexFormats.POSITION_TEXTURE_COLOR);
+            formGlowAdd = new ShaderProgram(glowFactory, "form_glow_add", VertexFormats.POSITION_TEXTURE_COLOR);
+        }
+        catch (Throwable e)
+        {
+            if (formGlow != null) formGlow.close();
+            if (formGlowAdd != null) formGlowAdd.close();
+
+            formGlow = null;
+            formGlowAdd = null;
+
+            System.err.println("[BBS] Shader 'form_glow' failed to compile or link; glow effects fall back to layered shells. Reason: " + e.getMessage());
+        }
+
         if (decay != null) decay.close();
 
         decay = null;
@@ -192,6 +218,16 @@ public class BBSShaders
     public static ShaderProgram getFrostedGlassProgram()
     {
         return frostedGlass;
+    }
+
+    public static ShaderProgram getFormGlowProgram()
+    {
+        return formGlow;
+    }
+
+    public static ShaderProgram getFormGlowAddProgram()
+    {
+        return formGlowAdd;
     }
 
     public static ShaderProgram getDecayProgram()

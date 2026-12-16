@@ -143,8 +143,8 @@ public class UIDanceModelsRow extends UIElement
 
         this.block(
             context, font, this.area.y,
-            L10n.lang("bbs.ui.video_dance.models.core"),
-            L10n.lang("bbs.ui.video_dance.models.core_info"),
+            L10n.lang(DanceFiles.useDepth() ? "bbs.ui.video_dance.models.with_depth" : "bbs.ui.video_dance.models.core"),
+            L10n.lang(DanceFiles.useDepth() ? "bbs.ui.video_dance.models.depth_info" : "bbs.ui.video_dance.models.core_info"),
             this.status(installed, busy, failed, DanceFiles.getMissingBytes()),
             installed ? GOOD : failed ? BAD : MUTED,
             busy

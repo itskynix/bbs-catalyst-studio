@@ -87,7 +87,7 @@ public class FilmEditorController extends BaseFilmController
     @Override
     protected boolean usesTimeWarp()
     {
-        return !this.controller.isRecording() && !this.controller.panel.recorder.isRecording();
+        return !this.controller.isRecording();
     }
 
     @Override

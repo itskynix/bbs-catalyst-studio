@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.videodance;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.utils.OS;
 
 import java.io.File;
@@ -23,6 +24,7 @@ public class DanceFiles
 
     public static final String DETECTOR = "yolox_m.onnx";
     public static final String POSE = "rtmw3d_x.onnx";
+    public static final String DEPTH = "depth-anything-v2-small.onnx";
     public static final String RUNTIME = "onnxruntime.dll";
 
     private static final String BRIDGE = "onnxruntime4j_jni.dll";
@@ -61,6 +63,13 @@ public class DanceFiles
         )
     };
 
+    private static final Item MAP = new Item(
+        "https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/main/onnx/model.onnx",
+        "afb6a5c28f3b6bf1618c6e43f02073ef9dfdc70e937502d51603e57b0a1df10c",
+        99060839L,
+        DEPTH
+    );
+
     private static volatile boolean downloading;
     private static volatile boolean cancelled;
     private static volatile boolean failed;
@@ -84,6 +93,12 @@ public class DanceFiles
         return BBSMod.getSettingsPath(FOLDER);
     }
 
+    public static boolean useDepth()
+    {
+        return BBSSettings.danceAdvancedDepth != null && BBSSettings.danceAdvancedDepth.get()
+            && BBSSettings.danceDepthMap != null && BBSSettings.danceDepthMap.get();
+    }
+
     public static boolean isInstalled()
     {
         for (Item item : ITEMS)
@@ -94,7 +109,7 @@ public class DanceFiles
             }
         }
 
-        return true;
+        return !useDepth() || MAP.isInstalled();
     }
 
     public static long getMissingBytes()
@@ -109,7 +124,7 @@ public class DanceFiles
             }
         }
 
-        return bytes;
+        return bytes + (useDepth() && !MAP.isInstalled() ? MAP.size : 0L);
     }
 
     public static boolean isDownloading()
@@ -150,7 +165,8 @@ public class DanceFiles
         downloaded = 0L;
         total = getMissingBytes();
 
-        Thread thread = new Thread(DanceFiles::run, "BBS video dance download");
+        boolean depth = useDepth();
+        Thread thread = new Thread(() -> run(depth), "BBS video dance download");
 
         thread.setDaemon(true);
         thread.start();
@@ -179,9 +195,9 @@ public class DanceFiles
         }
     }
 
-    private static void run()
+    private static void run(boolean depth)
     {
-        long missing = getMissingBytes();
+        long missing = total;
 
         try
         {
@@ -198,6 +214,11 @@ public class DanceFiles
                 {
                     install(item);
                 }
+            }
+
+            if (depth && !cancelled && !MAP.isInstalled())
+            {
+                install(MAP);
             }
         }
         catch (IOException | NoSuchAlgorithmException e)

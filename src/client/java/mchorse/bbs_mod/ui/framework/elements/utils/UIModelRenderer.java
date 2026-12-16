@@ -12,11 +12,13 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.OrbitCamera;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
+import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.utils.MathUtils;
+import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.interps.Lerps;
 import net.minecraft.client.MinecraftClient;
@@ -193,6 +195,7 @@ public abstract class UIModelRenderer extends UIElement
         this.updateLogic(context);
 
         context.batcher.clip(this.area, context);
+        this.renderBackdrop(context);
         this.renderModel(context);
         context.batcher.unclip(context);
 
@@ -247,6 +250,39 @@ public abstract class UIModelRenderer extends UIElement
     {
         this.timer += 1;
         this.entity.setAge(this.timer);
+    }
+
+    protected boolean usesBackdrop()
+    {
+        return true;
+    }
+
+    private void renderBackdrop(UIContext context)
+    {
+        if (!this.usesBackdrop())
+        {
+            return;
+        }
+
+        Texture texture = ViewportBackdrop.current();
+
+        if (texture == null || this.area.w < 4 || this.area.h < 4)
+        {
+            return;
+        }
+
+        float zoom = 1.3F;
+        float textureAspect = texture.width / (float) texture.height;
+        float areaAspect = this.area.w / (float) this.area.h;
+        float fw = areaAspect > textureAspect ? 1F / zoom : areaAspect / textureAspect / zoom;
+        float fh = areaAspect > textureAspect ? textureAspect / areaAspect / zoom : 1F / zoom;
+        double yaw = Math.toRadians(this.camera.rotation.y);
+        float shiftU = (float) Math.sin(yaw) * (0.5F - fw / 2F) * 0.9F;
+        float shiftV = (float) Math.sin(Math.toRadians(this.camera.rotation.x)) * (0.5F - fh / 2F) * 0.9F;
+        float u1 = (0.5F + shiftU - fw / 2F) * texture.width;
+        float v1 = (0.5F + shiftV - fh / 2F) * texture.height;
+
+        context.batcher.texturedBox(texture, Colors.WHITE, this.area.x, this.area.y, this.area.w, this.area.h, u1, v1, u1 + fw * texture.width, v1 + fh * texture.height);
     }
 
     private void renderModel(UIContext context)

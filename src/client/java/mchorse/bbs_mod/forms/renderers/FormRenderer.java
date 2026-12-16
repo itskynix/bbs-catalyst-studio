@@ -12,6 +12,12 @@ import org.joml.Vector3f;
 import mchorse.bbs_mod.cubic.IBoneHierarchy;
 import mchorse.bbs_mod.forms.FormMasking;
 import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.forms.effects.FormEffectRuntime;
+import mchorse.bbs_mod.forms.effects.FormGlowRenderer;
+import mchorse.bbs_mod.forms.effects.GlintCompositor;
+import mchorse.bbs_mod.forms.effects.GlintEffect;
+import mchorse.bbs_mod.forms.effects.GlowEffect;
+import org.lwjgl.opengl.GL11;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -158,6 +164,8 @@ public abstract class FormRenderer <T extends Form>
             this.applyTransforms(context.world, false, context.getTransition());
         }
 
+        FormEffectRuntime.applyTransform(this.form, context);
+
         float lf = 1F - MathUtils.clamp(this.form.lighting.get(), 0F, 1F);
         int u = context.light & '\uffff';
         int v = context.light >> 16 & '\uffff';
@@ -179,6 +187,8 @@ public abstract class FormRenderer <T extends Form>
             if (!isPicking)
             {
                 this.renderIllusions(context);
+                this.renderGlow(context);
+                this.renderGlint(context);
             }
         });
 
@@ -255,6 +265,228 @@ public abstract class FormRenderer <T extends Form>
         {
             FormIllusions.end();
             context.color = color;
+        }
+    }
+
+    private void renderGlow(FormRenderingContext context)
+    {
+        if (this.form.effects.isEmpty() || FormIllusions.isDrawing())
+        {
+            return;
+        }
+
+        List<GlowEffect> glows = this.form.effects.active(GlowEffect.class);
+
+        if (glows.isEmpty() || BBSRendering.isIrisShadowPass())
+        {
+            return;
+        }
+
+        if (FormGlowRenderer.supported())
+        {
+            this.renderGlowBloom(context, glows);
+
+            return;
+        }
+
+        int color = context.color;
+        int light = context.light;
+        float base = (color >>> 24) / 255F;
+
+        FormIllusions.begin();
+
+        try
+        {
+            for (GlowEffect glow : glows)
+            {
+                float strength = glow.getStrength() * glow.intensity.get();
+
+                if (strength <= 0.003F)
+                {
+                    continue;
+                }
+
+                int layers = 4;
+                float radius = glow.radius.get() / 300F;
+                float height = this.form.hitboxHeight.get() * 0.5F;
+                mchorse.bbs_mod.utils.colors.Color tint = glow.color.get();
+                int rgb = (Math.round(tint.r * 255F) << 16) | (Math.round(tint.g * 255F) << 8) | Math.round(tint.b * 255F);
+
+                context.light = LightmapTextureManager.MAX_LIGHT_COORDINATE;
+
+                GL11.glCullFace(GL11.GL_FRONT);
+
+                try
+                {
+                    for (int n = layers; n >= 1; n--)
+                    {
+                        float t = n / (float) layers;
+                        float alpha = Math.min(1F, strength * 0.35F * (1.15F - t)) * base;
+                        float scale = 1F + radius * t;
+
+                        context.color = (Math.round(alpha * 255F) << 24) | rgb;
+
+                        context.stack.push();
+                        context.stack.translate(0F, height, 0F);
+                        context.stack.scale(scale, scale, scale);
+                        context.stack.translate(0F, -height, 0F);
+
+                        if (context.world != null)
+                        {
+                            context.world.push();
+                            context.world.translate(0F, height, 0F);
+                            context.world.scale(scale, scale, scale);
+                            context.world.translate(0F, -height, 0F);
+                        }
+
+                        this.render3D(context);
+                        this.renderBodyParts(context);
+
+                        context.stack.pop();
+
+                        if (context.world != null)
+                        {
+                            context.world.pop();
+                        }
+                    }
+                }
+                finally
+                {
+                    GL11.glCullFace(GL11.GL_BACK);
+                }
+            }
+        }
+        finally
+        {
+            FormIllusions.end();
+            context.color = color;
+            context.light = light;
+        }
+    }
+
+    private void renderGlint(FormRenderingContext context)
+    {
+        if (!(this.form instanceof mchorse.bbs_mod.forms.forms.ModelForm) || this.form.effects.isEmpty() || FormIllusions.isDrawing() || BBSRendering.isIrisShadowPass())
+        {
+            return;
+        }
+
+        List<GlintEffect> glints = this.form.effects.active(GlintEffect.class);
+
+        if (glints.isEmpty())
+        {
+            return;
+        }
+
+        int color = context.color;
+        int light = context.light;
+        float base = (color >>> 24) / 255F;
+        float height = this.form.hitboxHeight.get() * 0.5F;
+
+        FormIllusions.begin();
+
+        try
+        {
+            for (GlintEffect glint : glints)
+            {
+                float opacity = glint.getStrength();
+
+                if (opacity <= 0.003F)
+                {
+                    continue;
+                }
+
+                GlintCompositor.begin(this.form, glint);
+
+                try
+                {
+                    context.color = (Math.round(Math.min(1F, opacity) * base * 255F) << 24) | 0xFFFFFF;
+                    context.light = LightmapTextureManager.MAX_LIGHT_COORDINATE;
+
+                    context.stack.push();
+                    context.stack.translate(0F, height, 0F);
+                    context.stack.scale(1.003F, 1.003F, 1.003F);
+                    context.stack.translate(0F, -height, 0F);
+
+                    if (context.world != null)
+                    {
+                        context.world.push();
+                        context.world.translate(0F, height, 0F);
+                        context.world.scale(1.003F, 1.003F, 1.003F);
+                        context.world.translate(0F, -height, 0F);
+                    }
+
+                    this.render3D(context);
+
+                    context.stack.pop();
+
+                    if (context.world != null)
+                    {
+                        context.world.pop();
+                    }
+                }
+                finally
+                {
+                    GlintCompositor.end();
+                }
+            }
+        }
+        finally
+        {
+            FormIllusions.end();
+            context.color = color;
+            context.light = light;
+        }
+    }
+
+    private void renderGlowBloom(FormRenderingContext context, List<GlowEffect> glows)
+    {
+        int color = context.color;
+        int light = context.light;
+
+        FormIllusions.begin();
+
+        try
+        {
+            for (GlowEffect glow : glows)
+            {
+                float intensity = glow.getStrength() * glow.intensity.get();
+
+                if (intensity <= 0.003F || glow.radius.get() <= 0.01F)
+                {
+                    continue;
+                }
+
+                FormGlowRenderer.State state = FormGlowRenderer.begin();
+
+                if (state == null)
+                {
+                    continue;
+                }
+
+                try
+                {
+                    context.color = (color & 0xFF000000) | 0xFFFFFF;
+                    context.light = LightmapTextureManager.MAX_LIGHT_COORDINATE;
+
+                    this.render3D(context);
+                    this.renderBodyParts(context);
+                }
+                catch (Throwable e)
+                {
+                    FormGlowRenderer.abort(state);
+
+                    throw e;
+                }
+
+                FormGlowRenderer.end(state, glow.color.get(), intensity, glow.radius.get(), glow.mix.get());
+            }
+        }
+        finally
+        {
+            FormIllusions.end();
+            context.color = color;
+            context.light = light;
         }
     }
 

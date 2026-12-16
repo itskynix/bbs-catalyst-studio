@@ -29,7 +29,7 @@ public class DanceScript
                 Vector3f rotation = motion.rotations[i][bone];
                 double[] turn = {Math.toDegrees(rotation.x), Math.toDegrees(rotation.y), Math.toDegrees(rotation.z)};
 
-                if (!written[bone] || Math.max(Math.abs(turn[0] - last[bone][0]), Math.max(Math.abs(turn[1] - last[bone][1]), Math.abs(turn[2] - last[bone][2]))) >= ANGLE)
+                if (motion.manual[i] || !written[bone] || Math.max(Math.abs(turn[0] - last[bone][0]), Math.max(Math.abs(turn[1] - last[bone][1]), Math.abs(turn[2] - last[bone][2]))) >= ANGLE)
                 {
                     written[bone] = true;
                     last[bone][0] = turn[0];
@@ -41,7 +41,7 @@ public class DanceScript
 
             Vector3f move = motion.anchor[i];
 
-            if (i == 0 || move.distance((float) last[0][3], (float) last[1][3], (float) last[2][3]) >= MOVE)
+            if (motion.manual[i] || i == 0 || move.distance((float) last[0][3], (float) last[1][3], (float) last[2][3]) >= MOVE)
             {
                 last[0][3] = move.x;
                 last[1][3] = move.y;

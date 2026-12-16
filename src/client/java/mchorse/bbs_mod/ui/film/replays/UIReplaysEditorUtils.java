@@ -25,6 +25,7 @@ import mchorse.bbs_mod.film.replays.tracks.TrackKind;
 import mchorse.bbs_mod.film.FilmTarget;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormUtils;
+import mchorse.bbs_mod.forms.effects.FormEffect;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.cubic.IBoneHierarchy;
@@ -247,6 +248,16 @@ public class UIReplaysEditorUtils
         return null;
     }
 
+    private static FormEffect effectOf(UIKeyframeSheet sheet)
+    {
+        if (sheet.parent != null || sheet.property == null || sheet.descriptor == null || !sheet.descriptor.id().is(TrackKind.PROPERTY))
+        {
+            return null;
+        }
+
+        return sheet.property.getParent() instanceof FormEffect effect ? effect : null;
+    }
+
     private static void hideUnusedEffects(List<UIKeyframeSheet> sheets)
     {
         sheets.removeIf((sheet) ->
@@ -278,14 +289,17 @@ public class UIReplaysEditorUtils
         for (UIKeyframeSheet sheet : sheets)
         {
             TrackGroup group = groupOf(sheet);
+            FormEffect effect = effectOf(sheet);
 
-            if (group == null)
+            if (group == null && effect == null)
             {
                 continue;
             }
 
-            String id = group.id() + "/" + sheet.descriptor.id().formPath();
-            UIKeyframeSheet.Section section = sections.computeIfAbsent(id, (key) -> new UIKeyframeSheet.Section(key, group.title(), group.icon(), group.color()));
+            String id = group != null ? group.id() + "/" + sheet.descriptor.id().formPath() : "fx/" + effect.getId();
+            UIKeyframeSheet.Section section = sections.computeIfAbsent(id, (key) -> group != null
+                ? new UIKeyframeSheet.Section(key, group.title(), group.icon(), group.color())
+                : new UIKeyframeSheet.Section(key, L10n.lang("bbs.ui.forms.editors.fx_stack.type." + effect.getType()), Icons.POST_PROCESS_STACK, 0xb48cff));
 
             sheet.section = section;
             members.computeIfAbsent(section, (s) -> new ArrayList<>()).add(sheet);

@@ -240,11 +240,15 @@ public class DanceModels implements AutoCloseable
                 int bestX = argmax(xs, joint * binsX, binsX);
                 int bestY = argmax(ys, joint * binsY, binsY);
                 int bestZ = argmax(zs, joint * binsZ, binsZ);
+                float subX = refinePeak(xs, joint * binsX, binsX, bestX);
+                float subY = refinePeak(ys, joint * binsY, binsY, bestY);
+                float subZ = refinePeak(zs, joint * binsZ, binsZ, bestZ);
+                frame.depthConfidence[joint] = DanceDepth.confidence(zs, joint * binsZ, binsZ, bestZ);
 
                 frame.score[joint] = Math.min(xs.get(joint * binsX + bestX), ys.get(joint * binsY + bestY));
-                frame.x[joint] = bestX / 2F / POSE_WIDTH * width + centreX - width / 2F;
-                frame.y[joint] = bestY / 2F / POSE_HEIGHT * height + centreY - height / 2F;
-                frame.z[joint] = (bestZ / 2F / (POSE_HEIGHT / 2F) - 1F) * DEPTH_RANGE;
+                frame.x[joint] = subX / 2F / POSE_WIDTH * width + centreX - width / 2F;
+                frame.y[joint] = subY / 2F / POSE_HEIGHT * height + centreY - height / 2F;
+                frame.z[joint] = (subZ / 2F / (POSE_HEIGHT / 2F) - 1F) * DEPTH_RANGE;
                 frame.valid[joint] = frame.score[joint] > (joint >= 7 && joint <= 10 ? 0.45F : 0.3F)
                     && frame.x[joint] > 2F && frame.x[joint] < image.width - 2F
                     && frame.y[joint] > 2F && frame.y[joint] < image.height - 4F;
@@ -291,6 +295,34 @@ public class DanceModels implements AutoCloseable
         }
 
         return best;
+    }
+
+    private static float refinePeak(FloatBuffer values, int offset, int length, int best)
+    {
+        int from = Math.max(0, best - 3);
+        int to = Math.min(length - 1, best + 3);
+        float floor = Float.MAX_VALUE;
+
+        for (int i = from; i <= to; i++)
+        {
+            floor = Math.min(floor, values.get(offset + i));
+        }
+
+        float weighted = 0F;
+        float total = 0F;
+
+        for (int i = from; i <= to; i++)
+        {
+            float weight = values.get(offset + i) - floor;
+
+            if (weight > 0F)
+            {
+                weighted += i * weight;
+                total += weight;
+            }
+        }
+
+        return total > 1.0E-6F ? weighted / total : best;
     }
 
     private static FloatBuffer buffer(int size)

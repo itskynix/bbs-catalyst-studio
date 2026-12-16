@@ -130,7 +130,6 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
     private UIIcon actionsToggle;
     private UIIcon graphToggle;
     private UIIcon cineToggle;
-    private UIIcon danceToggle;
     private UICineBar cineBar;
     private boolean actionsMode;
     private UIIcon allToggle;
@@ -349,9 +348,6 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
         this.cineToggle = new UIIcon(Icons.CONSOLE, b -> this.toggleCineBar());
         this.cineToggle.tooltip(L10n.lang("bbs.ui.cinebar.open"), Direction.RIGHT);
         this.add(this.cineToggle);
-        this.danceToggle = new UIIcon(Icons.FILM, b -> this.openVideoDance());
-        this.danceToggle.tooltip(L10n.lang("bbs.ui.video_dance.open"), Direction.RIGHT);
-        this.add(this.danceToggle);
         this.graphToggle = new UIIcon(Icons.CURVES, b -> this.toggleGraphEditor());
         this.graphToggle.tooltip(UIKeys.KEYFRAMES_GRAPH_EDITOR, Direction.RIGHT);
         this.graphToggle.highlight(() -> this.keyframeEditor != null && this.keyframeEditor.view.isEditing(), Direction.LEFT);
@@ -415,10 +411,12 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
         return replay != null && replay.form.get() instanceof IPosedForm;
     }
 
-    private void openVideoDance()
+    public void openVideoDance()
     {
-        if (this.replay == null || this.film == null)
+        if (this.replay == null || this.film == null || !(this.replay.form.get() instanceof ModelForm))
         {
+            this.filmPanel.getContext().notifyError(L10n.lang("bbs.ui.video_dance.status.pick_replay"));
+
             return;
         }
 
@@ -1535,7 +1533,7 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
 
     private void bringBarToFront()
     {
-        UIElement[] front = {this.iconBar, this.povBar, this.sectionsToggle, this.graphToggle, this.cineToggle, this.danceToggle, this.actionsToggle,
+        UIElement[] front = {this.iconBar, this.povBar, this.sectionsToggle, this.graphToggle, this.cineToggle, this.actionsToggle,
             this.povToggle, this.povActionsToggle, this.povBack, this.partHeader};
 
         for (UIElement element : front)
@@ -1560,7 +1558,6 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
         this.sectionsToggle.relative(this).x(0).y(1F, -bottom - 20).wh(CATEGORY_BAR_WIDTH, 20);
         this.graphToggle.relative(this).x(0).y(1F, -bottom - 40).wh(CATEGORY_BAR_WIDTH, 20);
         this.cineToggle.relative(this).x(0).y(1F, -bottom - 60).wh(CATEGORY_BAR_WIDTH, 20);
-        this.danceToggle.relative(this).x(0).y(1F, -bottom - 80).wh(CATEGORY_BAR_WIDTH, 20);
     }
 
     private void toggleGraphEditor()
@@ -1812,7 +1809,6 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
         this.povBack.setVisible(bar && this.povMode);
         this.graphToggle.setVisible(this.timelineVisible && !clips && this.keyframeEditor != null);
         this.cineToggle.setVisible(bar && !this.povMode && supportsCineBar(this.replay));
-        this.danceToggle.setVisible(bar && !this.povMode && this.replay != null && this.replay.form.get() instanceof ModelForm);
         boolean sectionsAvailable = !clips && this.keyframeEditor != null
             && this.keyframeEditor.view.getGraph() == this.keyframeEditor.view.getDopeSheet()
             && this.keyframeEditor.view.getDopeSheet().hasSections();

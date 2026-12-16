@@ -91,6 +91,40 @@ public final class DissolveMask
         }
     }
 
+    public static float[] axisField(ModelInstance instance, Texture texture, String material, int direction)
+    {
+        if (texture == null || !texture.isValid() || !supports(instance) || texture.width <= 0 || texture.height <= 0 || texture.width * texture.height > MAX_TEXELS)
+        {
+            return null;
+        }
+
+        String filter = material == null || instance.materials.size() <= 1 ? null : material;
+        TexelMap map = texelMap((Model) instance.model, filter, texture.width, texture.height);
+        float[] axis = direction < 2 ? map.y : map.x;
+        float[] values = new float[texture.width * texture.height];
+        float min = Float.MAX_VALUE;
+        float max = -Float.MAX_VALUE;
+
+        java.util.Arrays.fill(values, Float.NaN);
+
+        for (int i : map.coveredIndices())
+        {
+            min = Math.min(min, axis[i]);
+            max = Math.max(max, axis[i]);
+        }
+
+        float span = Math.max(max - min, 0.0001F);
+
+        for (int i : map.coveredIndices())
+        {
+            float v = (axis[i] - min) / span;
+
+            values[i] = direction == 1 || direction == 3 ? 1F - v : v;
+        }
+
+        return values;
+    }
+
     private static int scaleFor(int width, int height)
     {
         int scale = 1;

@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.ui.forms.editors.forms;
 
 import mchorse.bbs_mod.ui.utils.icons.Icons;
-import mchorse.bbs_mod.ui.forms.editors.panels.UIFormEffectsPanel;
 import mchorse.bbs_mod.forms.forms.ExtrudedForm;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -20,7 +19,7 @@ public class UIExtrudedForm extends UIForm<ExtrudedForm>
 
         this.registerPanel(this.defaultPanel, UIKeys.FORMS_EDITORS_EXTRUDED_TITLE, ExtrudedForm.ICON);
         this.registerDefaultPanels();
-        this.registerPanel(new UIFormEffectsPanel<ExtrudedForm>(this, (f) -> f.fx), UIKeys.FORMS_EDITORS_EFFECTS, Icons.DISSOLVE_SHATTER);
+        this.attachFx((f) -> f.fx);
 
         this.defaultPanel.keys().register(Keys.FORMS_PICK_TEXTURE, () ->
         {

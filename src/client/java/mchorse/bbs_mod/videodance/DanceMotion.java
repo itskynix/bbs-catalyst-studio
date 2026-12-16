@@ -16,6 +16,7 @@ public class DanceMotion
     public final Vector3f[][] rotations;
     public final Vector3f[] anchor;
     public final boolean[] cut;
+    final boolean[] manual;
     public final Vector3d[][] points;
     public double originX = Double.NaN;
     public double originDistance = Double.NaN;
@@ -25,7 +26,27 @@ public class DanceMotion
         this.rotations = new Vector3f[length][BONES.length];
         this.anchor = new Vector3f[length];
         this.cut = new boolean[length];
+        this.manual = new boolean[length];
         this.points = new Vector3d[length][5];
+    }
+
+    DanceMotion copyForContacts()
+    {
+        DanceMotion copy = new DanceMotion(this.length());
+
+        for (int i = 0; i < this.length(); i++)
+        {
+            copy.cut[i] = this.cut[i];
+            copy.anchor[i] = new Vector3f(this.anchor[i]);
+            System.arraycopy(this.rotations[i], 0, copy.rotations[i], 0, BONES.length);
+
+            for (int j = 0; j < this.points[i].length; j++)
+            {
+                copy.points[i][j] = new Vector3d(this.points[i][j]);
+            }
+        }
+
+        return copy;
     }
 
     public boolean[] keyframes(double degrees, double distance)
@@ -43,7 +64,7 @@ public class DanceMotion
 
         for (int i = 1; i < this.length(); i++)
         {
-            if (i == this.length() - 1 || this.cut[i] || this.cut[i + 1])
+            if (i == this.length() - 1 || this.cut[i] || this.cut[i + 1] || this.manual[i])
             {
                 keep[from] = true;
                 keep[i] = true;

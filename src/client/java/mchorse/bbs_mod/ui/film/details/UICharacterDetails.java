@@ -20,7 +20,7 @@ import mchorse.bbs_mod.ui.forms.editors.UIFormEditor;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
 import mchorse.bbs_mod.ui.forms.editors.panels.UIFormPanel;
 import mchorse.bbs_mod.ui.forms.editors.panels.UIActionsFormPanel;
-import mchorse.bbs_mod.ui.forms.editors.panels.UIFormEffectsPanel;
+import mchorse.bbs_mod.ui.forms.editors.panels.UIFormEffectStackPanel;
 import mchorse.bbs_mod.ui.forms.editors.panels.UIIllusionsFormPanel;
 import mchorse.bbs_mod.ui.forms.editors.panels.UILabelEffectsPanel;
 import mchorse.bbs_mod.ui.forms.editors.panels.UILatticeFormPanel;
@@ -635,7 +635,7 @@ public class UICharacterDetails extends UIElement implements IDetailsCover
                 this.pose.addSection(this.createSection(editor, panel));
             }
             else if (panel instanceof UIMaterialFormPanel || panel instanceof UIIllusionsFormPanel || panel instanceof UILatticeFormPanel
-                || panel instanceof UIMaskFormPanel || panel instanceof UIFormEffectsPanel || panel instanceof UILabelEffectsPanel)
+                || panel instanceof UIMaskFormPanel || panel instanceof UIFormEffectStackPanel || panel instanceof UILabelEffectsPanel)
             {
                 this.addPanel(editor, panel, this.appearance);
             }

@@ -52,6 +52,12 @@ public class UIMorphPodiumRenderer extends UIModelRenderer
     }
 
     @Override
+    protected boolean usesBackdrop()
+    {
+        return false;
+    }
+
+    @Override
     public void render(UIContext context)
     {
         long now = System.currentTimeMillis();

@@ -9,6 +9,8 @@ import mchorse.bbs_mod.cubic.constraints.BoneConstraint;
 import mchorse.bbs_mod.cubic.ik.IKControls;
 import mchorse.bbs_mod.cubic.physics.PhysicsControls;
 import mchorse.bbs_mod.forms.FormUtils;
+import mchorse.bbs_mod.forms.effects.FormEffect;
+import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.forms.forms.utils.FormBone;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -71,9 +73,31 @@ public class TrackCatalog
     {
         List<TrackDescriptor> tracks = of(root, properties);
 
-        tracks.removeIf(track -> !track.id().formPath().equals(path));
+        tracks.removeIf(track -> !ownerPath(track).equals(path));
 
         return ordered(tracks);
+    }
+
+    private static String ownerPath(TrackDescriptor track)
+    {
+        String own = track.id().formPath();
+
+        if (track.property() != null && track.property().getParent() instanceof FormEffect effect)
+        {
+            String id = effect.getId();
+
+            if (own.equals(id))
+            {
+                return "";
+            }
+
+            if (own.endsWith(FormUtils.PATH_SEPARATOR + id))
+            {
+                return own.substring(0, own.length() - id.length() - FormUtils.PATH_SEPARATOR.length());
+            }
+        }
+
+        return own;
     }
 
     public static List<TrackDescriptor> ordered(List<TrackDescriptor> tracks)
@@ -134,6 +158,7 @@ public class TrackCatalog
 
         ModelInstance model = form instanceof ModelForm modelForm ? ModelFormRenderer.getModel(modelForm) : null;
 
+        effects(root, form, path, properties, out);
         properties(root, form, model, path, properties, out);
 
         if (form instanceof ModelForm modelForm)
@@ -222,6 +247,46 @@ public class TrackCatalog
             }
 
             out.add(track);
+        }
+    }
+
+    private static void effects(Form root, Form form, String path, FormProperties properties, List<TrackDescriptor> out)
+    {
+        for (FormEffect effect : form.effects.getAllTyped())
+        {
+            for (BaseValue value : effect.getAll())
+            {
+                if (!value.isVisible() || !(value instanceof BaseKeyframeFactoryValue))
+                {
+                    continue;
+                }
+
+                String key = (path.isEmpty() ? "" : path + FormUtils.PATH_SEPARATOR) + effect.getId() + FormUtils.PATH_SEPARATOR + value.getId();
+                TrackId id = TrackId.parse(key);
+
+                if (id == null)
+                {
+                    continue;
+                }
+
+                KeyframeChannel channel = properties == null ? null : properties.getOrCreate(root, id);
+
+                if (channel == null && properties != null)
+                {
+                    continue;
+                }
+
+                BaseValueBasic property = FormUtils.getProperty(root, key);
+
+                if (property == null)
+                {
+                    continue;
+                }
+
+                IKey title = L10n.lang("bbs.ui.film.effect_tracks." + effect.getType() + "." + value.getId());
+
+                out.add(new TrackDescriptor(id, channel, form, title, null, 0xb48cff, property));
+            }
         }
     }
 
