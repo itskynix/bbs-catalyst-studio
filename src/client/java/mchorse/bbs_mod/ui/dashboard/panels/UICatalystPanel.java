@@ -1904,7 +1904,7 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
             context.batcher.box(a.x, a.ey() - 1, a.ex(), a.ey(), BBSSettings.dividerColor());
 
             FontRenderer titleFont = context.batcher.getFont();
-            String title = "Catalyst Studio";
+            String title = "Cutting Studio";
 
             context.batcher.text(title, a.mx() - titleFont.getWidth(title) / 2, a.my() - titleFont.getHeight() / 2, 0xffe8edf5, false);
         }));

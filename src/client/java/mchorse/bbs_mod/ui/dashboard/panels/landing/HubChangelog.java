@@ -18,8 +18,8 @@ import java.util.List;
 
 public class HubChangelog
 {
-    public static final String VERSION = "1.0";
-    public static final int[] CATEGORIES = {9, 3, 5, 5, 3, 3, 5};
+    public static final String VERSION = "1.1";
+    public static final int[] CATEGORIES = {9, 3, 5, 5, 3, 3, 5, 9, 4, 5, 4, 6, 7, 5};
 
     private static final Link[] SLIDES = {
         Link.assets("textures/banners/bg1.png"),
@@ -36,7 +36,7 @@ public class HubChangelog
     private static final int ITEM_H = 58;
     private static final int GAP = 6;
 
-    private static final int[] COLORS = {0xFF4C9CFF, 0xFFFFB347, 0xFF6CE08A, 0xFFB48CFF, 0xFFFF6B7A, 0xFF4FD8D0, 0xFFFFE066};
+    private static final int[] COLORS = {0xFF4C9CFF, 0xFFFFB347, 0xFF6CE08A, 0xFFB48CFF, 0xFFFF6B7A, 0xFF4FD8D0, 0xFFFFE066, 0xFF5AA9FF, 0xFFFF9A5A, 0xFF7BE0B0, 0xFFC792FF, 0xFFFF7A90, 0xFF63D2E8, 0xFFFFD166};
 
     private float open;
     private boolean closing;

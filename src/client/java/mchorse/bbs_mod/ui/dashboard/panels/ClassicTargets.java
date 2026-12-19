@@ -3,7 +3,6 @@ package mchorse.bbs_mod.ui.dashboard.panels;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.landing.UICentralHubScreen;
-import mchorse.bbs_mod.ui.dashboard.panels.motion.UIMMotionPanel;
 import mchorse.bbs_mod.ui.dashboard.textures.UITextureManagerPanel;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.model_blocks.UIModelBlockPanel;
@@ -32,7 +31,6 @@ public class ClassicTargets
     private static final List<Target> TARGETS = List.of(
         new Target(UIFilmPanel.class, Icons.FILM, UICentralHubScreen.nameOf(UIFilmPanel.class)),
         new Target(UICatalystPanel.class, Icons.CATALYST_STUDIO, UICentralHubScreen.nameOf(UICatalystPanel.class)),
-        new Target(UIMMotionPanel.class, Icons.MMOTION_STUDIO, UICentralHubScreen.nameOf(UIMMotionPanel.class)),
         new Target(UIRecapPanel.class, Icons.RECAP_STUDIO, UICentralHubScreen.nameOf(UIRecapPanel.class)),
         new Target(UIModelBlockPanel.class, Icons.BLOCK, UIKeys.MODEL_BLOCKS_TITLE),
         new Target(UIModelEditorPanel.class, Icons.POSE, UICentralHubScreen.nameOf(UIModelEditorPanel.class)),
