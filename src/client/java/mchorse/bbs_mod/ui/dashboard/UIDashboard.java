@@ -31,7 +31,6 @@ import mchorse.bbs_mod.ui.dashboard.panels.ClassicTargets;
 import mchorse.bbs_mod.ui.dashboard.panels.UIClassicStrip;
 import mchorse.bbs_mod.ui.framework.elements.windows.ClassicTheme;
 import mchorse.bbs_mod.ui.dashboard.panels.UIEditorDashboardPanel;
-import mchorse.bbs_mod.ui.dashboard.panels.motion.UIMMotionPanel;
 import mchorse.bbs_mod.ui.dashboard.textures.UITextureManagerPanel;
 import mchorse.bbs_mod.ui.dashboard.utils.UIOrbitCamera;
 import mchorse.bbs_mod.ui.dashboard.utils.UIOrbitCameraKeys;
@@ -458,7 +457,6 @@ public class UIDashboard extends UIBaseMenu
         this.buildStep("morphing",() -> this.panels.registerPanel(new UIMorphingPanel(this), UIKeys.MORPHING_TITLE, Icons.MORPH));
         this.buildStep("film", () -> this.panels.registerHiddenPanel(new UIFilmPanel(this)));
         this.buildStep("catalyst", () -> this.panels.registerHiddenPanel(new UICatalystPanel(this)));
-        this.buildStep("mmotion", () -> this.panels.registerHiddenPanel(new UIMMotionPanel(this)));
         this.buildStep("recap", () -> this.panels.registerHiddenPanel(new mchorse.bbs_mod.ui.recap.UIRecapPanel(this)));
         this.buildStep("model blocks", () -> this.panels.registerPanel(new UIModelBlockPanel(this), UIKeys.MODEL_BLOCKS_TITLE, Icons.BLOCK));
         this.buildStep("particles", () -> this.panels.registerHiddenPanel(new UIParticleSchemePanel(this)));

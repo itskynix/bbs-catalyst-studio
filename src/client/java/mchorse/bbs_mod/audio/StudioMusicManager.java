@@ -7,7 +7,6 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.dashboard.panels.UICatalystPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.UICentralHubPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDashboardPanel;
-import mchorse.bbs_mod.ui.dashboard.panels.motion.UIMMotionPanel;
 import mchorse.bbs_mod.ui.dashboard.textures.UITextureManagerPanel;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.model_blocks.UIModelBlockPanel;
@@ -58,7 +57,7 @@ public class StudioMusicManager
         {
             return Category.CATALYST;
         }
-        else if (panel instanceof UIFilmPanel || panel instanceof UIMMotionPanel)
+        else if (panel instanceof UIFilmPanel)
         {
             return Category.FILM;
         }

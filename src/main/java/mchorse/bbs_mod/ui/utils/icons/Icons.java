@@ -459,7 +459,6 @@ public class Icons
     public static final Icon RANGE_RECORD = register(new Icon(ATLAS, "range_record", 80, 464));
 
     public static final Icon CATALYST_STUDIO = register(new Icon(ATLAS, "catalyst_studio", 16, 368));
-    public static final Icon MMOTION_STUDIO = register(new Icon(ATLAS, "mmotion_studio", 32, 368));
 
     public static Icon register(Icon icon)
     {

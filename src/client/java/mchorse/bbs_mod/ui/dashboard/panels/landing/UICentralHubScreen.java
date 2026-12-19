@@ -12,7 +12,6 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UICatalystPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDashboardPanel;
-import mchorse.bbs_mod.ui.dashboard.panels.motion.UIMMotionPanel;
 import mchorse.bbs_mod.ui.dashboard.textures.UITextureManagerPanel;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.recap.UIRecapPanel;
@@ -72,7 +71,6 @@ public class UICentralHubScreen extends UIElement
     private static final List<Card> CARDS = List.of(
         new Card(UIKeys.CENTRAL_HUB_CARD_FILMS_TITLE, UIKeys.CENTRAL_HUB_CARD_FILMS_DESC, Icons.FILM, UIFilmPanel.class, List.of()),
         new Card(UIKeys.CENTRAL_HUB_CARD_CATALYST_TITLE, UIKeys.CENTRAL_HUB_CARD_CATALYST_DESC, Icons.CATALYST_STUDIO, UICatalystPanel.class, List.of(NEW)),
-        new Card(UIKeys.CENTRAL_HUB_CARD_MMOTION_TITLE, UIKeys.CENTRAL_HUB_CARD_MMOTION_DESC, Icons.MMOTION_STUDIO, UIMMotionPanel.class, List.of(NEW, BETA)),
         new Card(UIKeys.CENTRAL_HUB_CARD_RECAP_TITLE, UIKeys.CENTRAL_HUB_CARD_RECAP_DESC, Icons.RECAP_STUDIO, UIRecapPanel.class, List.of(NEW, ALPHA)),
         new Card(UIKeys.CENTRAL_HUB_CARD_PARTICLES_TITLE, UIKeys.CENTRAL_HUB_CARD_PARTICLES_DESC, Icons.PARTICLE, UIParticleSchemePanel.class, List.of()),
         new Card(UIKeys.CENTRAL_HUB_CARD_MODELS_TITLE, UIKeys.CENTRAL_HUB_CARD_MODELS_DESC, Icons.POSE, UIModelEditorPanel.class, List.of()),
@@ -154,19 +152,14 @@ public class UICentralHubScreen extends UIElement
             || panel == mchorse.bbs_mod.ui.model_blocks.UIModelBlockPanel.class;
     }
 
-    public static boolean isDisabled(Class<? extends UIDashboardPanel> panel)
-    {
-        return panel == UIMMotionPanel.class;
-    }
-
     public static boolean isLocked(Class<? extends UIDashboardPanel> panel)
     {
-        return isDisabled(panel) || requiresWorld(panel) && MinecraftClient.getInstance().world == null;
+        return requiresWorld(panel) && MinecraftClient.getInstance().world == null;
     }
 
     public static IKey lockReason(Class<? extends UIDashboardPanel> panel)
     {
-        return L10n.lang(isDisabled(panel) ? "bbs.hub.locked.disabled" : "bbs.hub.locked.world_required");
+        return L10n.lang("bbs.hub.locked.world_required");
     }
 
     public static boolean isWorkspace(Class<? extends UIDashboardPanel> panel)
