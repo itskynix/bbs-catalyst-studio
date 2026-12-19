@@ -9,6 +9,8 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIClickable;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.Area;
+import mchorse.bbs_mod.ui.framework.elements.windows.ClassicTheme;
+import mchorse.bbs_mod.ui.dashboard.panels.landing.ClassicHub;
 import mchorse.bbs_mod.ui.framework.elements.windows.NostalgiaTheme;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -88,7 +90,7 @@ public class UIMorphFormCard extends UIClickable<UIMorphFormCard>
         boolean isHovered = this.hover;
         int primary = BBSSettings.primaryColor.get();
 
-        float targetY = isHovered ? -3F : 0F;
+        float targetY = isHovered && !ClassicTheme.on() ? -3F : 0F;
         this.hoverY = Lerps.lerp(this.hoverY, targetY, 0.25F);
 
         float targetGlow = isHovered ? 0.35F : (isSelected ? 0.28F : 0F);
@@ -105,7 +107,17 @@ public class UIMorphFormCard extends UIClickable<UIMorphFormCard>
 
         boolean xp = NostalgiaTheme.on();
 
-        if (xp)
+        if (ClassicTheme.on())
+        {
+            ClassicHub.card(context.batcher, new Area(x, a.y, ex - x, a.ey() - a.y), isHovered || isSelected);
+
+            if (isSelected)
+            {
+                context.batcher.outline(x, a.y, ex, a.ey(), ClassicTheme.accent());
+                context.batcher.outline(x + 1, a.y + 1, ex - 1, a.ey() - 1, ClassicTheme.accent());
+            }
+        }
+        else if (xp)
         {
             NostalgiaTheme.card(context.batcher, new Area(x, y, ex - x, ey - y), isHovered || isSelected);
 

@@ -7,6 +7,9 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.actions.ChangeCause;
 import mchorse.bbs_mod.actions.types.blocks.InteractBlockActionClip;
 import mchorse.bbs_mod.actions.types.chat.CommandActionClip;
+import mchorse.bbs_mod.blocks.collision.ModelColliders;
+import net.minecraft.entity.Entity;
+import net.minecraft.util.math.Box;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.packet.c2s.play.ClickSlotC2SPacket;
 import net.minecraft.network.packet.c2s.play.CreativeInventoryActionC2SPacket;
@@ -35,6 +38,18 @@ public class ServerPlayNetworkHandlerMixin
     @Shadow
     public ServerPlayerEntity player;
 
+
+    /* Standing on a model shaped collision is not flying */
+    @Inject(method = "isEntityOnAir", at = @At("HEAD"), cancellable = true)
+    private void bbs$standingOnModel(Entity entity, CallbackInfoReturnable<Boolean> info)
+    {
+        Box below = entity.getBoundingBox().expand(0.0625D).stretch(0D, -0.55D, 0D);
+
+        if (!ModelColliders.find(entity.getWorld(), below).isEmpty())
+        {
+            info.setReturnValue(false);
+        }
+    }
 
     @WrapMethod(method = "onPlayerInteractBlock")
     private void bbs$causeInteractBlock(PlayerInteractBlockC2SPacket packet, Operation<Void> original)

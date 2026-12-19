@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.windows.ClassicTheme;
 import mchorse.bbs_mod.ui.framework.elements.windows.MinecraftTheme;
 import mchorse.bbs_mod.ui.framework.elements.windows.NostalgiaTheme;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
@@ -23,7 +24,11 @@ public class SlantedShapes
         int textX = area.x + (icon == null ? 7 : 22);
         int width = Math.min(area.w - SLANT, textX - area.x + font.getWidth(title) + 8);
 
-        if (NostalgiaTheme.on())
+        if (ClassicTheme.on())
+        {
+            ClassicTheme.header(context.batcher, area, height);
+        }
+        else if (NostalgiaTheme.on())
         {
             NostalgiaTheme.header(context.batcher, area, height);
         }

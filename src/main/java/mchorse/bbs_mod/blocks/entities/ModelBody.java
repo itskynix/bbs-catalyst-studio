@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.blocks.entities;
 
 import mchorse.bbs_mod.blocks.ModelBlockSound;
+import mchorse.bbs_mod.blocks.collision.ModelCollision;
 import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.IMapSerializable;
 import mchorse.bbs_mod.data.types.MapType;
@@ -21,7 +22,8 @@ public class ModelBody implements IMapSerializable
     {
         CUBE("cube"),
         FORM("form"),
-        MANUAL("manual");
+        MANUAL("manual"),
+        MODEL("model");
 
         public final String id;
 
@@ -53,6 +55,13 @@ public class ModelBody implements IMapSerializable
     private ModelBlockSound sound = ModelBlockSound.STONE;
 
     private float hardness;
+
+    private final ModelCollision collision = new ModelCollision();
+
+    public ModelCollision getCollision()
+    {
+        return this.collision;
+    }
 
     public HitboxMode getHitboxMode()
     {
@@ -182,6 +191,7 @@ public class ModelBody implements IMapSerializable
         this.setLightLevel(data.getInt("light"));
         this.sound = ModelBlockSound.byId(data.getString("sound"));
         this.setHardness(data.getFloat("hardness"));
+        this.collision.fromData(data.getMap("collision"));
     }
 
     @Override
@@ -195,5 +205,10 @@ public class ModelBody implements IMapSerializable
         data.putInt("light", this.lightLevel);
         data.putString("sound", this.sound.id);
         data.putFloat("hardness", this.hardness);
+
+        if (!this.collision.isEmpty())
+        {
+            data.put("collision", this.collision.toData());
+        }
     }
 }

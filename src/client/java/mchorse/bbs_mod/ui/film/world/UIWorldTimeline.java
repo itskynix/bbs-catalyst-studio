@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.film.world;
 
 import mchorse.bbs.compat.mtr.MtrCompatHelper;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.ui.framework.elements.windows.ClassicTheme;
 import mchorse.bbs_mod.camera.utils.TimeUtils;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.markers.FilmMarker;
@@ -224,6 +225,44 @@ public class UIWorldTimeline extends UITimelineCanvas
                 this.createBlockFromPlayerRecording(clickTick, clickLayer);
             });
         });
+    }
+
+    public void openAddMenu()
+    {
+        WorldTimeline worldTimeline = this.getTimeline();
+
+        if (worldTimeline == null)
+        {
+            return;
+        }
+
+        int tick = Math.max(0, this.getCursor());
+        int duration = Math.max(120, BBSSettings.getDefaultDuration() * 2);
+        int layer = 0;
+
+        while (layer < 128)
+        {
+            boolean busy = false;
+
+            for (WorldEventBlock block : worldTimeline.getBlocks())
+            {
+                if (block.layer == layer && block.startTick < tick + duration && block.getEndTick() > tick)
+                {
+                    busy = true;
+
+                    break;
+                }
+            }
+
+            if (!busy)
+            {
+                break;
+            }
+
+            layer++;
+        }
+
+        this.showClipTypeMenu(tick, layer, null);
     }
 
     private void showClipTypeMenu(int startTick, int layer, Runnable onBack)
@@ -1262,7 +1301,9 @@ public class UIWorldTimeline extends UITimelineCanvas
         int rulerBottom = TimelineRulerRenderer.getRulerBottom(area);
         int filmDuration = this.getFilmDuration();
 
-        area.render(batcher, BBSSettings.deepSurface());
+        boolean classic = ClassicTheme.on();
+
+        area.render(batcher, classic ? ClassicTheme.BAR : BBSSettings.deepSurface());
 
         batcher.clipBox(this.vertical.area.x, rulerBottom, this.vertical.area.ex(), this.vertical.area.ey(), context);
 
@@ -1272,7 +1313,7 @@ public class UIWorldTimeline extends UITimelineCanvas
 
             if (i % 2 != 0)
             {
-                batcher.box(leftEdge, ly, area.ex(), ly + h, BBSSettings.baseSurface());
+                batcher.box(leftEdge, ly, area.ex(), ly + h, classic ? 0xff181818 : BBSSettings.baseSurface());
             }
         }
 

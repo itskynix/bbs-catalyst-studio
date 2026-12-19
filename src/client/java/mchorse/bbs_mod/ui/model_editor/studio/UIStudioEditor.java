@@ -117,6 +117,20 @@ public class UIStudioEditor extends UIElement implements
         this.keys().register(Keys.MODEL_EDITOR_STUDIO_MIRROR_X, this::onMirrorX).active(any).category(category);
     }
 
+    public void arrangeClassic(UIElement host, int top, int leftWidth, int bottomReserve)
+    {
+        if (mchorse.bbs_mod.ui.framework.elements.windows.ClassicTheme.on())
+        {
+            this.outliner.relative(host).x(0).y(top).w(leftWidth).h(1F, -top - bottomReserve);
+            this.inspector.relative(this).x(0).y(0).w(1F).h(1F);
+
+            return;
+        }
+
+        this.outliner.relative(this).x(0).y(0).w(1F).h(0.46F);
+        this.inspector.relative(this).x(0).y(0.46F, 2).w(1F).h(0.54F, -2);
+    }
+
     public UIStudioToolbar toolbar()
     {
         return this.toolbar;

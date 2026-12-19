@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.framework.elements.buttons;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.ui.framework.elements.windows.ClassicTheme;
 import mchorse.bbs_mod.ui.framework.elements.windows.NostalgiaTheme;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -32,6 +33,20 @@ public class UIHubCreateButton extends UIClickable<UIHubCreateButton>
     @Override
     protected void renderSkin(UIContext context)
     {
+        if (ClassicTheme.on())
+        {
+            FontRenderer cfont = context.batcher.getFont();
+            String ctext = cfont.limitToWidth(this.label.get(), this.area.w - 40);
+            int ctotal = 16 + 4 + cfont.getWidth(ctext);
+            int cx = this.area.mx() - ctotal / 2;
+
+            ClassicTheme.button(context.batcher, this.area, true, this.hover);
+            context.batcher.icon(Icons.ADD, Colors.WHITE, cx, this.area.my(), 0F, 0.5F);
+            context.batcher.text(ctext, cx + 20, this.area.my(cfont.getHeight()), Colors.WHITE, true);
+
+            return;
+        }
+
         if (NostalgiaTheme.on())
         {
             NostalgiaTheme.button(context.batcher, this.area, true, this.hover);

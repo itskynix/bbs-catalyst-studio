@@ -27,6 +27,9 @@ import mchorse.bbs_mod.ui.dashboard.panels.landing.UICentralHubScreen;
 import mchorse.bbs_mod.ui.dashboard.panels.tabs.UIDataTabs;
 import mchorse.bbs_mod.ui.dashboard.panels.tabs.UIGlobalTabs;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDashboardPanels;
+import mchorse.bbs_mod.ui.dashboard.panels.ClassicTargets;
+import mchorse.bbs_mod.ui.dashboard.panels.UIClassicStrip;
+import mchorse.bbs_mod.ui.framework.elements.windows.ClassicTheme;
 import mchorse.bbs_mod.ui.dashboard.panels.UIEditorDashboardPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.motion.UIMMotionPanel;
 import mchorse.bbs_mod.ui.dashboard.textures.UITextureManagerPanel;
@@ -49,7 +52,6 @@ import mchorse.bbs_mod.ui.particles.UIParticleSchemePanel;
 import mchorse.bbs_mod.ui.selectors.UISelectorsOverlayPanel;
 import mchorse.bbs_mod.ui.utility.UIUtilityOverlayPanel;
 import mchorse.bbs_mod.ui.utility.audio.UIAudioEditorPanel;
-import mchorse.bbs_mod.ui.utils.InterfaceBlur;
 import mchorse.bbs_mod.ui.utils.UIChalkboard;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -68,6 +70,8 @@ import java.util.List;
 
 public class UIDashboard extends UIBaseMenu
 {
+    private static Class<? extends UIDashboardPanel> lastClassicTarget;
+
     private final Deque<Runnable> buildSteps = new ArrayDeque<>();
 
     private UIDashboardPanels panels;
@@ -101,6 +105,12 @@ public class UIDashboard extends UIBaseMenu
         {
             this.globalTabs.onPanelChanged();
             this.menuBar.setPanel(e.panel);
+
+            if (e.panel != null && !(e.panel instanceof UICentralHubPanel))
+            {
+                lastClassicTarget = e.panel.getClass();
+            }
+
             mchorse.bbs_mod.audio.StudioMusicManager.get().setCategory(mchorse.bbs_mod.audio.StudioMusicManager.categoryOf(e.panel));
 
             this.orbitUI.setControl(this.panels.isFlightSupported());
@@ -121,10 +131,8 @@ public class UIDashboard extends UIBaseMenu
         this.settingsPanel = new UISettingsOverlayPanel();
 
         this.settings = new UIIcon(Icons.SETTINGS, (b) -> this.openSettings());
-        this.selectors = new UIIcon(Icons.PROPERTIES, (b) ->
-        {
-            UIOverlay.addOverlay(this.context, new UISelectorsOverlayPanel(), 430, 300);
-        });
+        this.selectors = new UIIcon(Icons.PROPERTIES, (b) -> this.openSelectors());
+        this.panels.setClassicStrip(new UIClassicStrip(this));
         this.chalkboard = new UIChalkboard();
         this.chalkboard.full(this.getRoot());
 
@@ -138,6 +146,22 @@ public class UIDashboard extends UIBaseMenu
 
         this.main.keys().register(Keys.CYCLE_PANELS, this::cyclePanels).category(category);
         this.main.keys().register(Keys.OPEN_NEW_TAB, this::openCentralHubTab).category(category);
+
+        List<ClassicTargets.Target> classicTargets = ClassicTargets.list();
+
+        for (int i = 0; i < classicTargets.size(); i++)
+        {
+            Class<? extends UIDashboardPanel> target = classicTargets.get(i).panel();
+
+            this.main.keys().register(ClassicTargets.KEYS[i], () ->
+            {
+                if (this.panels.isClassicShell())
+                {
+                    this.openPanelTarget(target);
+                }
+            }).category(category);
+        }
+
         this.overlay.keys().register(Keys.TOGGLE_VISIBILITY, () ->
         {
             if (this.panels.panel instanceof UIFilmPanel filmPanel && filmPanel.recorder != null && (filmPanel.recorder.isExporting() || filmPanel.recorder.isRecording()))
@@ -208,6 +232,41 @@ public class UIDashboard extends UIBaseMenu
     public void openSettings()
     {
         UIOverlay.addOverlay(this.context, this.settingsPanel, 780, 520);
+    }
+
+    public void openSelectors()
+    {
+        UIOverlay.addOverlay(this.context, new UISelectorsOverlayPanel(), 430, 300);
+    }
+
+    public void openGearMenu(UIContext context, int x, int y)
+    {
+        context.replaceContextMenu(this.menuBar::fillGearMenu, x, y);
+    }
+
+    public void openPanelTarget(Class<? extends UIDashboardPanel> target)
+    {
+        if (UICentralHubScreen.isLocked(target))
+        {
+            if (this.context != null)
+            {
+                this.context.notifyError(UICentralHubScreen.lockReason(target));
+            }
+
+            return;
+        }
+
+        this.globalTabs.openPanel(target);
+    }
+
+    private void openLastClassicTarget()
+    {
+        Class<? extends UIDashboardPanel> target = lastClassicTarget == null ? UIFilmPanel.class : lastClassicTarget;
+
+        if (!UICentralHubScreen.isLocked(target))
+        {
+            this.globalTabs.openPanel(target);
+        }
     }
 
     public void copyCurrentEntityCamera()
@@ -295,6 +354,13 @@ public class UIDashboard extends UIBaseMenu
 
     public void openCentralHubTab()
     {
+        if (ClassicTheme.on() && this.panels.panel instanceof UIEditorDashboardPanel editor)
+        {
+            editor.tabs.addTab();
+
+            return;
+        }
+
         this.globalTabs.openCentralHubTab();
     }
 
@@ -336,6 +402,11 @@ public class UIDashboard extends UIBaseMenu
             this.panels.open();
 
             this.setPanel(this.panels.panel == null ? this.getPanel(UICentralHubPanel.class) : this.panels.panel);
+
+            if (ClassicTheme.on() && this.panels.panel instanceof UICentralHubPanel)
+            {
+                this.openLastClassicTarget();
+            }
         }
 
         BBSModClient.getCameraController().add(this.camera);
@@ -498,11 +569,6 @@ public class UIDashboard extends UIBaseMenu
     {
         Link background = BBSSettings.backgroundImage.get();
         int color = BBSSettings.backgroundColor.get();
-
-        if (background != null || Colors.getA(color) < 1F)
-        {
-            InterfaceBlur.applyUnder();
-        }
 
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();

@@ -33,6 +33,8 @@ import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
 import mchorse.bbs_mod.ui.utils.Area;
+import mchorse.bbs_mod.ui.framework.elements.windows.ClassicTheme;
+import mchorse.bbs_mod.ui.dashboard.panels.landing.ClassicHub;
 import mchorse.bbs_mod.ui.framework.elements.windows.NostalgiaTheme;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIUtils;
@@ -210,6 +212,14 @@ public class UIMorphStudioScreen extends UIElement
             @Override
             protected void renderSkin(UIContext context)
             {
+                if (ClassicTheme.on())
+                {
+                    ClassicTheme.button(context.batcher, this.area, true, this.hover);
+                    super.renderSkin(context);
+
+                    return;
+                }
+
                 if (NostalgiaTheme.on())
                 {
                     NostalgiaTheme.button(context.batcher, this.area, true, this.hover);
@@ -279,6 +289,14 @@ public class UIMorphStudioScreen extends UIElement
         searchContainer.add(new UIRenderable((context) ->
         {
             Area a = searchContainer.area;
+
+            if (ClassicTheme.on())
+            {
+                ClassicTheme.textbox(context.batcher, a, this.searchBox.isFocused());
+                context.batcher.icon(Icons.SEARCH, a.ex() - 19, a.y + 3);
+
+                return;
+            }
 
             if (NostalgiaTheme.on())
             {
@@ -889,6 +907,13 @@ public class UIMorphStudioScreen extends UIElement
 
     private void renderPanel(UIContext context, Area a, int bg)
     {
+        if (ClassicTheme.on())
+        {
+            context.batcher.box(a.x, a.y, a.ex(), a.ey(), ClassicTheme.BODY);
+
+            return;
+        }
+
         if (NostalgiaTheme.on())
         {
             NostalgiaTheme.panel(context.batcher, a);
@@ -914,6 +939,11 @@ public class UIMorphStudioScreen extends UIElement
 
     private void renderDivider(UIContext context)
     {
+        if (ClassicTheme.on())
+        {
+            return;
+        }
+
         Area a = this.rightPanel.area;
         int border = BBSSettings.color(BBSSettings.dividerColor(), Colors.A12);
 
@@ -1026,6 +1056,18 @@ public class UIMorphStudioScreen extends UIElement
             Area a = this.area;
             boolean active = this.studio.currentCategory == this.category;
             boolean hover = this.hover;
+
+            if (ClassicTheme.on())
+            {
+                FontRenderer cf = context.batcher.getFont();
+                String cl = cf.limitToWidth(this.category.label.get(), a.w - 6);
+
+                ClassicTheme.tab(context.batcher, a, active, hover);
+                context.batcher.text(cl, a.mx() - cf.getWidth(cl) / 2, a.my() - cf.getHeight() / 2, Colors.WHITE, false);
+
+                return;
+            }
+
             if (NostalgiaTheme.on())
             {
                 NostalgiaTheme.tab(context.batcher, a, active, hover);
@@ -1093,7 +1135,11 @@ public class UIMorphStudioScreen extends UIElement
             boolean xp = NostalgiaTheme.on();
             int bg = this.hover ? 0xc0141a24 : 0x900e121a;
 
-            if (xp)
+            if (ClassicTheme.on())
+            {
+                ClassicTheme.row(context.batcher, a.x, a.y, a.w, a.h, false, this.hover, false);
+            }
+            else if (xp)
             {
                 NostalgiaTheme.row(context.batcher, a.x, a.y, a.w, a.h, true, this.hover, false);
             }

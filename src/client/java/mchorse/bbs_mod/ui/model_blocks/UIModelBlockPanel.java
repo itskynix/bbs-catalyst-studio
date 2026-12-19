@@ -12,6 +12,7 @@ import mchorse.bbs_mod.camera.CameraUtils;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.animation.ActionConfig;
 import mchorse.bbs_mod.cubic.data.animation.Animation;
+import mchorse.bbs_mod.forms.renderers.ModelCollisionBaker;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.graphics.window.Window;
@@ -29,6 +30,7 @@ import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.framework.elements.windows.ClassicTheme;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDashboardPanel;
 import mchorse.bbs_mod.ui.forms.UIFormPalette;
@@ -118,6 +120,10 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
 
     public UIScrollView scrollView;
     public UISplitter draggable;
+
+    private UIElement classicList;
+    private UISplitter classicListSplitter;
+    private boolean classicListApplied;
     public UIElement editor;
     public UIModelBlockEntityList modelBlocks;
     public UISearchList<ModelBlockEntity> modelBlocksSearch;
@@ -273,10 +279,21 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
         {
             this.getBody().setHitboxMode(ModelBody.HitboxMode.values()[b.getValue()]);
             this.updateHitboxManualVisibility();
+
+            if (this.getBody().getHitboxMode() == ModelBody.HitboxMode.MODEL)
+            {
+                this.getBody().setSolid(true);
+                this.solid.setValue(true);
+                this.getBody().getCollision().clear();
+                this.save(this.modelBlock);
+                MinecraftClient.getInstance().worldRenderer.reload();
+            }
         });
         this.hitboxMode.addLabel(UIKeys.MODEL_BLOCKS_BODY_HITBOX_CUBE);
         this.hitboxMode.addLabel(UIKeys.MODEL_BLOCKS_BODY_HITBOX_FORM);
         this.hitboxMode.addLabel(UIKeys.MODEL_BLOCKS_BODY_HITBOX_MANUAL);
+        this.hitboxMode.addLabel(UIKeys.MODEL_BLOCKS_BODY_HITBOX_MODEL);
+        this.hitboxMode.tooltip(UIKeys.MODEL_BLOCKS_BODY_HITBOX_TOOLTIP);
 
         this.hitboxMinX = new UITrackpad((v) -> this.getBody().getHitboxMin().x = v.floatValue());
         this.hitboxMinY = new UITrackpad((v) -> this.getBody().getHitboxMin().y = v.floatValue());
@@ -437,7 +454,22 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
             UIUtils.playClick();
         }).strict().active(() -> this.modelBlock != null);
 
-        this.add(this.scrollView, this.draggable);
+        this.classicList = new UIElement();
+        this.classicListSplitter = UISplitter.fraction("model_blocks.list", 0.12F, 0.06F, 0.4F);
+        this.classicListSplitter.measure(this).onChange(() ->
+        {
+            this.classicList.w(this.classicListSplitter.getValue()).resize();
+            this.classicListSplitter.resize();
+        });
+        this.classicList.relative(this).x(0).y(0).w(this.classicListSplitter.getValue()).minW(140).h(1F);
+        this.classicListSplitter.relative(this.classicList).x(1F).y(0.5F).w(6).h(40).anchor(0.5F, 0.5F);
+        this.classicList.add(new mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable((context) ->
+        {
+            context.batcher.box(this.classicList.area.x, this.classicList.area.y, this.classicList.area.ex(), this.classicList.area.ey(), 0xd0000000);
+        }));
+        this.classicList.setVisible(false);
+
+        this.add(this.scrollView, this.draggable, this.classicList, this.classicListSplitter);
 
         UIUndoKeys undoKeys = new UIUndoKeys(this::undo, this::redo);
 
@@ -948,7 +980,29 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
     {
         if (modelBlock != null)
         {
+            this.bakeCollision(modelBlock);
+
             ClientNetwork.sendModelBlockForm(modelBlock.getPos(), modelBlock);
+        }
+    }
+
+    private void bakeCollision(ModelBlockEntity modelBlock)
+    {
+        ModelCollisionBaker.Outcome outcome = ModelCollisionBaker.bake(modelBlock);
+        UIContext context = this.getContext();
+
+        if (context == null)
+        {
+            return;
+        }
+
+        if (outcome == ModelCollisionBaker.Outcome.BAKED)
+        {
+            context.notifyInfo(UIKeys.MODEL_BLOCKS_BODY_COLLISION_BAKED);
+        }
+        else if (outcome == ModelCollisionBaker.Outcome.FAILED)
+        {
+            context.notifyError(UIKeys.MODEL_BLOCKS_BODY_COLLISION_FAILED);
         }
     }
 
@@ -1032,9 +1086,41 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
         return super.subKeyPressed(context);
     }
 
+    private void syncClassicList()
+    {
+        boolean classic = ClassicTheme.on();
+
+        if (classic != this.classicListApplied)
+        {
+            this.classicListApplied = classic;
+
+            if (classic)
+            {
+                this.scrollView.remove(this.modelBlocksSearch);
+                this.classicList.add(this.modelBlocksSearch);
+                this.modelBlocksSearch.relative(this.classicList).x(4).y(4).w(1F, -8).h(1F, -8);
+            }
+            else
+            {
+                this.classicList.remove(this.modelBlocksSearch);
+                this.modelBlocksSearch.getFlex().relative = null;
+                this.modelBlocksSearch.x(0).y(0).w(0).h(20 + UIModelBlockEntityList.ROW * 4);
+                this.scrollView.addBefore(this.editor, this.modelBlocksSearch);
+            }
+
+            this.scrollView.resize();
+            this.classicList.resize();
+        }
+
+        this.classicList.setVisible(classic && this.scrollView.isVisible());
+        this.classicListSplitter.setVisible(classic && this.scrollView.isVisible());
+    }
+
     @Override
     public void render(UIContext context)
     {
+        this.syncClassicList();
+
         if (this.canOrbit())
         {
             this.orbit.handleOrbiting(context);
@@ -1059,7 +1145,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
 
         if (this.scrollView.isVisible())
         {
-            this.scrollView.area.render(context.batcher, BBSSettings.deepSurface());
+            this.scrollView.area.render(context.batcher, ClassicTheme.on() ? 0xd0000000 : BBSSettings.deepSurface());
         }
 
         BBSSettings.lightInputs = true;

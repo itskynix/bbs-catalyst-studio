@@ -98,6 +98,12 @@ public class ModelBlock extends Block implements BlockEntityProvider, Waterlogga
         return world.getBlockEntity(pos) instanceof ModelBlockEntity model ? model : null;
     }
 
+    /* Model shaped collisions are resolved by ModelColliders instead of the block itself */
+    private static boolean isModelShaped(ModelBlockEntity model)
+    {
+        return model.getProperties().getBody().getHitboxMode() == ModelBody.HitboxMode.MODEL;
+    }
+
     @Override
     public VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context)
     {
@@ -117,7 +123,7 @@ public class ModelBlock extends Block implements BlockEntityProvider, Waterlogga
     {
         ModelBlockEntity model = getModelBlockEntity(world, pos);
 
-        if (model != null && model.getProperties().getBody().isSolid())
+        if (model != null && model.getProperties().getBody().isSolid() && !isModelShaped(model))
         {
             return model.getShape();
         }
@@ -130,7 +136,7 @@ public class ModelBlock extends Block implements BlockEntityProvider, Waterlogga
     {
         ModelBlockEntity model = getModelBlockEntity(world, pos);
 
-        if (model != null && model.getProperties().getBody().isCameraCollision())
+        if (model != null && model.getProperties().getBody().isCameraCollision() && !isModelShaped(model))
         {
             return model.getShape();
         }

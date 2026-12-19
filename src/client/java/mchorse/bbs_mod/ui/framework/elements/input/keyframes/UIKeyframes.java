@@ -12,6 +12,7 @@ import java.util.function.Supplier;
 import org.lwjgl.glfw.GLFW;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.ui.framework.elements.windows.ClassicTheme;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
@@ -343,17 +344,17 @@ public class UIKeyframes extends UITimelineCanvas
 
     public int baseSurface()
     {
-        return BBSSettings.baseSurface();
+        return ClassicTheme.on() ? 0xff181818 : BBSSettings.baseSurface();
     }
 
     public int deepSurface()
     {
-        return BBSSettings.deepSurface();
+        return ClassicTheme.on() ? ClassicTheme.BAR : BBSSettings.deepSurface();
     }
 
     public int sunkenSurface()
     {
-        return BBSSettings.sunkenSurface();
+        return ClassicTheme.on() ? ClassicTheme.BLACK : BBSSettings.sunkenSurface();
     }
 
     public UIKeyframeDopeSheet getDopeSheet()

@@ -5,6 +5,7 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
+import mchorse.bbs_mod.ui.framework.elements.windows.ClassicTheme;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -21,6 +22,12 @@ import java.util.Map;
 public class UIStudioToolbar extends UIElement
 {
     public static final int HEIGHT = 26;
+    public static final int CLASSIC_HEIGHT = 20;
+
+    public static int height()
+    {
+        return ClassicTheme.on() ? CLASSIC_HEIGHT : HEIGHT;
+    }
 
     private final Host host;
     private final Map<StudioTool, UIIcon> toolButtons = new EnumMap<>(StudioTool.class);
@@ -37,6 +44,10 @@ public class UIStudioToolbar extends UIElement
     private final UIIcon skeletonToggle;
     private final UIIcon outlinesToggle;
     private UIElement[] groups = new UIElement[0];
+    private UIElement leftGroup;
+    private UIElement centerGroup;
+    private UIElement rightGroup;
+    private boolean classicApplied;
 
     public interface Host
     {
@@ -143,6 +154,9 @@ public class UIStudioToolbar extends UIElement
         center.relative(this).x(0.5F).y(0.5F).anchor(0.5F, 0.5F).w(size * 6);
         right.relative(this).x(1F, -6).y(0.5F).anchor(1F, 0.5F).w(size * 5 + 8);
 
+        this.leftGroup = left;
+        this.centerGroup = center;
+        this.rightGroup = right;
         this.groups = new UIElement[] {left, center, right};
         this.delete.hoverColor = 0xFFFF5470;
         this.add(left, center, right);
@@ -160,9 +174,50 @@ public class UIStudioToolbar extends UIElement
         this.delete.setEnabled(hasSel);
     }
 
+    private void syncClassic()
+    {
+        boolean classic = ClassicTheme.on();
+
+        if (classic == this.classicApplied)
+        {
+            return;
+        }
+
+        this.classicApplied = classic;
+
+        int size = UIConstants.ICON_SIZE;
+        int tools = StudioTool.values().length;
+
+        if (classic)
+        {
+            this.leftGroup.relative(this).x(4).y(0.5F).anchor(0F, 0.5F).w(size * tools + (tools - 1) * 2);
+            this.centerGroup.relative(this).x(4 + size * tools + (tools - 1) * 2 + 8).y(0.5F).anchor(0F, 0.5F).w(size * 6);
+            this.rightGroup.relative(this).x(1F, -4).y(0.5F).anchor(1F, 0.5F).w(size * 5 + 8);
+        }
+        else
+        {
+            this.leftGroup.relative(this).x(6).y(0.5F).anchor(0F, 0.5F).w(size * tools + (tools - 1) * 2);
+            this.centerGroup.relative(this).x(0.5F).y(0.5F).anchor(0.5F, 0.5F).w(size * 6);
+            this.rightGroup.relative(this).x(1F, -6).y(0.5F).anchor(1F, 0.5F).w(size * 5 + 8);
+        }
+
+        this.resize();
+    }
+
     @Override
     public void render(UIContext context)
     {
+        this.syncClassic();
+
+        if (ClassicTheme.on())
+        {
+            context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), 0xff181818);
+
+            super.render(context);
+
+            return;
+        }
+
         context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), BBSSettings.chromeSurface());
         context.batcher.box(this.area.x, this.area.ey() - 1, this.area.ex(), this.area.ey(), Colors.setA(Colors.WHITE, 0.1F));
 

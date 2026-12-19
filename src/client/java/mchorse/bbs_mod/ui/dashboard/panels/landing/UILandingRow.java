@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.dashboard.panels.landing;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.ui.framework.elements.windows.ClassicTheme;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIClickable;
@@ -53,6 +54,17 @@ public class UILandingRow extends UIClickable<UILandingRow>
         Area area = this.area;
         FontRenderer font = context.batcher.getFont();
         boolean lit = this.hover && this.isEnabled();
+
+        if (ClassicTheme.on())
+        {
+            String label = font.limitToWidth(this.label.get(), area.w - TEXT_X - 2);
+
+            ClassicTheme.button(context.batcher, area, this.accent, lit);
+            context.batcher.icon(this.icon, Colors.WHITE, area.x + ICON_X, area.my(), 0F, 0.5F);
+            context.batcher.text(label, area.x + TEXT_X, area.y + (area.h - font.getHeight()) / 2 + 1, Colors.WHITE, false);
+
+            return;
+        }
 
         if (lit)
         {

@@ -5,6 +5,7 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
+import mchorse.bbs_mod.ui.framework.elements.windows.ClassicTheme;
 import mchorse.bbs_mod.ui.framework.elements.windows.MinecraftTheme;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -28,6 +29,20 @@ public class UIModeTab extends UIButton
     @Override
     protected void renderSkin(UIContext context)
     {
+        if (ClassicTheme.on())
+        {
+            boolean on = this.isEnabled();
+            FontRenderer classicFont = context.batcher.getFont();
+            int fg = on ? Colors.WHITE : 0xFF666666;
+            String shown = classicFont.limitToWidth(this.label.get(), this.area.w - 24);
+
+            ClassicTheme.tab(context.batcher, this.area, this.primaryStyle, this.hover && on);
+            context.batcher.icon(this.icon, fg, this.area.x + 2, this.area.y + (this.area.h - 16) / 2);
+            context.batcher.text(shown, this.area.x + 22, this.area.y + (this.area.h - classicFont.getHeight()) / 2 + 1, fg);
+
+            return;
+        }
+
         if (MinecraftTheme.on())
         {
             super.renderSkin(context);

@@ -239,7 +239,7 @@ public class UIRecapHome extends UIElement
         stack.push();
         stack.translate(this.area.x + MARGIN, this.area.y + 14, 0F);
         stack.scale(1.6F, 1.6F, 1F);
-        context.batcher.text("Recap Studio", 0, 0, RecapStyle.text(), !RecapStyle.light() && !UITheme.flat());
+        context.batcher.text("Recap Studio", 0, 0, RecapStyle.text(), !RecapStyle.light() && !UITheme.modern());
         stack.pop();
 
         context.batcher.text(UIRecapKeys.text("home.subtitle"), this.area.x + MARGIN, this.area.y + 34, RecapStyle.dim(), false);
@@ -329,7 +329,7 @@ public class UIRecapHome extends UIElement
 
         this.infoLimit = this.open.area.y - 4;
 
-        context.batcher.text(font.limitToWidth(record.name, width), x, y, RecapStyle.text(), !RecapStyle.light() && !UITheme.flat());
+        context.batcher.text(font.limitToWidth(record.name, width), x, y, RecapStyle.text(), !RecapStyle.light() && !UITheme.modern());
         y += 18;
 
         if (y + 18 <= this.infoLimit)

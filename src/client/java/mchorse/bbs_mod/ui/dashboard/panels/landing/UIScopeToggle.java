@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.dashboard.panels.landing;
 
+import mchorse.bbs_mod.ui.framework.elements.windows.ClassicTheme;
 import mchorse.bbs_mod.ui.framework.elements.windows.MinecraftTheme;
 import mchorse.bbs_mod.ui.framework.elements.windows.NostalgiaTheme;
 import mchorse.bbs_mod.BBSSettings;
@@ -64,7 +65,11 @@ public class UIScopeToggle extends UIElement
         boolean hover = context.mouseX >= from && context.mouseX < to && context.mouseY >= this.area.y && context.mouseY < this.area.ey();
         String text = label.get();
 
-        if (NostalgiaTheme.on())
+        if (ClassicTheme.on())
+        {
+            ClassicTheme.tab(context.batcher, new mchorse.bbs_mod.ui.utils.Area(from, this.area.y, to - from, this.area.h), active, hover);
+        }
+        else if (NostalgiaTheme.on())
         {
             NostalgiaTheme.button(context.batcher, new mchorse.bbs_mod.ui.utils.Area(from, this.area.y, to - from, this.area.h), active, hover);
         }

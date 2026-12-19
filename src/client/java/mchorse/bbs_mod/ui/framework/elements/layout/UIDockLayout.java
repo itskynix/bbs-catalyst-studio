@@ -2207,7 +2207,7 @@ public class UIDockLayout extends UIElement
             {
                 mchorse.bbs_mod.ui.framework.elements.windows.MinecraftTheme.frame(context.batcher, this.area.x, this.area.y, this.area.ex(), this.area.ey(), false);
             }
-            else if (this.isFramed() && BBSSettings.interfaceShadows.get())
+            else if (this.isFramed() && !mchorse.bbs_mod.ui.framework.elements.windows.ClassicTheme.on() && BBSSettings.interfaceShadows.get())
             {
                 int fade = Colors.setA(Colors.A100, 0F);
                 Area a = this.area;

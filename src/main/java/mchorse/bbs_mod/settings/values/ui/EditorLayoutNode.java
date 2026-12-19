@@ -112,6 +112,26 @@ public abstract class EditorLayoutNode
         return null;
     }
 
+    public static EditorLayoutNode classicFilmLayout()
+    {
+        return new SplitterNode(
+            false,
+            0.78F,
+            new SplitterNode(
+                false,
+                0.14F,
+                new PanelNode("replaysList"),
+                new SplitterNode(
+                    true,
+                    0.66F,
+                    new PanelNode("preview"),
+                    new PanelNode("main")
+                )
+            ),
+            new PanelNode("editArea")
+        );
+    }
+
     public static EditorLayoutNode defaultFilmLayout()
     {
         return new SplitterNode(

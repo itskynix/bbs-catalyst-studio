@@ -1091,11 +1091,6 @@ public class UIFlowGraph extends UIElement
         FlowTheme.rounded(batcher, x, y, ex, ey, r, FlowTheme.body(), true, true);
         FlowTheme.roundedHeader(batcher, x, y, ex, y + HEADER, r, color, Colors.mulRGB(color, 0.55F) | 0xff000000);
 
-        if (FlowTheme.gloss())
-        {
-            FlowTheme.roundedHeader(batcher, x + 1, y + 1, ex - 1, y + HEADER / 2F, Math.max(0, r - 1), 0x38ffffff, 0x10ffffff);
-        }
-
         batcher.box(x, y + HEADER, ex, y + HEADER + 1, 0x40000000);
 
         if (type == null)
@@ -1218,11 +1213,6 @@ public class UIFlowGraph extends UIElement
         FlowTheme.rounded(batcher, x + 2, y + 3, ex + 2, ey + 3, 9, 0x50000000, true, true);
         FlowTheme.rounded(batcher, x - 1, y - 1, ex + 1, ey + 1, 10, picked ? FlowTheme.accent() : (typeColor & 0xffffff) | 0xc0000000, true, true);
         FlowTheme.rounded(batcher, x, y, ex, ey, 9, FlowTheme.body(), true, true);
-
-        if (FlowTheme.gloss())
-        {
-            FlowTheme.rounded(batcher, x + 3, y + 1, ex - 3, y + 8, 6, 0x22ffffff, true, false);
-        }
 
         float textX = layout.left.isEmpty() ? x + 18 : x + 24;
 

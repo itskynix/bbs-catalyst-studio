@@ -262,14 +262,14 @@ public class BBSSettings {
 	public static ValueBoolean interfaceHighlights;
 	public static ValueBoolean interfaceGlow;
 	public static ValueInt uiTheme;
-	public static ValueInt nostalgiaScheme;
 	public static ValueInt hubBackdrop;
+	public static ValueBoolean classicBorders;
+	public static ValueBoolean classicCheckboxes;
 	private static ValueInt legacyUiTheme;
+	private static ValueInt legacyUiThemeV2;
 	public static ValueBoolean studioMusicEnabled;
 	public static ValueFloat studioMusicVolume;
 	public static ValueFloat welcomeMusicVolume;
-	public static ValueBoolean interfaceBlur;
-	public static ValueInt interfaceBlurRadius;
 
 	public static ValueBoolean shaderCurvesEnabled;
 	public static ValueBoolean translucencyQueue;
@@ -335,7 +335,11 @@ public class BBSSettings {
 		}
 		else if (uiTheme() == THEME_NOSTALGIA)
 		{
-			color = NOSTALGIA_SURFACES[Math.max(0, Math.min(NOSTALGIA_SURFACES.length - 1, nostalgiaScheme()))];
+			color = NOSTALGIA_SURFACE;
+		}
+		else if (uiTheme() == THEME_CLASSIC)
+		{
+			color = CLASSIC_SURFACE;
 		}
 
 		if (color == surfaceSource)
@@ -437,23 +441,21 @@ public class BBSSettings {
 		return interfaceGlow == null || interfaceGlow.get();
 	}
 
-	public static final int THEME_GLASS_AERO = 0;
-	public static final int THEME_FLAT_AERO = 1;
-	public static final int THEME_CLASSIC = 2;
-	public static final int THEME_MINECRAFT = 3;
-	public static final int THEME_NOSTALGIA = 4;
+	public static final int THEME_MODERN = 0;
+	public static final int THEME_FLAT = 1;
+	public static final int THEME_MINECRAFT = 2;
+	public static final int THEME_NOSTALGIA = 3;
+	public static final int THEME_CLASSIC = 4;
+
+	private static final int[] THEME_FROM_V2 = {THEME_MODERN, THEME_MODERN, THEME_FLAT, THEME_MINECRAFT, THEME_NOSTALGIA};
 
 	private static final int MINECRAFT_SURFACE = 0x262629;
-	private static final int[] NOSTALGIA_SURFACES = {0xeceae0, 0xf3f4f7, 0xe9ebd9};
+	private static final int NOSTALGIA_SURFACE = 0xeceae0;
+	private static final int CLASSIC_SURFACE = 0x171717;
 
 	public static final int BACKDROP_SPOTLIGHTS = 0;
 	public static final int BACKDROP_AURORA = 1;
 	public static final int BACKDROP_HORIZON = 2;
-
-	public static int nostalgiaScheme()
-	{
-		return nostalgiaScheme == null ? 0 : nostalgiaScheme.get();
-	}
 
 	public static int hubBackdrop()
 	{
@@ -464,18 +466,36 @@ public class BBSSettings {
 	{
 		if (uiTheme == null)
 		{
-			return THEME_GLASS_AERO;
+			return THEME_MODERN;
 		}
+
+		migrateUiTheme();
+
+		return uiTheme.get();
+	}
+
+	private static void migrateUiTheme()
+	{
+		int previous = -1;
 
 		if (legacyUiTheme != null && legacyUiTheme.get() >= 0)
 		{
 			int old = legacyUiTheme.get();
 
 			legacyUiTheme.set(-1);
-			uiTheme.set(old <= 1 ? 0 : old - 1);
+			previous = old <= 1 ? 0 : old - 1;
 		}
 
-		return uiTheme.get();
+		if (legacyUiThemeV2 != null && legacyUiThemeV2.get() >= 0)
+		{
+			previous = legacyUiThemeV2.get();
+			legacyUiThemeV2.set(-1);
+		}
+
+		if (previous >= 0)
+		{
+			uiTheme.set(THEME_FROM_V2[Math.min(previous, THEME_FROM_V2.length - 1)]);
+		}
 	}
 
 	public static int getDefaultDuration()
@@ -715,25 +735,22 @@ public class BBSSettings {
 		secondaryColor = builder.getInt("secondary_color", DEFAULT_SECONDARY_COLOR).color();
 		stencilHighlightColor = builder.getInt("stencil_highlight_color", 0x2EFFFFFF).colorAlpha();
 		overlayBackgroundOpacity = builder.getFloat("overlay_background_opacity", DEFAULT_OVERLAY_BACKGROUND_OPACITY, 0F, 1F).slider();
-		interfaceBlur = builder.getBoolean("interface_blur", true);
-		interfaceBlurRadius = builder.getInt("interface_blur_radius", 12, 1, 30).slider();
 		interfaceShadows = builder.getBoolean("interface_shadows", true);
 		interfaceHighlights = builder.getBoolean("interface_highlights", false);
 		interfaceGlow = builder.getBoolean("interface_glow", true);
 		legacyUiTheme = builder.getInt("ui_theme", -1, -1, 4);
 		legacyUiTheme.invisible();
-		uiTheme = builder.getInt("ui_theme_v2", THEME_GLASS_AERO, 0, 4).modes(
-			IKey.raw("Glass Aero"),
-			IKey.raw("Flat Aero"),
-			IKey.raw("Classic"),
-			IKey.raw("Minecraft"),
-			IKey.raw("Nostalji")
+		legacyUiThemeV2 = builder.getInt("ui_theme_v2", -1, -1, 4);
+		legacyUiThemeV2.invisible();
+		uiTheme = builder.getInt("ui_theme_v3", THEME_MODERN, 0, 4).modes(
+			IKey.raw("BBS Modern"),
+			IKey.raw("BBS Flat"),
+			IKey.raw("BBS Minecraft"),
+			IKey.raw("BBS Nostalji"),
+			IKey.raw("BBS Classic")
 		);
-		nostalgiaScheme = builder.getInt("nostalgia_scheme", 0, 0, 2).modes(
-			IKey.raw("Mavi"),
-			IKey.raw("Gümüş"),
-			IKey.raw("Zeytin")
-		);
+		classicBorders = builder.getBoolean("classic_borders", false);
+		classicCheckboxes = builder.getBoolean("classic_checkboxes", false);
 		hubBackdrop = builder.getInt("hub_backdrop", BACKDROP_SPOTLIGHTS, 0, 2).modes(
 			IKey.raw("Studio Spotlights"),
 			IKey.raw("Aurora"),

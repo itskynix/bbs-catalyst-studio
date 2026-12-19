@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.utils;
 
+import mchorse.bbs_mod.ui.framework.elements.windows.ClassicTheme;
 import mchorse.bbs_mod.ui.framework.elements.windows.MinecraftTheme;
 import mchorse.bbs_mod.ui.framework.elements.windows.NostalgiaTheme;
 import mchorse.bbs_mod.BBSSettings;
@@ -69,6 +70,13 @@ public class Scroll
 
     public static void bar(Batcher2D batcher, int x1, int y1, int x2, int y2, int fill)
     {
+        if (ClassicTheme.on() && x2 > x1 && y2 > y1)
+        {
+            ClassicTheme.scrollbar(batcher, x1, y1, x2, y2, fill != HANDLE_COLOR);
+
+            return;
+        }
+
         if (NostalgiaTheme.on() && x2 > x1 && y2 > y1)
         {
             NostalgiaTheme.scrollbar(batcher, x1, y1, x2, y2, fill != HANDLE_COLOR);

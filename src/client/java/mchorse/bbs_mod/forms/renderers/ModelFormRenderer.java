@@ -286,6 +286,20 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         this.previewTick = 0F;
     }
 
+    /**
+     * Pose the model the way it would be drawn for the given entity, so its geometry can be read.
+     */
+    void poseForBake(IEntity entity, ModelInstance model)
+    {
+        this.ensureAnimator(0F);
+
+        if (this.animator != null)
+        {
+            this.evaluateChannels(entity, model, 0F);
+            model.clearChannels();
+        }
+    }
+
     private void evaluateChannels(IEntity entity, ModelInstance model, float transition)
     {
         if (this.rest)

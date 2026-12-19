@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.framework.elements.utils;
 
+import mchorse.bbs_mod.ui.framework.elements.windows.ClassicTheme;
 import mchorse.bbs_mod.ui.framework.elements.windows.MinecraftTheme;
 import mchorse.bbs_mod.ui.framework.elements.windows.NostalgiaTheme;
 import mchorse.bbs_mod.BBSSettings;
@@ -52,6 +53,18 @@ public class RowStyle
 
     public static void row(Batcher2D batcher, int x, int y, int w, int h, int color, boolean header, boolean hover, boolean picked)
     {
+        if (ClassicTheme.on())
+        {
+            ClassicTheme.row(batcher, x, y, w, h, header, hover, picked);
+
+            if (color != 0)
+            {
+                bar(batcher, x, y, h, color);
+            }
+
+            return;
+        }
+
         if (NostalgiaTheme.on())
         {
             NostalgiaTheme.row(batcher, x, y, w, h, header, hover, picked);
@@ -105,6 +118,13 @@ public class RowStyle
 
     public static void hover(Batcher2D batcher, int x, int y, int w, int h, int color)
     {
+        if (ClassicTheme.on())
+        {
+            ClassicTheme.row(batcher, x, y, w, h, false, true, false);
+
+            return;
+        }
+
         if (NostalgiaTheme.on())
         {
             NostalgiaTheme.row(batcher, x, y, w, h, false, true, false);
@@ -130,6 +150,13 @@ public class RowStyle
 
     public static void cellWash(Batcher2D batcher, int x, int y, int w, int h, boolean hover, boolean lit)
     {
+        if (ClassicTheme.on())
+        {
+            ClassicTheme.row(batcher, x, y, w, h, false, hover, lit);
+
+            return;
+        }
+
         if (NostalgiaTheme.on())
         {
             NostalgiaTheme.row(batcher, x, y, w, h, false, hover, lit);

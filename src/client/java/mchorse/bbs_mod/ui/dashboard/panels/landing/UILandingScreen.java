@@ -11,6 +11,7 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
+import mchorse.bbs_mod.ui.framework.elements.windows.ClassicTheme;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIUtils;
@@ -56,6 +57,8 @@ public class UILandingScreen extends UIElement
     private final LandingBackdrop backdrop = new LandingBackdrop();
     private final UIElement card;
     private final UIElement banner;
+    private final UILabel title;
+    private final UILabel recentTitle;
     private final UIElement menu;
     private final UILandingRow folder;
     private final UIRecentDataList recent;
@@ -73,13 +76,13 @@ public class UILandingScreen extends UIElement
         this.banner.relative(this.card).xy(0, 0).w(1F).h(BANNER_H);
         this.banner.add(new UIRenderable((context) -> this.renderBanner(context, this.banner.area)));
 
-        UILabel title = UI.label(host.getTitle()).color(DIMMED);
-        title.labelAnchor(0, 0.5F);
-        title.relative(this.card).xy(PADDING, CONTENT_Y).w(MENU_W).h(HEADER_H);
+        this.title = UI.label(host.getTitle()).color(DIMMED);
+        this.title.labelAnchor(0, 0.5F);
+        this.title.relative(this.card).xy(PADDING, CONTENT_Y).w(MENU_W).h(HEADER_H);
 
-        UILabel recentTitle = UI.label(UIKeys.PANELS_LANDING_RECENT).color(DIMMED);
-        recentTitle.labelAnchor(0, 0.5F);
-        recentTitle.relative(this.card).xy(RECENT_X, CONTENT_Y).w(CARD_W - RECENT_X - PADDING).h(HEADER_H);
+        this.recentTitle = UI.label(UIKeys.PANELS_LANDING_RECENT).color(DIMMED);
+        this.recentTitle.labelAnchor(0, 0.5F);
+        this.recentTitle.relative(this.card).xy(RECENT_X, CONTENT_Y).w(CARD_W - RECENT_X - PADDING).h(HEADER_H);
 
         IKey createLabel = host.getCreateLabel();
         UILandingRow list = new UILandingRow(Icons.MORE, host.getListLabel(), (b) -> host.openDataManager());
@@ -117,7 +120,7 @@ public class UILandingScreen extends UIElement
         this.recent.context(this::fillRecentMenu);
 
         this.card.add(new UIRenderable((context) -> this.renderCard(context, this.card.area)));
-        this.card.add(this.banner, title, recentTitle, this.menu);
+        this.card.add(this.banner, this.title, this.recentTitle, this.menu);
         this.card.add(new UIRenderable(this::renderEmptyHint), this.recent);
         this.add(new UIRenderable(this::renderBackdrop), this.card);
 
@@ -127,6 +130,33 @@ public class UILandingScreen extends UIElement
     public UIElement getCard()
     {
         return this.card;
+    }
+
+    @Override
+    public void resize()
+    {
+        if (ClassicTheme.on())
+        {
+            this.banner.setVisible(false);
+            this.title.setVisible(false);
+            this.recentTitle.setVisible(false);
+
+            this.card.relative(this).x(0).y(0).w(1F).h(1F).anchor(0F);
+            this.recent.relative(this.card).x(4).y(24).w(1F, -312).h(1F, -28);
+            this.menu.relative(this.card).x(1F, -304).y(24).w(300).h(1F, -28);
+        }
+        else
+        {
+            this.banner.setVisible(true);
+            this.title.setVisible(true);
+            this.recentTitle.setVisible(true);
+
+            this.card.relative(this).xy(0.5F, 0.5F).wh(CARD_W, CARD_H).anchor(0.5F);
+            this.recent.relative(this.card).xy(RECENT_X, LIST_Y).w(CARD_W - RECENT_X - PADDING).h(1F, -(LIST_Y + PADDING));
+            this.menu.relative(this.card).xy(PADDING, LIST_Y).w(MENU_W).h(1F, -(LIST_Y + PADDING));
+        }
+
+        super.resize();
     }
 
     public static String getVersion()
@@ -231,11 +261,28 @@ public class UILandingScreen extends UIElement
 
     private void renderBackdrop(UIContext context)
     {
+        if (ClassicTheme.on())
+        {
+            FontRenderer font = context.batcher.getFont();
+            String name = this.host.getTitle().get();
+
+            context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), ClassicTheme.BODY);
+            ClassicTheme.header(context.batcher, this.area, ClassicHub.ROW);
+            context.batcher.text(name, this.area.x + 6, this.area.y + (ClassicHub.ROW - font.getHeight()) / 2, Colors.WHITE, true);
+
+            return;
+        }
+
         this.backdrop.render(context, this.area);
     }
 
     private void renderCard(UIContext context, Area area)
     {
+        if (ClassicTheme.on())
+        {
+            return;
+        }
+
         int bg = BBSSettings.raisedSurface();
         int border = BBSSettings.color(BBSSettings.dividerColor(), Colors.A12);
 

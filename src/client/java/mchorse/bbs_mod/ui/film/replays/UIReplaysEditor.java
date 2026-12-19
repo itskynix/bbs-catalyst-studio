@@ -6,6 +6,7 @@ import mchorse.bbs_mod.api.client.editor.TrackCategories;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.ui.framework.elements.windows.ClassicTheme;
 import mchorse.bbs_mod.audio.SoundBuffer;
 import mchorse.bbs_mod.audio.Waveform;
 import mchorse.bbs_mod.camera.Camera;
@@ -387,7 +388,7 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
         {
             Area area = this.partHeader.area;
 
-            area.render(context.batcher, BBSSettings.baseSurface());
+            area.render(context.batcher, ClassicTheme.on() ? ClassicTheme.EDGE : BBSSettings.baseSurface());
         }));
         UILabel partName = new UILabel(this::getSelectedPartName).color(0xffaaaaaa, false).labelAnchor(0F, 0.5F);
         partName.relative(this.partHeader).x(5).y(0).w(1F, -10).h(1F);

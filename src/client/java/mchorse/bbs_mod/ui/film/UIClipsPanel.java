@@ -19,6 +19,7 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
 import mchorse.bbs_mod.ui.framework.elements.utils.UITimelinePanel;
+import mchorse.bbs_mod.ui.framework.elements.windows.ClassicTheme;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.SlantedShapes;
@@ -38,9 +39,13 @@ import java.util.function.Consumer;
 public class UIClipsPanel extends UITimelinePanel implements IUIClipsDelegate
 {
     private static final int GUTTER_WIDTH = 52;
+    private static final int CLASSIC_GUTTER_WIDTH = 80;
 
     public UIClips clips;
     public UIFilmPanel filmPanel;
+
+    private final UIElement addClip;
+    private int gutterWidth = GUTTER_WIDTH;
 
     private UIClip panel;
     private boolean hasClips;
@@ -51,11 +56,72 @@ public class UIClipsPanel extends UITimelinePanel implements IUIClipsDelegate
         this.clips = new UIClips(this, factory);
 
         this.clips.relative(this).x(GUTTER_WIDTH).w(1F, -GUTTER_WIDTH).h(1F);
-        this.add(new UIRenderable(this::renderFrame), this.clips);
+
+        this.addClip = new UIElement()
+        {
+            @Override
+            public void resize()
+            {}
+
+            @Override
+            public void render(UIContext context)
+            {
+                if (!this.isVisible())
+                {
+                    return;
+                }
+
+                FontRenderer font = context.batcher.getFont();
+                String label = UIKeys.FILM_TIMELINE_ADD_CLIP.get();
+
+                ClassicTheme.button(context.batcher, this.area, true, this.area.isInside(context));
+                context.batcher.text(label, this.area.mx() - font.getWidth(label) / 2, this.area.my() - font.getHeight() / 2 + 1, Colors.WHITE);
+            }
+
+            @Override
+            protected boolean subMouseClicked(UIContext context)
+            {
+                if (this.isVisible() && context.mouseButton == 0 && this.area.isInside(context))
+                {
+                    UIClipsPanel.this.clips.openAddMenu();
+
+                    return true;
+                }
+
+                return false;
+            }
+        };
+        this.addClip.noCulling();
+        this.addClip.setVisible(false);
+
+        this.add(new UIRenderable(this::renderFrame), this.clips, this.addClip);
+    }
+
+    private void syncGutter()
+    {
+        int wanted = ClassicTheme.on() ? CLASSIC_GUTTER_WIDTH : GUTTER_WIDTH;
+
+        if (wanted != this.gutterWidth)
+        {
+            this.gutterWidth = wanted;
+            this.clips.relative(this).x(wanted).w(1F, -wanted).h(1F);
+            this.resize();
+        }
+
+        boolean button = ClassicTheme.on() && this.clips.isVisible() && this.clips.getClips() != null && !this.clips.hasEmbeddedView();
+
+        this.addClip.setVisible(button);
+
+        if (button)
+        {
+            this.addClip.area.set(this.clips.area.x - wanted, this.clips.area.y, wanted, TimelineRulerRenderer.RULER_BLOCK_HEIGHT);
+        }
     }
 
     private void renderFrame(UIContext context)
     {
+        this.syncGutter();
+
         if (!this.clips.isVisible())
         {
             return;
@@ -63,9 +129,10 @@ public class UIClipsPanel extends UITimelinePanel implements IUIClipsDelegate
 
         Area timeline = this.clips.area;
         FontRenderer font = context.batcher.getFont();
-        int gutter = timeline.x - GUTTER_WIDTH;
+        int gutter = timeline.x - this.gutterWidth;
+        boolean classic = ClassicTheme.on();
 
-        context.batcher.box(gutter, timeline.y, timeline.x, timeline.ey(), BBSSettings.deepSurface());
+        context.batcher.box(gutter, timeline.y, timeline.x, timeline.ey(), classic ? ClassicTheme.BAR : BBSSettings.deepSurface());
 
         if (this.clips.getClips() == null)
         {
@@ -81,7 +148,7 @@ public class UIClipsPanel extends UITimelinePanel implements IUIClipsDelegate
         int height = this.clips.toLayerY(0) - this.clips.toLayerY(1);
         String key = "bbs.ui.film.timeline.layer";
 
-        context.batcher.clip(gutter, top, GUTTER_WIDTH, timeline.ey() - top, context);
+        context.batcher.clip(gutter, top, this.gutterWidth, timeline.ey() - top, context);
 
         for (int layer = 0; height > 0; layer++)
         {
@@ -98,11 +165,11 @@ public class UIClipsPanel extends UITimelinePanel implements IUIClipsDelegate
 
                 if (layer % 2 != 0)
                 {
-                    context.batcher.box(gutter, y, timeline.x, y + height, BBSSettings.baseSurface());
+                    context.batcher.box(gutter, y, timeline.x, y + height, classic ? 0xff181818 : BBSSettings.baseSurface());
                 }
 
                 context.batcher.box(gutter, y + height - 1, timeline.x, y + height, Colors.setA(Colors.WHITE, 0.06F));
-                context.batcher.text(label, gutter + 5, y + (height - font.getHeight()) / 2 + 1, Colors.LIGHTEST_GRAY);
+                context.batcher.text(label, gutter + 5, y + (height - font.getHeight()) / 2 + 1, classic ? Colors.WHITE : Colors.LIGHTEST_GRAY);
             }
         }
 

@@ -18,6 +18,8 @@ import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
 import mchorse.bbs_mod.ui.utils.Area;
+import mchorse.bbs_mod.ui.framework.elements.windows.ClassicTheme;
+import mchorse.bbs_mod.ui.dashboard.panels.landing.ClassicHub;
 import mchorse.bbs_mod.ui.framework.elements.windows.NostalgiaTheme;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIUtils;
@@ -48,6 +50,10 @@ public class UIAudioHubScreen extends UILandingScreen
     private final UILabel recentTitle;
     private final UIScrollView cardsScroll;
     private final GridResizer cardsGrid;
+    private UIElement headerEl;
+    private UILabel badgeEl;
+    private UIIcon openFolderBtn;
+    private UIIcon refreshBtn;
 
     private Set<String> known;
     private String searchQuery = "";
@@ -59,7 +65,17 @@ public class UIAudioHubScreen extends UILandingScreen
         this.audioPanel = audioPanel;
         this.removeAll();
 
-        this.add(new UIRenderable((context) -> this.backdrop.render(context, this.area)));
+        this.add(new UIRenderable((context) ->
+        {
+            if (ClassicTheme.on())
+            {
+                ClassicHub.backdrop(context, this.area, UIAudioEditorPanel.class);
+            }
+            else
+            {
+                this.backdrop.render(context, this.area);
+            }
+        }));
 
         this.card = new UIElement();
         this.card.relative(this).xy(0.5F, 0.5F).anchor(0.5F);
@@ -78,6 +94,14 @@ public class UIAudioHubScreen extends UILandingScreen
         this.searchContainer.add(new UIRenderable((context) ->
         {
             Area a = this.searchContainer.area;
+
+            if (ClassicTheme.on())
+            {
+                ClassicTheme.textbox(context.batcher, a, this.searchBox.isFocused());
+
+                return;
+            }
+
             if (NostalgiaTheme.on())
             {
                 NostalgiaTheme.textbox(context.batcher, a, this.searchBox.isFocused());
@@ -120,6 +144,12 @@ public class UIAudioHubScreen extends UILandingScreen
         this.projectsPanel.add(new UIRenderable((context) ->
         {
             Area a = this.projectsPanel.area;
+
+            if (ClassicTheme.on())
+            {
+                return;
+            }
+
             if (NostalgiaTheme.on())
             {
                 NostalgiaTheme.panel(context.batcher, a);
@@ -139,13 +169,13 @@ public class UIAudioHubScreen extends UILandingScreen
         this.recentTitle.labelAnchor(0, 0.5F);
         this.recentTitle.relative(this.projectsPanel).xy(10, 5).w(1F, -60).h(16);
 
-        UIIcon openFolderBtn = new UIIcon(Icons.FOLDER, (b) -> UIUtils.openFolder(this.audioPanel.getDataFolder()));
-        openFolderBtn.tooltip(UIKeys.HUB_OPEN_FOLDER);
-        openFolderBtn.relative(this.projectsPanel).x(1F, -44).y(4).wh(18, 18);
+        this.openFolderBtn = new UIIcon(Icons.FOLDER, (b) -> UIUtils.openFolder(this.audioPanel.getDataFolder()));
+        this.openFolderBtn.tooltip(UIKeys.HUB_OPEN_FOLDER);
+        this.openFolderBtn.relative(this.projectsPanel).x(1F, -44).y(4).wh(18, 18);
 
-        UIIcon refreshBtn = new UIIcon(Icons.REFRESH, (b) -> this.refresh());
-        refreshBtn.tooltip(UIKeys.HUB_REFRESH);
-        refreshBtn.relative(this.projectsPanel).x(1F, -22).y(4).wh(18, 18);
+        this.refreshBtn = new UIIcon(Icons.REFRESH, (b) -> this.refresh());
+        this.refreshBtn.tooltip(UIKeys.HUB_REFRESH);
+        this.refreshBtn.relative(this.projectsPanel).x(1F, -22).y(4).wh(18, 18);
 
         this.cardsScroll = new UIScrollView();
         this.cardsScroll.relative(this.projectsPanel).x(6).y(24).w(1F, -12).h(1F, -30);
@@ -157,9 +187,11 @@ public class UIAudioHubScreen extends UILandingScreen
         this.cardsGrid.scroll();
         this.cardsGrid.width(136).height(108);
 
-        this.projectsPanel.add(this.recentTitle, openFolderBtn, refreshBtn, this.cardsScroll);
+        this.projectsPanel.add(this.recentTitle, this.openFolderBtn, this.refreshBtn, this.cardsScroll);
         this.projectsPanel.add(new UIRenderable(this::renderEmptyHint));
 
+        this.headerEl = header;
+        this.badgeEl = badge;
         this.card.add(header, this.searchContainer, badge, this.projectsPanel);
         this.add(this.card);
 
@@ -283,7 +315,7 @@ public class UIAudioHubScreen extends UILandingScreen
         int scrollW = Math.max(cardW, this.cardsScroll.area.w);
         int cols = Math.max(1, (scrollW + gap) / (cardW + gap));
         int totalW = cols * cardW + (cols - 1) * gap;
-        int padX = Math.max(4, (scrollW - totalW) / 2);
+        int padX = ClassicTheme.on() ? 4 : Math.max(4, (scrollW - totalW) / 2);
 
         this.cardsGrid.padding(padX, 4);
 
@@ -299,12 +331,38 @@ public class UIAudioHubScreen extends UILandingScreen
     @Override
     public void resize()
     {
-        int maxW = Math.min(540, Math.max(320, this.area.w - 40));
-        int maxH = Math.min(410, Math.max(250, this.area.h - 30));
-        this.card.wh(maxW, maxH);
+        if (ClassicTheme.on())
+        {
+            this.headerEl.setVisible(false);
+            this.badgeEl.setVisible(false);
+            this.recentTitle.setVisible(false);
 
-        int searchW = Math.min(360, maxW - 32);
-        this.searchContainer.w(searchW);
+            this.card.relative(this).x(0).y(0).w(1F).h(1F).anchor(0F);
+            this.searchContainer.relative(this.card).x(4).y(24).w(1F, -8).h(ClassicHub.ROW).anchor(0F);
+            this.searchBox.relative(this.searchContainer).x(4).y(0).w(1F, -8).h(1F);
+            this.projectsPanel.relative(this.card).x(4).y(48).w(1F, -8).h(1F, -52);
+            this.cardsScroll.relative(this.projectsPanel).x(0).y(0).w(1F).h(1F);
+            this.openFolderBtn.relative(this.card).x(1F, -44).y(0).wh(ClassicHub.ROW, ClassicHub.ROW);
+            this.refreshBtn.relative(this.card).x(1F, -22).y(0).wh(ClassicHub.ROW, ClassicHub.ROW);
+        }
+        else
+        {
+            int maxW = Math.min(540, Math.max(320, this.area.w - 40));
+            int maxH = Math.min(410, Math.max(250, this.area.h - 30));
+            int searchW = Math.min(360, maxW - 32);
+
+            this.headerEl.setVisible(true);
+            this.badgeEl.setVisible(true);
+            this.recentTitle.setVisible(true);
+
+            this.card.relative(this).xy(0.5F, 0.5F).wh(maxW, maxH).anchor(0.5F);
+            this.searchContainer.relative(this.card).x(0.5F).y(46).w(searchW).h(24).anchor(0.5F, 0F);
+            this.searchBox.relative(this.searchContainer).x(24).y(0).w(1F, -28).h(1F);
+            this.projectsPanel.relative(this.card).x(8).y(92).w(1F, -16).h(1F, -100);
+            this.cardsScroll.relative(this.projectsPanel).x(6).y(24).w(1F, -12).h(1F, -30);
+            this.openFolderBtn.relative(this.projectsPanel).x(1F, -44).y(4).wh(18, 18);
+            this.refreshBtn.relative(this.projectsPanel).x(1F, -22).y(4).wh(18, 18);
+        }
 
         super.resize();
 
@@ -435,7 +493,11 @@ public class UIAudioHubScreen extends UILandingScreen
             boolean hovered = this.hover;
             int primary = BBSSettings.primaryColor.get();
 
-            if (NostalgiaTheme.on())
+            if (ClassicTheme.on())
+            {
+                ClassicHub.card(context.batcher, a, hovered);
+            }
+            else if (NostalgiaTheme.on())
             {
                 NostalgiaTheme.card(context.batcher, a, hovered);
             }

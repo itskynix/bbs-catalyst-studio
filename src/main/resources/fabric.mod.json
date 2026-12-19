@@ -61,6 +61,12 @@
         }
     ],
     "accessWidener": "bbs.accesswidener",
+    "custom": {
+        "lithium:options": {
+            "mixin.entity.collisions.movement": false,
+            "mixin.entity.collisions.intersection": false
+        }
+    },
     "depends": {
         "fabricloader": ">=0.15.0",
         "minecraft": "${minecraft_dependency}",

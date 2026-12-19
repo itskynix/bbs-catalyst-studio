@@ -318,6 +318,7 @@ public class UIKeys
     public static final IKey CAMERA_TIMELINE_CANT_FIT_NOTIFICATION = L10n.lang("bbs.ui.camera.timeline.cant_fit-notification");
     public static final IKey CAMERA_TIMELINE_EMPTY_ADD = L10n.lang("bbs.ui.camera.timeline.empty_add");
     public static final IKey CAMERA_TIMELINE_EMPTY_PICK = L10n.lang("bbs.ui.camera.timeline.empty_pick");
+    public static final IKey FILM_TIMELINE_ADD_CLIP = L10n.lang("bbs.ui.film.timeline.add_clip");
     public static final IKey CAMERA_TIMELINE_CONTEXT_ADD = L10n.lang("bbs.ui.camera.timeline.context.add");
     public static final IKey CAMERA_TIMELINE_CONTEXT_ADD_AT_CURSOR = L10n.lang("bbs.ui.camera.timeline.context.add_at_cursor");
     public static final IKey CAMERA_TIMELINE_CONTEXT_ADD_AT_TICK = L10n.lang("bbs.ui.camera.timeline.context.add_at_tick");
@@ -2050,6 +2051,10 @@ public class UIKeys
     public static final IKey MODEL_BLOCKS_BODY_HITBOX_MANUAL = L10n.lang("bbs.ui.model_blocks.body.hitbox.manual");
     public static final IKey MODEL_BLOCKS_BODY_HITBOX_MAX = L10n.lang("bbs.ui.model_blocks.body.hitbox.max");
     public static final IKey MODEL_BLOCKS_BODY_HITBOX_MIN = L10n.lang("bbs.ui.model_blocks.body.hitbox.min");
+    public static final IKey MODEL_BLOCKS_BODY_HITBOX_MODEL = L10n.lang("bbs.ui.model_blocks.body.hitbox.model");
+    public static final IKey MODEL_BLOCKS_BODY_HITBOX_TOOLTIP = L10n.lang("bbs.ui.model_blocks.body.hitbox.tooltip");
+    public static final IKey MODEL_BLOCKS_BODY_COLLISION_BAKED = L10n.lang("bbs.ui.model_blocks.body.collision_baked");
+    public static final IKey MODEL_BLOCKS_BODY_COLLISION_FAILED = L10n.lang("bbs.ui.model_blocks.body.collision_failed");
     public static final IKey MODEL_BLOCKS_BODY_LIGHT = L10n.lang("bbs.ui.model_blocks.body.light");
     public static final IKey MODEL_BLOCKS_BODY_SOLID = L10n.lang("bbs.ui.model_blocks.body.solid");
     public static final IKey MODEL_BLOCKS_BODY_SOUND_GLASS = L10n.lang("bbs.ui.model_blocks.body.sound.glass");
