@@ -6,7 +6,13 @@ import mchorse.bbs_mod.film.world.WorldTimeline;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
+import mchorse.bbs_mod.ui.framework.elements.windows.ClassicTheme;
+import mchorse.bbs_mod.ui.utils.Area;
+import mchorse.bbs_mod.ui.utils.renderers.TimelineRulerRenderer;
+import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.ui.framework.elements.utils.UITimelinePanel;
 
 public class UIWorldTimelinePanel extends UITimelinePanel
@@ -16,6 +22,7 @@ public class UIWorldTimelinePanel extends UITimelinePanel
 
     private UIWorldEventBlockPanel panel;
     private boolean hasTimeline;
+    private final UIElement addBlock;
 
     public UIWorldTimelinePanel(UIFilmPanel filmPanel)
     {
@@ -24,7 +31,50 @@ public class UIWorldTimelinePanel extends UITimelinePanel
         this.filmPanel = filmPanel;
         this.timeline = new UIWorldTimeline(this);
 
-        this.add(this.timeline.full(this));
+        this.addBlock = new UIElement()
+        {
+            @Override
+            public void resize()
+            {}
+
+            @Override
+            public void render(UIContext context)
+            {
+                boolean show = ClassicTheme.on() && UIWorldTimelinePanel.this.timeline.isVisible() && UIWorldTimelinePanel.this.timeline.getTimeline() != null && !UIWorldTimelinePanel.this.timeline.hasEmbeddedView();
+
+                this.setVisible(show);
+
+                if (!show)
+                {
+                    return;
+                }
+
+                Area timeline = UIWorldTimelinePanel.this.timeline.area;
+                FontRenderer font = context.batcher.getFont();
+                String label = UIKeys.FILM_TIMELINE_ADD_CLIP.get();
+
+                this.area.set(timeline.x, timeline.y, 80, TimelineRulerRenderer.RULER_BLOCK_HEIGHT);
+                ClassicTheme.button(context.batcher, this.area, true, this.area.isInside(context));
+                context.batcher.text(label, this.area.mx() - font.getWidth(label) / 2, this.area.my() - font.getHeight() / 2 + 1, Colors.WHITE);
+            }
+
+            @Override
+            protected boolean subMouseClicked(UIContext context)
+            {
+                if (this.isVisible() && context.mouseButton == 0 && this.area.isInside(context))
+                {
+                    UIWorldTimelinePanel.this.timeline.openAddMenu();
+
+                    return true;
+                }
+
+                return false;
+            }
+        };
+        this.addBlock.noCulling();
+        this.addBlock.setVisible(false);
+
+        this.add(this.timeline.full(this), this.addBlock);
     }
 
     public UIWorldTimelinePanel target(UIElement target)

@@ -27,7 +27,6 @@ public class BBSShaders
     private static ShaderProgram postFxLibrary;
     private static ShaderProgram decay;
     private static ShaderProgram recapOutline;
-    private static ShaderProgram frostedGlass;
     private static ShaderProgram formGlow;
     private static ShaderProgram formGlowAdd;
 
@@ -154,19 +153,6 @@ public class BBSShaders
             System.err.println("[BBS] Shader 'recap_outline' failed to compile or link; Recap Studio draws no outlines: " + e.getMessage());
         }
 
-        if (frostedGlass != null) frostedGlass.close();
-
-        frostedGlass = null;
-
-        try
-        {
-            frostedGlass = new ShaderProgram(new ProxyResourceFactory(MinecraftClient.getInstance().getResourceManager()), "frosted_glass", VertexFormats.POSITION_TEXTURE_COLOR);
-        }
-        catch (Throwable e)
-        {
-            System.err.println("[BBS] Shader 'frosted_glass' failed to compile or link; glass windows stay plainly see-through: " + e.getMessage());
-        }
-
         if (formGlow != null) formGlow.close();
         if (formGlowAdd != null) formGlowAdd.close();
 
@@ -213,11 +199,6 @@ public class BBSShaders
     public static ShaderProgram getRecapOutlineProgram()
     {
         return recapOutline;
-    }
-
-    public static ShaderProgram getFrostedGlassProgram()
-    {
-        return frostedGlass;
     }
 
     public static ShaderProgram getFormGlowProgram()

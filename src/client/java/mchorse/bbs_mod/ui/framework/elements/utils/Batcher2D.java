@@ -11,6 +11,7 @@ import mchorse.bbs_mod.client.PixelArt;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.Area;
+import mchorse.bbs_mod.ui.framework.elements.windows.ClassicTheme;
 import mchorse.bbs_mod.ui.framework.elements.windows.MinecraftTheme;
 import mchorse.bbs_mod.ui.framework.elements.windows.NostalgiaTheme;
 import mchorse.bbs_mod.resources.Link;
@@ -427,6 +428,13 @@ public class Batcher2D
 
     public void highlight(Area area, Direction edge, int color)
     {
+        if (ClassicTheme.on())
+        {
+            ClassicTheme.selection(this, area);
+
+            return;
+        }
+
         if (NostalgiaTheme.on())
         {
             NostalgiaTheme.selection(this, area);
@@ -836,7 +844,7 @@ public class Batcher2D
 
     public void text(String label, float x, float y, int color, boolean shadow)
     {
-        if (!shadow && MinecraftTheme.on() && Colors.getR(color) + Colors.getG(color) + Colors.getB(color) > 1.2F)
+        if (!shadow && (MinecraftTheme.on() || ClassicTheme.on()) && Colors.getR(color) + Colors.getG(color) + Colors.getB(color) > 1.2F)
         {
             shadow = true;
         }

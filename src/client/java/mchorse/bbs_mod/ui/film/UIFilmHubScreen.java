@@ -5,6 +5,8 @@ import mchorse.bbs_mod.ui.dashboard.panels.landing.StudioSidebar;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.ui.dashboard.panels.landing.UICentralHubScreen;
+import mchorse.bbs_mod.ui.framework.elements.windows.ClassicTheme;
 import mchorse.bbs_mod.ui.framework.elements.windows.NostalgiaTheme;
 import mchorse.bbs_mod.film.tutorials.TutorialFilms;
 import mchorse.bbs_mod.graphics.texture.Texture;
@@ -52,6 +54,7 @@ import java.util.Set;
 
 public class UIFilmHubScreen extends UILandingScreen
 {
+    private static final int CLASSIC_ROW = 20;
     private static final Map<String, Texture> THUMBNAILS = new HashMap<>();
     private static final Set<String> FAILED_THUMBNAILS = new HashSet<>();
 
@@ -73,6 +76,9 @@ public class UIFilmHubScreen extends UILandingScreen
 
     private final UIElement tutorialsPanel;
     private final UIScrollView tutorialsList;
+    private final UIIcon openFolderBtn;
+    private final UIIcon refreshBtn;
+    private final UILabel tutorialsTitle;
 
     public UIFilmHubScreen(UIFilmPanel filmPanel)
     {
@@ -81,7 +87,7 @@ public class UIFilmHubScreen extends UILandingScreen
         this.filmPanel = filmPanel;
         this.removeAll();
 
-        this.add(new UIRenderable((context) -> this.backdrop.render(context, this.area)));
+        this.add(new UIRenderable(this::renderBackdrop));
 
         this.card = new UIElement();
         this.card.relative(this).wh(1F, 1F);
@@ -104,6 +110,13 @@ public class UIFilmHubScreen extends UILandingScreen
             Area a = this.searchContainer.area;
             int bg = 0xd010141e;
             int border = this.searchBox.isFocused() ? (Colors.A100 | BBSSettings.primaryColor.get()) : 0x38ffffff;
+
+            if (ClassicTheme.on())
+            {
+                ClassicTheme.textbox(context.batcher, a, this.searchBox.isFocused());
+
+                return;
+            }
 
             if (NostalgiaTheme.on())
             {
@@ -140,13 +153,13 @@ public class UIFilmHubScreen extends UILandingScreen
         this.recentTitle.labelAnchor(0, 0.5F);
         this.recentTitle.relative(this.projectsPanel).xy(128, 4).w(1F, -184).h(16);
 
-        UIIcon openFolderBtn = new UIIcon(Icons.FOLDER, (b) -> UIUtils.openFolder(BBSMod.getFilms().getFolder()));
-        openFolderBtn.tooltip(UIKeys.HUB_OPEN_FOLDER);
-        openFolderBtn.relative(this.projectsPanel).x(1F, -44).y(4).wh(18, 18);
+        this.openFolderBtn = new UIIcon(Icons.FOLDER, (b) -> UIUtils.openFolder(BBSMod.getFilms().getFolder()));
+        this.openFolderBtn.tooltip(UIKeys.HUB_OPEN_FOLDER);
+        this.openFolderBtn.relative(this.projectsPanel).x(1F, -44).y(4).wh(18, 18);
 
-        UIIcon refreshBtn = new UIIcon(Icons.REFRESH, (b) -> this.refresh());
-        refreshBtn.tooltip(UIKeys.HUB_REFRESH);
-        refreshBtn.relative(this.projectsPanel).x(1F, -22).y(4).wh(18, 18);
+        this.refreshBtn = new UIIcon(Icons.REFRESH, (b) -> this.refresh());
+        this.refreshBtn.tooltip(UIKeys.HUB_REFRESH);
+        this.refreshBtn.relative(this.projectsPanel).x(1F, -22).y(4).wh(18, 18);
 
         this.cardsScroll = new UIScrollView();
         this.cardsScroll.relative(this.projectsPanel).x(6).y(24).w(1F, -12).h(1F, -30);
@@ -161,16 +174,16 @@ public class UIFilmHubScreen extends UILandingScreen
         this.scope = new UIScopeToggle(this::refresh);
         this.scope.relative(this.projectsPanel).xy(8, 4).wh(112, 16);
 
-        this.projectsPanel.add(this.scope, this.recentTitle, openFolderBtn, refreshBtn, this.cardsScroll);
+        this.projectsPanel.add(this.scope, this.recentTitle, this.openFolderBtn, this.refreshBtn, this.cardsScroll);
         this.projectsPanel.add(new UIRenderable(this::renderEmptyHint));
 
         this.tutorialsPanel = new UIElement();
         this.tutorialsPanel.relative(this.card).x(10).y(164).w(140).h(1F, -172);
-        UILabel tutorialsTitle = UI.label(UIKeys.FILM_TUTORIALS_TITLE).color(Colors.setA(Colors.WHITE, 0.65F));
+        this.tutorialsTitle = UI.label(UIKeys.FILM_TUTORIALS_TITLE).color(Colors.setA(Colors.WHITE, 0.65F));
 
-        tutorialsTitle.labelAnchor(0, 0.5F);
-        tutorialsTitle.tooltip(UIKeys.FILM_TUTORIALS_HINT);
-        tutorialsTitle.relative(this.tutorialsPanel).xy(10, 5).w(1F, -20).h(16);
+        this.tutorialsTitle.labelAnchor(0, 0.5F);
+        this.tutorialsTitle.tooltip(UIKeys.FILM_TUTORIALS_HINT);
+        this.tutorialsTitle.relative(this.tutorialsPanel).xy(10, 5).w(1F, -20).h(16);
 
         this.tutorialsList = new UIScrollView();
         this.tutorialsList.relative(this.tutorialsPanel).x(4).y(24).w(1F, -8).h(1F, -28);
@@ -181,7 +194,7 @@ public class UIFilmHubScreen extends UILandingScreen
             this.tutorialsList.add(new UITutorialRow(this, tutorial));
         }
 
-        this.tutorialsPanel.add(tutorialsTitle, this.tutorialsList);
+        this.tutorialsPanel.add(this.tutorialsTitle, this.tutorialsList);
 
         this.card.add(this.sidebar, this.searchContainer, this.createBtn, this.tutorialsPanel, this.projectsPanel);
         this.add(this.card);
@@ -293,8 +306,14 @@ public class UIFilmHubScreen extends UILandingScreen
 
     private void updateGridCentering()
     {
-        int cardW = 136;
-        int gap = 8;
+        boolean classic = ClassicTheme.on();
+        int cardW = classic ? Math.max(40, this.cardsScroll.area.w - 8) : 136;
+        int cardH = classic ? CLASSIC_ROW : 108;
+        int gap = classic ? 0 : 8;
+
+        this.cardsGrid.margin = gap;
+        this.cardsGrid.width(cardW).height(cardH);
+
         int scrollW = Math.max(cardW, this.cardsScroll.area.w);
         int cols = Math.max(1, (scrollW + gap) / (cardW + gap));
         int totalW = cols * cardW + (cols - 1) * gap;
@@ -304,11 +323,66 @@ public class UIFilmHubScreen extends UILandingScreen
 
         int count = this.cardsScroll.getChildren().size();
         int rows = count == 0 ? 0 : (count + cols - 1) / cols;
-        int totalH = rows == 0 ? 0 : rows * 108 + (rows - 1) * gap + 8;
+        int totalH = rows == 0 ? 0 : rows * cardH + (rows - 1) * gap + 8;
 
         this.cardsScroll.scroll.scrollItemSize = 1;
         this.cardsScroll.scroll.setSize(totalH);
         this.cardsScroll.scroll.clamp();
+    }
+
+    private void renderBackdrop(UIContext context)
+    {
+        if (!ClassicTheme.on())
+        {
+            this.backdrop.render(context, this.area);
+
+            return;
+        }
+
+        Area a = this.area;
+        FontRenderer font = context.batcher.getFont();
+        String title = UICentralHubScreen.nameOf(UIFilmPanel.class).get();
+
+        context.batcher.box(a.x, a.y, a.ex(), a.ey(), ClassicTheme.BODY);
+        ClassicTheme.header(context.batcher, a, CLASSIC_ROW);
+        context.batcher.text(title, a.x + 6, a.y + (CLASSIC_ROW - font.getHeight()) / 2, Colors.WHITE, true);
+    }
+
+    private void layoutClassic()
+    {
+        this.sidebar.setVisible(false);
+        this.recentTitle.setVisible(false);
+
+        this.searchContainer.relative(this.card).x(4).y(24).w(1F, -428).h(CLASSIC_ROW);
+        this.searchBox.relative(this.searchContainer).x(4).y(0).w(1F, -8).h(1F);
+        this.createBtn.relative(this.card).x(1F, -304).y(24).w(300).h(CLASSIC_ROW);
+        this.projectsPanel.relative(this.card).x(4).y(24).w(1F, -312).h(1F, -28);
+        this.scope.relative(this.projectsPanel).x(1F, -112).y(0).wh(112, CLASSIC_ROW);
+        this.cardsScroll.relative(this.projectsPanel).x(0).y(24).w(1F).h(1F, -24);
+        this.openFolderBtn.relative(this.card).x(1F, -44).y(0).wh(CLASSIC_ROW, CLASSIC_ROW);
+        this.refreshBtn.relative(this.card).x(1F, -22).y(0).wh(CLASSIC_ROW, CLASSIC_ROW);
+        this.tutorialsPanel.relative(this.card).x(1F, -304).y(52).w(300).h(1F, -56);
+        this.tutorialsTitle.relative(this.tutorialsPanel).xy(6, 0).w(1F, -6).h(CLASSIC_ROW);
+        this.tutorialsList.relative(this.tutorialsPanel).x(0).y(22).w(1F).h(1F, -22);
+    }
+
+    private void layoutModern(int side, int inner)
+    {
+        this.sidebar.setVisible(true);
+        this.recentTitle.setVisible(true);
+
+        this.sidebar.w(side);
+        this.searchContainer.relative(this.card).x(14).y(134).w(inner).h(22);
+        this.searchBox.relative(this.searchContainer).x(24).y(0).w(1F, -30).h(1F);
+        this.createBtn.relative(this.card).x(14).y(104).w(inner).h(24);
+        this.projectsPanel.relative(this.card).x(side + 4).y(10).w(1F, -(side + 16)).h(1F, -20);
+        this.scope.relative(this.projectsPanel).xy(8, 4).wh(112, 16);
+        this.cardsScroll.relative(this.projectsPanel).x(6).y(24).w(1F, -12).h(1F, -30);
+        this.openFolderBtn.relative(this.projectsPanel).x(1F, -44).y(4).wh(18, 18);
+        this.refreshBtn.relative(this.projectsPanel).x(1F, -22).y(4).wh(18, 18);
+        this.tutorialsPanel.relative(this.card).x(10).y(164).w(inner + 4).h(1F, -172);
+        this.tutorialsTitle.relative(this.tutorialsPanel).xy(10, 5).w(1F, -20).h(16);
+        this.tutorialsList.relative(this.tutorialsPanel).x(4).y(24).w(1F, -8).h(1F, -28);
     }
 
     @Override
@@ -317,11 +391,14 @@ public class UIFilmHubScreen extends UILandingScreen
         int side = StudioSidebar.widthFor(this.area.w);
         int inner = side - StudioSidebar.SLANT - 24;
 
-        this.sidebar.w(side);
-        this.searchContainer.w(inner);
-        this.createBtn.w(inner);
-        this.projectsPanel.x(side + 4).w(1F, -(side + 16));
-        this.tutorialsPanel.w(inner + 4);
+        if (ClassicTheme.on())
+        {
+            this.layoutClassic();
+        }
+        else
+        {
+            this.layoutModern(side, inner);
+        }
 
         super.resize();
 
@@ -505,6 +582,19 @@ public class UIFilmHubScreen extends UILandingScreen
             int primary = BBSSettings.primaryColor.get();
             FontRenderer font = context.batcher.getFont();
 
+            if (ClassicTheme.on())
+            {
+                Area top = new Area(a.x, a.y, a.w, CLASSIC_ROW);
+                String title = font.limitToWidth(this.tutorial.title().get(), a.w - 30);
+
+                ClassicTheme.button(context.batcher, top, false, this.hover);
+                context.batcher.icon(this.tutorial.icon(), Colors.WHITE, a.x + 2, top.my(), 0F, 0.5F);
+                context.batcher.text(title, a.x + 22, top.my(font.getHeight()), Colors.WHITE, true);
+                context.batcher.text(font.limitToWidth(this.tutorial.description().get(), a.w - 8), a.x + 4, a.y + CLASSIC_ROW + 3, 0xffaaaaaa, false);
+
+                return;
+            }
+
             if (NostalgiaTheme.on())
             {
                 NostalgiaTheme.card(context.batcher, a, this.hover);
@@ -569,12 +659,54 @@ public class UIFilmHubScreen extends UILandingScreen
             return this;
         }
 
+        private void renderClassicRow(UIContext context, Area a, boolean hovered)
+        {
+            FontRenderer font = context.batcher.getFont();
+            int thumbH = a.h - 2;
+            int thumbW = thumbH * 16 / 9;
+            int py = a.y + 1;
+            int px = a.x + 4;
+
+            ClassicTheme.row(context.batcher, a.x, a.y, a.w, a.h, false, hovered, false);
+            context.batcher.box(px, py, px + thumbW, py + thumbH, 0xff111111);
+
+            Texture thumb = getThumbnail(this.filmId);
+
+            if (thumb != null)
+            {
+                context.batcher.texturedBox(thumb, Colors.WHITE, px, py, thumbW, thumbH, 0, 0, thumb.width, thumb.height, thumb.width, thumb.height);
+            }
+            else
+            {
+                context.batcher.icon(Icons.FILM, 0xff666666, px + thumbW / 2, py + thumbH / 2, 0.5F, 0.5F);
+            }
+
+            String ago = this.recentTime > 0 ? UIRecentDataList.ago(this.recentTime) : "";
+            int agoW = font.getWidth(ago);
+            int textX = px + thumbW + 6;
+            String name = font.limitToWidth(this.displayName, a.w - (textX - a.x) - agoW - 16);
+
+            context.batcher.text(name, textX, a.my(font.getHeight()), hovered ? 0xffffffa0 : Colors.WHITE, true);
+
+            if (!ago.isEmpty())
+            {
+                context.batcher.text(ago, a.ex() - agoW - 12, a.my(font.getHeight()), 0xff888888, false);
+            }
+        }
+
         @Override
         protected void renderSkin(UIContext context)
         {
             Area a = this.area;
             boolean hovered = this.hover;
             int primary = BBSSettings.primaryColor.get();
+
+            if (ClassicTheme.on())
+            {
+                this.renderClassicRow(context, a, hovered);
+
+                return;
+            }
 
             int bg = hovered ? 0xe01a2232 : 0xc010141d;
             int border = hovered ? (Colors.A100 | primary) : 0x2affffff;

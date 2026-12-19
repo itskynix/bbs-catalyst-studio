@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.film;
 
+import mchorse.bbs_mod.ui.framework.elements.windows.ClassicTheme;
 import mchorse.bbs_mod.ui.framework.elements.windows.MinecraftTheme;
 import mchorse.bbs_mod.utils.ModelViewStack;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -23,6 +24,9 @@ import mchorse.bbs_mod.graphics.window.Window;
 import net.minecraft.client.gl.Framebuffer;
 import mchorse.bbs_mod.settings.ui.UISettingsOverlayPanel;
 import mchorse.bbs_mod.ui.Keys;
+import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.l10n.keys.IKey;
+import java.util.function.Supplier;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.controller.UIMotionPathContextMenu;
 import mchorse.bbs_mod.ui.film.controller.UIOnionSkinContextMenu;
@@ -103,6 +107,12 @@ public class UIFilmPreview extends UIElement
 
     public UIIcon greenScreen;
     public UIIcon shaders;
+
+    private UICapsule panelsWing;
+    private UIElement transport;
+    private UIIcon prevClip;
+    private UIIcon nextClip;
+    private boolean classicBar;
 
     private static final boolean IRIS_LOADED = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("iris");
 
@@ -449,7 +459,61 @@ public class UIFilmPreview extends UIElement
             this.rightWing.add(this.shaders);
         }
 
-        this.icons.add(this.leftWing, this.centerCapsule, this.rightWing);
+        this.panelsWing = new UICapsule(false);
+        this.panelsWing.noCulling();
+        this.panelsWing.setVisible(false);
+        this.panelsWing.add(
+            this.timelineIcon(Icons.FRUSTUM, UIKeys.FILM_OPEN_CAMERA_EDITOR, 0, () -> this.panel.openCameraEditor),
+            this.timelineIcon(Icons.SCENE, UIKeys.FILM_OPEN_REPLAY_EDITOR, 1, () -> this.panel.openReplayEditor),
+            this.timelineIcon(Icons.LOOKING, UIKeys.FILM_OPEN_POV_EDITOR, 2, () -> this.panel.openPovEditor),
+            this.timelineIcon(Icons.GLOBE, UIKeys.FILM_OPEN_WORLD_EDITOR, 3, () -> this.panel.openWorldEditor)
+        );
+
+        this.prevClip = new UIIcon(Icons.FRAME_PREV, (b) -> this.stepClip(false));
+        this.prevClip.tooltip(UIKeys.CAMERA_EDITOR_KEYS_EDITOR_PREV_CLIP);
+        this.prevClip.noCulling();
+        this.nextClip = new UIIcon(Icons.FRAME_NEXT, (b) -> this.stepClip(true));
+        this.nextClip.tooltip(UIKeys.CAMERA_EDITOR_KEYS_EDITOR_NEXT_CLIP);
+        this.nextClip.noCulling();
+
+        this.transport = new UIElement()
+        {
+            @Override
+            public void resize()
+            {}
+
+            @Override
+            public void render(UIContext context)
+            {
+                if (!this.isVisible())
+                {
+                    return;
+                }
+
+                Area a = this.area;
+                FontRenderer font = context.batcher.getFont();
+                String time = UIFilmPreview.this.panel.getTimelineTime();
+
+                context.batcher.box(a.x, a.y, a.ex(), a.ey(), 0xcc111111);
+
+                for (UIIcon icon : new UIIcon[] {UIFilmPreview.this.prevClip, UIFilmPreview.this.nextClip})
+                {
+                    if (icon.area.isInside(context))
+                    {
+                        context.batcher.box(icon.area.x, icon.area.y, icon.area.ex(), icon.area.ey(), 0x33ffffff);
+                    }
+                }
+
+                context.batcher.text(time, a.ex() - font.getWidth(time) - 6, a.y + (a.h - font.getHeight()) / 2 + 1, Colors.WHITE);
+
+                super.render(context);
+            }
+        };
+        this.transport.noCulling();
+        this.transport.setVisible(false);
+        this.transport.add(this.prevClip, this.nextClip);
+
+        this.icons.add(this.transport, this.leftWing, this.centerCapsule, this.rightWing, this.panelsWing);
         this.add(this.icons);
 
         this.updateToolbarLayout();
@@ -458,6 +522,80 @@ public class UIFilmPreview extends UIElement
         {
             this.add(factory.apply(this));
         }
+    }
+
+    private UIIcon timelineIcon(Icon icon, IKey tooltip, int index, Supplier<UIIcon> target)
+    {
+        UIIcon result = new UIIcon(icon, (b) -> target.get().clickItself());
+
+        result.tooltip(tooltip);
+        result.highlight(() -> this.panel.getTimelineIndex() == index, Direction.BOTTOM);
+        result.noCulling();
+
+        return result;
+    }
+
+    private void stepClip(boolean next)
+    {
+        Film film = this.panel.getData();
+
+        if (film == null)
+        {
+            return;
+        }
+
+        int cursor = this.panel.getCursor();
+
+        this.panel.setCursor(next ? film.camera.findNextTick(cursor) : film.camera.findPreviousTick(cursor));
+    }
+
+    private void syncClassicBar()
+    {
+        boolean classic = ClassicTheme.on();
+
+        if (classic == this.classicBar)
+        {
+            return;
+        }
+
+        this.classicBar = classic;
+        this.transport.setVisible(classic);
+        this.panelsWing.setVisible(classic);
+        this.updateToolbarLayout();
+    }
+
+    private void layoutClassicBar()
+    {
+        int size = 20;
+        int y = this.area.y;
+        int timeW = 116;
+        int transportW = size * 3 + timeW;
+        int tx = this.area.x + (this.area.w - transportW) / 2;
+
+        this.icons.area.set(this.area.x, y, this.area.w, size);
+
+        this.transport.area.set(tx, y, transportW, size);
+        this.prevClip.area.set(tx, y, size, size);
+        this.centerCapsule.area.set(tx + size, y, size, size);
+        this.plause.area.set(tx + size, y, size, size);
+        this.nextClip.area.set(tx + size * 2, y, size, size);
+
+        int leftW = this.leftWing.getChildren().size() * size;
+
+        this.leftWing.area.set(this.area.x + 2, y, leftW, size);
+        layoutWing(this.leftWing, this.area.x + 2, leftW, y, size);
+
+        int panelsW = this.panelsWing.getChildren().size() * size;
+        int panelsX = this.area.ex() - 2 - panelsW;
+
+        this.panelsWing.area.set(panelsX, y, panelsW, size);
+        layoutWing(this.panelsWing, panelsX, panelsW, y, size);
+
+        int rightW = this.rightWing.getChildren().size() * size;
+        int rightX = panelsX - 4 - rightW;
+
+        this.rightWing.area.set(rightX, y, rightW, size);
+        layoutWing(this.rightWing, rightX, rightW, y, size);
     }
 
     public class UICapsule extends UIElement
@@ -486,6 +624,30 @@ public class UIFilmPreview extends UIElement
             }
 
             Area a = this.area;
+
+            if (ClassicTheme.on())
+            {
+                if (this.rounded)
+                {
+                    ClassicTheme.button(context.batcher, a, true, a.isInside(context));
+                }
+                else
+                {
+                    context.batcher.box(a.x, a.y, a.ex(), a.ey(), 0xcc111111);
+
+                    for (IUIElement child : this.getChildren())
+                    {
+                        if (child instanceof UIIcon icon && icon.isEnabled() && icon.isVisible() && (icon.area.isInside(context) || (this == UIFilmPreview.this.centerCapsule && a.isInside(context))))
+                        {
+                            context.batcher.box(icon.area.x, icon.area.y, icon.area.ex(), icon.area.ey(), 0x33ffffff);
+                        }
+                    }
+                }
+
+                super.render(context);
+
+                return;
+            }
 
             if (MinecraftTheme.on())
             {
@@ -975,6 +1137,13 @@ public class UIFilmPreview extends UIElement
 
     public void updateToolbarLayout()
     {
+        if (ClassicTheme.on())
+        {
+            this.layoutClassicBar();
+
+            return;
+        }
+
         int slots = Math.max(this.leftWing.getChildren().size(), this.rightWing.getChildren().size());
         int leftWingW = slots * 18 + 2;
         int rightWingW = leftWingW;
@@ -1057,6 +1226,8 @@ public class UIFilmPreview extends UIElement
 
     private void renderPreview(UIContext context)
     {
+        this.syncClassicBar();
+
         Framebuffer fb = BBSRendering.getFramebuffer();
         Texture texture = BBSRendering.getTexture();
 

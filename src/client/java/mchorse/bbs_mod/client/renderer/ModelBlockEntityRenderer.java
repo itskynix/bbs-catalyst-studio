@@ -5,6 +5,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
+import mchorse.bbs_mod.blocks.entities.ModelBody;
 import mchorse.bbs_mod.blocks.entities.ModelProperties;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.model.View;
@@ -115,7 +116,7 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
     @Override
     public boolean rendersOutsideBoundingBox(ModelBlockEntity blockEntity)
     {
-        return blockEntity.getProperties().isGlobal() || FormPortals.hasPortal(blockEntity.getProperties().getForm());
+        return blockEntity.getProperties().isGlobal() || blockEntity.getProperties().getBody().getHitboxMode() == ModelBody.HitboxMode.MODEL || FormPortals.hasPortal(blockEntity.getProperties().getForm());
     }
 
     @Override

@@ -5,7 +5,6 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.ui.recap.RecapStyle;
-import mchorse.bbs_mod.ui.utils.FrostedGlass;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -178,8 +177,6 @@ public class RecapPauseBar extends ClickableWidget
             int ex = x + this.width;
             int ey = y + this.height;
             int accent = Colors.A100 | BBSSettings.primaryColor.get();
-
-            FrostedGlass.pointer(mouseX, mouseY);
 
             RecapStyle.surface(batcher, x, y, ex, ey, this.compact ? 0 : PADDING + TIME_H - 1, false);
 

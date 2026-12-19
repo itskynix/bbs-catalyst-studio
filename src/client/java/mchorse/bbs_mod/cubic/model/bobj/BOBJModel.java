@@ -42,6 +42,11 @@ public class BOBJModel implements IModel
         this.simple = simple;
     }
 
+    public List<BOBJLoader.CompiledData> getMeshes()
+    {
+        return this.meshes;
+    }
+
     public BOBJArmature getArmature()
     {
         return this.armature;

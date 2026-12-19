@@ -24,7 +24,6 @@ import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.onboarding.welcome.NleLayouts;
 import mchorse.bbs_mod.ui.onboarding.welcome.WelcomeManager;
 import mchorse.bbs_mod.ui.utils.Area;
-import mchorse.bbs_mod.ui.utils.InterfaceBlur;
 import mchorse.bbs_mod.ui.utils.Label;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.keys.KeyAction;
@@ -130,8 +129,7 @@ public class UIOobeMenu extends UIBaseMenu
     private int focusedField = -1;
     private UIColorPicker picker;
     private final Slider[] sliders = {
-        new Slider(0F, 1F, false, () -> BBSSettings.overlayBackgroundOpacity.get(), (v) -> BBSSettings.overlayBackgroundOpacity.set((float) v)),
-        new Slider(1F, 30F, true, () -> BBSSettings.interfaceBlurRadius.get(), (v) -> BBSSettings.interfaceBlurRadius.set((int) Math.round(v)))
+        new Slider(0F, 1F, false, () -> BBSSettings.overlayBackgroundOpacity.get(), (v) -> BBSSettings.overlayBackgroundOpacity.set((float) v))
     };
     private int dragging = -1;
 
@@ -1252,7 +1250,6 @@ public class UIOobeMenu extends UIBaseMenu
         this.backdrop.render(c, this.screen);
 
         c.batcher.flush();
-        InterfaceBlur.apply();
         c.batcher.beginBatch();
         this.rect(c, area.x, area.y, area.w, area.h, BBSSettings.overlayBackground());
 
@@ -1604,12 +1601,10 @@ public class UIOobeMenu extends UIBaseMenu
         this.toggle(c, x, sy + 56F, colW, L10n.lang("bbs.config.scrollbars.smoothness").get(), BBSSettings.scrollingSmoothness);
 
         this.slider(c, 0, rx, y, colW, L10n.lang("bbs.config.personalization.overlay_background_opacity").get());
-        this.toggle(c, rx, y + 34F, colW, L10n.lang("bbs.config.personalization.interface_blur").get(), BBSSettings.interfaceBlur);
-        this.slider(c, 1, rx, y + 60F, colW, L10n.lang("bbs.config.personalization.interface_blur_radius").get());
-        this.toggle(c, rx, y + 94F, colW, L10n.lang("bbs.config.personalization.interface_shadows").get(), BBSSettings.interfaceShadows);
-        this.toggle(c, rx, y + 118F, colW, L10n.lang("bbs.config.personalization.interface_highlights").get(), BBSSettings.interfaceHighlights);
-        this.toggle(c, rx, y + 142F, colW, L10n.lang("bbs.config.personalization.interface_glow").get(), BBSSettings.interfaceGlow);
-        this.paragraph(c, key("theme.live").get(), rx, y + 170F, colW, this.muted);
+        this.toggle(c, rx, y + 34F, colW, L10n.lang("bbs.config.personalization.interface_shadows").get(), BBSSettings.interfaceShadows);
+        this.toggle(c, rx, y + 58F, colW, L10n.lang("bbs.config.personalization.interface_highlights").get(), BBSSettings.interfaceHighlights);
+        this.toggle(c, rx, y + 82F, colW, L10n.lang("bbs.config.personalization.interface_glow").get(), BBSSettings.interfaceGlow);
+        this.paragraph(c, key("theme.live").get(), rx, y + 110F, colW, this.muted);
     }
 
     private void layoutPage(UIContext c, float x, float y, float w, float h)

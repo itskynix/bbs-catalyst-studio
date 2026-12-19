@@ -27,6 +27,8 @@ import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
 import mchorse.bbs_mod.ui.utils.Area;
+import mchorse.bbs_mod.ui.framework.elements.windows.ClassicTheme;
+import mchorse.bbs_mod.ui.dashboard.panels.landing.ClassicHub;
 import mchorse.bbs_mod.ui.framework.elements.windows.NostalgiaTheme;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIUtils;
@@ -67,6 +69,8 @@ public class UIMMotionHubScreen extends UILandingScreen
     private final UILabel recentTitle;
     private final UIScrollView cardsScroll;
     private final GridResizer cardsGrid;
+    private UIIcon openFolderBtn;
+    private UIIcon refreshBtn;
 
     private final List<UIMMotionPanel.MotionScene> scenes = new ArrayList<>();
     private String searchQuery = "";
@@ -97,6 +101,14 @@ public class UIMMotionHubScreen extends UILandingScreen
         this.searchContainer.add(new UIRenderable((context) ->
         {
             Area a = this.searchContainer.area;
+
+            if (ClassicTheme.on())
+            {
+                ClassicTheme.textbox(context.batcher, a, this.searchBox.isFocused());
+
+                return;
+            }
+
             if (NostalgiaTheme.on())
             {
                 NostalgiaTheme.textbox(context.batcher, a, this.searchBox.isFocused());
@@ -136,13 +148,13 @@ public class UIMMotionHubScreen extends UILandingScreen
         this.recentTitle.labelAnchor(0, 0.5F);
         this.recentTitle.relative(this.projectsPanel).xy(128, 4).w(1F, -184).h(16);
 
-        UIIcon openFolderBtn = new UIIcon(Icons.FOLDER, (b) -> UIUtils.openFolder(getScenesFolder()));
-        openFolderBtn.tooltip(UIKeys.MMOTION_HUB_OPEN_FOLDER);
-        openFolderBtn.relative(this.projectsPanel).x(1F, -44).y(4).wh(18, 18);
+        this.openFolderBtn = new UIIcon(Icons.FOLDER, (b) -> UIUtils.openFolder(getScenesFolder()));
+        this.openFolderBtn.tooltip(UIKeys.MMOTION_HUB_OPEN_FOLDER);
+        this.openFolderBtn.relative(this.projectsPanel).x(1F, -44).y(4).wh(18, 18);
 
-        UIIcon refreshBtn = new UIIcon(Icons.REFRESH, (b) -> this.refresh());
-        refreshBtn.tooltip(UIKeys.MMOTION_HUB_REFRESH);
-        refreshBtn.relative(this.projectsPanel).x(1F, -22).y(4).wh(18, 18);
+        this.refreshBtn = new UIIcon(Icons.REFRESH, (b) -> this.refresh());
+        this.refreshBtn.tooltip(UIKeys.MMOTION_HUB_REFRESH);
+        this.refreshBtn.relative(this.projectsPanel).x(1F, -22).y(4).wh(18, 18);
 
         this.cardsScroll = new UIScrollView();
         this.cardsScroll.relative(this.projectsPanel).x(6).y(24).w(1F, -12).h(1F, -30);
@@ -157,7 +169,7 @@ public class UIMMotionHubScreen extends UILandingScreen
         this.scope = new UIScopeToggle(this::refresh);
         this.scope.relative(this.projectsPanel).xy(8, 4).wh(112, 16);
 
-        this.projectsPanel.add(this.scope, this.recentTitle, openFolderBtn, refreshBtn, this.cardsScroll);
+        this.projectsPanel.add(this.scope, this.recentTitle, this.openFolderBtn, this.refreshBtn, this.cardsScroll);
         this.projectsPanel.add(new UIRenderable(this::renderEmptyHint));
 
         this.card.add(this.sidebar, this.searchContainer, this.createBtn, this.projectsPanel);
@@ -228,11 +240,18 @@ public class UIMMotionHubScreen extends UILandingScreen
     @Override
     public void render(UIContext context)
     {
-        context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), NostalgiaTheme.on() ? 0xfff1f3f8 : 0xFF10141D);
-
-        if (this.area.w > 0 && this.area.h > 0)
+        if (ClassicTheme.on())
         {
-            this.backdrop.render(context, this.area);
+            ClassicHub.backdrop(context, this.area, UIMMotionPanel.class);
+        }
+        else
+        {
+            context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), NostalgiaTheme.on() ? 0xfff1f3f8 : 0xFF10141D);
+
+            if (this.area.w > 0 && this.area.h > 0)
+            {
+                this.backdrop.render(context, this.area);
+            }
         }
 
         super.render(context);
@@ -321,8 +340,14 @@ public class UIMMotionHubScreen extends UILandingScreen
 
     private void updateGridCentering()
     {
-        int cardW = 136;
-        int gap = 8;
+        boolean classic = ClassicTheme.on();
+        int cardW = classic ? Math.max(40, this.cardsScroll.area.w - 8) : 136;
+        int cardH = classic ? ClassicHub.ROW : 108;
+        int gap = classic ? 0 : 8;
+
+        this.cardsGrid.margin = gap;
+        this.cardsGrid.width(cardW).height(cardH);
+
         int scrollW = Math.max(cardW, this.cardsScroll.area.w);
         int cols = Math.max(1, (scrollW + gap) / (cardW + gap));
         int totalW = cols * cardW + (cols - 1) * gap;
@@ -332,11 +357,28 @@ public class UIMMotionHubScreen extends UILandingScreen
 
         int count = this.cardsScroll.getChildren().size();
         int rows = count == 0 ? 0 : (count + cols - 1) / cols;
-        int totalH = rows == 0 ? 0 : rows * 108 + (rows - 1) * gap + 8;
+        int totalH = rows == 0 ? 0 : rows * cardH + (rows - 1) * gap + 8;
 
         this.cardsScroll.scroll.scrollItemSize = 1;
         this.cardsScroll.scroll.setSize(totalH);
         this.cardsScroll.scroll.clamp();
+    }
+
+    private void layoutModern(int side, int inner)
+    {
+        this.sidebar.setVisible(true);
+        this.recentTitle.setVisible(true);
+
+        this.sidebar.w(side);
+        this.searchContainer.relative(this.card).x(14).y(134).w(inner).h(22);
+        this.searchBox.relative(this.searchContainer).x(24).y(0).w(1F, -30).h(1F);
+        this.createBtn.relative(this.card).x(14).y(104).w(inner).h(24);
+        this.projectsPanel.relative(this.card).x(side + 4).y(10).w(1F, -(side + 16)).h(1F, -20);
+        this.recentTitle.relative(this.projectsPanel).xy(128, 4).w(1F, -184).h(16);
+        this.scope.relative(this.projectsPanel).xy(8, 4).wh(112, 16);
+        this.cardsScroll.relative(this.projectsPanel).x(6).y(24).w(1F, -12).h(1F, -30);
+        this.openFolderBtn.relative(this.projectsPanel).x(1F, -44).y(4).wh(18, 18);
+        this.refreshBtn.relative(this.projectsPanel).x(1F, -22).y(4).wh(18, 18);
     }
 
     @Override
@@ -351,10 +393,14 @@ public class UIMMotionHubScreen extends UILandingScreen
         int side = StudioSidebar.widthFor(this.area.w);
         int inner = side - StudioSidebar.SLANT - 24;
 
-        this.sidebar.w(side);
-        this.searchContainer.w(inner);
-        this.createBtn.w(inner);
-        this.projectsPanel.x(side + 4).w(1F, -(side + 16));
+        if (ClassicTheme.on())
+        {
+            ClassicHub.layout(this.card, this.sidebar, this.recentTitle, this.searchContainer, this.searchBox, this.createBtn, this.projectsPanel, this.scope, this.cardsScroll, this.openFolderBtn, this.refreshBtn);
+        }
+        else
+        {
+            this.layoutModern(side, inner);
+        }
 
         super.resize();
 
@@ -529,6 +575,14 @@ public class UIMMotionHubScreen extends UILandingScreen
             Area a = this.area;
             boolean hovered = this.hover;
             int primary = BBSSettings.primaryColor.get();
+
+            if (ClassicTheme.on())
+            {
+                String meta = UIKeys.MMOTION_HUB_LAYERS.format(this.scene.layers.size()).get() + " \u2022 " + (this.scene.duration / Math.max(1, this.scene.fps)) + "s";
+                ClassicHub.row(context, a, hovered, UIMMotionHubScreen.getThumbnail(this.scene.id), Icons.CURVES, this.scene.name, meta);
+
+                return;
+            }
 
             if (NostalgiaTheme.on())
             {

@@ -19,6 +19,7 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.ContentType;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.framework.elements.windows.ClassicTheme;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDataDashboardPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.overlay.UICRUDOverlayPanel;
@@ -80,6 +81,12 @@ public class UIModelEditorPanel extends UIDataDashboardPanel<ModelConfig>
     }
 
     private static final int MODE_BAR_HEIGHT = 24;
+    private static final int CLASSIC_MODE_BAR_HEIGHT = 20;
+
+    private static int modeBarHeight()
+    {
+        return ClassicTheme.on() ? CLASSIC_MODE_BAR_HEIGHT : MODE_BAR_HEIGHT;
+    }
 
     private static final Editor[] EDITORS = Editor.values();
 
@@ -92,6 +99,8 @@ public class UIModelEditorPanel extends UIDataDashboardPanel<ModelConfig>
     private final UIElement[] editors = new UIElement[EDITORS.length];
     private final UIButton[] modeButtons = new UIButton[EDITORS.length];
     private UIElement modeBar;
+    private UIElement modeRow;
+    private boolean classicLayoutApplied;
 
     private SlideState panelTransition;
     private int prevModeIndex = lastEditor.ordinal();
@@ -226,9 +235,9 @@ public class UIModelEditorPanel extends UIDataDashboardPanel<ModelConfig>
                 int x2 = this.area.ex();
                 int y2 = this.area.ey();
 
-                context.batcher.box(x1, y1, x2, y2, BBSSettings.deepSurface());
+                context.batcher.box(x1, y1, x2, y2, ClassicTheme.on() ? ClassicTheme.BLACK : BBSSettings.deepSurface());
                 FormUtilsClient.renderUI(UIModelEditorPanel.this.form, context, x1, y1, x2, y2);
-                context.batcher.outline(x1, y1, x2, y2, Colors.setA(Colors.WHITE, 0.2F));
+                context.batcher.outline(x1, y1, x2, y2, ClassicTheme.on() ? ClassicTheme.LINE : Colors.setA(Colors.WHITE, 0.2F));
 
                 super.render(context);
             }
@@ -283,14 +292,21 @@ public class UIModelEditorPanel extends UIDataDashboardPanel<ModelConfig>
         this.modeBar = new UIElement();
         this.modeBar.add(new UIRenderable((context) ->
         {
-            context.batcher.box(this.modeBar.area.x, this.modeBar.area.y, this.modeBar.area.ex(), this.modeBar.area.ey(), BBSSettings.chromeSurface());
-            context.batcher.box(this.modeBar.area.x, this.modeBar.area.ey() - 1, this.modeBar.area.ex(), this.modeBar.area.ey(), Colors.setA(Colors.WHITE, 0.14F));
+            context.batcher.box(this.modeBar.area.x, this.modeBar.area.y, this.modeBar.area.ex(), this.modeBar.area.ey(), ClassicTheme.on() ? ClassicTheme.BAR : BBSSettings.chromeSurface());
+
+            if (!ClassicTheme.on())
+            {
+                context.batcher.box(this.modeBar.area.x, this.modeBar.area.ey() - 1, this.modeBar.area.ex(), this.modeBar.area.ey(), Colors.setA(Colors.WHITE, 0.14F));
+            }
 
             float t = (float) Math.max(0D, Math.min(1D, this.transitionProgress));
             float idx = this.prevModeIndex + (this.activeModeIndex - this.prevModeIndex) * t;
             int barX = Math.round(this.modeBar.area.x + 6 + idx * 108F);
 
-            context.batcher.box(barX, this.modeBar.area.ey() - 2, barX + 104, this.modeBar.area.ey(), BBSSettings.primaryColor.get());
+            if (!ClassicTheme.on())
+            {
+                context.batcher.box(barX, this.modeBar.area.ey() - 2, barX + 104, this.modeBar.area.ey(), BBSSettings.primaryColor.get());
+            }
         }));
 
         UIElement row = UI.row(4, 0, 18);
@@ -308,6 +324,7 @@ public class UIModelEditorPanel extends UIDataDashboardPanel<ModelConfig>
         }
 
         row.relative(this.modeBar).x(6).y(3).w(EDITORS.length * 108).h(18);
+        this.modeRow = row;
         this.modeBar.add(row);
     }
 
@@ -521,23 +538,72 @@ public class UIModelEditorPanel extends UIDataDashboardPanel<ModelConfig>
     {
         int splitWidth = this.splitter.getPixels();
         int uvWidth = this.uvPane.isVisible() ? this.uvSplitter.getPixels() : 0;
+        boolean classic = ClassicTheme.on();
+        boolean classicModel = classic && this.modelEditor.toolbar().isVisible();
         int topBarHeight = this.modelEditor.toolbar().isVisible()
-            ? UIStudioToolbar.HEIGHT
+            ? UIStudioToolbar.height()
             : (this.paintEditor.toolbar().isVisible() ? UIPaintToolbar.HEIGHT : 0);
         int timelineHeight = this.animateEditor.timeline().isVisible() ? UIAnimationTimeline.HEIGHT : 0;
-        int modeY = MODE_BAR_HEIGHT;
+        int modeY = modeBarHeight();
         int contentTop = modeY + topBarHeight;
+        int columnTop = classicModel ? contentTop : modeY;
 
         this.modeBar.relative(this.editor).x(0).y(0).w(1F).h(modeY);
 
-        this.pane.relative(this.editor).x(1F, -splitWidth).y(modeY).w(splitWidth).h(1F, -modeY);
+        if (this.modeRow != null)
+        {
+            if (classic)
+            {
+                this.modeRow.relative(this.modeBar).x(4).y(0).w(EDITORS.length * 92).h(20);
+
+                for (UIButton button : this.modeButtons)
+                {
+                    if (button != null)
+                    {
+                        button.w(88).h(20);
+                    }
+                }
+            }
+            else
+            {
+                this.modeRow.relative(this.modeBar).x(6).y(3).w(EDITORS.length * 108).h(18);
+
+                for (UIButton button : this.modeButtons)
+                {
+                    if (button != null)
+                    {
+                        button.w(104).h(18);
+                    }
+                }
+            }
+        }
+
+        int uvHeight = classicModel ? Math.min(uvWidth, (this.editor.area.h - contentTop) * 45 / 100) : 0;
+
+        this.pane.relative(this.editor).x(1F, -splitWidth).y(columnTop).w(splitWidth).h(1F, -columnTop);
         this.splitter.relative(this.editor).x(1F, -splitWidth).y(0.5F).w(6).h(40).anchor(0.5F, 0.5F);
 
-        this.uvPane.relative(this.editor).x(0).y(modeY).w(uvWidth).h(1F, -modeY);
+        if (classicModel)
+        {
+            this.uvPane.relative(this.editor).x(0).y(1F, -uvHeight).w(uvWidth).h(uvHeight);
+        }
+        else
+        {
+            this.uvPane.relative(this.editor).x(0).y(modeY).w(uvWidth).h(1F, -modeY);
+        }
+
+        this.modelEditor.arrangeClassic(this.editor, columnTop, uvWidth, uvHeight);
         this.uvSplitter.relative(this.editor).x(uvWidth).y(0.5F).w(6).h(40).anchor(0.5F, 0.5F);
         this.uvSplitter.setVisible(uvWidth > 0);
 
-        this.modelEditor.toolbar().relative(this.editor).x(uvWidth).y(modeY).w(1F, -splitWidth - uvWidth).h(topBarHeight);
+        if (classicModel)
+        {
+            this.modelEditor.toolbar().relative(this.editor).x(0).y(modeY).w(1F).h(topBarHeight);
+        }
+        else
+        {
+            this.modelEditor.toolbar().relative(this.editor).x(uvWidth).y(modeY).w(1F, -splitWidth - uvWidth).h(topBarHeight);
+        }
         this.paintEditor.toolbar().relative(this.editor).x(uvWidth).y(modeY).w(1F, -splitWidth - uvWidth).h(topBarHeight);
         this.animateEditor.timeline().relative(this.editor).x(uvWidth).y(1F, -timelineHeight).w(1F, -splitWidth - uvWidth).h(timelineHeight);
 
@@ -598,6 +664,13 @@ public class UIModelEditorPanel extends UIDataDashboardPanel<ModelConfig>
         this.ensureCurrentTabLoaded();
         this.tryLoadPending();
 
+        if (ClassicTheme.on() != this.classicLayoutApplied)
+        {
+            this.classicLayoutApplied = ClassicTheme.on();
+            this.layoutPanes();
+            this.resize();
+        }
+
         if (this.panelTransition != null)
         {
             boolean done = this.panelTransition.update();
@@ -634,7 +707,10 @@ public class UIModelEditorPanel extends UIDataDashboardPanel<ModelConfig>
             int size = 120;
 
             context.batcher.clip(this.editor.area, context);
-            SlantedShapes.watermark(context, Icons.POSE, this.editor.area.x - size / 5, this.editor.area.ey() - size, size, 0.08F);
+            if (!ClassicTheme.on())
+            {
+                SlantedShapes.watermark(context, Icons.POSE, this.editor.area.x - size / 5, this.editor.area.ey() - size, size, 0.08F);
+            }
             context.batcher.unclip(context);
         }
     }

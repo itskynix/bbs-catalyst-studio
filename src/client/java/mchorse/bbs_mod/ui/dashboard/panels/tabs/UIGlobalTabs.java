@@ -7,6 +7,7 @@ import mchorse.bbs_mod.ui.dashboard.panels.UICentralHubPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDashboardPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.UIEditorDashboardPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.landing.UICentralHubScreen;
+import mchorse.bbs_mod.ui.framework.elements.windows.ClassicTheme;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 
@@ -66,6 +67,11 @@ public class UIGlobalTabs implements IUITabs
         if (this.bar != null)
         {
             this.bar.sync();
+
+            if (ClassicTheme.on())
+            {
+                this.bar.setVisible(false);
+            }
         }
     }
 
@@ -209,6 +215,35 @@ public class UIGlobalTabs implements IUITabs
         {
             editor.syncLanding();
         }
+    }
+
+    public void openPanel(Class<? extends UIDashboardPanel> target)
+    {
+        UIDashboardPanel panel = this.dashboard.getPanel(target);
+
+        if (panel == null || UICentralHubScreen.isLocked(target))
+        {
+            return;
+        }
+
+        if (!UICentralHubScreen.isWorkspace(target))
+        {
+            this.dashboard.setPanel(panel);
+
+            return;
+        }
+
+        for (int i = 0; i < this.entries.size(); i++)
+        {
+            if (this.entries.get(i).panel == panel)
+            {
+                this.activate(i);
+
+                return;
+            }
+        }
+
+        this.pick(target);
     }
 
     private void activate(int index)

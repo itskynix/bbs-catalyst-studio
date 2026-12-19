@@ -20,17 +20,11 @@ public class FlowTheme
     {
         return switch (BBSSettings.uiTheme())
         {
-            case BBSSettings.THEME_CLASSIC, BBSSettings.THEME_MINECRAFT -> 2;
-            case BBSSettings.THEME_FLAT_AERO -> 4;
+            case BBSSettings.THEME_FLAT, BBSSettings.THEME_MINECRAFT -> 2;
+            case BBSSettings.THEME_CLASSIC -> 0;
+            case BBSSettings.THEME_MODERN -> 4;
             default -> 6;
         };
-    }
-
-    public static boolean gloss()
-    {
-        int theme = BBSSettings.uiTheme();
-
-        return theme == BBSSettings.THEME_GLASS_AERO;
     }
 
     public static int accent()

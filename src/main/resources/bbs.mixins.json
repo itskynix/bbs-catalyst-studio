@@ -16,7 +16,8 @@
         "LimbAnimatorAccessor",
         "LevelPropertiesAccessor",
         "EntityInvoker",
-        "LivingEntityRollAccessor"
+        "LivingEntityRollAccessor",
+        "BlockCollisionSpliteratorMixin"
     ],
     "injectors": {
         "defaultRequire": 1

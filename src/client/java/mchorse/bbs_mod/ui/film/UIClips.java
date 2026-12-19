@@ -26,6 +26,7 @@ import mchorse.bbs_mod.network.PresenceClient;
 import mchorse.bbs_mod.network.StudioLocks;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.framework.elements.windows.ClassicTheme;
 import mchorse.bbs_mod.ui.film.clips.renderer.IUIClipRenderer;
 import mchorse.bbs_mod.ui.film.clips.renderer.UIClipRenderers;
 import mchorse.bbs_mod.ui.film.markers.UIMarkerOverlayPanel;
@@ -120,6 +121,8 @@ public class UIClips extends UITimelineCanvas
     private List<Vector3i> grabbedData = new ArrayList<>();
 
     private UICopyPasteController copyPasteController;
+
+    private static final int ROW_CLASSIC = 0xff181818;
 
     private int layerHeight = 20;
     private Supplier<String> presenceArea;
@@ -346,6 +349,32 @@ public class UIClips extends UITimelineCanvas
     private void showAddsAtTick(UIContext context, int mouseX, int mouseY)
     {
         this.showAddClips(context, this.checkSize(this.cursorTick(), this.fromLayerY(mouseY), BBSSettings.getDefaultDuration()));
+    }
+
+    public void openAddMenu()
+    {
+        if (this.clips == null)
+        {
+            return;
+        }
+
+        int duration = BBSSettings.getDefaultDuration();
+        int tick = this.cursorTick();
+        Vector3i best = null;
+
+        for (int layer = 0; layer < 128; layer++)
+        {
+            Vector3i candidate = this.checkSize(tick, layer, duration);
+
+            if (candidate != null && candidate.z == duration && candidate.x == tick)
+            {
+                best = candidate;
+
+                break;
+            }
+        }
+
+        this.showAddClips(this.getContext(), best == null ? this.checkSize(tick, 0, duration) : best);
     }
 
     private void showAddsOnTop()
@@ -2751,7 +2780,9 @@ public class UIClips extends UITimelineCanvas
         int leftEdge = this.toGraphX(0);
         int rulerBottom = TimelineRulerRenderer.getRulerBottom(area);
 
-        area.render(batcher, BBSSettings.deepSurface());
+        boolean classic = ClassicTheme.on();
+
+        area.render(batcher, classic ? ClassicTheme.BAR : BBSSettings.deepSurface());
         batcher.clipBox(this.vertical.area.x, rulerBottom, this.vertical.area.ex(), this.vertical.area.ey(), context);
 
         batcher.beginBatch();
@@ -2764,7 +2795,7 @@ public class UIClips extends UITimelineCanvas
 
                 if (i % 2 != 0)
                 {
-                    batcher.box(leftEdge, ly, this.area.ex(), ly + h, BBSSettings.baseSurface());
+                    batcher.box(leftEdge, ly, this.area.ex(), ly + h, classic ? ROW_CLASSIC : BBSSettings.baseSurface());
                 }
             }
         }

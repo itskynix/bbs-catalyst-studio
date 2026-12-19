@@ -604,14 +604,14 @@ public class NotificationIsland
                 look.glyph = 0xffffff;
                 look.glow = 0.16F;
             }
-            else if (UITheme.classic())
+            else if (UITheme.flat() || UITheme.classic())
             {
                 look.fill = 0xff181818;
                 look.rim = 0xff333333;
-                look.radius = 3F;
+                look.radius = UITheme.classic() ? 0F : 3F;
                 look.glow = 0.14F;
             }
-            else if (UITheme.flat())
+            else if (UITheme.modern())
             {
                 look.fill = 0xff151922;
                 look.rim = 0xff2a3140;

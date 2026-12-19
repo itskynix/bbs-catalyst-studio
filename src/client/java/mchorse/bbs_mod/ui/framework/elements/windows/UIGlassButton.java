@@ -70,6 +70,13 @@ public class UIGlassButton extends UIButton
 
     public static void paintColoredGround(UIContext context, Area a, int fill)
     {
+        if (ClassicTheme.on())
+        {
+            ClassicTheme.coloredButton(context.batcher, a, fill);
+
+            return;
+        }
+
         boolean opened = RoundedDraw.begin(context.batcher);
 
         RoundedDraw.fill(context.batcher, a.x, a.y, a.ex(), a.ey(), RADIUS, RoundedDraw.ALL, fill | Colors.A100);

@@ -27,6 +27,8 @@ import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
 import mchorse.bbs_mod.ui.textures.TextureFiles;
 import mchorse.bbs_mod.ui.utils.Area;
+import mchorse.bbs_mod.ui.framework.elements.windows.ClassicTheme;
+import mchorse.bbs_mod.ui.dashboard.panels.landing.ClassicHub;
 import mchorse.bbs_mod.ui.framework.elements.windows.NostalgiaTheme;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIFileDialogs;
@@ -126,6 +128,12 @@ public class UITexturesHubScreen extends UILandingScreen
     private final UILabel recentTitle;
     private final UIScrollView cardsScroll;
     private final GridResizer cardsGrid;
+    private UIElement headerEl;
+    private UILabel badgeEl;
+    private UIIcon importBtn;
+    private UIIcon openFolderBtn;
+    private UIIcon refreshBtn;
+    private UIIcon moreBtn;
 
     private Set<String> known;
     private String searchQuery = "";
@@ -138,7 +146,17 @@ public class UITexturesHubScreen extends UILandingScreen
         this.texturePanel = texturePanel;
         this.removeAll();
 
-        this.add(new UIRenderable((context) -> this.backdrop.render(context, this.area)));
+        this.add(new UIRenderable((context) ->
+        {
+            if (ClassicTheme.on())
+            {
+                ClassicHub.backdrop(context, this.area, UITextureManagerPanel.class);
+            }
+            else
+            {
+                this.backdrop.render(context, this.area);
+            }
+        }));
 
         this.card = new UIElement();
         this.card.relative(this).xy(0.5F, 0.5F).anchor(0.5F);
@@ -154,13 +172,21 @@ public class UITexturesHubScreen extends UILandingScreen
         this.searchBox.background(false);
         this.searchBox.relative(this.searchContainer).x(24).y(0).w(1F, -48).h(1F);
 
-        UIIcon importBtn = new UIIcon(Icons.ADD, (b) -> this.promptImport());
-        importBtn.tooltip(UIKeys.TEXTURES_HUB_ADD);
-        importBtn.relative(this.searchContainer).x(1F, -22).y(2).wh(20, 20);
+        this.importBtn = new UIIcon(Icons.ADD, (b) -> this.promptImport());
+        this.importBtn.tooltip(UIKeys.TEXTURES_HUB_ADD);
+        this.importBtn.relative(this.searchContainer).x(1F, -22).y(2).wh(20, 20);
 
         this.searchContainer.add(new UIRenderable((context) ->
         {
             Area a = this.searchContainer.area;
+
+            if (ClassicTheme.on())
+            {
+                ClassicTheme.textbox(context.batcher, a, this.searchBox.isFocused());
+
+                return;
+            }
+
             if (NostalgiaTheme.on())
             {
                 NostalgiaTheme.textbox(context.batcher, a, this.searchBox.isFocused());
@@ -178,7 +204,7 @@ public class UITexturesHubScreen extends UILandingScreen
             context.batcher.icon(Icons.SEARCH, 0x80ffffff, a.x + 6, a.my(), 0F, 0.5F);
         }));
 
-        this.searchContainer.add(this.searchBox, importBtn);
+        this.searchContainer.add(this.searchBox, this.importBtn);
 
         UILabel badge = UI.label(UIKeys.TEXTURES_HUB_BADGE).color(Colors.setA(Colors.WHITE, 0.45F));
         badge.labelAnchor(0.5F, 0.5F);
@@ -220,6 +246,12 @@ public class UITexturesHubScreen extends UILandingScreen
         this.projectsPanel.add(new UIRenderable((context) ->
         {
             Area a = this.projectsPanel.area;
+
+            if (ClassicTheme.on())
+            {
+                return;
+            }
+
             if (NostalgiaTheme.on())
             {
                 NostalgiaTheme.panel(context.batcher, a);
@@ -239,7 +271,7 @@ public class UITexturesHubScreen extends UILandingScreen
         this.recentTitle.labelAnchor(0, 0.5F);
         this.recentTitle.relative(this.projectsPanel).xy(10, 5).w(1F, -80).h(16);
 
-        UIIcon openFolderBtn = new UIIcon(Icons.FOLDER, (b) ->
+        this.openFolderBtn = new UIIcon(Icons.FOLDER, (b) ->
         {
             File assetsDir = TextureFiles.file(Link.assets(""));
             if (assetsDir != null)
@@ -247,20 +279,20 @@ public class UITexturesHubScreen extends UILandingScreen
                 UIUtils.openFolder(assetsDir);
             }
         });
-        openFolderBtn.tooltip(UIKeys.HUB_OPEN_FOLDER);
-        openFolderBtn.relative(this.projectsPanel).x(1F, -62).y(4).wh(18, 18);
+        this.openFolderBtn.tooltip(UIKeys.HUB_OPEN_FOLDER);
+        this.openFolderBtn.relative(this.projectsPanel).x(1F, -62).y(4).wh(18, 18);
 
-        UIIcon refreshBtn = new UIIcon(Icons.REFRESH, (b) ->
+        this.refreshBtn = new UIIcon(Icons.REFRESH, (b) ->
         {
             this.known = null;
             this.refresh();
         });
-        refreshBtn.tooltip(UIKeys.HUB_REFRESH);
-        refreshBtn.relative(this.projectsPanel).x(1F, -40).y(4).wh(18, 18);
+        this.refreshBtn.tooltip(UIKeys.HUB_REFRESH);
+        this.refreshBtn.relative(this.projectsPanel).x(1F, -40).y(4).wh(18, 18);
 
-        UIIcon moreBtn = new UIIcon(Icons.MORE, (b) -> this.texturePanel.showPicker());
-        moreBtn.tooltip(UIKeys.PANELS_KEYS_OPEN_DATA_MANAGER);
-        moreBtn.relative(this.projectsPanel).x(1F, -18).y(4).wh(18, 18);
+        this.moreBtn = new UIIcon(Icons.MORE, (b) -> this.texturePanel.showPicker());
+        this.moreBtn.tooltip(UIKeys.PANELS_KEYS_OPEN_DATA_MANAGER);
+        this.moreBtn.relative(this.projectsPanel).x(1F, -18).y(4).wh(18, 18);
 
         this.cardsScroll = new UIScrollView();
         this.cardsScroll.relative(this.projectsPanel).x(6).y(24).w(1F, -12).h(1F, -30);
@@ -272,9 +304,11 @@ public class UITexturesHubScreen extends UILandingScreen
         this.cardsGrid.scroll();
         this.cardsGrid.width(136).height(108);
 
-        this.projectsPanel.add(this.recentTitle, openFolderBtn, refreshBtn, moreBtn, this.cardsScroll);
+        this.projectsPanel.add(this.recentTitle, this.openFolderBtn, this.refreshBtn, this.moreBtn, this.cardsScroll);
         this.projectsPanel.add(new UIRenderable(this::renderEmptyHint));
 
+        this.headerEl = header;
+        this.badgeEl = badge;
         this.card.add(header, this.searchContainer, badge, this.pillsRow, this.projectsPanel);
         this.add(this.card);
 
@@ -444,7 +478,7 @@ public class UITexturesHubScreen extends UILandingScreen
         int scrollW = Math.max(cardW, this.cardsScroll.area.w);
         int cols = Math.max(1, (scrollW + gap) / (cardW + gap));
         int totalW = cols * cardW + (cols - 1) * gap;
-        int padX = Math.max(4, (scrollW - totalW) / 2);
+        int padX = ClassicTheme.on() ? 4 : Math.max(4, (scrollW - totalW) / 2);
 
         this.cardsGrid.padding(padX, 4);
 
@@ -460,12 +494,63 @@ public class UITexturesHubScreen extends UILandingScreen
     @Override
     public void resize()
     {
-        int maxW = Math.min(540, Math.max(320, this.area.w - 40));
-        int maxH = Math.min(410, Math.max(250, this.area.h - 30));
-        this.card.wh(maxW, maxH);
+        int count = this.pills.size();
 
-        int searchW = Math.min(360, maxW - 32);
-        this.searchContainer.w(searchW);
+        if (ClassicTheme.on())
+        {
+            int pillW = 72;
+            int pillsW = count * pillW;
+
+            this.headerEl.setVisible(false);
+            this.badgeEl.setVisible(false);
+            this.recentTitle.setVisible(false);
+
+            this.card.relative(this).x(0).y(0).w(1F).h(1F).anchor(0F);
+            this.pillsRow.relative(this.card).x(4).y(24).w(pillsW).h(ClassicHub.ROW).anchor(0F);
+
+            for (int i = 0; i < count; i++)
+            {
+                this.pills.get(i).relative(this.pillsRow).x(i * pillW).y(0).wh(pillW, ClassicHub.ROW);
+            }
+
+            this.searchContainer.relative(this.card).x(pillsW + 8).y(24).w(1F, -(pillsW + 12)).h(ClassicHub.ROW).anchor(0F);
+            this.searchBox.relative(this.searchContainer).x(4).y(0).w(1F, -8).h(1F);
+            this.importBtn.relative(this.card).x(1F, -84).y(0).wh(ClassicHub.ROW, ClassicHub.ROW);
+            this.openFolderBtn.relative(this.card).x(1F, -64).y(0).wh(ClassicHub.ROW, ClassicHub.ROW);
+            this.refreshBtn.relative(this.card).x(1F, -44).y(0).wh(ClassicHub.ROW, ClassicHub.ROW);
+            this.moreBtn.relative(this.card).x(1F, -22).y(0).wh(ClassicHub.ROW, ClassicHub.ROW);
+            this.projectsPanel.relative(this.card).x(4).y(48).w(1F, -8).h(1F, -52);
+            this.cardsScroll.relative(this.projectsPanel).x(0).y(0).w(1F).h(1F);
+        }
+        else
+        {
+            int maxW = Math.min(540, Math.max(320, this.area.w - 40));
+            int maxH = Math.min(410, Math.max(250, this.area.h - 30));
+            int searchW = Math.min(360, maxW - 32);
+            int pillW = 64;
+            int pillGap = 6;
+
+            this.headerEl.setVisible(true);
+            this.badgeEl.setVisible(true);
+            this.recentTitle.setVisible(true);
+
+            this.card.relative(this).xy(0.5F, 0.5F).wh(maxW, maxH).anchor(0.5F);
+            this.pillsRow.relative(this.card).x(0.5F).y(80).w(count * pillW + (count - 1) * pillGap).h(18).anchor(0.5F, 0F);
+
+            for (int i = 0; i < count; i++)
+            {
+                this.pills.get(i).relative(this.pillsRow).x(i * (pillW + pillGap)).y(0).wh(pillW, 18);
+            }
+
+            this.searchContainer.relative(this.card).x(0.5F).y(38).w(searchW).h(24).anchor(0.5F, 0F);
+            this.searchBox.relative(this.searchContainer).x(24).y(0).w(1F, -48).h(1F);
+            this.importBtn.relative(this.searchContainer).x(1F, -22).y(2).wh(20, 20);
+            this.projectsPanel.relative(this.card).x(8).y(104).w(1F, -16).h(1F, -112);
+            this.cardsScroll.relative(this.projectsPanel).x(6).y(24).w(1F, -12).h(1F, -30);
+            this.openFolderBtn.relative(this.projectsPanel).x(1F, -62).y(4).wh(18, 18);
+            this.refreshBtn.relative(this.projectsPanel).x(1F, -40).y(4).wh(18, 18);
+            this.moreBtn.relative(this.projectsPanel).x(1F, -18).y(4).wh(18, 18);
+        }
 
         super.resize();
 
@@ -650,6 +735,17 @@ public class UITexturesHubScreen extends UILandingScreen
             boolean hover = this.hover;
             int primary = BBSSettings.primaryColor.get();
 
+            if (ClassicTheme.on())
+            {
+                String cl = this.category.label.get();
+                FontRenderer cf = context.batcher.getFont();
+
+                ClassicTheme.tab(context.batcher, a, active, hover);
+                context.batcher.text(cl, a.mx() - cf.getWidth(cl) / 2, a.my() - cf.getHeight() / 2, Colors.WHITE, false);
+
+                return;
+            }
+
             if (NostalgiaTheme.on())
             {
                 NostalgiaTheme.tab(context.batcher, a, active, hover);
@@ -741,7 +837,11 @@ public class UITexturesHubScreen extends UILandingScreen
             boolean hovered = this.hover;
             int primary = BBSSettings.primaryColor.get();
 
-            if (NostalgiaTheme.on())
+            if (ClassicTheme.on())
+            {
+                ClassicHub.card(context.batcher, a, hovered);
+            }
+            else if (NostalgiaTheme.on())
             {
                 NostalgiaTheme.card(context.batcher, a, hovered);
             }

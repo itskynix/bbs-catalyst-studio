@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.framework.elements.utils;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.ui.framework.elements.windows.ClassicTheme;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
@@ -63,7 +64,7 @@ public class UITimelineCategoryBar extends UIElement
     @Override
     public void render(UIContext context)
     {
-        this.area.render(context.batcher, BBSSettings.chromeSurface());
+        this.area.render(context.batcher, ClassicTheme.on() ? ClassicTheme.BAR : BBSSettings.chromeSurface());
 
         if (this.separator && this.area.w == BUTTON_SIZE)
         {

@@ -5,9 +5,8 @@ import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.ui.utils.Area;
 
 /**
- * "Nostalji" interface theme: a 2000s desktop look with glossy title bars,
- * cream bodies and green main actions, in three colour schemes (blue, silver,
- * olive). Everything here is drawn from scratch.
+ * "Nostalji" interface theme: a 2000s desktop look with glossy blue title bars,
+ * cream bodies and green main actions. Everything here is drawn from scratch.
  */
 public final class NostalgiaTheme
 {
@@ -30,23 +29,11 @@ public final class NostalgiaTheme
     private static final int[] TAB_OFF = {0xff2d63c4, 0xff1e50b0, 0xff1a47a0};
     private static final float[] TAB_AT = {0F, 0.5F, 1F};
 
-    private static final Palette[] PALETTES = {
-        new Palette(
-            new int[] {0xff4d96ff, 0xff1569ea, 0xff0a58dc, 0xff0b60e4, 0xff0a4ec8},
-            0xff0a49d6, 0xff0a2f9a, 0xffece9d8, 0xffd6d2bf, NEAR_WHITE,
-            0xff316ac5, 0xff4a82da, 0xff6a96e0, 0xfff2f6fd, 0xffc4d4f2, 0xfffafbfd, 0xffd5d9e2
-        ),
-        new Palette(
-            new int[] {0xfffbfcfe, 0xffe7eaf1, 0xffd3d8e4, 0xffdde1ea, 0xffc3c9d8},
-            0xff8d97b0, 0xff6b7590, 0xfff5f6f9, 0xffe3e6ee, DARK_INK,
-            0xff3d6cc0, 0xff5580d0, 0xff7c9fdc, 0xfffafbfd, 0xffd9deea, 0xffffffff, 0xffdfe2e8
-        ),
-        new Palette(
-            new int[] {0xffc4d49a, 0xff9bb26a, 0xff879f55, 0xff8ea75c, 0xff748c46},
-            0xff6b7f3c, 0xff4d5e2a, 0xffeef0e0, 0xffd9dcc4, NEAR_WHITE,
-            0xff6b7f3c, 0xff7f9449, 0xff9fb36e, 0xfff3f5e8, 0xffcdd5ae, 0xfffbfcf6, 0xffdadfcb
-        )
-    };
+    private static final Palette PALETTE = new Palette(
+        new int[] {0xff4d96ff, 0xff1569ea, 0xff0a58dc, 0xff0b60e4, 0xff0a4ec8},
+        0xff0a49d6, 0xff0a2f9a, 0xffece9d8, 0xffd6d2bf, NEAR_WHITE,
+        0xff316ac5, 0xff4a82da, 0xff6a96e0, 0xfff2f6fd, 0xffc4d4f2, 0xfffafbfd, 0xffd5d9e2
+    );
 
     private static final class Palette
     {
@@ -89,7 +76,7 @@ public final class NostalgiaTheme
 
     private static Palette pal()
     {
-        return PALETTES[Math.max(0, Math.min(PALETTES.length - 1, BBSSettings.nostalgiaScheme()))];
+        return PALETTE;
     }
 
     public static boolean on()

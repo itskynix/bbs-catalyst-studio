@@ -3,6 +3,7 @@ package mchorse.bbs_mod.blocks.entities;
 import net.minecraft.registry.RegistryWrapper;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.blocks.ModelBlock;
+import mchorse.bbs_mod.blocks.collision.ModelColliders;
 import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
@@ -178,9 +179,27 @@ public class ModelBlockEntity extends BlockEntity
     }
 
     @Override
+    public void setWorld(World world)
+    {
+        super.setWorld(world);
+
+        ModelColliders.add(world, this);
+    }
+
+    @Override
+    public void cancelRemoval()
+    {
+        super.cancelRemoval();
+
+        ModelColliders.add(this.world, this);
+    }
+
+    @Override
     public void markRemoved()
     {
         super.markRemoved();
+
+        ModelColliders.remove(this.world, this);
 
         this.entity.setWorld(null);
     }

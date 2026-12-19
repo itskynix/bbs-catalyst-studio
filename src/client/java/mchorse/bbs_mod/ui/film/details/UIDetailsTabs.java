@@ -9,6 +9,7 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.tooltips.ITooltip;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
+import mchorse.bbs_mod.ui.framework.elements.windows.ClassicTheme;
 import mchorse.bbs_mod.ui.framework.elements.windows.MinecraftTheme;
 import mchorse.bbs_mod.ui.framework.elements.windows.NostalgiaTheme;
 import mchorse.bbs_mod.ui.utils.Area;
@@ -219,7 +220,7 @@ public class UIDetailsTabs extends UIElement
 
     private boolean isThemed()
     {
-        return NostalgiaTheme.on() || MinecraftTheme.on();
+        return NostalgiaTheme.on() || MinecraftTheme.on() || ClassicTheme.on();
     }
 
     private int getTabAt(int mouseX, int mouseY, int[] edges)
@@ -396,7 +397,11 @@ public class UIDetailsTabs extends UIElement
             Area tab = new Area(x1 + 1, this.area.y, x2 - x1 - 1, this.area.h - 1);
             boolean hover = this.area.isInside(context) && tab.isInside(context);
 
-            if (NostalgiaTheme.on())
+            if (ClassicTheme.on())
+            {
+                ClassicTheme.tab(context.batcher, tab, active, hover);
+            }
+            else if (NostalgiaTheme.on())
             {
                 NostalgiaTheme.tab(context.batcher, tab, active, hover);
             }

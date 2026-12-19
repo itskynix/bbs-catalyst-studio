@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.dashboard.panels;
 
+import mchorse.bbs_mod.ui.framework.elements.windows.ClassicTheme;
 import mchorse.bbs_mod.ui.framework.elements.windows.MinecraftTheme;
 import mchorse.bbs_mod.ui.framework.elements.windows.NostalgiaTheme;
 import mchorse.bbs_mod.BBSSettings;
@@ -44,8 +45,11 @@ public class UIDashboardPanels extends UIElement
     private boolean shown;
 
     private boolean focusMode;
+    private boolean classicShell;
+    private boolean shellReady;
     private UIElement tabStrip;
     private UIElement menuBar;
+    private UIClassicStrip classicStrip;
     private UIFocusExit focusExit;
 
     public UIElement taskBar;
@@ -284,10 +288,54 @@ public class UIDashboardPanels extends UIElement
         }
 
         this.focusMode = focusMode;
-        this.taskBar.setVisible(!focusMode);
-        this.tabStrip.setVisible(!focusMode);
-        this.menuBar.setVisible(!focusMode);
         this.focusExit.setVisible(focusMode);
+
+        this.applyShell();
+    }
+
+    public boolean isClassicShell()
+    {
+        return this.classicShell;
+    }
+
+    public void setClassicStrip(UIClassicStrip strip)
+    {
+        strip.relative(this).x(0).y(0).w(UIClassicStrip.WIDTH).h(1F);
+        this.add(strip);
+        this.classicStrip = strip;
+        this.shellReady = false;
+    }
+
+    private void applyShell()
+    {
+        boolean classic = this.classicShell;
+        boolean show = !this.focusMode;
+
+        this.taskBar.setVisible(show && !classic);
+
+        if (this.tabStrip != null)
+        {
+            this.tabStrip.setVisible(show && !classic);
+        }
+
+        if (this.menuBar != null)
+        {
+            this.menuBar.setVisible(show);
+
+            if (classic)
+            {
+                this.menuBar.x(UIClassicStrip.WIDTH).w(1F, -UIClassicStrip.WIDTH);
+            }
+            else
+            {
+                this.menuBar.x(0).w(1F);
+            }
+        }
+
+        if (this.classicStrip != null)
+        {
+            this.classicStrip.setVisible(show && classic);
+        }
 
         if (this.panel != null)
         {
@@ -295,6 +343,27 @@ public class UIDashboardPanels extends UIElement
         }
 
         this.resize();
+    }
+
+    @Override
+    public void render(UIContext context)
+    {
+        boolean classic = ClassicTheme.on();
+
+        if (!this.shellReady || classic != this.classicShell)
+        {
+            this.shellReady = true;
+            this.classicShell = classic;
+
+            this.applyShell();
+        }
+
+        if (this.classicShell && this.tabStrip != null && this.tabStrip.isVisible())
+        {
+            this.tabStrip.setVisible(false);
+        }
+
+        super.render(context);
     }
 
     @Override
@@ -317,6 +386,13 @@ public class UIDashboardPanels extends UIElement
         if (this.focusMode)
         {
             panel.w(1F).h(1F);
+
+            return;
+        }
+
+        if (this.classicShell)
+        {
+            panel.x(UIClassicStrip.WIDTH).y(MENU).w(1F, -UIClassicStrip.WIDTH).h(1F, -MENU);
 
             return;
         }

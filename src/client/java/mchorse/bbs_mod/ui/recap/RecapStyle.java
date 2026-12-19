@@ -1,28 +1,23 @@
 package mchorse.bbs_mod.ui.recap;
 
-import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.ui.framework.elements.windows.RoundedDraw;
 import mchorse.bbs_mod.ui.framework.elements.windows.UITheme;
 import mchorse.bbs_mod.ui.utils.Area;
-import mchorse.bbs_mod.ui.utils.FrostedGlass;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 public final class RecapStyle
 {
-    private static final int GLASS = 0x0e131d;
-    private static final int ICE = 0x7cc6ff;
+    private static final int MODERN_HEADER = 0xff10131a;
+    private static final int MODERN_BODY = 0xff151922;
+    private static final int MODERN_WELL = 0xff0d1016;
+    private static final int MODERN_EDGE = 0xff2a3140;
+    private static final int MODERN_EDGE_FRONT = 0xff3a4458;
 
-    private static final int FLAT_HEADER = 0xff10131a;
-    private static final int FLAT_BODY = 0xff151922;
-    private static final int FLAT_WELL = 0xff0d1016;
-    private static final int FLAT_EDGE = 0xff2a3140;
-    private static final int FLAT_EDGE_FRONT = 0xff3a4458;
-
-    private static final int CLASSIC_HEADER = 0xff222222;
-    private static final int CLASSIC_BODY = 0xff181818;
-    private static final int CLASSIC_WELL = 0xff0e0e0e;
-    private static final int CLASSIC_EDGE = 0xff0a0a0a;
+    private static final int FLAT_HEADER = 0xff222222;
+    private static final int FLAT_BODY = 0xff181818;
+    private static final int FLAT_WELL = 0xff0e0e0e;
+    private static final int FLAT_EDGE = 0xff0a0a0a;
 
     private static final int INK = 0xff0f2742;
 
@@ -41,12 +36,12 @@ public final class RecapStyle
             return 0;
         }
 
-        if (UITheme.classic())
+        if (UITheme.flat() || UITheme.classic())
         {
             return 0;
         }
 
-        return UITheme.flat() ? 2 : 6;
+        return UITheme.modern() ? 2 : 6;
     }
 
     public static int text()
@@ -71,7 +66,7 @@ public final class RecapStyle
 
     public static boolean headerShadow()
     {
-        return light() || UITheme.glass();
+        return light();
     }
 
     public static int accent()
@@ -116,11 +111,11 @@ public final class RecapStyle
         {
             b.gradientVBox(a.x, a.y, a.ex(), a.ey(), 0xff9fd4f5, 0xffd9eefb);
         }
-        else if (UITheme.flat())
+        else if (UITheme.modern())
         {
             b.box(a.x, a.y, a.ex(), a.ey(), 0xff0b0d12);
         }
-        else if (UITheme.classic())
+        else if (UITheme.flat() || UITheme.classic())
         {
             b.box(a.x, a.y, a.ex(), a.ey(), 0xff101010);
         }
@@ -145,62 +140,29 @@ public final class RecapStyle
         int split = Math.min(y2, y1 + header);
         boolean opened = RoundedDraw.begin(b);
 
-        if (UITheme.flat())
+        if (UITheme.modern())
         {
             shadow(b, x1, y1, x2, y2, front ? 6 : 4, front ? 0.3F : 0.2F);
 
             if (header > 0)
             {
-                RoundedDraw.band(b, x1, y1, x2, y2, r, RoundedDraw.ALL, y1, split, FLAT_HEADER);
-                b.box(x1 + 1, split, x2 - 1, split + 1, FLAT_EDGE);
+                RoundedDraw.band(b, x1, y1, x2, y2, r, RoundedDraw.ALL, y1, split, MODERN_HEADER);
+                b.box(x1 + 1, split, x2 - 1, split + 1, MODERN_EDGE);
             }
 
-            RoundedDraw.band(b, x1, y1, x2, y2, r, RoundedDraw.ALL, split + (header > 0 ? 1 : 0), y2, FLAT_BODY);
-            RoundedDraw.outline(b, x1, y1, x2, y2, r, RoundedDraw.ALL, front ? FLAT_EDGE_FRONT : FLAT_EDGE);
-        }
-        else if (UITheme.classic())
-        {
-            if (header > 0)
-            {
-                b.box(x1, y1, x2, split, CLASSIC_HEADER);
-                b.box(x1, split, x2, split + 1, CLASSIC_EDGE);
-            }
-
-            b.box(x1, split + (header > 0 ? 1 : 0), x2, y2, CLASSIC_BODY);
-            RoundedDraw.outline(b, x1, y1, x2, y2, 0, RoundedDraw.ALL, front ? (accent() & 0xffffff | 0xff000000) : CLASSIC_EDGE);
+            RoundedDraw.band(b, x1, y1, x2, y2, r, RoundedDraw.ALL, split + (header > 0 ? 1 : 0), y2, MODERN_BODY);
+            RoundedDraw.outline(b, x1, y1, x2, y2, r, RoundedDraw.ALL, front ? MODERN_EDGE_FRONT : MODERN_EDGE);
         }
         else
         {
-            shadow(b, x1, y1, x2, y2, front ? 12 : 8, front ? 0.42F : 0.28F);
-            FrostedGlass.paint(b, x1, y1, x2, y2, r);
-
             if (header > 0)
             {
-                RoundedDraw.band(b, x1, y1, x2, y2, r, RoundedDraw.ALL, y1, split, Colors.setA(GLASS, 0.7F));
+                b.box(x1, y1, x2, split, FLAT_HEADER);
+                b.box(x1, split, x2, split + 1, FLAT_EDGE);
             }
 
-            RoundedDraw.band(b, x1, y1, x2, y2, r, RoundedDraw.ALL, split, y2, Colors.setA(GLASS, 0.58F));
-
-            int sheen = Math.min(40, y2 - y1);
-
-            for (int k = 0; k < sheen; k += 2)
-            {
-                float fade = 1F - k / (float) sheen;
-
-                RoundedDraw.band(b, x1, y1, x2, y2, r, RoundedDraw.ALL, y1 + k, y1 + k + 2, Colors.setA(Colors.WHITE, 0.06F * fade * fade));
-            }
-
-            if (header > 0)
-            {
-                b.box(x1 + 1, split, x2 - 1, split + 1, Colors.setA(Colors.WHITE, 0.1F));
-            }
-
-            UITheme.specularRim(b, x1, y1, x2, y2, r, front ? 1F : 0.7F);
-
-            if (front)
-            {
-                RoundedDraw.outline(b, x1 - 1, y1 - 1, x2 + 1, y2 + 1, r + 1, RoundedDraw.ALL, Colors.setA(accent(), 0.35F));
-            }
+            b.box(x1, split + (header > 0 ? 1 : 0), x2, y2, FLAT_BODY);
+            RoundedDraw.outline(b, x1, y1, x2, y2, 0, RoundedDraw.ALL, front ? (accent() & 0xffffff | 0xff000000) : FLAT_EDGE);
         }
 
         RoundedDraw.end(b, opened);
@@ -216,21 +178,15 @@ public final class RecapStyle
         int r = Math.max(0, radius() - 2);
         boolean opened = RoundedDraw.begin(b);
 
-        if (UITheme.flat())
+        if (UITheme.modern())
         {
-            RoundedDraw.fill(b, x1, y1, x2, y2, r, RoundedDraw.ALL, FLAT_WELL);
-            RoundedDraw.outline(b, x1, y1, x2, y2, r, RoundedDraw.ALL, FLAT_EDGE);
-        }
-        else if (UITheme.classic())
-        {
-            b.box(x1, y1, x2, y2, CLASSIC_WELL);
-            RoundedDraw.outline(b, x1, y1, x2, y2, 0, RoundedDraw.ALL, CLASSIC_EDGE);
+            RoundedDraw.fill(b, x1, y1, x2, y2, r, RoundedDraw.ALL, MODERN_WELL);
+            RoundedDraw.outline(b, x1, y1, x2, y2, r, RoundedDraw.ALL, MODERN_EDGE);
         }
         else
         {
-            RoundedDraw.fill(b, x1, y1, x2, y2, r, RoundedDraw.ALL, 0x66000000);
-            RoundedDraw.band(b, x1, y1, x2, y2, r, RoundedDraw.ALL, y2 - 1, y2, Colors.setA(ICE, 0.25F));
-            RoundedDraw.outline(b, x1, y1, x2, y2, r, RoundedDraw.ALL, 0x30ffffff);
+            b.box(x1, y1, x2, y2, FLAT_WELL);
+            RoundedDraw.outline(b, x1, y1, x2, y2, 0, RoundedDraw.ALL, FLAT_EDGE);
         }
 
         RoundedDraw.end(b, opened);
@@ -278,17 +234,13 @@ public final class RecapStyle
                 RoundedDraw.outline(b, x1, y1, x2, y2, r, RoundedDraw.ALL, Colors.setA(accent(), 0.8F));
             }
         }
-        else if (UITheme.flat())
+        else if (UITheme.modern())
         {
             RoundedDraw.fill(b, x1, y1, x2, y2, r, RoundedDraw.ALL, hover ? 0xff1e2330 : 0xff171b24);
         }
-        else if (UITheme.classic())
-        {
-            b.box(x1, y1, x2, y2, hover ? 0xff2a2a2a : 0xff1e1e1e);
-        }
         else
         {
-            RoundedDraw.fill(b, x1, y1, x2, y2, r, RoundedDraw.ALL, Colors.setA(Colors.WHITE, hover ? 0.09F : 0.04F));
+            b.box(x1, y1, x2, y2, hover ? 0xff2a2a2a : 0xff1e1e1e);
         }
 
         RoundedDraw.end(b, opened);

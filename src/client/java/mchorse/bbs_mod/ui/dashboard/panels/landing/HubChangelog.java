@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.ui.dashboard.panels.landing;
 
-import mchorse.bbs_mod.ui.framework.elements.windows.UITheme;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.texture.Texture;
@@ -10,7 +9,6 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.onboarding.welcome.WelcomeManager;
 import mchorse.bbs_mod.ui.utils.Area;
-import mchorse.bbs_mod.ui.utils.FrostedGlass;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 import net.minecraft.client.util.math.MatrixStack;
@@ -262,9 +260,7 @@ public class HubChangelog
             c.batcher.dropShadow(cx, cy, cx + cw, cy + ch, 16, glow, 0);
         }
 
-        boolean frosted = UITheme.glass() && FrostedGlass.paint(c.batcher, cx, cy, cx + cw, cy + ch, 0F, this.alpha);
-
-        this.box(c, cx, cy, cx + cw, cy + ch, frosted ? 0xD0101420 : 0xF5101420);
+        this.box(c, cx, cy, cx + cw, cy + ch, 0xF5101420);
         c.batcher.outline(cx, cy, cx + cw, cy + ch, this.fade(Colors.setA(Colors.WHITE, 0.14F)));
 
         int bandH = Math.min(170, (int) (ch * 0.34F));

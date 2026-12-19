@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.ui.dashboard.panels.landing;
 
+import mchorse.bbs_mod.ui.framework.elements.windows.ClassicTheme;
+import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.framework.elements.windows.MinecraftTheme;
 import mchorse.bbs_mod.ui.framework.elements.windows.NostalgiaTheme;
 import mchorse.bbs_mod.BBSModClient;
@@ -265,42 +267,98 @@ public class UICentralHubScreen extends UIElement
         return true;
     }
 
+    private void renderClassicList(UIContext context)
+    {
+        FontRenderer font = context.batcher.getFont();
+        Area a = this.area;
+        int row = 22;
+        int y = a.y + 24;
+
+        context.batcher.box(a.x, a.y, a.ex(), a.ey(), ClassicTheme.BODY);
+        ClassicTheme.header(context.batcher, a, 20);
+        context.batcher.text(UIKeys.CENTRAL_HUB_TITLE.get(), a.x + 6, a.y + (20 - font.getHeight()) / 2, Colors.WHITE, true);
+
+        this.rects.clear();
+
+        for (int i = 0; i < 4; i++)
+        {
+            this.creditsRect[i] = 0;
+        }
+
+        for (int i = 0; i < CARDS.size(); i++)
+        {
+            Card card = CARDS.get(i);
+            int[] rect = {a.x + 4, y, a.w - 8, row - 2, 0};
+            boolean locked = isLocked(card.panel());
+            boolean hover = contains(rect, context.mouseX, context.mouseY);
+
+            this.rects.add(rect);
+
+            ClassicTheme.row(context.batcher, rect[0], rect[1], rect[2], rect[3], false, hover, false);
+            context.batcher.icon(card.icon(), locked ? 0x66ffffff : Colors.WHITE, rect[0] + 4, rect[1] + rect[3] / 2, 0F, 0.5F);
+
+            String name = card.name().get();
+            int nameX = rect[0] + 26;
+            int nameW = font.getWidth(name);
+
+            context.batcher.text(name, nameX, rect[1] + (rect[3] - font.getHeight()) / 2 + 1, hover ? 0xffffffa0 : (locked ? 0xff777777 : Colors.WHITE), true);
+
+            String description = font.limitToWidth(card.description().get(), Math.max(0, rect[2] - 26 - nameW - 24));
+
+            context.batcher.text(description, nameX + nameW + 12, rect[1] + (rect[3] - font.getHeight()) / 2 + 1, 0xff888888, false);
+
+            if (hover && locked)
+            {
+                this.lockedHover = card.panel();
+            }
+
+            y += row;
+        }
+    }
+
     @Override
     public void render(UIContext context)
     {
-        this.backdrop.render(context, this.area);
-
-        int primary = Colors.A100 | BBSSettings.primaryColor.get();
-        int cx = this.area.mx();
-
-        int stageW = Math.min(STAGE_MAX_W, this.area.w - 60);
-        int stageH = Math.max(STAGE_MIN_H, Math.min(STAGE_MAX_H, this.area.h - HEADER_H - PILL_H - 54));
-        int spare = this.area.h - HEADER_H - stageH - PILL_H - 40;
-        int top = this.area.y + Math.max(0, spare / 3);
-
-        this.renderHeader(context, cx, top + 8);
-        this.rects.clear();
-        this.layoutStage(cx, top + HEADER_H, stageW, stageH);
-        this.animate(context);
-
-        for (int i = 0; i < STUDIOS; i++)
+        if (ClassicTheme.on())
         {
-            this.renderColumn(context, CARDS.get(i), this.rects.get(i), this.grow[i], primary);
+            this.renderClassicList(context);
         }
+        else
+        {
+            this.backdrop.render(context, this.area);
 
-        this.renderTools(context, cx, top + HEADER_H + stageH + 14, stageW, primary);
+            int primary = Colors.A100 | BBSSettings.primaryColor.get();
+            int cx = this.area.mx();
 
-        String credits = mchorse.bbs_mod.l10n.L10n.lang("bbs.credits.link").get();
-        int creditsW = context.batcher.getFont().getWidth(credits);
-        int creditsX = this.area.mx() - creditsW / 2;
-        int creditsY = this.area.ey() - 16;
-        boolean creditsHover = context.mouseX >= creditsX - 4 && context.mouseX < creditsX + creditsW + 4 && context.mouseY >= creditsY - 3 && context.mouseY < creditsY + 12;
+            int stageW = Math.min(STAGE_MAX_W, this.area.w - 60);
+            int stageH = Math.max(STAGE_MIN_H, Math.min(STAGE_MAX_H, this.area.h - HEADER_H - PILL_H - 54));
+            int spare = this.area.h - HEADER_H - stageH - PILL_H - 40;
+            int top = this.area.y + Math.max(0, spare / 3);
 
-        context.batcher.text(credits, creditsX, creditsY, creditsHover ? Colors.WHITE : MUTED, false);
-        this.creditsRect[0] = creditsX - 4;
-        this.creditsRect[1] = creditsY - 3;
-        this.creditsRect[2] = creditsX + creditsW + 4;
-        this.creditsRect[3] = creditsY + 12;
+            this.renderHeader(context, cx, top + 8);
+            this.rects.clear();
+            this.layoutStage(cx, top + HEADER_H, stageW, stageH);
+            this.animate(context);
+
+            for (int i = 0; i < STUDIOS; i++)
+            {
+                this.renderColumn(context, CARDS.get(i), this.rects.get(i), this.grow[i], primary);
+            }
+
+            this.renderTools(context, cx, top + HEADER_H + stageH + 14, stageW, primary);
+
+            String credits = mchorse.bbs_mod.l10n.L10n.lang("bbs.credits.link").get();
+            int creditsW = context.batcher.getFont().getWidth(credits);
+            int creditsX = this.area.mx() - creditsW / 2;
+            int creditsY = this.area.ey() - 16;
+            boolean creditsHover = context.mouseX >= creditsX - 4 && context.mouseX < creditsX + creditsW + 4 && context.mouseY >= creditsY - 3 && context.mouseY < creditsY + 12;
+
+            context.batcher.text(credits, creditsX, creditsY, creditsHover ? Colors.WHITE : MUTED, false);
+            this.creditsRect[0] = creditsX - 4;
+            this.creditsRect[1] = creditsY - 3;
+            this.creditsRect[2] = creditsX + creditsW + 4;
+            this.creditsRect[3] = creditsY + 12;
+        }
 
         if (this.lockedHover != null)
         {

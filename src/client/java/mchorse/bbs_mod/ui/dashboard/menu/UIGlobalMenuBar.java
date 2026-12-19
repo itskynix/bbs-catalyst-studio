@@ -9,11 +9,13 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.dashboard.panels.UICentralHubPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDashboardPanel;
+import mchorse.bbs_mod.ui.dashboard.panels.UIEditorDashboardPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.bar.UIPanelActionBar;
 import mchorse.bbs_mod.ui.dashboard.panels.landing.UICentralHubScreen;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
+import mchorse.bbs_mod.ui.framework.elements.windows.ClassicTheme;
 import mchorse.bbs_mod.ui.utils.BrandLogo;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
@@ -38,6 +40,18 @@ public class UIGlobalMenuBar extends UIElement
     private final UIMenuBarItem help;
 
     private static final int END_WIDTH = HEIGHT * 2 + 2;
+    private static final int CLASSIC_END = 2;
+    private static final int CLASSIC_ICON = 20;
+
+    private final UIIcon newIcon;
+    private final UIIcon openIcon;
+    private final UIIcon editIcon;
+    private final UIIcon toolsIcon;
+    private final UIMusicButton music;
+    private final UIIcon fullscreen;
+
+    private boolean classicMode;
+    private boolean lastTools;
 
     private UIDashboardPanel panel;
     private IGlobalMenuProvider provider;
@@ -55,15 +69,117 @@ public class UIGlobalMenuBar extends UIElement
         this.tools = this.item(UIKeys.MENU_TOOLS, this::fillToolsMenu);
         this.help = this.item(UIKeys.MENU_HELP, this::fillHelpMenu);
 
-        UIMusicButton music = new UIMusicButton();
-        UIIcon fullscreen = new UIIcon(Icons.FULLSCREEN, (b) -> this.dashboard.getPanels().setFocusMode(true));
+        this.music = new UIMusicButton();
+        this.fullscreen = new UIIcon(Icons.FULLSCREEN, (b) -> this.dashboard.getPanels().setFocusMode(true));
 
-        fullscreen.tooltip(L10n.lang("bbs.ui.dashboard.focus_enter"), Direction.BOTTOM);
-        music.relative(this).x(1F, -HEIGHT * 2).y(0).wh(HEIGHT, HEIGHT);
-        fullscreen.relative(this).x(1F, -HEIGHT).y(0).wh(HEIGHT, HEIGHT);
-        this.add(music, fullscreen);
+        this.fullscreen.tooltip(L10n.lang("bbs.ui.dashboard.focus_enter"), Direction.BOTTOM);
+        this.music.relative(this).x(1F, -HEIGHT * 2).y(0).wh(HEIGHT, HEIGHT);
+        this.fullscreen.relative(this).x(1F, -HEIGHT).y(0).wh(HEIGHT, HEIGHT);
+        this.add(this.music, this.fullscreen);
+
+        this.newIcon = new UIIcon(Icons.ADD, (b) ->
+        {
+            if (this.panel instanceof UIEditorDashboardPanel editor)
+            {
+                editor.addNewData(this.getContext());
+            }
+        });
+        this.openIcon = new UIIcon(Icons.FOLDER, (b) ->
+        {
+            if (this.panel instanceof UIEditorDashboardPanel editor)
+            {
+                editor.tabs.addTab();
+            }
+        });
+
+        this.newIcon.setVisible(false);
+        this.openIcon.setVisible(false);
+        this.add(this.newIcon, this.openIcon);
+
+        this.editIcon = new UIIcon(Icons.EDIT, (b) -> this.getContext().replaceContextMenu(this::fillEditMenu, b.area.x, b.area.ey() + 1));
+        this.toolsIcon = new UIIcon(Icons.WRENCH, (b) -> this.getContext().replaceContextMenu(this::fillToolsMenu, b.area.x, b.area.ey() + 1));
+
+        this.editIcon.tooltip(UIKeys.MENU_EDIT, Direction.BOTTOM);
+        this.toolsIcon.tooltip(UIKeys.MENU_TOOLS, Direction.BOTTOM);
+        this.editIcon.setVisible(false);
+        this.toolsIcon.setVisible(false);
+        this.add(this.editIcon, this.toolsIcon);
 
         this.layoutItems();
+    }
+
+    private int endWidth()
+    {
+        return this.classicMode ? CLASSIC_END : END_WIDTH;
+    }
+
+    private void applyVisibility()
+    {
+        boolean classic = this.classicMode;
+        boolean hasEdit = this.provider != null && this.provider.hasEditMenu();
+        boolean hasTools = this.provider != null && this.provider.hasToolsMenu();
+
+        this.file.setVisible(!classic);
+        this.window.setVisible(!classic);
+        this.help.setVisible(!classic);
+        this.edit.setVisible(!classic && hasEdit);
+        this.tools.setVisible(!classic && hasTools);
+        boolean editor = this.panel instanceof UIEditorDashboardPanel;
+
+        this.newIcon.setVisible(classic && editor && ((UIEditorDashboardPanel) this.panel).getCreateLabel() != null);
+        this.openIcon.setVisible(classic && editor);
+        this.editIcon.setVisible(classic && hasEdit);
+        this.toolsIcon.setVisible(classic && hasTools);
+        this.music.setVisible(!classic);
+        this.fullscreen.setVisible(!classic);
+
+        this.lastTools = hasTools;
+    }
+
+    private void syncMode()
+    {
+        boolean classic = ClassicTheme.on();
+
+        if (classic == this.classicMode)
+        {
+            return;
+        }
+
+        this.classicMode = classic;
+
+        this.applyVisibility();
+
+        if (this.borrowed != null)
+        {
+            this.borrowed.x(1F, -this.endWidth());
+        }
+
+        this.layoutItems();
+        this.resize();
+    }
+
+    public void fillGearMenu(ContextMenuManager menu)
+    {
+        menu.action(Icons.SETTINGS, UIKeys.CONFIG_TITLE, this.dashboard::openSettings);
+
+        if (this.provider != null)
+        {
+            this.provider.fillFileMenu(menu);
+        }
+
+        if (!(this.panel instanceof UICentralHubPanel))
+        {
+            menu.action(Icons.LAYOUT, UIKeys.MENU_FILE_BACK_TO_HUB, this.dashboard::returnToHub);
+        }
+
+        if (this.provider != null && this.provider.hasWindowMenu())
+        {
+            this.provider.fillWindowMenu(menu);
+        }
+
+        this.fillHelpMenu(menu);
+
+        menu.action(Icons.CLOSE, UIKeys.MENU_FILE_EXIT, this.dashboard::closeThisMenu);
     }
 
     private UIMenuBarItem item(IKey label, Consumer<ContextMenuManager> filler)
@@ -93,11 +209,22 @@ public class UIGlobalMenuBar extends UIElement
             this.borrowed = actions;
 
             actions.attachTo(this);
-            actions.x(1F, -END_WIDTH);
+            actions.x(1F, -this.endWidth());
         }
 
-        this.edit.setVisible(this.provider != null && this.provider.hasEditMenu());
-        this.tools.setVisible(this.provider != null && this.provider.hasToolsMenu());
+        if (this.panel instanceof UIEditorDashboardPanel editor)
+        {
+            IKey create = editor.getCreateLabel();
+
+            if (create != null)
+            {
+                this.newIcon.tooltip(create, Direction.BOTTOM);
+            }
+
+            this.openIcon.tooltip(editor.getListLabel(), Direction.BOTTOM);
+        }
+
+        this.applyVisibility();
 
         this.layoutItems();
         this.resize();
@@ -116,6 +243,23 @@ public class UIGlobalMenuBar extends UIElement
 
     private void layoutItems()
     {
+        if (this.classicMode)
+        {
+            int ix = LEFT_MARGIN;
+
+            for (UIIcon icon : new UIIcon[] {this.newIcon, this.openIcon, this.editIcon, this.toolsIcon})
+            {
+                icon.relative(this).x(ix).y(0).wh(CLASSIC_ICON, HEIGHT);
+
+                if (icon.isVisible())
+                {
+                    ix += CLASSIC_ICON;
+                }
+            }
+
+            return;
+        }
+
         int x = LEFT_MARGIN * 2 + LOGO_SIZE;
 
         for (UIMenuBarItem item : new UIMenuBarItem[] {this.file, this.edit, this.window, this.tools, this.help})
@@ -208,15 +352,17 @@ public class UIGlobalMenuBar extends UIElement
     @Override
     public void render(UIContext context)
     {
+        this.syncMode();
+
         if (this.provider != null)
         {
             boolean wantTools = this.provider.hasToolsMenu();
             mchorse.bbs_mod.l10n.keys.IKey title = this.provider.getToolsMenuTitle() == null ? UIKeys.MENU_TOOLS : this.provider.getToolsMenuTitle();
 
-            if (wantTools != this.tools.isVisible() || this.tools.label != title)
+            if (wantTools != this.lastTools || this.tools.label != title)
             {
-                this.tools.setVisible(wantTools);
                 this.tools.label = title;
+                this.applyVisibility();
                 this.layoutItems();
                 this.resize();
             }
@@ -227,10 +373,17 @@ public class UIGlobalMenuBar extends UIElement
             this.resize();
         }
 
-        context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), BBSSettings.chromeSurface());
-        context.batcher.box(this.area.x, this.area.ey() - 1, this.area.ex(), this.area.ey(), BBSSettings.dividerColor());
+        if (this.classicMode)
+        {
+            ClassicTheme.header(context.batcher, this.area, this.area.h);
+        }
+        else
+        {
+            context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), BBSSettings.chromeSurface());
+            context.batcher.box(this.area.x, this.area.ey() - 1, this.area.ex(), this.area.ey(), BBSSettings.dividerColor());
 
-        BrandLogo.render(context, this.area.x + LEFT_MARGIN, this.area.y + (this.area.h - LOGO_SIZE) / 2, LOGO_SIZE);
+            BrandLogo.render(context, this.area.x + LEFT_MARGIN, this.area.y + (this.area.h - LOGO_SIZE) / 2, LOGO_SIZE);
+        }
 
         super.render(context);
 
@@ -239,7 +392,7 @@ public class UIGlobalMenuBar extends UIElement
         if (badge != null)
         {
             int w = context.batcher.getFont().getWidth(badge) + 8;
-            int right = this.borrowed != null ? this.borrowed.area.x : this.area.ex() - END_WIDTH;
+            int right = this.borrowed != null ? this.borrowed.area.x : this.area.ex() - this.endWidth();
             int x = right - w - 6;
 
             context.batcher.box(x, this.area.y + 2, x + w, this.area.ey() - 3, 0xCC8B1A1A);

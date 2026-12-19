@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.film.clips.renderer;
 
+import mchorse.bbs_mod.ui.framework.elements.windows.ClassicTheme;
 import mchorse.bbs_mod.ui.framework.elements.windows.MinecraftTheme;
 import mchorse.bbs_mod.utils.Bufs;
 import mchorse.bbs_mod.camera.clips.ClipFactoryData;
@@ -46,7 +47,7 @@ public class UIClipRenderer <T extends Clip> implements IUIClipRenderer<T>
         int color = Colors.A100 | (clip instanceof DialogueClip cue ? cue.accent.get() : data.color);
         boolean isEnabled = clip.enabled.get();
 
-        if (current && !MinecraftTheme.on())
+        if (current && !MinecraftTheme.on() && !ClassicTheme.on())
         {
             int shadow = (isEnabled ? data.color : Colors.mulRGB(data.color, 0.4F)) & Colors.RGB;
 
@@ -66,7 +67,11 @@ public class UIClipRenderer <T extends Clip> implements IUIClipRenderer<T>
         }
 
         int outlineColor = selected ? Colors.WHITE : (isEnabled ? Colors.A50 : (Colors.A25 | 0x444444));
-        if (MinecraftTheme.on())
+        if (ClassicTheme.on())
+        {
+            context.batcher.outline(left, y, right, y + h, selected || current ? Colors.WHITE : Colors.A100);
+        }
+        else if (MinecraftTheme.on())
         {
             MinecraftTheme.clip(context.batcher, left, y, right, y + h, selected || current);
         }

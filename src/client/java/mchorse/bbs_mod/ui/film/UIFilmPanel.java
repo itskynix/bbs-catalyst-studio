@@ -78,6 +78,7 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.ui.framework.elements.layout.ILayoutSource;
 import mchorse.bbs_mod.ui.framework.elements.layout.UIDockLayout;
+import mchorse.bbs_mod.ui.framework.elements.windows.ClassicTheme;
 import mchorse.bbs_mod.ui.framework.elements.layout.UIDockLayout.UIDockSlot;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIMessageOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UINumberOverlayPanel;
@@ -159,6 +160,11 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     public UIElement editArea;
     public UICharacterDetails characterDetails;
     public UIDockLayout dock;
+    private boolean classicLayoutApplied = ClassicTheme.on();
+    private boolean classicDrawerPending = ClassicTheme.on();
+    private boolean classicStripApplied;
+    private UIElement classicRightStrip;
+    private UIIcon classicRightToggle;
     public UIFilmRecorder recorder;
     public UIFilmPreview preview;
     public boolean leftDrawerActive;
@@ -255,8 +261,10 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.editArea = new UIElement();
         this.preview = new UIFilmPreview(this);
 
+        int startInset = ClassicTheme.on() ? 0 : UITimelineHeader.HEIGHT;
+
         this.cameraEditor = new UIClipsPanel(this, BBSMod.getFactoryCameraClips()).target(this.editArea);
-        this.cameraEditor.relative(this.main).y(UITimelineHeader.HEIGHT).w(1F).h(1F, -UITimelineHeader.HEIGHT);
+        this.cameraEditor.relative(this.main).y(startInset).w(1F).h(1F, -startInset);
 
         this.cameraEditor.clips.context((menu) ->
         {
@@ -264,7 +272,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         });
 
         this.replayEditor = new UIReplaysEditor(this);
-        this.replayEditor.relative(this.main).y(UITimelineHeader.HEIGHT).w(1F).h(1F, -UITimelineHeader.HEIGHT).setVisible(false);
+        this.replayEditor.relative(this.main).y(startInset).w(1F).h(1F, -startInset).setVisible(false);
         this.actionEditor = new UIClipsPanel(this, BBSMod.getFactoryActionClips()).target(this.editArea);
         this.actionEditor.setVisible(false);
         this.replayEditor.attachActionTimeline(this.actionEditor);
@@ -276,7 +284,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.replayEditor.attachPovActionTimeline(this.povActionEditor);
 
         this.worldEditor = new UIWorldTimelinePanel(this).target(this.editArea);
-        this.worldEditor.relative(this.main).y(UITimelineHeader.HEIGHT).w(1F).h(1F, -UITimelineHeader.HEIGHT).setVisible(false);
+        this.worldEditor.relative(this.main).y(startInset).w(1F).h(1F, -startInset).setVisible(false);
 
         this.selectedMainEditorPanel = this.cameraEditor;
 
@@ -451,7 +459,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.dock.mount();
 
         this.setupDrawers();
-        this.editor.add(this.dock, this.leftDrawerTabBtn, this.rightDrawerTabBtn, this.leftDrawerOverlay, this.rightDrawerOverlay);
+        this.editor.add(this.dock, this.leftDrawerTabBtn, this.rightDrawerTabBtn, this.leftDrawerOverlay, this.rightDrawerOverlay, this.classicRightStrip);
 
         this.fill(null);
 
@@ -603,7 +611,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         boolean replayVisible = visible && selected == this.replayEditor;
         boolean worldVisible = visible && selected == this.worldEditor;
 
-        this.timelineHeader.setVisible(hasFilm);
+        this.timelineHeader.setVisible(hasFilm && !ClassicTheme.on());
         this.cameraEditor.setVisible(cameraVisible);
         this.replayEditor.setVisible(replayVisible);
         this.worldEditor.setVisible(worldVisible);
@@ -821,6 +829,11 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
     private String currentLayoutId()
     {
+        if (ClassicTheme.on())
+        {
+            return ValueEditorLayout.FILM_CLASSIC;
+        }
+
         String id = this.currentEditorLayoutId();
 
         return this.getFilmLayoutSettings().isBound(id) ? id : ValueEditorLayout.FILM;
@@ -828,7 +841,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
     private EditorLayoutNode getCurrentFilmLayoutRoot()
     {
-        return this.getFilmLayoutSettings().getLayout(this.currentLayoutId(), EditorLayoutNode::defaultFilmLayout);
+        return this.getFilmLayoutSettings().getLayout(this.currentLayoutId(), ClassicTheme.on() ? EditorLayoutNode::classicFilmLayout : EditorLayoutNode::defaultFilmLayout);
     }
 
     private void setCurrentFilmLayoutRoot(EditorLayoutNode root)
@@ -869,7 +882,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             @Override
             public EditorLayoutNode getDefault()
             {
-                return EditorLayoutNode.defaultFilmLayout();
+                return ClassicTheme.on() ? EditorLayoutNode.classicFilmLayout() : EditorLayoutNode.defaultFilmLayout();
             }
 
             @Override
@@ -1303,6 +1316,52 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.rightDrawerOverlay = new UIFilmDrawerContainer(this, "right", Icons.EDITOR, UIKeys.FILM_MENU_RIGHT_PANEL);
         this.rightDrawerOverlay.relative(this.editor).x(1F).anchorX(1F).y(0).w(260).h(1F);
         this.rightDrawerOverlay.setVisible(false);
+
+        this.classicRightToggle = new UIIcon(Icons.EDITOR, (b) -> this.toggleRightDrawer());
+        this.classicRightToggle.tooltip(UIKeys.FILM_MENU_RIGHT_PANEL, Direction.LEFT);
+        this.classicRightToggle.relative(this.classicRightStrip = new UIElement()
+        {
+            @Override
+            public void render(UIContext context)
+            {
+                if (!this.isVisible())
+                {
+                    return;
+                }
+
+                ClassicTheme.strip(context.batcher, this.area);
+
+                if (UIFilmPanel.this.rightDrawerOpen)
+                {
+                    Area a = UIFilmPanel.this.classicRightToggle.area;
+
+                    ClassicTheme.stripSelected(context.batcher, a.x - 1, a.y - 1, a.ex() + 1, a.ey() + 1);
+                }
+
+                super.render(context);
+            }
+        }).x(0).y(0).wh(20, 20);
+        this.classicRightStrip.relative(this.editor).x(1F).anchorX(1F).y(0).w(20).h(1F);
+        this.classicRightStrip.add(this.classicRightToggle);
+        this.classicRightStrip.setVisible(false);
+    }
+
+    private void applyClassicRightStrip(boolean classic)
+    {
+        this.classicStripApplied = classic;
+        this.classicRightStrip.setVisible(classic);
+        this.dock.relative(this.editor).x(0).y(0).w(1F, classic ? -20 : 0).h(1F);
+
+        if (classic)
+        {
+            this.rightDrawerOverlay.relative(this.editor).x(1F, -20).anchorX(1F).y(0).w(260).h(1F);
+        }
+        else
+        {
+            this.rightDrawerOverlay.relative(this.editor).x(1F).anchorX(1F).y(0).w(260).h(1F);
+        }
+
+        this.editor.resize();
     }
 
     public void toggleLeftDrawer()
@@ -1808,7 +1867,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
                 this.area.w = targetW;
                 if ("right".equals(this.side))
                 {
-                    this.area.x = this.getParent().area.ex() - targetW;
+                    this.area.x = this.getParent().area.ex() - targetW - (ClassicTheme.on() ? 20 : 0);
                 }
             }
         }
@@ -1926,7 +1985,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
         private void renderDrawer(UIContext context)
         {
-            context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), 0xF5181818);
+            context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), ClassicTheme.on() ? 0xd0000000 : 0xF5181818);
             context.batcher.outline(this.area.x, this.area.y, this.area.ex(), this.area.ey(), 0x33FFFFFF);
 
             boolean pinned = "left".equals(this.side) ? this.filmPanel.leftDrawerPinned : this.filmPanel.rightDrawerPinned;
@@ -3868,9 +3927,78 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.updateLogic(context);
     }
 
+    private void applyTimelineInset()
+    {
+        int inset = ClassicTheme.on() ? 0 : UITimelineHeader.HEIGHT;
+
+        for (UIElement editor : new UIElement[] {this.cameraEditor, this.replayEditor, this.worldEditor})
+        {
+            editor.relative(this.main).y(inset).w(1F).h(1F, -inset);
+        }
+
+        this.main.resize();
+    }
+
+    private void syncClassicLayout()
+    {
+        boolean classic = ClassicTheme.on();
+
+        if (classic != this.classicStripApplied)
+        {
+            this.applyClassicRightStrip(classic);
+        }
+
+        this.classicRightStrip.setVisible(classic && this.hasFilmInCurrentTab());
+
+        if (classic == this.classicLayoutApplied)
+        {
+            this.openClassicDrawer(classic);
+
+            return;
+        }
+
+        this.classicLayoutApplied = classic;
+        this.classicDrawerPending = classic;
+        this.applyTimelineInset();
+
+        if (this.leftDrawerActive)
+        {
+            this.restoreLeftDrawerToLayout();
+        }
+
+        if (this.rightDrawerActive)
+        {
+            this.restoreRightDrawerToLayout();
+        }
+
+        this.dock.applyLayoutRoot(this.getCurrentFilmLayoutRoot());
+        this.openClassicDrawer(classic);
+    }
+
+    private void openClassicDrawer(boolean classic)
+    {
+        if (!classic)
+        {
+            return;
+        }
+
+        if (this.classicDrawerPending)
+        {
+            this.classicDrawerPending = false;
+            this.activateRightDrawer();
+            this.rightDrawerPinned = true;
+        }
+
+        if (this.rightDrawerTabBtn != null)
+        {
+            this.rightDrawerTabBtn.setVisible(false);
+        }
+    }
+
     @Override
     public void render(UIContext context)
     {
+        this.syncClassicLayout();
         this.syncDetailsModes();
 
         if (this.lastTime == 0)

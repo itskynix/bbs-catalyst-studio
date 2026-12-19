@@ -8,6 +8,7 @@ import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.framework.elements.windows.ClassicTheme;
 import mchorse.bbs_mod.ui.film.PreviewHud;
 import mchorse.bbs_mod.ui.film.UIFilmPreview;
 import net.minecraft.client.util.math.MatrixStack;
@@ -71,7 +72,7 @@ public class FilmControllerHud
         Area image = preview.getViewport();
         boolean zoomed = image.x != area.x || image.y != area.y || image.w != area.w || image.h != area.h;
 
-        if (replay != null && BBSSettings.editorPreviewSelectionHud.get())
+        if (replay != null && BBSSettings.editorPreviewSelectionHud.get() && !ClassicTheme.on())
         {
             if (zoomed)
             {
