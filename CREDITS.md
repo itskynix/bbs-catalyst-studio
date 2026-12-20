@@ -1,15 +1,15 @@
 # Credits
 
-BBS CS (Catalyst Studio) stands on the work of the people below.
+Blockbuster Catalyst Studio stands on the work of the people below.
 
 | Who | What they made | Licence |
 | --- | --- | --- |
 | **McHorse** | **BBS (Blockbuster Studio)**, the original creator. Everything this studio is built on. | MIT |
-| **Wemppy** | **BBS FS & BBS Physics Addon**: BBS FS, the port and the foundation of the Fabric version this project continues from, and the BBS Physics Engine add-on, integrated into BBS CS as its physics engine. | See `LICENSE.md`; physics engine MIT |
+| **Wemppy** | **BBS FS & BBS Physics Addon**: BBS FS, the port and the foundation of the Fabric version this project continues from, and the BBS Physics Engine add-on, integrated into Blockbuster Catalyst Studio as its physics engine. | See `LICENSE.md`; physics engine MIT |
 | **qualett** | **IRLight / irl-core**, the dynamic shader lighting architecture, shadow engine, and GPU cluster buffer pipeline. | MIT |
-| **KaanMuti** | **AI CommandBar**, the script command system integrated into BBS CS as CineBar. | MIT (see `LICENSE.md`) |
+| **KaanMuti** | **AI CommandBar**, the script command system integrated into Blockbuster Catalyst Studio as CineBar. | MIT (see `LICENSE.md`) |
 | **Jorrit Rouwe, Stephen Gold** | **Jolt Physics** and its **jolt-jni** Java bindings, the engine the physics runs on, shipped with their native builds. | MIT |
-| **Kynix** | **BBS CS (Catalyst Studio)**, the fork and its developer. | MIT (see `LICENSE.md`) |
+| **Kynix** | **Blockbuster Catalyst Studio**, the fork and its developer. | MIT (see `LICENSE.md`) |
 
 ## Translators and contributors
 
@@ -26,7 +26,7 @@ in its mod list. The same names and roles belong here when that list changes.
 
 ## IRLight & irl-core Monolithic Integration
 
-The IRLights dynamic lighting engine and `irl-core` math/shader pipeline (`org.qualet.irl.*` and `qualet.irlite.*`) are integrated directly as Java sources into BBS CS.
+The IRLights dynamic lighting engine and `irl-core` math/shader pipeline (`org.qualet.irl.*` and `qualet.irlite.*`) are integrated directly as Java sources into Blockbuster Catalyst Studio.
 All ported files and integrated systems are:
 
 ```

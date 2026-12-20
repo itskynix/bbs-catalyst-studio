@@ -2,7 +2,7 @@
     "bbs.config.appearance.axes_scale": "座標軸縮放",
     "bbs.config.appearance.axes_scale-comment": "指定座標軸的尺寸，如果覺得座標軸過大，您可以調整至您喜歡的大小",
     "bbs.config.appearance.click_sound": "點擊音效",
-    "bbs.config.appearance.click_sound-comment": "啟用該選項後，按鈕點擊聲將變為 BBS Studio 的獨特點擊音效",
+    "bbs.config.appearance.click_sound-comment": "啟用該選項後，按鈕點擊聲將變為 Blockbuster Catalyst Studio 的獨特點擊音效",
     "bbs.config.appearance.force_qwerty": "強制 QWERTY",
     "bbs.config.appearance.force_qwerty-comment": "對於按鍵碼，將強制顯示 QWERTY 佈局，而不是當前使用的佈局（如 AZERTY，QWERTZ 或 ЙЦУКЕ）",
     "bbs.config.appearance.fov": "FOV",

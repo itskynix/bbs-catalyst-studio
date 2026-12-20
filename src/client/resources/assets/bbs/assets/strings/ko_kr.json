@@ -2,7 +2,7 @@
     "bbs.config.appearance.axes_scale": "축 스케일",
     "bbs.config.appearance.axes_scale-comment": "축의 크기를 결정합니다. 축이 너무 크면 원하는 대로 조정할 수 있습니다",
     "bbs.config.appearance.click_sound": "클릭 사운드",
-    "bbs.config.appearance.click_sound-comment": "이 옵션을 활성화하면 버튼 클릭으로 BBS Studio의 맞춤형 클릭 사운드 효과가 재생됩니다",
+    "bbs.config.appearance.click_sound-comment": "이 옵션을 활성화하면 버튼 클릭으로 Blockbuster Catalyst Studio의 맞춤형 클릭 사운드 효과가 재생됩니다",
     "bbs.config.appearance.force_qwerty": "QWERTY 강제 적용",
     "bbs.config.appearance.force_qwerty-comment": "키 코드 표시에 현재 사용 중인 레이아웃(AZERTY, QWERTZ 또는 ЙЦУКЕ 등) 대신 QWERTY 레이아웃 표시를 강제 적용합니다",
     "bbs.config.appearance.fov": "시야각",

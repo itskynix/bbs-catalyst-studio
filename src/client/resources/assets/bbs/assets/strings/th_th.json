@@ -2,7 +2,7 @@
     "bbs.config.appearance.axes_scale": "สเกลของแกน",
     "bbs.config.appearance.axes_scale-comment": "กำหนดขนาดของแกน หากแกนใหญ่เกินไป คุณสามารถปรับขนาดตามที่ต้องการ",
     "bbs.config.appearance.click_sound": "เสียงคลิก",
-    "bbs.config.appearance.click_sound-comment": "เมื่อเปิดใช้งานตัวเลือกนี้ การคลิกปุ่มจะเล่นเสียงคลิกพิเศษของ BBS Studio",
+    "bbs.config.appearance.click_sound-comment": "เมื่อเปิดใช้งานตัวเลือกนี้ การคลิกปุ่มจะเล่นเสียงคลิกพิเศษของ Blockbuster Catalyst Studio",
     "bbs.config.appearance.force_qwerty": "บังคับให้ใช้แป้นพิมพ์แบบ QWERTY",
     "bbs.config.appearance.force_qwerty-comment": "สำหรับการแสดงรหัสปุ่ม (key codes) ให้บังคับให้แสดงผลในรูปแบบแป้นพิมพ์ QWERTY แทนที่จะใช้รูปแบบแป้นพิมพ์ที่กำลังใช้อยู่ในปัจจุบัน (เช่น AZERTY, QWERTZ หรือ ЙЦУКЕ)",
     "bbs.config.appearance.fov": "FOV | เอฟโอวี",

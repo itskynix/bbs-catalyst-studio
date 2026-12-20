@@ -2,7 +2,7 @@
     "bbs.config.appearance.axes_scale": "مقياس المحاور",
     "bbs.config.appearance.axes_scale-comment": "ﻳﺤﺪﺩ ﺣﺠﻢ ﺍﻟﻤﺤﺎﻭﺭ، ﺇﺫﺍ ﻛﺎﻧﺖ ﺍﻟﻤﺤﺎﻭﺭ ﻛﺒﻴﺮﺓ ﺟﺪﺍ، ﻳﻤﻜﻨﻚ ﺗﻌﺪﻳﻠﻬﺎ ﺣﺴﺐ ﺭﻏﺒﺘﻚ",
     "bbs.config.appearance.click_sound": "نقرات الأصوات",
-    "bbs.config.appearance.click_sound-comment": "BBS Studio ﻋﻨﺪ ﺗﻤﻜﻴﻦ ﻫﺬﺍ ﺍﻟﺨﻴﺎﺭ، ﺳﻴﺘﻢ ﺗﺸﻐﻴﻞ ﺗﺄﺛﻴﺮ ﺻﻮﺗﻲ ﻣﺨﺼﺺ ﻋﻨﺪ ﺍﻟﻨﻘﺮ ﻓﻲ",
+    "bbs.config.appearance.click_sound-comment": "Blockbuster Catalyst Studio ﻋﻨﺪ ﺗﻤﻜﻴﻦ ﻫﺬﺍ ﺍﻟﺨﻴﺎﺭ، ﺳﻴﺘﻢ ﺗﺸﻐﻴﻞ ﺗﺄﺛﻴﺮ ﺻﻮﺗﻲ ﻣﺨﺼﺺ ﻋﻨﺪ ﺍﻟﻨﻘﺮ ﻓﻲ",
     "bbs.config.appearance.force_qwerty": "فرض تخطيط QWERTY",
     "bbs.config.appearance.force_qwerty-comment": "(йцук ﺃﻭ Qwertz ﺃﻭ Azerty ﺑﺪﻻ ﻣﻦ ﺍﻟﺘﺨﻄﻴﻂ ﺍﻟﺤﺎﻟﻲ (ﻣﺜﻞ QWERTY ﻳﻌﺮﺽ ﺭﻣﻮﺯ ﺍﻟﻤﻔﺎﺗﻴﺢ ﺑﺎﺳﺘﺨﺪﺍﻡ ﺗﺨﻄﻴﻂ",
     "bbs.config.appearance.fov": "مجال الرؤية",

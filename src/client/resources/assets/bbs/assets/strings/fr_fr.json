@@ -2,7 +2,7 @@
     "bbs.config.appearance.axes_scale": "Échelle des axes",
     "bbs.config.appearance.axes_scale-comment": "Détermine l'échelle des axes, si les axes sont trop longs, vous pouvez les ajuster comme bon vous semble.",
     "bbs.config.appearance.click_sound": "Son de clic",
-    "bbs.config.appearance.click_sound-comment": "En activant cette option, les boutons joueront le sound effect du click de BBS Studio",
+    "bbs.config.appearance.click_sound-comment": "En activant cette option, les boutons joueront le sound effect du click de Blockbuster Catalyst Studio",
     "bbs.config.appearance.force_qwerty": "Forcer le QWERTY",
     "bbs.config.appearance.force_qwerty-comment": "Pour l'affichage des touches du clavier, force à afficher le QWERTY à la place des touches actuelles (Comme AZERTY, QWERTZ ou ЙЦУКЕ)",
     "bbs.config.appearance.fov": "Champ de Vision (FOV)",

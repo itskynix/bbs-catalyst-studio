@@ -3,7 +3,7 @@
     "bbs.config.appearance.axes_scale": "Escala dos eixos",
     "bbs.config.appearance.axes_scale-comment": "Dertemina o tamanho dos eixos, se os eixos forem demasiado grandes, coê pode ajustar de acordo com o seu gosto",
     "bbs.config.appearance.click_sound": "Sons de clique",
-    "bbs.config.appearance.click_sound-comment": "Ao habilitar essa opção, os cliques nos botões reproduzirão o som de efeito de clique personalizado do BBS Studio",
+    "bbs.config.appearance.click_sound-comment": "Ao habilitar essa opção, os cliques nos botões reproduzirão o som de efeito de clique personalizado do Blockbuster Catalyst Studio",
     "bbs.config.appearance.force_qwerty": "Forçar QWERTY",
     "bbs.config.appearance.force_qwerty-comment": "Para exibir códigos de teclas, forçará a exibição do layout QWERTY em vez do layout usado atualmente (como AZERTY, QWERTZ ou ЙЦУКЕ)",
     "bbs.config.appearance.fov": "FOV",

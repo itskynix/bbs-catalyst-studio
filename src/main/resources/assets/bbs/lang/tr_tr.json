@@ -50,7 +50,7 @@
     "bbs.multiplayer.section_busy": "Filmin bu bölümünü şu anda başka biri düzenliyor, bu yüzden değişikliğiniz uygulanmadı.",
     "bbs.multiplayer.reload_film": "Bu filmi başkaları da düzenliyor, kaydetmeden önce kopyanızı güncellemek için filmi yeniden açın.",
     "bbs.multiplayer.film_busy": "%s bu filmi şu anda oynatıyor ya da kaydediyor. İşi bitene kadar bekleyin.",
-    "bbs.multiplayer.incompatible": "Bu sunucudaki BBS ağ sürümü sizinkinden farklı. Sunucuda ve kendi tarafınızda BBS CS sürümünü eşitleyin, o zamana kadar burada BBS düzenlemesi kapalı.",
+    "bbs.multiplayer.incompatible": "Bu sunucudaki BBS ağ sürümü sizinkinden farklı. Sunucuda ve kendi tarafınızda Blockbuster Catalyst Studio sürümünü eşitleyin, o zamana kadar burada BBS düzenlemesi kapalı.",
     "bbs.multiplayer.film_locked": "Bu filmi şu anda %s düzenliyor: sizin değişiklikleriniz onunkilerin üzerine yazılmadı.",
     "bbs.multiplayer.no_permission": "Burada film düzenleme yetkiniz yok. Bir yetkiliye başvurun ya da sunucu sahibinden /gamerule bbsEditing true çalıştırmasını isteyin."
 }

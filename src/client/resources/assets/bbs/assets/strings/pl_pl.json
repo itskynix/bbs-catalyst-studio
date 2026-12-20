@@ -2,7 +2,7 @@
     "bbs.config.appearance.axes_scale": "Rozmiar osi",
     "bbs.config.appearance.axes_scale-comment": "Określa rozmiar osi, jeśli osie są zbyt duże, można je dostosować do własnych upodobań",
     "bbs.config.appearance.click_sound": "Dźwięki kliknięć",
-    "bbs.config.appearance.click_sound-comment": "Po włączeniu tej opcji kliknięcia przycisków będą odtwarzać customowy efekt dźwiękowy kliknięcia BBS Studio",
+    "bbs.config.appearance.click_sound-comment": "Po włączeniu tej opcji kliknięcia przycisków będą odtwarzać customowy efekt dźwiękowy kliknięcia Blockbuster Catalyst Studio",
     "bbs.config.appearance.force_qwerty": "Wymuś QWERTY",
     "bbs.config.appearance.force_qwerty-comment": "Dla wyświetlania kodów klawiszy, wymuś wyświetlanie układu QWERTY zamiast obecnie używanego układu (takiego jak AZERTY, QWERTZ lub ЙЦУКЕ)",
     "bbs.config.appearance.fov-comment": "Ta opcja kontroluje FOV dla kamery w menu świata i w panelu animacji",
