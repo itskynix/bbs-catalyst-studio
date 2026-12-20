@@ -30,7 +30,6 @@ import net.minecraft.client.util.math.MatrixStack;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.function.Consumer;
 
 public class UICentralHubScreen extends UIElement
@@ -405,12 +404,12 @@ public class UICentralHubScreen extends UIElement
     private void renderHeader(UIContext context, int cx, int y)
     {
         FontRenderer font = context.batcher.getFont();
-        String subtitle = UIKeys.CENTRAL_HUB_TITLE.get().toUpperCase(Locale.ROOT);
+        String subtitle = "CATALYST STUDIO";
         int spacing = 3;
         int width = -spacing;
 
         BrandLogo.render(context, cx - 16, y, 32);
-        this.scaledText(context, "BBS CS", cx, y + 38, 2F, Colors.WHITE);
+        this.scaledText(context, "Blockbuster", cx, y + 38, 2F, Colors.WHITE);
 
         for (int i = 0; i < subtitle.length(); i++)
         {

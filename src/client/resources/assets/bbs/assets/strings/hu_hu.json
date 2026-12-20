@@ -2,7 +2,7 @@
     "bbs.config.appearance.axes_scale": "Tengely skála",
     "bbs.config.appearance.axes_scale-comment": "Meghatározza a tengelyek méretét. Ha a tengelyek túl nagyok, igény szerint módosíthatod őket.",
     "bbs.config.appearance.click_sound": "Kattintási hang",
-    "bbs.config.appearance.click_sound-comment": "Ha ez az opció be van kapcsolva, a gombkattintások a BBS Studio egyedi kattintási hangeffektjét fogják lejátszani",
+    "bbs.config.appearance.click_sound-comment": "Ha ez az opció be van kapcsolva, a gombkattintások a Blockbuster Catalyst Studio egyedi kattintási hangeffektjét fogják lejátszani",
     "bbs.config.appearance.force_qwerty": "QWERTY billentyűzetkiosztás erőltetése",
     "bbs.config.appearance.force_qwerty-comment": "A billentyűkódok megjelenítéséhez a jelenleg használt kiosztás (például AZERTY, QWERTZ vagy ЙЦУКЕ) helyett a QWERTY kiosztás megjelenítésének kényszerítése. ",
     "bbs.config.appearance.fov": "Látómező (FOV)",

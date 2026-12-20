@@ -53,7 +53,7 @@ public class UIAboutModal extends UIOverlayPanel
         BrandLogo.render(context, cx - 15, y - 4, 30);
         y += 34;
 
-        this.scaled(context, "BBS CS", cx, y, 2F, Colors.WHITE);
+        this.scaled(context, "Blockbuster", cx, y, 2F, Colors.WHITE);
         y += font.getHeight() * 2 + 4;
 
         String subtitle = UIKeys.ABOUT_SUBTITLE.get();

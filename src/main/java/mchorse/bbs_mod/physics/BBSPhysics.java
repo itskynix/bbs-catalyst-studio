@@ -24,7 +24,7 @@ public class BBSPhysics
 
             if (!integrated)
             {
-                LOGGER.warn("The standalone physics add-on is installed, so the physics engine built into BBS CS stays off.");
+                LOGGER.warn("The standalone physics add-on is installed, so the physics engine built into Blockbuster Catalyst Studio stays off.");
             }
         }
 

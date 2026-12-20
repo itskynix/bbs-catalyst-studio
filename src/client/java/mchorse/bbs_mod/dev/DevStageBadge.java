@@ -31,7 +31,7 @@ public final class DevStageBadge
 
     public static String screenLabel()
     {
-        return "[BBS CS - " + name() + " BUILD]";
+        return "[Blockbuster Catalyst Studio - " + name() + " BUILD]";
     }
 
     public static String windowSuffix()

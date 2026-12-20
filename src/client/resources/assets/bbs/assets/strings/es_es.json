@@ -2,7 +2,7 @@
     "bbs.config.appearance.axes_scale": "Escala de ejes",
     "bbs.config.appearance.axes_scale-comment": "Determina el tamaño de los ejes, si los ejes son demasiado grandes, puedes ajustarlos a tu gusto",
     "bbs.config.appearance.click_sound": "Sonidos de click",
-    "bbs.config.appearance.click_sound-comment": "Al habilitar esta opción, los clicks de los botones reproducirán el efecto de sonido de click personalizado de BBS Studio.",
+    "bbs.config.appearance.click_sound-comment": "Al habilitar esta opción, los clicks de los botones reproducirán el efecto de sonido de click personalizado de Blockbuster Catalyst Studio.",
     "bbs.config.appearance.force_qwerty": "Forzar QWERTY",
     "bbs.config.appearance.force_qwerty-comment": "Para la visualización de códigos de teclas, fuerza la visualización del diseño QWERTY en lugar del diseño utilizado actualmente (como AZERTY, QWERTZ o ЙЦУКЕ)",
     "bbs.config.appearance.fov": "Campo de Visión (FOV)",
