@@ -108,7 +108,7 @@ public final class PostEffect
         def(GLITCH, "colorize", false, 0xff9a3c, p("brightness", 1.2F, 0F, 3F));
         def(GLITCH, "invert", false, NO_COLOR);
 
-        def(ARTISTIC, "toon_shading", false, NO_COLOR, p("levels", 4F, 2F, 16F), p("edge", 0.3F, 0F, 2F));
+        def(ARTISTIC, "toon_shading", true, 0x6b5fb8, p("levels", 3F, 2F, 16F), p("edge", 0.3F, 0F, 2F), p("thickness", 1F, 0.5F, 4F), p("dots", 0F, 0F, 1F));
         def(ARTISTIC, "sketch", false, NO_COLOR, p("density", 1F, 0.1F, 4F));
         def(ARTISTIC, "comic_halftone", false, NO_COLOR, p("dot", 6F, 2F, 40F));
         def(ARTISTIC, "drawing", false, 0x1a1a24, p("thickness", 1F, 0.5F, 4F));
