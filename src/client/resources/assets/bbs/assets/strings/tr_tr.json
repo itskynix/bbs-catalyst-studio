@@ -5978,6 +5978,7 @@
     "bbs.ui.post_fx.param.edge": "Kenar",
     "bbs.ui.post_fx.param.dot": "Nokta boyutu",
     "bbs.ui.post_fx.param.thickness": "Kalınlık",
+    "bbs.ui.post_fx.param.dots": "Noktalar",
     "bbs.ui.post_fx.param.strength": "Güç",
     "bbs.ui.post_fx.param.colorful": "Renklilik",
     "bbs.ui.post_fx.param.glow": "Parlama",

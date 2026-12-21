@@ -5978,6 +5978,7 @@
 	"bbs.ui.post_fx.param.edge": "Edge",
 	"bbs.ui.post_fx.param.dot": "Dot Size",
 	"bbs.ui.post_fx.param.thickness": "Thickness",
+	"bbs.ui.post_fx.param.dots": "Dots",
 	"bbs.ui.post_fx.param.strength": "Strength",
 	"bbs.ui.post_fx.param.colorful": "Colorfulness",
 	"bbs.ui.post_fx.param.glow": "Glow",

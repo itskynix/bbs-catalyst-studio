@@ -401,14 +401,47 @@ vec3 colorize(vec3 base)
 
 vec3 toonShading(vec2 uv, vec3 base)
 {
-    vec3 hsv = rgb2hsv(base);
     float levels = max(P.x, 2.0);
+    float thickness = max(P.z, 0.5);
+    vec3 hsv = rgb2hsv(base);
+    float x = hsv.z * levels;
+    float tone = (floor(x) + smoothstep(0.42, 0.58, fract(x))) / levels;
 
-    hsv.z = floor(hsv.z * levels + 0.5) / levels;
+    hsv.z = tone;
+    hsv.y = min(hsv.y * 1.12, 1.0);
 
     vec3 c = hsv2rgb(hsv);
+    float shade = 1.0 - smoothstep(0.25, 0.65, tone);
 
-    return c * (1.0 - smoothstep(P.y, P.y + 0.1, sobel(uv, 1.0)));
+    c *= mix(vec3(1.0), clamp(Tint * 1.5, 0.0, 1.1), shade * 0.65);
+
+    if (P.w > 0.001)
+    {
+        float cell = max(5.0 * Size.y / 1080.0, 2.0);
+        vec2 g = vec2(gl_FragCoord.x * 0.7071 - gl_FragCoord.y * 0.7071, gl_FragCoord.x * 0.7071 + gl_FragCoord.y * 0.7071) / cell;
+        float aa = max(fwidth(g.x), fwidth(g.y)) * 0.75 + 0.01;
+        float dots = 1.0 - smoothstep(0.3 - aa, 0.3 + aa, length(fract(g) - 0.5));
+        float mid = smoothstep(0.2, 0.4, tone) * (1.0 - smoothstep(0.7, 0.9, tone));
+
+        c = mix(c, c * vec3(0.62, 0.58, 0.82), dots * mid * clamp(P.w, 0.0, 1.0));
+    }
+
+    float colorLine = smoothstep(P.y, P.y + 0.1, sobel(uv, thickness));
+    float depthLine = 0.0;
+    float centre = depthDist(uv);
+
+    if (centre > 0.0)
+    {
+        vec2 o = px() * thickness;
+        float inverse = 1.0 / centre;
+        float horizontal = abs(1.0 / depthDist(uv + vec2(o.x, 0.0)) + 1.0 / depthDist(uv - vec2(o.x, 0.0)) - 2.0 * inverse) / inverse;
+        float vertical = abs(1.0 / depthDist(uv + vec2(0.0, o.y)) + 1.0 / depthDist(uv - vec2(0.0, o.y)) - 2.0 * inverse) / inverse;
+
+        depthLine = smoothstep(0.03, 0.07, max(horizontal, vertical)) * (1.0 - smoothstep(60.0, 220.0, centre) * 0.7);
+        colorLine *= 0.55;
+    }
+
+    return mix(c, vec3(0.03, 0.02, 0.06), clamp(max(colorLine, depthLine), 0.0, 1.0) * 0.95);
 }
 
 vec3 sketch(vec2 uv, vec3 base)
