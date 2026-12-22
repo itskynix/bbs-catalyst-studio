@@ -28,6 +28,8 @@ public class RecapPauseBar extends ClickableWidget
     private static final int PADDING = 4;
     private static final int TIME_H = 12;
     private static final int BOTTOM = 6;
+    private static final int FOLDED_H = 18;
+    private static final int FOLDED_TIME = 50;
 
     private enum Action
     {
@@ -36,7 +38,8 @@ public class RecapPauseBar extends ClickableWidget
         SAVE("save", Icons.SAVE),
         CANCEL("cancel", Icons.CLOSE),
         MARKER("marker", Icons.BOOKMARK),
-        INSTANT("instant", Icons.RECAP_INSTANT);
+        INSTANT("instant", Icons.RECAP_INSTANT),
+        FOLD("fold", Icons.ARROW_DOWN);
 
         final String id;
         final Icon icon;
@@ -51,8 +54,11 @@ public class RecapPauseBar extends ClickableWidget
     private final List<Action> actions = new ArrayList<>();
     private final Batcher2D batcher = new Batcher2D(null);
     private final boolean compact;
-    private final int buttonsX;
-    private final int buttonsY;
+    private final int screenWidth;
+    private final int screenHeight;
+
+    private int buttonsX;
+    private int buttonsY;
 
     public RecapPauseBar(int screenWidth, int screenHeight)
     {
@@ -69,33 +75,76 @@ public class RecapPauseBar extends ClickableWidget
             this.actions.add(Action.INSTANT);
         }
 
-        int rowWidth = this.offset(this.actions.size()) - GAP;
-        this.compact = screenHeight < 260;
+        this.actions.add(Action.FOLD);
 
+        this.compact = screenHeight < 260;
+        this.screenWidth = screenWidth;
+        this.screenHeight = screenHeight;
+
+        this.layout();
+    }
+
+    private static boolean isFolded()
+    {
+        return BBSSettings.recapPauseBarFolded.get();
+    }
+
+    private void layout()
+    {
+        if (isFolded())
+        {
+            boolean idle = RecapRecorder.getState() == RecapRecorder.State.IDLE;
+
+            this.place(PADDING * 2 + 32 + (idle ? 0 : FOLDED_TIME), FOLDED_H);
+
+            return;
+        }
+
+        int rowWidth = this.offset(this.actions.size() - 1) + BUTTON;
         int timeWidth = this.compact ? 46 : 0;
         int width = rowWidth + timeWidth + PADDING * 2;
         int height = BUTTON_H + PADDING * 2 + (this.compact ? 0 : TIME_H);
 
-        this.setWidth(width);
-        this.height = height;
-        this.setX((screenWidth - width) / 2);
-        this.setY(screenHeight - height - BOTTOM);
+        this.place(width, height);
 
         this.buttonsX = this.getX() + PADDING + timeWidth;
         this.buttonsY = this.getY() + PADDING + (this.compact ? 0 : TIME_H);
+    }
+
+    private void place(int width, int height)
+    {
+        this.setWidth(width);
+        this.height = height;
+        this.setX((this.screenWidth - width) / 2);
+        this.setY(this.screenHeight - height - BOTTOM);
+    }
+
+    private boolean startsGroup(int index)
+    {
+        return index == 4 || index == this.actions.size() - 1;
     }
 
     private int offset(int index)
     {
         int x = index * (BUTTON + GAP);
 
-        return index >= 4 ? x + GROUP_GAP : x;
+        for (int i = 1; i <= index; i++)
+        {
+            x += this.startsGroup(i) ? GROUP_GAP : 0;
+        }
+
+        return x;
     }
 
     private boolean enabled(Action action)
     {
         MinecraftClient mc = MinecraftClient.getInstance();
         RecapRecorder.State state = RecapRecorder.getState();
+
+        if (action == Action.FOLD)
+        {
+            return true;
+        }
 
         if (mc.world == null)
         {
@@ -109,6 +158,7 @@ public class RecapPauseBar extends ClickableWidget
             case SAVE, CANCEL -> state != RecapRecorder.State.IDLE;
             case MARKER -> state == RecapRecorder.State.RECORDING || state == RecapRecorder.State.IDLE;
             case INSTANT -> RecapRecorder.isInstantEnabled() && RecapRecorder.getInstantTicks() > 0;
+            case FOLD -> true;
         };
     }
 
@@ -145,6 +195,13 @@ public class RecapPauseBar extends ClickableWidget
     @Override
     public void onClick(double mouseX, double mouseY)
     {
+        if (isFolded())
+        {
+            this.toggleFold();
+
+            return;
+        }
+
         Action action = this.actionAt(mouseX, mouseY);
 
         if (action == null || !this.enabled(action))
@@ -160,7 +217,14 @@ public class RecapPauseBar extends ClickableWidget
             case CANCEL -> RecapRecorder.cancelWithMessage();
             case MARKER -> RecapRecorder.markerWithMessage();
             case INSTANT -> RecapRecorder.saveInstantWithMessage();
+            case FOLD -> this.toggleFold();
         }
+    }
+
+    private void toggleFold()
+    {
+        BBSSettings.recapPauseBarFolded.set(!isFolded());
+        this.layout();
     }
 
     @Override
@@ -170,6 +234,14 @@ public class RecapPauseBar extends ClickableWidget
 
         try
         {
+            if (isFolded())
+            {
+                this.layout();
+                this.renderFolded(context, mouseX, mouseY, delta);
+
+                return;
+            }
+
             Batcher2D batcher = this.batcher;
             TextRenderer font = MinecraftClient.getInstance().textRenderer;
             int x = this.getX();
@@ -191,7 +263,7 @@ public class RecapPauseBar extends ClickableWidget
                 boolean enabled = this.enabled(action);
                 boolean hover = enabled && action == hovered;
 
-                if (i == 4)
+                if (this.startsGroup(i))
                 {
                     batcher.box(bx - GROUP_GAP / 2 - 2, this.buttonsY + 3, bx - GROUP_GAP / 2 - 1, this.buttonsY + BUTTON_H - 3, RecapStyle.divider());
                 }
@@ -215,6 +287,38 @@ public class RecapPauseBar extends ClickableWidget
         finally
         {
             this.batcher.setContext(null);
+        }
+    }
+
+    private void renderFolded(DrawContext context, int mouseX, int mouseY, float transition)
+    {
+        TextRenderer font = MinecraftClient.getInstance().textRenderer;
+        RecapRecorder.State state = RecapRecorder.getState();
+        int x = this.getX();
+        int y = this.getY();
+        int ex = x + this.width;
+        int my = y + this.height / 2;
+        boolean hover = mouseX >= x && mouseX < ex && mouseY >= y && mouseY < y + this.height;
+
+        RecapStyle.surface(this.batcher, x, y, ex, y + this.height, 0, false);
+        this.batcher.icon(Icons.RECAP_STUDIO, RecapStyle.text(), x + PADDING + 8, my, 0.5F, 0.5F);
+        this.batcher.icon(Icons.ARROW_UP, hover ? RecapStyle.text() : RecapStyle.dim(), ex - PADDING - 8, my, 0.5F, 0.5F);
+
+        if (state != RecapRecorder.State.IDLE)
+        {
+            String time = RecapTime.format((int) RecapRecorder.getTime(transition));
+            int dot = state == RecapRecorder.State.RECORDING ? RecapStyle.red() : Colors.A100 | BBSSettings.primaryColor.get();
+            float timeX = x + this.width / 2F - (font.getWidth(time) - 6) / 2F;
+
+            this.batcher.box(timeX - 7, my - 2, timeX - 3, my + 2, dot);
+            this.batcher.text(time, timeX, my - font.fontHeight / 2, RecapStyle.text(), false);
+        }
+
+        this.batcher.flush();
+
+        if (hover)
+        {
+            context.drawTooltip(font, Text.literal(L10n.lang("bbs.recap.bar.unfold").get()), mouseX, mouseY);
         }
     }
 

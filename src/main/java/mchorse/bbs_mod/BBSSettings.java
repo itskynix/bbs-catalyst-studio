@@ -224,6 +224,8 @@ public class BBSSettings {
 	public static ValueInt recordingTransformOverlays;
 	public static ValueBoolean recordingCameraPreview;
 	public static ValueBoolean recordingTeleport;
+	public static ValueBoolean recordingMicrophone;
+	public static ValueBoolean recordingMicrophoneRemember;
 	public static ValueBoolean autoSaccadicMask;
 	public static ValueFloat saccadicAngleThreshold;
 	public static ValueInt saccadicCooldown;
@@ -236,6 +238,8 @@ public class BBSSettings {
 	public static ValueInt recapSmartBefore;
 	public static ValueInt recapSmartAfter;
 	public static ValueBoolean recapCreativeMoments;
+	public static ValueBoolean recapPauseBar;
+	public static ValueBoolean recapPauseBarFolded;
 	public static ValueBoolean danceFaceCamera;
 	public static ValueBoolean danceWalk;
 	public static ValueBoolean danceAdvancedDepth;
@@ -914,11 +918,16 @@ public class BBSSettings {
 		recordingTransformOverlays = builder.getInt("transform_overlays", 0, 0, 42);
 		recordingCameraPreview = builder.getBoolean("camera_preview", true);
 		recordingTeleport = builder.getBoolean("teleport", true);
+		recordingMicrophone = builder.getBoolean("microphone", false);
+		recordingMicrophoneRemember = builder.getBoolean("microphone_remember", false);
 		autoSaccadicMask = builder.getBoolean("auto_saccadic_mask", false);
 		saccadicAngleThreshold = builder.getFloat("saccadic_angle_threshold", 35F, 1F, 180F);
 		saccadicCooldown = builder.getInt("saccadic_cooldown", 4, 0, 60);
 
 		builder.category("recap", Icons.RECAP_STUDIO);
+		recapPauseBar = builder.getBoolean("pause_bar", true);
+		recapPauseBarFolded = builder.getBoolean("pause_bar_folded", false);
+		recapPauseBarFolded.invisible();
 		recapInstant = builder.getBoolean("instant", false);
 		recapInstantSeconds = builder.getInt("instant_seconds", 60, 10, 600);
 		recapBaseline = builder.getBoolean("baseline", true);

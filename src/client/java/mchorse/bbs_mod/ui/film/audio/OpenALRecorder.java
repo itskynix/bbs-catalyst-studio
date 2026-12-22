@@ -21,8 +21,10 @@ public class OpenALRecorder implements Runnable
 
     private long captureDevice;
     private ByteBuffer buffer;
-    private boolean running = true;
-    private boolean cancelled;
+    private volatile boolean running = true;
+    private volatile boolean cancelled;
+    private volatile boolean held;
+    private volatile long releaseTime;
     private Consumer<Wave> consumer;
     private final String device;
     private long startTime;
@@ -52,6 +54,27 @@ public class OpenALRecorder implements Runnable
     {
         this.cancelled = true;
         this.running = false;
+    }
+
+    public void hold()
+    {
+        this.held = true;
+    }
+
+    public void release()
+    {
+        this.releaseTime = System.nanoTime();
+        this.held = false;
+    }
+
+    protected boolean isHeld()
+    {
+        return this.held;
+    }
+
+    private static int samplesSince(long time)
+    {
+        return (int) ((System.nanoTime() - time) * SAMPLE_RATE / 1_000_000_000L);
     }
 
     public long getTime()
@@ -136,6 +159,30 @@ public class OpenALRecorder implements Runnable
 
         this.buffer = MemoryUtil.memAlloc(SAMPLE_RATE * 2);
         this.startTime = System.currentTimeMillis();
+
+        if (!this.held && this.releaseTime != 0L)
+        {
+            this.append(ByteBuffer.allocate(samplesSince(this.releaseTime) * 2));
+            this.releaseTime = 0L;
+        }
+    }
+
+    private void append(ByteBuffer chunk)
+    {
+        int needed = this.buffer.position() + chunk.remaining();
+
+        if (needed > this.buffer.capacity())
+        {
+            ByteBuffer newBuffer = MemoryUtil.memAlloc(Math.max(needed, this.buffer.capacity() * 2));
+
+            this.buffer.flip();
+            newBuffer.put(this.buffer);
+            MemoryUtil.memFree(this.buffer);
+
+            this.buffer = newBuffer;
+        }
+
+        this.buffer.put(chunk);
     }
 
     public void pollAndProcess()
@@ -144,21 +191,24 @@ public class OpenALRecorder implements Runnable
 
         if (available > 0)
         {
-            if (this.buffer.position() + available * 2 > this.buffer.capacity())
-            {
-                ByteBuffer newBuffer = MemoryUtil.memAlloc(this.buffer.capacity() * 2);
-
-                this.buffer.flip();
-                newBuffer.put(this.buffer);
-                MemoryUtil.memFree(this.buffer);
-
-                this.buffer = newBuffer;
-            }
-
             ByteBuffer buffer = BufferUtils.createByteBuffer(available * 2);
 
             ALC11.alcCaptureSamples(this.captureDevice, buffer, available);
-            this.buffer.put(buffer);
+
+            if (this.isHeld())
+            {
+                return;
+            }
+
+            if (this.releaseTime != 0L)
+            {
+                int stale = Math.max(0, available - samplesSince(this.releaseTime));
+
+                buffer.position(stale * 2);
+                this.releaseTime = 0L;
+            }
+
+            this.append(buffer);
 
             this.volume = 0F;
 

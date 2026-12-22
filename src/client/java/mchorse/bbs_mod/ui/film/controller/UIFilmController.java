@@ -514,6 +514,16 @@ public class UIFilmController extends UIElement implements GizmoViewport
         this.recorder.stopRecording();
     }
 
+    public boolean isMicrophoneActive()
+    {
+        return this.recorder.isMicrophoneActive();
+    }
+
+    public void finishMicrophone()
+    {
+        this.recorder.finishMicrophone();
+    }
+
     public void pickRecording()
     {
         this.recorder.pickRecording();

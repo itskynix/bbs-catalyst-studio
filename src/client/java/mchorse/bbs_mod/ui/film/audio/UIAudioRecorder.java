@@ -95,7 +95,11 @@ public class UIAudioRecorder extends UIElement
 
     private static String suggestAudioName(UIFilmPanel filmPanel)
     {
-        Film film = filmPanel.getData();
+        return suggestAudioName(filmPanel.getData());
+    }
+
+    public static String suggestAudioName(Film film)
+    {
         String base = film == null ? null : film.getId();
 
         if (base == null || base.isEmpty())

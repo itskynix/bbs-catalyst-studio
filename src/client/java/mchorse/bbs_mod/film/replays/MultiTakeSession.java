@@ -83,6 +83,7 @@ public final class MultiTakeSession
 
         Films films = BBSModClient.getFilms();
         Recorder recorder = films.getRecorder();
+        boolean microphone = recorder != null && recorder.microphone != null;
         int tick = 0;
 
         if (recorder != null && recorder.rangeRecording != null)
@@ -118,6 +119,7 @@ public final class MultiTakeSession
 
         panel.setCursor(start);
         films.startRecording(film, target, start, true);
+        films.attachMicrophone(microphone);
 
         notify("[Take " + (target + 1) + "/" + replays.size() + ": " + name(replays.get(target), target) + "] " + (rewind ? "From the beginning" : "Punch-in at tick " + start) + "...");
 
