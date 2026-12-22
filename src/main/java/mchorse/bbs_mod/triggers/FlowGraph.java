@@ -5,7 +5,9 @@ import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public class FlowGraph
 {
@@ -107,10 +109,46 @@ public class FlowGraph
             return false;
         }
 
+        if (a.getType().kind.shader() && this.feeds(to, from))
+        {
+            return false;
+        }
+
         this.unlinkData(to, toPin);
         this.links.add(new FlowLink(from, pin, to, toPin));
 
         return true;
+    }
+
+    private boolean feeds(int source, int target)
+    {
+        Set<Integer> reached = new HashSet<>();
+        List<Integer> open = new ArrayList<>(List.of(source));
+
+        while (!open.isEmpty())
+        {
+            int id = open.remove(open.size() - 1);
+
+            if (id == target)
+            {
+                return true;
+            }
+
+            if (!reached.add(id))
+            {
+                continue;
+            }
+
+            for (FlowLink link : this.links)
+            {
+                if (!link.isExec() && link.from() == id)
+                {
+                    open.add(link.to());
+                }
+            }
+        }
+
+        return false;
     }
 
     public void unlinkData(int to, String toPin)
@@ -215,11 +253,34 @@ public class FlowGraph
                     }
                 }
 
+                if (type.kind.shader() && data.type().equals("any"))
+                {
+                    return this.widestInput(node, type);
+                }
+
                 return data.type();
             }
         }
 
         return "any";
+    }
+
+    private String widestInput(FlowNode node, FlowNodeType type)
+    {
+        String widest = "float";
+
+        for (FlowNodeType.DataPin pin : type.dataInputs)
+        {
+            FlowLink link = pin.type().equals("any") ? this.dataInto(node.id, pin.id()) : null;
+            String wired = link == null ? "float" : this.outputType(this.get(link.from()), link.pin());
+
+            if (wired.equals("color") || (wired.equals("vec2") && !widest.equals("color")))
+            {
+                widest = wired;
+            }
+        }
+
+        return widest;
     }
 
     public String inputType(FlowNode node, String pin)

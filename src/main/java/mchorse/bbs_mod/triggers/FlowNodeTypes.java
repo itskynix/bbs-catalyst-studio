@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.triggers;
 
+import mchorse.bbs_mod.shadergraph.ShaderNodes;
 import mchorse.bbs_mod.triggers.FlowNodeType.Kind;
 
 import java.util.Collection;
@@ -183,6 +184,8 @@ public class FlowNodeTypes
         add(LOG, Kind.DEBUG).in("exec").out("then").data("message", "string", "{entity} triggered the box");
 
         add(BRANCH, Kind.FLOW).in("exec").out("true", "false").param("variable", "").param("operator", "==").param("value", "0").hidden();
+
+        ShaderNodes.register(FlowNodeTypes::add);
     }
 
     private static void transform(FlowNodeType type, String part)

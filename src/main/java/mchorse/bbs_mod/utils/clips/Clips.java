@@ -223,6 +223,16 @@ public class Clips extends ValueGroup
         }
     }
 
+    public void arrange(List<? extends Clip> additions, Runnable changes)
+    {
+        BaseValue.edit(this, IValueListener.FLAG_UNMERGEABLE, clips ->
+        {
+            changes.run();
+            clips.clips.addAll(additions);
+            clips.sync();
+        });
+    }
+
     public void addClip(Clip clip)
     {
         this.preNotify();

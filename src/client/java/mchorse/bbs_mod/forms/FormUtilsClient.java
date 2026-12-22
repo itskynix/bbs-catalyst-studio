@@ -167,7 +167,9 @@ public class FormUtilsClient
 
             if (effect == null)
             {
-                return id;
+                return id.equals(mchorse.bbs_mod.camera.clips.fx.PostEffectStack.GRAPH)
+                    ? mchorse.bbs_mod.forms.forms.PostProcessForm.graphTrackNameSupplier.apply(mchorse.bbs_mod.ui.UIKeys.POST_FX_INTENSITY.get())
+                    : id;
             }
 
             String name = mchorse.bbs_mod.ui.film.clips.UIPostEffectPicker.effectName(effect).get();
@@ -177,6 +179,7 @@ public class FormUtilsClient
 
             return name + " - " + value;
         };
+        mchorse.bbs_mod.forms.forms.PostProcessForm.graphTrackNameSupplier = (name) -> mchorse.bbs_mod.ui.UIKeys.FORMS_POST_VOLUME_GRAPH.get() + " - " + name;
     }
 
     //? if >=1.21 {

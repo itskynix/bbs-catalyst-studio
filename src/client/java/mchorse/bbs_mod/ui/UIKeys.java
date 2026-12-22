@@ -1402,6 +1402,10 @@ public class UIKeys
     public static final IKey FORMS_POST_VOLUME_BLEND_TOOLTIP = L10n.lang("bbs.ui.forms.editors.post_volume.blend_tooltip");
     public static final IKey FORMS_POST_VOLUME_UNBOUND = L10n.lang("bbs.ui.forms.editors.post_volume.unbound");
     public static final IKey FORMS_POST_VOLUME_UNBOUND_TOOLTIP = L10n.lang("bbs.ui.forms.editors.post_volume.unbound_tooltip");
+    public static final IKey FORMS_POST_VOLUME_INSIDE_ONLY = L10n.lang("bbs.ui.forms.editors.post_volume.inside_only");
+    public static final IKey FORMS_POST_VOLUME_INSIDE_ONLY_TOOLTIP = L10n.lang("bbs.ui.forms.editors.post_volume.inside_only_tooltip");
+    public static final IKey FORMS_POST_VOLUME_GRAPH = L10n.lang("bbs.ui.forms.editors.post_volume.graph");
+    public static final IKey FORMS_POST_VOLUME_ADD_GRAPH = L10n.lang("bbs.ui.forms.editors.post_volume.add_graph");
     public static final IKey FORMS_POST_VOLUME_MIX = L10n.lang("bbs.ui.forms.editors.post_volume.mix");
     public static final IKey FORMS_POST_VOLUME_INTENSITY = L10n.lang("bbs.ui.forms.editors.post_volume.intensity");
     public static final IKey FORMS_POST_VOLUME_INTENSITY_TOOLTIP = L10n.lang("bbs.ui.forms.editors.post_volume.intensity_tooltip");

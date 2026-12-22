@@ -36,6 +36,7 @@ public class UIFlowSearch extends UIElement
     private Consumer<FlowNodeType> callback;
     private int scroll;
     private boolean focusNext;
+    private boolean shaders;
 
     public UIFlowSearch()
     {
@@ -59,6 +60,14 @@ public class UIFlowSearch extends UIElement
     public static IKey categoryLabel(FlowNodeType.Kind kind)
     {
         return L10n.lang("bbs.ui.trigger_box.category." + kind.name().toLowerCase(Locale.ROOT));
+    }
+
+    public UIFlowSearch shaders()
+    {
+        this.shaders = true;
+        this.filter();
+
+        return this;
     }
 
     public void open(Consumer<FlowNodeType> callback)
@@ -91,6 +100,11 @@ public class UIFlowSearch extends UIElement
 
         for (FlowNodeType.Kind kind : FlowNodeType.Kind.values())
         {
+            if (kind.shader() != this.shaders)
+            {
+                continue;
+            }
+
             List<FlowNodeType> matches = new ArrayList<>();
             boolean familyMatch = categoryLabel(kind).get().toLowerCase(Locale.ROOT).contains(query);
 

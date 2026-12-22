@@ -1,12 +1,14 @@
 package mchorse.bbs_mod.camera.clips.fx;
 
 import mchorse.bbs_mod.settings.values.IValueListener;
+import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueList;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
+import mchorse.bbs_mod.shadergraph.ValueShaderGraph;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
@@ -16,6 +18,8 @@ import java.util.List;
 public class PostEffectStack extends ValueList<PostEffectStack.Layer>
 {
     public static final int PARAMS = 4;
+
+    public static final String GRAPH = "shader_graph";
 
     public PostEffectStack(String id)
     {
@@ -28,6 +32,20 @@ public class PostEffectStack extends ValueList<PostEffectStack.Layer>
 
         layer.setup(effect);
 
+        return this.append(layer);
+    }
+
+    public Layer addGraph()
+    {
+        Layer layer = new Layer("");
+
+        layer.effect.set(GRAPH);
+
+        return this.append(layer);
+    }
+
+    private Layer append(Layer layer)
+    {
         this.preNotify(IValueListener.FLAG_UNMERGEABLE);
         this.add(layer);
         this.sync();
@@ -125,6 +143,8 @@ public class PostEffectStack extends ValueList<PostEffectStack.Layer>
         public final ValueInt color = new ValueInt("color", 0xffffff);
         public final ValueInt slot = new ValueInt("slot", -1);
 
+        public final ValueShaderGraph graph = new ValueShaderGraph("graph");
+
         public final ValueFloat intensity = new ValueFloat("intensity_value", 1F, 0F, 1F);
         public final ValueFloat[] values = new ValueFloat[PARAMS];
 
@@ -140,6 +160,7 @@ public class PostEffectStack extends ValueList<PostEffectStack.Layer>
             this.add(this.enabled);
             this.add(this.color);
             this.add(this.slot);
+            this.add(this.graph);
             this.add(this.intensity);
             this.add(this.intensityChannel);
 
@@ -153,6 +174,17 @@ public class PostEffectStack extends ValueList<PostEffectStack.Layer>
                 this.add(this.values[i]);
                 this.add(this.paramChannels[i]);
             }
+        }
+
+        public boolean isGraph()
+        {
+            return this.effect.get().equals(GRAPH);
+        }
+
+        @Override
+        protected boolean canPersist(BaseValue value)
+        {
+            return value != this.graph || this.isGraph();
         }
 
         public void setup(PostEffect effect)

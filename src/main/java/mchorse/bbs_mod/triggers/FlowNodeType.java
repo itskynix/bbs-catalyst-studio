@@ -22,13 +22,24 @@ public class FlowNodeType
         WORLD(0xff3f8fd0),
         ACTION(0xff2f6fc0),
         CINEMATIC(0xffe0663a),
-        DEBUG(0xff6d7a86);
+        DEBUG(0xff6d7a86),
+        SH_OUTPUT(0xffc2453d),
+        SH_INPUT(0xff2f9e5c),
+        SH_COLOR(0xffd05ab8),
+        SH_UV(0xff3f8fd0),
+        SH_PATTERN(0xffe0663a),
+        SH_MATH(0xff4fa3a8);
 
         public final int color;
 
         Kind(int color)
         {
             this.color = color;
+        }
+
+        public boolean shader()
+        {
+            return this.name().startsWith("SH_");
         }
     }
 

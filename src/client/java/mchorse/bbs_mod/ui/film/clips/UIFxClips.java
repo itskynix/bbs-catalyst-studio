@@ -11,7 +11,6 @@ import mchorse.bbs_mod.camera.clips.fx.ScreenShakeClip;
 import mchorse.bbs_mod.camera.clips.fx.WorldWobbleClip;
 import mchorse.bbs_mod.camera.clips.fx.WorldBendClip;
 import mchorse.bbs_mod.camera.clips.fx.MotionBlurClip;
-import mchorse.bbs_mod.camera.clips.fx.ScreenShaderGraphClip;
 import mchorse.bbs_mod.camera.clips.fx.TransformFxClip;
 import mchorse.bbs_mod.camera.clips.fx.VignetteClip;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
@@ -509,21 +508,5 @@ public class UIFxClips
             this.panels.add(this.section(key("saccade"), UI.row(this.saccadeIntensity, this.saccadeDuration)));
         }
 private static final mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet.Section COLOR_SECTION = new mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet.Section("eye_color", key("eye_section_color"), Icons.COLOR, 0xe0709a);        private static final mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet.Section LID_SECTION = new mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet.Section("eye_lid", key("eye_section_lid"), Icons.VISIBLE, 0x2fa8a0); @Override        protected void fillChannels(java.util.List<mchorse.bbs_mod.utils.keyframes.KeyframeChannel<?>> channels)        {            this.keyframes.setChannels(channels, (channel) -> mchorse.bbs_mod.l10n.L10n.lang("bbs.ui.camera.fx.channel." + channel.getId()), (channel) ->            {                String id = channel.getId();                return id.equals("eyeR") || id.equals("eyeG") || id.equals("eyeB") || id.equals("colorOpacity") ? COLOR_SECTION : LID_SECTION;            });        }
-    }
-
-    public static class UIScreenShaderGraphClip extends UIClip<ScreenShaderGraphClip>
-    {
-        public UIScreenShaderGraphClip(ScreenShaderGraphClip clip, IUIClipsDelegate editor)
-        {
-            super(clip, editor);
-        }
-
-        @Override
-        protected void registerPanels()
-        {
-            super.registerPanels();
-
-            this.panels.add(UI.label(key("graph_placeholder")));
-        }
     }
 }

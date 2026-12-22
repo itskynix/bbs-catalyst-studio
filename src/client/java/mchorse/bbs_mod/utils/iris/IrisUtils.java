@@ -6,11 +6,13 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.renderers.utils.FramebufferDebug;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureManager;
+import mchorse.bbs_mod.mixin.client.iris.IrisInvoker;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.DataPath;
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.api.v0.IrisApi;
+import net.irisshaders.iris.config.IrisConfig;
 import net.irisshaders.iris.gl.uniform.UniformUpdateFrequency;
 import net.irisshaders.iris.pipeline.ShaderRenderingPipeline;
 import net.irisshaders.iris.pipeline.WorldRenderingPipeline;
@@ -46,6 +48,7 @@ import net.irisshaders.iris.vertices.IrisExtendedBufferBuilder;
 import net.irisshaders.iris.vertices.NormI8;
 import net.irisshaders.iris.vertices.NormalHelper;
 import net.irisshaders.iris.vertices.views.TriView;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.BufferBuilder;
 
 import java.util.ArrayList;
@@ -236,6 +239,77 @@ public class IrisUtils
 
             return false;
         }
+    }
+
+    public static String getOwnPack()
+    {
+        return areShadersEnabled() ? Iris.getIrisConfig().getShaderPackName().orElse(ShaderPackDirector.OFF) : ShaderPackDirector.OFF;
+    }
+
+    public static String getCurrentPack()
+    {
+        String name = Iris.getCurrentPackName();
+
+        return name == null ? ShaderPackDirector.OFF : name;
+    }
+
+    public static List<String> getPackNames()
+    {
+        try
+        {
+            return new ArrayList<>(Iris.getShaderpacksDirectoryManager().enumerate());
+        }
+        catch (Throwable e)
+        {
+            System.err.println("[BBS] Listing the shader packs failed: " + e);
+
+            return Collections.emptyList();
+        }
+    }
+
+    public static boolean switchPack(String name)
+    {
+        IrisConfig config = Iris.getIrisConfig();
+        boolean enabled = config.areShadersEnabled();
+        String own = config.getShaderPackName().orElse(null);
+        boolean off = name.equals(ShaderPackDirector.OFF);
+
+        try
+        {
+            config.setShadersEnabled(!off);
+
+            if (!off)
+            {
+                config.setShaderPackName(name);
+            }
+
+            IrisInvoker.bbs$destroyEverything();
+            Iris.loadShaderpack();
+
+            if (MinecraftClient.getInstance().world != null)
+            {
+                Iris.getPipelineManager().preparePipeline(Iris.getCurrentDimension());
+            }
+        }
+        catch (Throwable e)
+        {
+            System.err.println("[BBS] Switching to the shader pack \"" + name + "\" failed:");
+            e.printStackTrace();
+        }
+        finally
+        {
+            config.setShadersEnabled(enabled);
+            config.setShaderPackName(own);
+        }
+
+        return getCurrentPack().equals(name);
+    }
+
+    public static float getSunPathRotation()
+    {
+        WorldRenderingPipeline pipeline = Iris.getPipelineManager().getPipelineNullable();
+
+        return pipeline == null ? 0F : pipeline.getSunPathRotation();
     }
 
     public static void setMainBound(boolean bound)

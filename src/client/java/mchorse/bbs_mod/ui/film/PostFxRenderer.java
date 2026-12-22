@@ -9,7 +9,11 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.camera.clips.fx.FxClip;
 import mchorse.bbs_mod.camera.clips.fx.FxOverlay;
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.ShaderGraphPrograms;
+import mchorse.bbs_mod.shadergraph.ShaderGraphCode;
+import mchorse.bbs_mod.shadergraph.ShaderGraphFrame;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.utils.clips.ClipContext;
 import net.minecraft.client.MinecraftClient;
@@ -23,17 +27,22 @@ import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.system.MemoryStack;
 
 import java.nio.FloatBuffer;
+import java.util.Arrays;
 import java.util.List;
 
 public class PostFxRenderer
 {
     private static SimpleFramebuffer scratch;
     private static boolean failed;
+
+    private static SimpleFramebuffer outside;
 
     private static SimpleFramebuffer worldDepth;
     private static boolean depthCaptured;
@@ -49,9 +58,13 @@ public class PostFxRenderer
 
     private static final double MAX_BLUR = 0.2D;
 
+    public record Volume(List<FxOverlay> overlays, Box box) {}
+
+    public record Box(Matrix4f toWorld, float halfWidth, float height, float halfLength, float blend) {}
+
     public static void purge()
     {
-        for (SimpleFramebuffer buffer : new SimpleFramebuffer[] {scratch, worldDepth, dofCoc, dofUp, dofLeft})
+        for (SimpleFramebuffer buffer : new SimpleFramebuffer[] {scratch, outside, worldDepth, dofCoc, dofUp, dofLeft})
         {
             if (buffer != null)
             {
@@ -60,6 +73,7 @@ public class PostFxRenderer
         }
 
         scratch = null;
+        outside = null;
         worldDepth = null;
         dofCoc = null;
         dofUp = null;
@@ -68,6 +82,8 @@ public class PostFxRenderer
         failed = false;
         dofFailed = false;
         libraryFailed = false;
+
+        ShaderGraphPrograms.purge();
     }
 
     public static boolean wantsDepth(ClipContext context)
@@ -79,6 +95,11 @@ public class PostFxRenderer
 
         for (FxOverlay overlay : FxClip.getOverlays(context))
         {
+            if (overlay.kind == FxOverlay.SHADER_GRAPH && overlay.graph.code().depth())
+            {
+                return true;
+            }
+
             if (overlay.kind == FxOverlay.WORLD_WOBBLE || overlay.kind == FxOverlay.DEPTH_OF_FIELD)
             {
                 return true;
@@ -206,9 +227,9 @@ public class PostFxRenderer
         }
     }
 
-    public static void renderVolumes(List<FxOverlay> overlays)
+    public static void renderVolumes(List<Volume> volumes, Matrix4f toWorld)
     {
-        if (failed || overlays.isEmpty() || BBSShaders.getPostFxLibraryProgram() == null)
+        if (failed || volumes.isEmpty())
         {
             return;
         }
@@ -240,14 +261,44 @@ public class PostFxRenderer
 
             int libraryDepth = -1;
 
-            for (FxOverlay overlay : overlays)
+            for (Volume volume : volumes)
             {
-                if (libraryDepth < 0 && overlay.params[10] > 0.5F)
+                boolean inside = volume.box() != null;
+
+                for (FxOverlay overlay : volume.overlays())
                 {
-                    libraryDepth = depthCaptured && worldDepth != null && hasDepth(main.textureWidth, main.textureHeight) ? 1 : 0;
+                    if (libraryDepth < 0 && (inside || overlay.params[10] > 0.5F))
+                    {
+                        libraryDepth = depthCaptured && worldDepth != null && hasDepth(main.textureWidth, main.textureHeight) ? 1 : 0;
+                    }
                 }
 
-                libraryPass(main, overlay, overlay.params[10] > 0.5F && libraryDepth == 1);
+                if (inside && (libraryDepth != 1 || BBSShaders.getPostFxVolumeProgram() == null))
+                {
+                    continue;
+                }
+
+                if (inside)
+                {
+                    keepOutside(main);
+                }
+
+                for (FxOverlay overlay : volume.overlays())
+                {
+                    if (overlay.kind == FxOverlay.SHADER_GRAPH)
+                    {
+                        graphPass(main, overlay.graph);
+                    }
+                    else
+                    {
+                        libraryPass(main, overlay, overlay.params[10] > 0.5F && libraryDepth == 1);
+                    }
+                }
+
+                if (inside)
+                {
+                    restoreOutside(main, volume.box(), toWorld);
+                }
             }
         }
         catch (Throwable e)
@@ -265,6 +316,59 @@ public class PostFxRenderer
             RenderSystem.depthMask(true);
             RenderSystem.enableDepthTest();
         }
+    }
+
+    private static void copyColor(Framebuffer from, Framebuffer to)
+    {
+        int w = from.textureWidth;
+        int h = from.textureHeight;
+
+        GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, from.fbo);
+        GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, to.fbo);
+        GL30.glBlitFramebuffer(0, 0, w, h, 0, 0, w, h, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_NEAREST);
+    }
+
+    private static void keepOutside(Framebuffer main)
+    {
+        if (outside == null)
+        {
+            outside = new SimpleFramebuffer(main.textureWidth, main.textureHeight, false, MinecraftClient.IS_SYSTEM_MAC);
+        }
+        else if (outside.textureWidth != main.textureWidth || outside.textureHeight != main.textureHeight)
+        {
+            outside.resize(main.textureWidth, main.textureHeight, MinecraftClient.IS_SYSTEM_MAC);
+        }
+
+        copyColor(main, outside);
+    }
+
+    private static void restoreOutside(Framebuffer main, Box box, Matrix4f toWorld)
+    {
+        ShaderProgram program = BBSShaders.getPostFxVolumeProgram();
+
+        copyColor(main, scratch);
+
+        GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, main.fbo);
+        GlStateManager._viewport(0, 0, main.textureWidth, main.textureHeight);
+
+        RenderSystem.setShader(() -> program);
+        RenderSystem.setShaderTexture(0, scratch.getColorAttachment());
+        RenderSystem.setShaderTexture(1, worldDepth.getDepthAttachment());
+        RenderSystem.setShaderTexture(2, outside.getColorAttachment());
+
+        set(program, "ScreenToWorld", toWorld);
+        set(program, "BoxToWorld", box.toWorld());
+        set(program, "WorldToBox", new Matrix4f(box.toWorld()).invert());
+        set(program, "BoxSize", box.halfWidth(), box.height(), box.halfLength(), box.blend());
+
+        BufferBuilder builder = Bufs.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE_COLOR);
+
+        builder.vertex(-1, -1, 0).texture(0F, 0F).color(1F, 1F, 1F, 1F)/*$ nx*/.next()/**/;
+        builder.vertex(1, -1, 0).texture(1F, 0F).color(1F, 1F, 1F, 1F)/*$ nx*/.next()/**/;
+        builder.vertex(1, 1, 0).texture(1F, 1F).color(1F, 1F, 1F, 1F)/*$ nx*/.next()/**/;
+        builder.vertex(-1, 1, 0).texture(0F, 1F).color(1F, 1F, 1F, 1F)/*$ nx*/.next()/**/;
+
+        Bufs.draw(builder);
     }
 
     public static void render(MatrixStack stack, Batcher2D batcher, ClipContext context)
@@ -286,7 +390,7 @@ public class PostFxRenderer
         ShaderProgram program = BBSShaders.getPostFxProgram();
         Framebuffer main = MinecraftClient.getInstance().getFramebuffer();
 
-        if ((program == null && BBSShaders.getPostFxLibraryProgram() == null) || main == null || main.textureWidth <= 0 || main.textureHeight <= 0)
+        if (main == null || main.textureWidth <= 0 || main.textureHeight <= 0)
         {
             return;
         }
@@ -338,6 +442,10 @@ public class PostFxRenderer
                     }
 
                     libraryPass(main, overlay, overlay.params[10] > 0.5F && libraryDepth == 1);
+                }
+                else if (overlay.kind == FxOverlay.SHADER_GRAPH)
+                {
+                    graphPass(main, overlay.graph);
                 }
                 else if (program != null && overlay.kind != FxOverlay.DEPTH_OF_FIELD && overlay.kind != FxOverlay.TRANSFORM && overlay.kind != FxOverlay.WORLD_BEND)
                 {
@@ -565,6 +673,100 @@ public class PostFxRenderer
         Bufs.draw(builder);
     }
 
+    private static void graphPass(Framebuffer main, ShaderGraphFrame frame)
+    {
+        ShaderGraphCode code = frame.code();
+        ShaderProgram program = ShaderGraphPrograms.get(code);
+
+        if (program == null)
+        {
+            return;
+        }
+
+        int w = main.textureWidth;
+        int h = main.textureHeight;
+        boolean depth = code.depth() && depthCaptured && worldDepth != null && hasDepth(w, h);
+
+        GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, main.fbo);
+        GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, scratch.fbo);
+        GL30.glBlitFramebuffer(0, 0, w, h, 0, 0, w, h, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_NEAREST);
+
+        GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, main.fbo);
+        GlStateManager._viewport(0, 0, w, h);
+
+        RenderSystem.setShader(() -> program);
+        RenderSystem.setShaderTexture(0, scratch.getColorAttachment());
+        RenderSystem.setShaderTexture(1, depth ? worldDepth.getDepthAttachment() : scratch.getColorAttachment());
+
+        set(program, "Size", w, h);
+        set(program, "Time", frame.seconds());
+        set(program, "Intensity", frame.intensity());
+        set(program, "DepthInfo", 0.05F, MinecraftClient.getInstance().gameRenderer.getFarPlaneDistance(), depth ? 1F : 0F);
+
+        if (code.sun())
+        {
+            Vector3f sun = sunOnScreen(w, h);
+
+            set(program, "Sun", sun.x, sun.y, sun.z);
+        }
+
+        for (int i = 0; i < code.parameters().size(); i++)
+        {
+            set(program, code.parameters().get(i).uniform(), frame.values()[i]);
+        }
+
+        for (int i = 0; i < code.constantGroups(); i++)
+        {
+            set(program, "K" + i, Arrays.copyOfRange(code.constants(), i * 4, i * 4 + 4));
+        }
+
+        BufferBuilder builder = Bufs.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE_COLOR);
+
+        builder.vertex(-1, -1, 0).texture(0F, 0F).color(1F, 1F, 1F, 1F)/*$ nx*/.next()/**/;
+        builder.vertex(1, -1, 0).texture(1F, 0F).color(1F, 1F, 1F, 1F)/*$ nx*/.next()/**/;
+        builder.vertex(1, 1, 0).texture(1F, 1F).color(1F, 1F, 1F, 1F)/*$ nx*/.next()/**/;
+        builder.vertex(-1, 1, 0).texture(0F, 1F).color(1F, 1F, 1F, 1F)/*$ nx*/.next()/**/;
+
+        Bufs.draw(builder);
+    }
+
+    private static Vector3f sunOnScreen(int w, int h)
+    {
+        MinecraftClient mc = MinecraftClient.getInstance();
+
+        if (mc.world == null)
+        {
+            return new Vector3f(0.5F, 0.5F, 0F);
+        }
+
+        Camera camera = BBSModClient.getCameraController().camera;
+        double angle = mc.world.getSkyAngle(mc./*$ gtd*/getTickDelta()/**/) * Math.PI * 2D;
+        double path = Math.toRadians(BBSRendering.getSunPathRotation());
+
+        Vector3f sun = new Vector3f(0F, (float) Math.cos(angle), (float) Math.sin(angle))
+            .rotateZ((float) path)
+            .rotateY((float) Math.toRadians(-90F + BBSRendering.getSunHorizontalRotation()));
+        float height = sun.y;
+        Vector3f eye = new Matrix4f()
+            .rotateZ(camera.rotation.z)
+            .rotateX(camera.rotation.x)
+            .rotateY(camera.rotation.y)
+            .transformDirection(sun);
+
+        if (eye.z >= -0.001F)
+        {
+            return new Vector3f(0.5F, 0.5F, 0F);
+        }
+
+        float tan = (float) Math.tan(Math.max(camera.fov, 0.01F) / 2F);
+        float x = eye.x / -eye.z / (tan * w / Math.max(h, 1)) * 0.5F + 0.5F;
+        float y = eye.y / -eye.z / tan * 0.5F + 0.5F;
+        float day = Math.min(Math.max((height + 0.05F) / 0.1F, 0F), 1F);
+        float outside = Math.max(Math.max(-x, x - 1F), Math.max(Math.max(-y, y - 1F), 0F));
+
+        return new Vector3f(x, y, day * Math.max(1F - outside / 0.5F, 0F));
+    }
+
     private static void libraryPass(Framebuffer main, FxOverlay overlay, boolean depth)
     {
         ShaderProgram library = BBSShaders.getPostFxLibraryProgram();
@@ -789,6 +991,16 @@ public class PostFxRenderer
         builder.vertex(-1, 1, 0).texture(0F, 1F).color(1F, 1F, 1F, 1F)/*$ nx*/.next()/**/;
 
         Bufs.draw(builder);
+    }
+
+    private static void set(ShaderProgram program, String name, Matrix4f matrix)
+    {
+        GlUniform uniform = program.getUniform(name);
+
+        if (uniform != null)
+        {
+            uniform.set(matrix);
+        }
     }
 
     private static void set(ShaderProgram program, String name, float... values)

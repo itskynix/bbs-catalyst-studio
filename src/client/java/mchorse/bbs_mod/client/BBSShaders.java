@@ -25,6 +25,7 @@ public class BBSShaders
     private static ShaderProgram pixelArtTextIntensity;
     private static ShaderProgram postFx;
     private static ShaderProgram postFxLibrary;
+    private static ShaderProgram postFxVolume;
     private static ShaderProgram decay;
     private static ShaderProgram recapOutline;
     private static ShaderProgram formGlow;
@@ -53,9 +54,11 @@ public class BBSShaders
         if (pixelArtTextIntensity != null) pixelArtTextIntensity.close();
         if (postFx != null) postFx.close();
         if (postFxLibrary != null) postFxLibrary.close();
+        if (postFxVolume != null) postFxVolume.close();
 
         postFx = null;
         postFxLibrary = null;
+        postFxVolume = null;
 
         if (pickerPreview != null) pickerPreview.close();
         if (pickerOutline != null) pickerOutline.close();
@@ -140,6 +143,16 @@ public class BBSShaders
             e.printStackTrace();
         }
 
+        try
+        {
+            postFxVolume = new ShaderProgram(new ProxyResourceFactory(MinecraftClient.getInstance().getResourceManager()), "postfx_volume", VertexFormats.POSITION_TEXTURE_COLOR);
+        }
+        catch (Throwable e)
+        {
+            System.err.println("[BBS] Shader 'postfx_volume' failed to compile or link; post-process volumes that change only their inside draw nothing. Reason: " + e.getMessage());
+            e.printStackTrace();
+        }
+
         if (recapOutline != null) recapOutline.close();
 
         recapOutline = null;
@@ -221,6 +234,11 @@ public class BBSShaders
         return postFxLibrary;
     }
 
+    public static ShaderProgram getPostFxVolumeProgram()
+    {
+        return postFxVolume;
+    }
+
     public static ShaderProgram getPostFxProgram()
     {
         return postFx;
@@ -296,7 +314,7 @@ public class BBSShaders
         return pickerModels;
     }
 
-    private static class ProxyResourceFactory implements ResourceFactory
+    static class ProxyResourceFactory implements ResourceFactory
     {
         private ResourceManager manager;
 

@@ -17,7 +17,9 @@ import mchorse.bbs_mod.blocks.ModelBlock;
 import mchorse.bbs_mod.blocks.entities.ModelProperties;
 import mchorse.bbs_mod.camera.clips.ClipFactoryData;
 import mchorse.bbs_mod.camera.clips.misc.AudioClientClip;
+import mchorse.bbs_mod.camera.clips.fx.ScreenShaderGraphClip;
 import mchorse.bbs_mod.camera.clips.misc.CurveClientClip;
+import mchorse.bbs_mod.utils.iris.ShaderCurves;
 import mchorse.bbs_mod.camera.clips.misc.TrackerClientClip;
 import mchorse.bbs_mod.camera.clips.misc.VideoClientClip;
 import mchorse.bbs_mod.fonts.FontManager;
@@ -663,6 +665,8 @@ public class BBSModClient implements ClientModInitializer
             .register(Link.bbs("actor_eye"), mchorse.bbs_mod.camera.clips.misc.ActorEyeClientClip.class, new ClipFactoryData(Icons.CLIP_ACTOR_EYE, 0x2fa8a0))
             .register(Link.bbs("curve"), CurveClientClip.class, new ClipFactoryData(Icons.CLIP_CURVE, 0xff1493));
 
+        ScreenShaderGraphClip.optionConsumer = ShaderCurves::setValue;
+
         FormUtilsClient.setup();
         BBSMod.events.post(new RegisterFormRenderersEvent());
 
@@ -809,6 +813,7 @@ public class BBSModClient implements ClientModInitializer
 
             mchorse.bbs_mod.recap.RecapOverlays.composite();
 
+            mchorse.bbs_mod.forms.renderers.PostProcessFormRenderer.captureView(context.projectionMatrix(), mchorse.bbs_mod.utils.WorldViewCompat.view(context));
             BBSRendering.captureWobbleDepth();
 
             mchorse.bbs_mod.forms.renderers.AudioFormRenderer.flushRipples();

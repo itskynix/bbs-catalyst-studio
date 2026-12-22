@@ -9,8 +9,11 @@ import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.clips.UIPostEffectPicker;
 import mchorse.bbs_mod.ui.film.clips.pov.UIPovEntryList;
+import mchorse.bbs_mod.ui.film.shadergraph.UIShaderGraphEditor;
+import mchorse.bbs_mod.ui.film.shadergraph.UIShaderGraphOverlay;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
@@ -37,6 +40,7 @@ public class UIPostProcessFormPanel extends UIFormPanel<PostProcessForm>
     private final UITrackpad[] params = new UITrackpad[PostEffectStack.PARAMS];
     private final UILabel colorLabel;
     private final UIColor color;
+    private final UIButton graph;
 
     public UIPostProcessFormPanel(UIForm editor)
     {
@@ -60,20 +64,28 @@ public class UIPostProcessFormPanel extends UIFormPanel<PostProcessForm>
 
         UIToggle unbound = UIValues.toggle(UIKeys.FORMS_POST_VOLUME_UNBOUND, () -> this.form.unbound);
         unbound.tooltip(UIKeys.FORMS_POST_VOLUME_UNBOUND_TOOLTIP);
+        UIToggle insideOnly = UIValues.toggle(UIKeys.FORMS_POST_VOLUME_INSIDE_ONLY, () -> this.form.insideOnly);
+        insideOnly.tooltip(UIKeys.FORMS_POST_VOLUME_INSIDE_ONLY_TOOLTIP);
         UIToggle guides = UIValues.toggle(UIKeys.FORMS_POST_VOLUME_GUIDES, () -> this.form.showGuides);
         guides.tooltip(UIKeys.FORMS_POST_VOLUME_GUIDES_TOOLTIP);
 
         this.list = new UIPovEntryList<>(this::layerLabel, (l) -> this.pick(l.isEmpty() ? null : l.get(0)));
         this.list.background();
         this.list.h(16 * 6);
-        this.list.context((menu) -> menu.action(Icons.ADD, UIKeys.POST_FX_ADD, this::openPicker));
+        this.list.context((menu) ->
+        {
+            menu.action(Icons.ADD, UIKeys.POST_FX_ADD, this::openPicker);
+            menu.action(Icons.SHADER_GRAPH, UIKeys.FORMS_POST_VOLUME_ADD_GRAPH, this::addGraph);
+        });
 
         UIIcon add = new UIIcon(Icons.ADD, (b) -> this.openPicker());
+        UIIcon addGraph = new UIIcon(Icons.SHADER_GRAPH, (b) -> this.addGraph());
         UIIcon remove = new UIIcon(Icons.REMOVE, (b) -> this.withPicked((layer) -> this.form.stack.remove(layer)));
         UIIcon up = new UIIcon(Icons.MOVE_UP, (b) -> this.withPicked((layer) -> this.form.stack.move(layer, -1)));
         UIIcon down = new UIIcon(Icons.MOVE_DOWN, (b) -> this.withPicked((layer) -> this.form.stack.move(layer, 1)));
 
         add.tooltip(UIKeys.POST_FX_ADD);
+        addGraph.tooltip(UIKeys.FORMS_POST_VOLUME_ADD_GRAPH);
         remove.tooltip(UIKeys.POST_FX_REMOVE);
         up.tooltip(UIKeys.POST_FX_MOVE_UP);
         down.tooltip(UIKeys.POST_FX_MOVE_DOWN);
@@ -132,7 +144,9 @@ public class UIPostProcessFormPanel extends UIFormPanel<PostProcessForm>
             }
         });
 
-        column.add(this.colorLabel, this.color);
+        this.graph = new UIButton(UIShaderGraphEditor.key("open_graph"), (b) -> this.openGraph());
+
+        column.add(this.colorLabel, this.color, this.graph);
         this.fields = column;
 
         this.options.add(
@@ -141,12 +155,13 @@ public class UIPostProcessFormPanel extends UIFormPanel<PostProcessForm>
             UI.labelRow(UIKeys.VIDEO_SETTINGS_HEIGHT, height),
             UI.labelRow(UIKeys.FORMS_POST_VOLUME_BLEND, blend),
             unbound,
+            insideOnly,
             UI.label(UIKeys.FORMS_POST_VOLUME_MIX).marginTop(UIConstants.SECTION_GAP),
             UI.labelRow(UIKeys.FORMS_POST_VOLUME_INTENSITY, intensity),
             UI.labelRow(UIKeys.FORMS_POST_VOLUME_PRIORITY, priority),
             guides,
             UI.label(UIKeys.POST_FX_STACK).marginTop(UIConstants.SECTION_GAP),
-            UI.row(add, remove, up, down),
+            UI.row(add, addGraph, remove, up, down),
             this.list,
             this.empty,
             this.fields
@@ -161,17 +176,66 @@ public class UIPostProcessFormPanel extends UIFormPanel<PostProcessForm>
     private String layerLabel(PostEffectStack.Layer layer)
     {
         PostEffect effect = PostEffect.get(layer.effect.get());
-        String name = effect == null ? layer.effect.get() : UIPostEffectPicker.effectName(effect).get();
+        String name = layer.isGraph() ? UIKeys.FORMS_POST_VOLUME_GRAPH.get() : effect == null ? layer.effect.get() : UIPostEffectPicker.effectName(effect).get();
 
         return layer.enabled.get() ? name : "- " + name;
     }
 
+    private boolean isFull()
+    {
+        if (this.form.stack.getAllTyped().size() < PostProcessForm.SLOTS)
+        {
+            return false;
+        }
+
+        this.getContext().notifyError(UIKeys.FORMS_POST_VOLUME_FULL);
+
+        return true;
+    }
+
+    private void addGraph()
+    {
+        if (this.isFull())
+        {
+            return;
+        }
+
+        PostEffectStack.Layer layer = this.form.addGraph();
+
+        this.refresh();
+
+        if (layer != null)
+        {
+            this.list.setCurrentScroll(layer);
+            this.pick(layer);
+            this.openGraph();
+        }
+    }
+
+    private void openGraph()
+    {
+        PostEffectStack.Layer picked = this.picked();
+
+        if (picked == null || !picked.isGraph())
+        {
+            return;
+        }
+
+        PostProcessForm form = this.form;
+        int slot = picked.slot.get();
+
+        UIOverlay.addOverlay(this.getContext(), new UIShaderGraphOverlay(UIKeys.FORMS_POST_VOLUME_GRAPH, () ->
+        {
+            PostEffectStack.Layer layer = form.layerInSlot(slot);
+
+            return layer == null || !layer.isGraph() ? null : layer.graph;
+        }), 0.9F, 0.85F);
+    }
+
     private void openPicker()
     {
-        if (this.form.stack.getAllTyped().size() >= PostProcessForm.SLOTS)
+        if (this.isFull())
         {
-            this.getContext().notifyError(UIKeys.FORMS_POST_VOLUME_FULL);
-
             return;
         }
 
@@ -219,13 +283,16 @@ public class UIPostProcessFormPanel extends UIFormPanel<PostProcessForm>
     {
         PostEffect effect = layer == null ? null : PostEffect.get(layer.effect.get());
 
-        this.fields.setVisible(effect != null);
+        boolean graph = layer != null && layer.isGraph();
 
-        if (effect != null)
+        this.fields.setVisible(effect != null || graph);
+        this.graph.setVisible(graph);
+
+        if (effect != null || graph)
         {
             for (int i = 0; i < PostEffectStack.PARAMS; i++)
             {
-                boolean has = i < effect.params.length;
+                boolean has = effect != null && i < effect.params.length;
 
                 this.paramLabels[i].setVisible(has);
                 this.params[i].setVisible(has);
@@ -239,8 +306,8 @@ public class UIPostProcessFormPanel extends UIFormPanel<PostProcessForm>
                 }
             }
 
-            this.colorLabel.setVisible(effect.hasColor());
-            this.color.setVisible(effect.hasColor());
+            this.colorLabel.setVisible(effect != null && effect.hasColor());
+            this.color.setVisible(effect != null && effect.hasColor());
         }
 
         if (this.options.hasParent())
