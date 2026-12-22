@@ -22,11 +22,13 @@ public final class ActorEyeHands
     private ActorEyeHands()
     {}
 
+    public static final double HAND_FOV = 70D;
+
     private static final float HAND_DEPTH = 0.125F;
 
     public static Matrix4f handProjection()
     {
-        Matrix4f basic = MinecraftClient.getInstance().gameRenderer.getBasicProjectionMatrix(70D);
+        Matrix4f basic = MinecraftClient.getInstance().gameRenderer.getBasicProjectionMatrix(HAND_FOV);
 
         return new Matrix4f().scale(1F, 1F, HAND_DEPTH).mul(basic);
     }

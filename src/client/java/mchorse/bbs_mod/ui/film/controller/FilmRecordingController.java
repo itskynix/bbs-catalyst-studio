@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.utils.TimeUtils;
 import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.film.MicrophoneTake;
 import mchorse.bbs_mod.film.replays.MultiTrackReplaySession;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.film.replays.Replay;
@@ -11,6 +12,7 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.film.audio.UIMicrophoneOverlayPanel;
 import mchorse.bbs_mod.ui.film.replays.UIRangeRecording;
 import mchorse.bbs_mod.ui.film.replays.UIRecordOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
@@ -33,6 +35,8 @@ public class FilmRecordingController
     private int recordingCountdown;
     private List<String> recordingGroups;
     private BaseType recordingOld;
+    private boolean useMicrophone;
+    private MicrophoneTake microphone;
     private final mchorse.bbs_mod.film.SaccadeRecorder saccades = new mchorse.bbs_mod.film.SaccadeRecorder();
 
     public FilmRecordingController(UIFilmController controller)
@@ -58,6 +62,29 @@ public class FilmRecordingController
     public List<String> getRecordingGroups()
     {
         return this.recordingGroups;
+    }
+
+    public boolean isMicrophoneActive()
+    {
+        return this.microphone != null && this.microphone.isActive();
+    }
+
+    public void finishMicrophone()
+    {
+        if (this.microphone != null)
+        {
+            this.microphone.stop();
+            this.microphone = null;
+        }
+    }
+
+    private void askMicrophone(List<String> groups)
+    {
+        UIMicrophoneOverlayPanel.ask(this.controller.getContext(), (microphone) ->
+        {
+            this.useMicrophone = microphone;
+            this.startRecording(groups);
+        });
     }
 
     public void startRecording(List<String> groups)
@@ -86,6 +113,7 @@ public class FilmRecordingController
             if (index >= 0)
             {
                 BBSModClient.getFilms().startRecording(this.controller.panel.getData(), index, this.controller.panel.getCursor(), true);
+                BBSModClient.getFilms().attachMicrophone(this.useMicrophone);
             }
 
             return;
@@ -95,6 +123,7 @@ public class FilmRecordingController
         {
             MinecraftClient.getInstance().setScreen(null);
             MultiTrackReplaySession.start(this.controller.panel.getData(), this.controller.panel.getCursor());
+            BBSModClient.getFilms().attachMicrophone(this.useMicrophone);
             return;
         }
 
@@ -141,6 +170,11 @@ public class FilmRecordingController
 
         this.controller.toggleMousePointer(this.controller.getControlled() != null);
 
+        if (this.useMicrophone && this.recording)
+        {
+            this.microphone = MicrophoneTake.start(this.controller.panel.getData(), false);
+        }
+
         this.startPlayback();
     }
 
@@ -149,6 +183,11 @@ public class FilmRecordingController
         if (this.recordingCountdown <= 0 && !this.controller.panel.getRunner().isRunning())
         {
             this.controller.panel.togglePlayback();
+        }
+
+        if (this.recordingCountdown <= 0 && this.microphone != null)
+        {
+            this.microphone.begin(this.controller.panel.getCursor());
         }
     }
 
@@ -161,6 +200,7 @@ public class FilmRecordingController
 
         this.recording = false;
         this.recordingGroups = null;
+        this.finishMicrophone();
 
         if (this.controller.getControlled() != null)
         {
@@ -227,7 +267,7 @@ public class FilmRecordingController
         UIRecordOverlayPanel overlay = new UIRecordOverlayPanel(
             UIKeys.FILM_CONTROLLER_RECORD_TITLE,
             UIKeys.FILM_CONTROLLER_RECORD_DESCRIPTION,
-            this::startRecording
+            this::askMicrophone
         );
         UIIcon icon = new UIIcon(Icons.UPLOAD, (b) -> overlay.submit(Arrays.asList("outside")));
 

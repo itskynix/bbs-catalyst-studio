@@ -53,6 +53,11 @@ public class FilmControllerHud
                 c.batcher.icon(Icons.SPHERE, Colors.RED | Colors.A100, block.x, block.y);
                 c.batcher.text(tally, block.x + iconW + PreviewHud.GAP, block.my() - textY, Colors.WHITE, true);
             });
+
+            if (this.controller.isMicrophoneActive())
+            {
+                hud.icon(context, PreviewHud.Anchor.TOP_LEFT, Icons.MICROPHONE, Colors.RED | Colors.A100);
+            }
         }
 
         if (BBSSettings.editorLoop.get())

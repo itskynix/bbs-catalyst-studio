@@ -107,6 +107,7 @@
         "iris.ShaderPackMixin",
         "iris.IrisMixin",
         "iris.IrisInvoker",
+        "iris.RenderTargetsMixin",
         "iris.HandRendererMixin",
         "iris.SliderElementWidgetMixin",
         "iris.StringElementWidgetInvoker",

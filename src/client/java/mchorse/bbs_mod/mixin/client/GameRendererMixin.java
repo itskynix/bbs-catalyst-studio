@@ -8,6 +8,8 @@ import mchorse.bbs_mod.camera.controller.CameraController;
 import mchorse.bbs_mod.camera.controller.ICameraController;
 import mchorse.bbs_mod.camera.controller.PlayCameraController;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.IrisHandPass;
+import mchorse.bbs_mod.film.eye.ActorEyeHands;
 import mchorse.bbs_mod.client.PixelArt;
 import mchorse.bbs_mod.items.GunZoom;
 import net.minecraft.client.MinecraftClient;
@@ -55,7 +57,7 @@ public abstract class GameRendererMixin
 
         if (controller.getCurrent() != null && !BBSRendering.isIrisShadowPass())
         {
-            info.setReturnValue(controller.getFOV());
+            info.setReturnValue(IrisHandPass.isPass() ? ActorEyeHands.HAND_FOV : controller.getFOV());
         }
     }
 
@@ -89,7 +91,7 @@ public abstract class GameRendererMixin
             return;
         }
 
-        if (mchorse.bbs_mod.film.eye.ActorEyeHands.render(camera, tickDelta))
+        if (ActorEyeHands.render(camera, tickDelta))
         {
             info.cancel();
 

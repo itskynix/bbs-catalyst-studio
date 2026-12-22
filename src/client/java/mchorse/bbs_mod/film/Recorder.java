@@ -81,6 +81,7 @@ public class Recorder extends WorldFilmController
     public Vector3d lastPosition;
     public Vector4f lastRotation;
 
+    public MicrophoneTake microphone;
     public int countdown;
     public final int initialTick;
     public UIRangeRecording rangeRecording;
@@ -250,6 +251,11 @@ public class Recorder extends WorldFilmController
 
             this.captureMobs(player);
             this.startRecording();
+
+            if (this.microphone != null)
+            {
+                this.microphone.begin(this.tick);
+            }
         }
 
         if (this.isPreRolling())
@@ -413,6 +419,11 @@ public class Recorder extends WorldFilmController
     public void shutdown()
     {
         this.worldChanges.stop();
+
+        if (this.microphone != null)
+        {
+            this.microphone.cancel();
+        }
 
         Vector3d pos = this.rangeOrigin == null ? this.lastPosition : this.rangeOrigin;
 

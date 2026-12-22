@@ -22,6 +22,11 @@ public class IrisHandPass
         return (solid || translucent) && !drawing;
     }
 
+    public static boolean isPass()
+    {
+        return solid || translucent;
+    }
+
     public static void setDrawing(boolean value)
     {
         drawing = value;

@@ -64,13 +64,14 @@ import mchorse.bbs_mod.ui.film.clips.UIClip;
 import mchorse.bbs_mod.ui.forms.editors.UIFormEditor;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIKeyframeFactory;
 import mchorse.bbs_mod.api.client.events.RegisterL10nEvent;
+import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.Films;
+import mchorse.bbs_mod.film.MicrophoneTake;
 import mchorse.bbs_mod.film.replays.MultiTakeSession;
 import mchorse.bbs_mod.film.replays.UIRadialReplayScreen;
 import mchorse.bbs_mod.film.replays.MultiTrackReplaySession;
 import net.minecraft.client.gui.screen.Screen;
 import mchorse.bbs_mod.film.Recorder;
-import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormCategories;
 import mchorse.bbs_mod.forms.FormPortals;
 import mchorse.bbs_mod.forms.categories.UserFormCategory;
@@ -101,6 +102,7 @@ import mchorse.bbs_mod.ui.dashboard.DashboardWarmup;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDashboardPanels;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.film.audio.UIMicrophoneOverlayPanel;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.model_blocks.UIModelBlockEditorMenu;
@@ -829,7 +831,7 @@ public class BBSModClient implements ClientModInitializer
 
         net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, width, height) ->
         {
-            if (screen instanceof net.minecraft.client.gui.screen.GameMenuScreen && client.currentScreen == screen
+            if (screen instanceof net.minecraft.client.gui.screen.GameMenuScreen && client.currentScreen == screen && BBSSettings.recapPauseBar.get()
                 && !net.fabricmc.fabric.api.client.screen.v1.Screens.getButtons(screen).isEmpty())
             {
                 net.fabricmc.fabric.api.client.screen.v1.Screens.getButtons(screen).add(new mchorse.bbs_mod.recap.RecapPauseBar(width, height));
@@ -866,6 +868,7 @@ public class BBSModClient implements ClientModInitializer
                 sounds.deleteSounds();
             }
 
+            MicrophoneTake.cancelAll();
             films = new Films();
 
             ClientNetwork.resetHandshake();
@@ -1213,19 +1216,24 @@ public class BBSModClient implements ClientModInitializer
             }
             else
             {
+                Film film = panel.getData();
+                int index = film.replays.getList().indexOf(panel.replayEditor.getReplay());
+
                 if (Screen.hasShiftDown())
                 {
-                    MultiTrackReplaySession.start(panel.getData(), 0);
-                }
-                else
-                {
-                    Replay replay = panel.replayEditor.getReplay();
-                    int index = panel.getData().replays.getList().indexOf(replay);
-
-                    if (index >= 0)
+                    UIMicrophoneOverlayPanel.askInWorld((microphone) ->
                     {
-                        getFilms().startRecording(panel.getData(), index, 0);
-                    }
+                        MultiTrackReplaySession.start(film, 0);
+                        getFilms().attachMicrophone(microphone);
+                    });
+                }
+                else if (index >= 0)
+                {
+                    UIMicrophoneOverlayPanel.askInWorld((microphone) ->
+                    {
+                        getFilms().startRecording(film, index, 0);
+                        getFilms().attachMicrophone(microphone);
+                    });
                 }
             }
         }

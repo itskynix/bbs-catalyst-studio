@@ -279,6 +279,14 @@ public class Films
         }
     }
 
+    public void attachMicrophone(boolean microphone)
+    {
+        if (microphone && this.recorder != null && this.recorder.microphone == null)
+        {
+            this.recorder.microphone = MicrophoneTake.start(this.recorder.film, true);
+        }
+    }
+
     public MultiTrackRecorder startMultiTrackRecording(Film film, int tick)
     {
         Morph morph = Morph.getMorph(MinecraftClient.getInstance().player);
@@ -336,6 +344,11 @@ public class Films
                 recorder.shutdown();
                 range.finished(recorder);
                 return null;
+            }
+
+            if (recorder.microphone != null)
+            {
+                recorder.microphone.stop();
             }
 
             for (KeyframeChannel<?> channel : recorder.keyframes.getChannels())
@@ -571,6 +584,14 @@ public class Films
                 batcher2D.box(x, y + 17, x + Math.round(barW * progress), y + 19, Colors.RED | Colors.A100);
             }
             batcher2D.textShadow(label, x + 18, y + 4);
+
+            if (recorder.microphone != null && recorder.microphone.isActive())
+            {
+                int micX = x + 18 + w + 5;
+
+                batcher2D.box(micX, y, micX + 16, y + 16, Colors.A50);
+                batcher2D.icon(Icons.MICROPHONE, dot | Colors.A100, micX, y);
+            }
 
             if (BBSSettings.audioWaveformVisibleInPreview.get())
             {

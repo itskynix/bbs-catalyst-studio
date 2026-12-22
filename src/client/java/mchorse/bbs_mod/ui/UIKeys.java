@@ -733,6 +733,13 @@ public class UIKeys
     public static final IKey WORLD_TIMELINE_MENU_ADDON_MTR = L10n.lang("bbs.ui.world.menu.addon_mtr");
     public static final IKey WORLD_TIMELINE_MENU_EMPTY = L10n.lang("bbs.ui.world.menu.empty");
     public static final IKey WORLD_TIMELINE_PANEL_CHANGES = L10n.lang("bbs.ui.world.panel.changes");
+    public static final IKey FILM_MICROPHONE_TITLE = L10n.lang("bbs.ui.film.microphone.title");
+    public static final IKey FILM_MICROPHONE_QUESTION = L10n.lang("bbs.ui.film.microphone.question");
+    public static final IKey FILM_MICROPHONE_YES = L10n.lang("bbs.ui.film.microphone.yes");
+    public static final IKey FILM_MICROPHONE_NO = L10n.lang("bbs.ui.film.microphone.no");
+    public static final IKey FILM_MICROPHONE_REMEMBER = L10n.lang("bbs.ui.film.microphone.remember");
+    public static final IKey FILM_MICROPHONE_ADDED = L10n.lang("bbs.ui.film.microphone.added");
+    public static final IKey FILM_MICROPHONE_FAILED = L10n.lang("bbs.ui.film.microphone.failed");
     public static final IKey FILM_RECORDING = L10n.lang("bbs.ui.film.recording");
     public static final IKey FILM_RENDER_AUDIO = L10n.lang("bbs.ui.film.render_audio");
     public static final IKey FILM_RENDER_AUDIO_ERROR = L10n.lang("bbs.ui.film.render_audio.error");
