@@ -871,6 +871,11 @@ public class UIFlowGraph extends UIElement
             };
         }
 
+        if (type.kind.shader() && !node.param("name").isEmpty())
+        {
+            return node.param("name");
+        }
+
         return UIFlowSearch.name(type);
     }
 

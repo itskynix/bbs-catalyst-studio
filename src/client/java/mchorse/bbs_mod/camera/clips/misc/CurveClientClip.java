@@ -66,21 +66,9 @@ public class CurveClientClip extends CurveClip
 
         for (KeyframeChannel<Double> channel : this.channels.getChannels())
         {
-            if (channel.isEmpty())
+            if (!channel.isEmpty())
             {
-                continue;
-            }
-
-            String id = channel.getId();
-
-            if (id.startsWith(SHADER_CURVES_PREFIX))
-            {
-                ShaderCurves.ShaderVariable variable = ShaderCurves.variableMap.get(id.substring(SHADER_CURVES_PREFIX.length()));
-
-                if (variable != null)
-                {
-                    variable.value = channel.interpolate(context.relativeTick + context.transition).floatValue();
-                }
+                ShaderCurves.setValue(channel.getId(), channel.interpolate(context.relativeTick + context.transition));
             }
         }
     }

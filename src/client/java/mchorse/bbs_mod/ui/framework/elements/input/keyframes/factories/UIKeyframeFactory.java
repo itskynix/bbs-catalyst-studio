@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories;
 
 import mchorse.bbs_mod.BBSSettings;
 
+import mchorse.bbs_mod.camera.clips.fx.ScreenShaderGraphClip;
 import mchorse.bbs_mod.camera.utils.TimeUtils;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -79,6 +80,7 @@ public abstract class UIKeyframeFactory<T> extends UIElement
 
         registerProperty("model", UIModelKeyframeFactory::new);
         registerProperty("targetActor", UITargetActorKeyframeFactory::new);
+        registerProperty(ScreenShaderGraphClip.PACK, UIShaderPackKeyframeFactory::new);
     }
 
     public static <T> void register(IKeyframeFactory<T> clazz, IUIKeyframeFactoryFactory<T> factory)
@@ -131,6 +133,11 @@ public abstract class UIKeyframeFactory<T> extends UIElement
         if (id.endsWith("targetActor") || id.equals("targetActor"))
         {
             return PROPERTIES.get("targetActor");
+        }
+
+        if (id.equals(ScreenShaderGraphClip.PACK))
+        {
+            return PROPERTIES.get(ScreenShaderGraphClip.PACK);
         }
 
         if (sheet.property == null)

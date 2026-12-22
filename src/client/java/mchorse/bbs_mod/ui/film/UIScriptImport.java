@@ -50,6 +50,7 @@ public final class UIScriptImport extends UIOverlayPanel
     private static File lastFile;
     private static volatile Path converter;
     private static String lastSeparator = "";
+    private static boolean voices = true;
     private final UITextbox separator = new UITextbox(8, value -> this.invalidateSource());
     private final UIFilmPanel panel;
     private final Film film;
@@ -150,7 +151,9 @@ public final class UIScriptImport extends UIOverlayPanel
 
         rate.setValue(this.speed);
         pause.setValue(this.gap / 20D);
-        UIElement settings = UI.row(UI.label(key("speed")), rate.w(56), UI.label(key("gap")), pause.w(56), this.apply);
+        UIToggle voice = new UIToggle(UIVoiceArrange.key("after"), voices, b -> voices = b.getValue());
+        voice.tooltip(UIVoiceArrange.key("after_tip"));
+        UIElement settings = UI.row(UI.label(key("speed")), rate.w(56), UI.label(key("gap")), pause.w(56), voice.w(170), this.apply);
         settings.relative(this.content).x(6).y(1F, -26).w(1F, -12).h(20);
         UIElement status = UI.label(() -> this.loading ? key("loading").get() : this.dirty ? key("changed").get() : this.summary);
         status.relative(this.content).x(7).y(1F, -51).w(1F, -14).h(20);
@@ -545,6 +548,11 @@ public final class UIScriptImport extends UIOverlayPanel
             this.panel.showPanel(this.panel.cameraEditor);
             this.panel.cameraEditor.clips.pickClip(additions.get(0));
             this.panel.getContext().notifySuccess(key("done").format(additions.size()));
+
+            if (voices)
+            {
+                UIVoiceArrange.open(this.panel);
+            }
         }
     }
 }

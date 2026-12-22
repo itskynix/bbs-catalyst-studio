@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.camera.clips.fx;
 
+import mchorse.bbs_mod.shadergraph.ShaderGraphFrame;
+
 public class FxOverlay
 {
     public static final int GRADE = 1;
@@ -30,10 +32,14 @@ public class FxOverlay
 
     public static final int LIBRARY = 30;
 
+    public static final int SHADER_GRAPH = 40;
+
     public static final int PARAMS = 24;
 
     public final int kind;
     public final float[] params = new float[PARAMS];
+
+    public ShaderGraphFrame graph;
 
     public FxOverlay(int kind)
     {

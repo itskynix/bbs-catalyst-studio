@@ -106,6 +106,7 @@
         "iris.JcppProcessorMixin",
         "iris.ShaderPackMixin",
         "iris.IrisMixin",
+        "iris.IrisInvoker",
         "iris.HandRendererMixin",
         "iris.SliderElementWidgetMixin",
         "iris.StringElementWidgetInvoker",

@@ -6,6 +6,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.camera.clips.CameraClipContext;
+import mchorse.bbs_mod.camera.clips.fx.ScreenShaderGraphClip;
 import mchorse.bbs_mod.camera.clips.misc.CurveClip;
 import mchorse.bbs_mod.camera.controller.CameraWorkCameraController;
 import mchorse.bbs_mod.camera.controller.PlayCameraController;
@@ -38,6 +39,7 @@ import mchorse.bbs_mod.utils.profiler.BBSProfiler;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.iris.IrisUtils;
 import mchorse.bbs_mod.utils.iris.ShaderCurves;
+import mchorse.bbs_mod.utils.iris.ShaderPackDirector;
 import mchorse.bbs_mod.utils.sodium.SodiumUtils;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.fabricmc.fabric.impl.client.rendering.WorldRenderContextImpl;
@@ -845,6 +847,17 @@ public class BBSRendering
             }
         }
 
+        if (canRender || !recording)
+        {
+            String pack = getCurveValue(ScreenShaderGraphClip.PACK, ScreenShaderGraphClip::getPacks);
+            boolean scrubbing = UIScreen.getCurrentMenu() instanceof UIDashboard dashboard && dashboard.getPanels().panel instanceof UIFilmPanel panel && !panel.isRunning();
+
+            if (!ShaderPackDirector.update(pack, recording || !scrubbing, recording))
+            {
+                recording = false;
+            }
+        }
+
         boolean needsExportFrame = pendingExportResolutionAction != null || recording;
 
         if (needsExportFrame && canRender)
@@ -1124,6 +1137,16 @@ public class BBSRendering
         float far = renderer.getFarPlaneDistance();
 
         return new Matrix4f().setOrtho(-halfWidth, halfWidth, -halfHeight, halfHeight, near, far);
+    }
+
+    public static boolean isIrisLoaded()
+    {
+        return iris;
+    }
+
+    public static float getSunPathRotation()
+    {
+        return iris && IrisUtils.isShaderPackEnabled() ? IrisUtils.getSunPathRotation() : 0F;
     }
 
     public static boolean isIrisShadersEnabled()

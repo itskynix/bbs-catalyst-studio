@@ -15,7 +15,10 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.PostProcessForm;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.physics.forms.FormTreeWalk;
+import mchorse.bbs_mod.shadergraph.ShaderGraphCode;
+import mchorse.bbs_mod.shadergraph.ShaderGraphFrame;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
+import mchorse.bbs_mod.ui.film.PostFxRenderer;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.UIScreen;
@@ -28,6 +31,8 @@ import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.Vec3d;
+import org.joml.FrustumIntersection;
+import org.joml.Matrix4d;
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
@@ -41,11 +46,14 @@ import java.util.Map;
 
 public class PostProcessFormRenderer extends FormRenderer<PostProcessForm>
 {
-    private record Entry(PostProcessFormRenderer renderer, int priority, List<FxOverlay> overlays) {}
+    private record Entry(PostProcessFormRenderer renderer, int priority, PostFxRenderer.Volume volume) {}
 
     private static final List<Entry> QUEUE = new ArrayList<>();
     private static final List<Entry> PENDING = new ArrayList<>();
-    private static final List<FxOverlay> FLAT = new ArrayList<>();
+    private static final List<PostFxRenderer.Volume> FLAT = new ArrayList<>();
+
+    private static final Matrix4f PROJECTION = new Matrix4f();
+    private static final Matrix4f VIEW = new Matrix4f();
 
     private static final float GUIDE_R = 0.35F;
     private static final float GUIDE_G = 0.85F;
@@ -54,6 +62,12 @@ public class PostProcessFormRenderer extends FormRenderer<PostProcessForm>
     public PostProcessFormRenderer(PostProcessForm form)
     {
         super(form);
+    }
+
+    public static void captureView(Matrix4f projection, Matrix4f view)
+    {
+        PROJECTION.set(projection);
+        VIEW.set(view).setTranslation(0F, 0F, 0F);
     }
 
     public static void clearQueue()
@@ -130,7 +144,7 @@ public class PostProcessFormRenderer extends FormRenderer<PostProcessForm>
 
             if (form instanceof PostProcessForm volume && volume.unbound.get() && FormUtilsClient.getRenderer(form) instanceof PostProcessFormRenderer renderer)
             {
-                renderer.queue(QUEUE, 1F, transition);
+                renderer.queue(QUEUE, null, transition);
             }
 
             return true;
@@ -141,9 +155,14 @@ public class PostProcessFormRenderer extends FormRenderer<PostProcessForm>
     {
         for (Entry entry : QUEUE)
         {
-            for (FxOverlay overlay : entry.overlays)
+            if (entry.volume.box() != null)
             {
-                if (overlay.params[10] > 0.5F)
+                return true;
+            }
+
+            for (FxOverlay overlay : entry.volume.overlays())
+            {
+                if (overlay.graph == null ? overlay.params[10] > 0.5F : overlay.graph.code().depth())
                 {
                     return true;
                 }
@@ -165,12 +184,28 @@ public class PostProcessFormRenderer extends FormRenderer<PostProcessForm>
 
         for (Entry entry : QUEUE)
         {
-            FLAT.addAll(entry.overlays);
+            PostFxRenderer.Volume volume = entry.volume;
+
+            if (volume.box() == null || isOnScreen(volume.box()))
+            {
+                FLAT.add(volume);
+            }
         }
 
         QUEUE.clear();
-        mchorse.bbs_mod.ui.film.PostFxRenderer.renderVolumes(FLAT);
+        PostFxRenderer.renderVolumes(FLAT, new Matrix4f(new Matrix4d(PROJECTION).mul(new Matrix4d(VIEW)).invert()));
         FLAT.clear();
+    }
+
+    private static boolean isOnScreen(PostFxRenderer.Box box)
+    {
+        Vector3f scale = box.toWorld().getScale(new Vector3f());
+        float margin = box.blend() / Math.max(Math.min(scale.x, Math.min(scale.y, scale.z)), 1.0E-4F);
+
+        return new FrustumIntersection(new Matrix4f(PROJECTION).mul(VIEW).mul(box.toWorld())).testAab(
+            -box.halfWidth() - margin, -margin, -box.halfLength() - margin,
+            box.halfWidth() + margin, box.height() + margin, box.halfLength() + margin
+        );
     }
 
     @Override
@@ -208,7 +243,7 @@ public class PostProcessFormRenderer extends FormRenderer<PostProcessForm>
         {
             if (context.modelRenderer && previewsWorld())
             {
-                this.queue(PENDING, this.weight(new Matrix4f(context.stack.peek().getPositionMatrix())), context.getTransition());
+                this.queue(PENDING, new Matrix4f(VIEW).invert().mul(context.stack.peek().getPositionMatrix()), context.getTransition());
             }
 
             if (this.form.showGuides.get())
@@ -246,12 +281,20 @@ public class PostProcessFormRenderer extends FormRenderer<PostProcessForm>
 
     private void queue(FormRenderingContext context)
     {
-        this.queue(QUEUE, this.weight(this.relativeToEye(context)), context.getTransition());
+        this.queue(QUEUE, this.relativeToEye(context), context.getTransition());
     }
 
-    private void queue(List<Entry> target, float cameraWeight, float transition)
+    private void queue(List<Entry> target, Matrix4f relative, float transition)
     {
-        float weight = cameraWeight * this.form.intensity.get();
+        boolean everywhere = this.form.unbound.get();
+        boolean inside = !everywhere && this.form.insideOnly.get();
+
+        if (inside && Math.abs(relative.determinant()) < 1.0E-9F)
+        {
+            return;
+        }
+
+        float weight = (everywhere || inside ? 1F : this.weight(relative)) * this.form.intensity.get();
 
         if (weight <= 0.001F || this.form.stack.getAllTyped().isEmpty())
         {
@@ -275,7 +318,7 @@ public class PostProcessFormRenderer extends FormRenderer<PostProcessForm>
             int slot = layer.slot.get();
             PostEffect effect = PostEffect.get(layer.effect.get());
 
-            if (!layer.enabled.get() || effect == null || slot < 0 || slot >= PostProcessForm.SLOTS)
+            if (!layer.enabled.get() || (effect == null && !layer.isGraph()) || slot < 0 || slot >= PostProcessForm.SLOTS)
             {
                 continue;
             }
@@ -284,6 +327,18 @@ public class PostProcessFormRenderer extends FormRenderer<PostProcessForm>
 
             if (intensity <= 0.001D)
             {
+                continue;
+            }
+
+            if (effect == null)
+            {
+                FxOverlay graph = this.graphOverlay(layer, slot, seconds, (float) intensity);
+
+                if (graph != null)
+                {
+                    overlays.add(graph);
+                }
+
                 continue;
             }
 
@@ -304,8 +359,41 @@ public class PostProcessFormRenderer extends FormRenderer<PostProcessForm>
 
         if (!overlays.isEmpty())
         {
-            target.add(new Entry(this, this.form.priority.get(), overlays));
+            PostFxRenderer.Box box = !inside ? null : new PostFxRenderer.Box(
+                relative,
+                Math.max(0.5F, this.form.width.get()) / 2F,
+                Math.max(0.5F, this.form.height.get()),
+                Math.max(0.5F, this.form.length.get()) / 2F,
+                Math.max(0F, this.form.blendRadius.get())
+            );
+
+            target.add(new Entry(this, this.form.priority.get(), new PostFxRenderer.Volume(overlays, box)));
         }
+    }
+
+    private FxOverlay graphOverlay(PostEffectStack.Layer layer, int slot, float seconds, float intensity)
+    {
+        ShaderGraphCode code = layer.graph.getCode();
+
+        if (code.source() == null)
+        {
+            return null;
+        }
+
+        float[][] values = new float[code.parameters().size()][];
+
+        for (int i = 0; i < values.length; i++)
+        {
+            ShaderGraphCode.Parameter parameter = code.parameters().get(i);
+
+            values[i] = this.form.graphValue(slot, parameter.node(), parameter.fallback());
+        }
+
+        FxOverlay overlay = new FxOverlay(FxOverlay.SHADER_GRAPH);
+
+        overlay.graph = new ShaderGraphFrame(code, values, seconds, intensity);
+
+        return overlay;
     }
 
     private Matrix4f relativeToEye(FormRenderingContext context)
@@ -330,11 +418,6 @@ public class PostProcessFormRenderer extends FormRenderer<PostProcessForm>
 
     private float weight(Matrix4f relative)
     {
-        if (this.form.unbound.get())
-        {
-            return 1F;
-        }
-
         if (Math.abs(relative.determinant()) < 1.0E-9F)
         {
             return 0F;

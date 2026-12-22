@@ -17,6 +17,7 @@ public abstract class Clip extends ValueGroup
     public final ValueInt duration = new ValueInt("duration", 1, 1, Integer.MAX_VALUE);
     public final Envelope envelope = new Envelope("envelope");
     public final ValueBoolean scripted = new ValueBoolean("scripted", false);
+    public final ValueString link = new ValueString("link", "");
 
     public Clip()
     {
@@ -30,6 +31,8 @@ public abstract class Clip extends ValueGroup
         this.add(this.envelope);
         this.scripted.invisible();
         this.add(this.scripted);
+        this.link.invisible();
+        this.add(this.link);
     }
 
     public boolean isGlobal()

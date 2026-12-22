@@ -56,6 +56,8 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.factory.IFactory;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.presets.PresetManager;
+import mchorse.bbs_mod.l10n.L10n;
+import mchorse.bbs_mod.settings.values.IValueListener;
 import org.joml.Vector3i;
 import org.lwjgl.glfw.GLFW;
 
@@ -70,6 +72,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.UUID;
 
 public class UIClips extends UITimelineCanvas
 {
@@ -187,6 +190,16 @@ public class UIClips extends UITimelineCanvas
                 menu.action(Icons.SHIFT_TO, UIKeys.CAMERA_TIMELINE_CONTEXT_SHIFT_DURATION, this::shiftDurationToCursor);
 
                 List<Clip> selectedClips = this.getClipsFromSelection();
+
+                if (selectedClips.size() > 1)
+                {
+                    menu.action(Icons.LINK, L10n.lang("bbs.ui.camera.timeline.context.link"), () -> this.linkSelected(true));
+                }
+
+                if (selectedClips.stream().anyMatch((c) -> !c.link.get().isEmpty()))
+                {
+                    menu.action(Icons.CLOSE, L10n.lang("bbs.ui.camera.timeline.context.unlink"), () -> this.linkSelected(false));
+                }
 
                 if (selectedClips.isEmpty() && this.delegate.getClip() != null)
                 {
@@ -541,6 +554,8 @@ public class UIClips extends UITimelineCanvas
 
                 newClips.add(clip);
             }
+
+            relink(newClips);
 
             for (Clip clip : newClips)
             {
@@ -1188,6 +1203,57 @@ public class UIClips extends UITimelineCanvas
             this.selection.remove((Integer) index);
             this.selection.add(index);
         }
+    }
+
+    private void addLinked(Clip clip)
+    {
+        String link = clip.link.get();
+
+        if (link.isEmpty())
+        {
+            return;
+        }
+
+        for (Clip other : this.clips.get())
+        {
+            if (other != clip && link.equals(other.link.get()))
+            {
+                this.addSelected(other);
+            }
+        }
+
+        this.addSelected(clip);
+    }
+
+    public static void relink(List<Clip> clips)
+    {
+        Map<String, String> fresh = new HashMap<>();
+
+        for (Clip clip : clips)
+        {
+            String link = clip.link.get();
+
+            if (!link.isEmpty())
+            {
+                clip.link.set(fresh.computeIfAbsent(link, k -> UUID.randomUUID().toString()));
+            }
+        }
+    }
+
+    private void linkSelected(boolean link)
+    {
+        List<Clip> selected = this.getClipsFromSelection();
+        String id = link ? UUID.randomUUID().toString() : "";
+
+        this.clips.preNotify(IValueListener.FLAG_UNMERGEABLE);
+
+        for (Clip clip : selected)
+        {
+            clip.link.set(id);
+        }
+
+        this.clips.postNotify(IValueListener.FLAG_UNMERGEABLE);
+        UIUtils.playClick();
     }
 
     public boolean hasSelected(int clip)
@@ -1867,6 +1933,11 @@ public class UIClips extends UITimelineCanvas
                         this.delegate.pickClip(clip);
                     }
 
+                    if (!alt)
+                    {
+                        this.addLinked(clip);
+                    }
+
                     if (this.isClipDoubleClick(clip, ctrl || shift || alt))
                     {
                         if (clip instanceof CompoundFxClip compound)
@@ -2300,6 +2371,13 @@ public class UIClips extends UITimelineCanvas
     }
 
     private void dragClips(int mouseX, int mouseY)
+    {
+        this.clips.preNotify(IValueListener.FLAG_BATCH | IValueListener.FLAG_UNMERGEABLE);
+        this.dragClipsBatched(mouseX, mouseY);
+        this.clips.postNotify(IValueListener.FLAG_BATCH | IValueListener.FLAG_UNMERGEABLE);
+    }
+
+    private void dragClipsBatched(int mouseX, int mouseY)
     {
         List<Clip> others = this.otherClips;
         int dx = this.fromGraphTick(mouseX) - this.fromGraphTick(this.initialX);

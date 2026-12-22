@@ -143,6 +143,7 @@ public class FlowTheme
             case "integer" -> 0xff2fc4a0;
             case "float" -> 0xff8bd84a;
             case "string" -> 0xffe85ad6;
+            case "vec2" -> 0xff57dbe6;
             case "vec3" -> 0xfff2ec8c;
             case "entity" -> 0xff3aa1e8;
             case "block" -> 0xffe8892c;

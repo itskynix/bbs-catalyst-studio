@@ -158,7 +158,7 @@ public abstract class UIClip <T extends Clip> extends UIElement
         register(mchorse.bbs_mod.camera.clips.fx.WorldWobbleClip.class, UIFxClips.UIWorldWobbleClip::new);
         register(mchorse.bbs_mod.camera.clips.fx.WorldBendClip.class, UIFxClips.UIWorldBendClip::new);
         register(mchorse.bbs_mod.camera.clips.fx.DebrisClip.class, UIFxClips.UIDebrisClip::new);
-        register(mchorse.bbs_mod.camera.clips.fx.ScreenShaderGraphClip.class, UIFxClips.UIScreenShaderGraphClip::new);
+        register(mchorse.bbs_mod.camera.clips.fx.ScreenShaderGraphClip.class, UIScreenShaderGraphClip::new);
         register(mchorse.bbs_mod.camera.clips.fx.CompoundFxClip.class, UICompoundFxClip::new);
         register(mchorse.bbs_mod.camera.clips.fx.TransformFxClip.class, UIFxClips.UITransformFxClip::new);
 

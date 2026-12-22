@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.utils.VideoRecorder;
+import mchorse.bbs_mod.utils.iris.ShaderPackDirector;
 import net.minecraft.client.render.RenderTickCounter;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -35,7 +36,7 @@ public class RenderTickCounterMixin
 
         if (videoRecorder.isRecording())
         {
-            if (mchorse.bbs_mod.recap.RecapWorldOverlay.takeHold())
+            if (mchorse.bbs_mod.recap.RecapWorldOverlay.takeHold() | ShaderPackDirector.takeHold())
             {
                 BBSRendering.canRender = true;
                 info.setReturnValue(0);
@@ -124,7 +125,7 @@ public class RenderTickCounterMixin
 
         if (videoRecorder.isRecording())
         {
-            if (mchorse.bbs_mod.recap.RecapWorldOverlay.takeHold())
+            if (mchorse.bbs_mod.recap.RecapWorldOverlay.takeHold() | ShaderPackDirector.takeHold())
             {
                 BBSRendering.canRender = true;
                 info.setReturnValue(0);

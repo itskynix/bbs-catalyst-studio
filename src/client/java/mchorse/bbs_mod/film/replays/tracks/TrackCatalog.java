@@ -226,9 +226,8 @@ public class TrackCatalog
             }
 
             BaseValueBasic property = FormUtils.getProperty(root, id.toKey());
-            IKey title = value instanceof mchorse.bbs_mod.forms.forms.PostProcessForm.SlotValue slot && form instanceof mchorse.bbs_mod.forms.forms.PostProcessForm volume
-                ? IKey.constant(volume.slotTrackName(slot))
-                : TrackStyle.label(id);
+            String effect = form instanceof mchorse.bbs_mod.forms.forms.PostProcessForm volume ? volume.effectTrackName(name) : null;
+            IKey title = effect == null ? TrackStyle.label(id) : IKey.constant(effect);
             TrackDescriptor track = new TrackDescriptor(id, channel, form, title,
                 TrackStyle.icon(name), TrackStyle.color(name), property);
 

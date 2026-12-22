@@ -282,6 +282,7 @@ public class BBSSettings {
 	public static ValueBoolean audioWaveformFilename;
 	public static ValueBoolean audioWaveformTime;
 	public static ValueBoolean audioWaveformPreviewCombined;
+	public static ValueBoolean audioVoiceGpu;
 
 	public static ValueString cdnUrl;
 	public static ValueString cdnToken;
@@ -983,6 +984,7 @@ public class BBSSettings {
 		audioWaveformFilename = builder.getBoolean("waveform_filename", false);
 		audioWaveformTime = builder.getBoolean("waveform_time", false);
 		audioWaveformPreviewCombined = builder.getBoolean("waveform_preview_combined", false);
+		audioVoiceGpu = builder.getBoolean("voice_gpu", false);
 
 		builder.category("model_blocks", Icons.BLOCK);
 		renderAllModelBlocks = builder.getBoolean("render_all", true);

@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.utils.iris;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.camera.clips.misc.CurveClip;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.utils.Pair;
 import net.irisshaders.iris.uniforms.custom.cached.CachedUniform;
@@ -302,6 +303,19 @@ public class ShaderCurves
         }
 
         return source.substring(0, nextNewLine + 1) + sb + source.substring(nextNewLine + 1);
+    }
+
+    public static void setValue(String id, double value)
+    {
+        if (id.startsWith(CurveClip.SHADER_CURVES_PREFIX))
+        {
+            ShaderVariable variable = variableMap.get(id.substring(CurveClip.SHADER_CURVES_PREFIX.length()));
+
+            if (variable != null)
+            {
+                variable.value = (float) value;
+            }
+        }
     }
 
     public static void addUniforms(List<CachedUniform> list)

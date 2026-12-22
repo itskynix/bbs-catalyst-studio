@@ -1199,6 +1199,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
         menu.action(Icons.SCENE_MARKER, UISceneMarkers.key("title"), () -> this.replayEditor.sceneMarkers.open());
         menu.action(Icons.CLIP_CHAT, UIScriptImport.key("title"), () -> UIScriptImport.open(this));
+        menu.action(Icons.SOUND, UIVoiceArrange.key("title"), () -> UIVoiceArrange.open(this));
         menu.action(Icons.CAMERA, UIKeys.FILM_SCREENSHOT, () -> this.preview.takeScreenshot());
         menu.action(Icons.REFRESH, UIKeys.FILM_RESET_REPLAYS, this.recorder.resetReplays, () -> this.recorder.resetReplays = !this.recorder.resetReplays);
         menu.action(Icons.FILM, UIKeys.CAMERA_TOOLTIPS_OPEN_VIDEOS, () -> this.recorder.openMovies());
