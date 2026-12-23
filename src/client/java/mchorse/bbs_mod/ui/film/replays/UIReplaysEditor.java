@@ -140,6 +140,7 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
     private UITimelineCategoryBar povBar;
     private final Map<PovPage, UIIcon> povButtons = new EnumMap<>(PovPage.class);
     private UIClipsPanel povActionTimeline;
+    private Clips povActions;
     private UIIcon povToggle;
     private UIIcon povActionsToggle;
     private UIIcon povBack;
@@ -705,10 +706,7 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
             this.replayProperties.setReplay(replay);
             this.filmPanel.actionEditor.setClips(replay == null ? null : replay.actions);
 
-            if (this.povActionTimeline != null)
-            {
-                this.povActionTimeline.setClips(ReplayPov.supports(replay) ? replay.pov.actions : null);
-            }
+            this.syncPovActions(true);
 
             this.updateChannelsList();
 
@@ -1219,16 +1217,19 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
                 slots.add(keyframes.offHand);
                 slots.add(pov.inventorySlots);
 
-                this.addPovSection(sheets, "layout", Icons.HOTBAR, Colors.YELLOW, List.of(pov.hudVisible, pov.statusBars, pov.crosshair, pov.gameMode));
+                this.addPovSection(sheets, "layout", Icons.HOTBAR, Colors.YELLOW, List.of(pov.hudVisible, pov.statusBars, pov.crosshair, pov.gameMode, pov.guiScale));
                 this.addPovSection(sheets, "cursor", Icons.POINTER, 0xb580ff, List.of(pov.cursorVisible, pov.cursorX, pov.cursorY, pov.cursorItem));
                 this.addPovSection(sheets, "slots", getIcon("item_slot_0"), Colors.ORANGE, slots);
                 this.addPovSection(sheets, "status", Icons.HEART, Colors.RED, List.of(pov.health, pov.maxHealth, pov.absorption, pov.hardcore,
-                    pov.armor, pov.hunger, pov.air, pov.mountHealth, pov.experience, pov.experienceLevel));
+                    pov.armor, pov.hunger, pov.saturation, pov.air, pov.mountHealth, pov.experience, pov.experienceLevel,
+                    pov.jumpBar, pov.jumpStrength, pov.jumpCooldown));
+                this.addPovSection(sheets, "attack", Icons.LIMB, 0xff66cc, List.of(pov.attackCharge, pov.attackReady));
+                this.addPovSection(sheets, "cooldowns", Icons.TIME, 0x40bfff, pov.cooldowns);
             }
             case HANDS ->
             {
                 this.addPovSection(sheets, "visibility", Icons.VISIBLE, Colors.GREEN, List.of(pov.rightHandVisible, pov.leftHandVisible));
-                this.addPovSection(sheets, "swing", Icons.LIMB, Colors.ORANGE, List.of(pov.rightSwing, pov.leftSwing, pov.mainEquip, pov.offhandEquip));
+                this.addPovSection(sheets, "swing", Icons.LIMB, Colors.ORANGE, List.of(pov.rightSwing, pov.leftSwing, pov.mainEquip, pov.offhandEquip, pov.riptide));
                 this.addPovSection(sheets, "bobbing", Icons.ARC, 0x40bfff, List.of(pov.bobPhase, pov.bobStrength));
                 this.addPovSection(sheets, "render", Icons.ORBIT, 0xb580ff, List.of(pov.renderPitch, pov.renderYaw));
                 this.addPovSection(sheets, "rig", Icons.POSE, 0xa45cff, PovRig.BONES.stream().map((bone) -> pov.rig.getBone(bone).animation).toList());
@@ -1236,7 +1237,7 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
             case VISION ->
             {
                 this.addPovSection(sheets, "eye", Icons.VISIBLE, 0x2fa8a0, List.of(pov.eyePitch, pov.eyeYaw, pov.eyeRoll, pov.eyeOffsetX, pov.eyeOffsetY, pov.eyeOffsetZ));
-                this.addPovSection(sheets, "lens", Icons.CAMERA, Colors.YELLOW, List.of(pov.fov));
+                this.addPovSection(sheets, "lens", Icons.CAMERA, Colors.YELLOW, List.of(pov.fov, pov.fovMultiplier));
                 this.addPovSection(sheets, "head", Icons.PLAYER, 0x40bfff, List.of(keyframes.pitch, keyframes.headYaw));
             }
         }
@@ -1271,11 +1272,15 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
         {
             case "hud_visible", "status_bars", "crosshair", "cursor_visible", "right_hand_visible", "left_hand_visible" -> true;
             case "game_mode" -> 0;
+            case "gui_scale" -> 2;
+            case "saturation" -> 5D;
             case "inventory_slots" -> mchorse.bbs_mod.film.pov.PovSlotSet.ofSize(27);
             case "health", "max_health", "hunger" -> 20D;
             case "air" -> 300D;
             case "fov" -> 70D;
-            case "bob_strength" -> 1D;
+            case "bob_strength", "fov_multiplier", "attack_charge" -> 1D;
+            case "jump_bar" -> true;
+            case "jump_cooldown", "attack_ready", "riptide" -> false;
             default -> key.startsWith("anim_") ? new mchorse.bbs_mod.utils.pose.Transform() : null;
         };
     }
@@ -1383,6 +1388,17 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
         this.add(povActionTimeline);
         this.bringBarToFront();
         this.updateTimelineModeVisibility();
+    }
+
+    private void syncPovActions(boolean force)
+    {
+        Clips clips = ReplayPov.supports(this.replay) ? this.replay.pov.actions : null;
+
+        if (this.povActionTimeline != null && (force || clips != this.povActions))
+        {
+            this.povActions = clips;
+            this.povActionTimeline.setClips(clips);
+        }
     }
 
     public boolean isPovMode()
@@ -1796,6 +1812,8 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
         {
             this.updateChannelsList();
         }
+
+        this.syncPovActions(false);
 
         boolean notEditing = this.keyframeEditor == null || !this.keyframeEditor.view.isEditing();
 

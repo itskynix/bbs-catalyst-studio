@@ -20,7 +20,7 @@ public class SimpleOptionMixin
 
         if (MinecraftClient.getInstance().options != null && option == MinecraftClient.getInstance().options.getGamma())
         {
-            if (BBSRendering.isFullbright() || mchorse.bbs_mod.recap.RecapScene.nightVision())
+            if (BBSRendering.isFullbright() || mchorse.bbs_mod.recap.RecapScene.nightVision() || mchorse.bbs_mod.film.eye.PovActions.nightVision())
             {
                 info.setReturnValue(FULLBRIGHT_GAMMA);
 

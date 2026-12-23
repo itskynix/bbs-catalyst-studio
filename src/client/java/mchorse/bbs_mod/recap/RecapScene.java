@@ -1529,8 +1529,12 @@ public final class RecapScene implements ICameraController
             player.prevPitch = at.pitch;
             player.setYaw(at.headYaw);
             player.prevYaw = at.headYaw;
-            player.renderPitch = player.lastRenderPitch = at.pitch;
-            player.renderYaw = player.lastRenderYaw = at.headYaw;
+            RecapMotion.Frame look = new RecapMotion.Frame();
+
+            player.renderPitch = player.lastRenderPitch = at.pitch - mchorse.bbs_mod.film.eye.PovHands.sway(
+                (t) -> frameAt(track, motion, (float) Math.max(0D, t), look, player.getStandingEyeHeight()) ? look.pitch : at.pitch, source);
+            player.renderYaw = player.lastRenderYaw = at.headYaw - mchorse.bbs_mod.film.eye.PovHands.sway(
+                (t) -> frameAt(track, motion, (float) Math.max(0D, t), look, player.getStandingEyeHeight()) ? look.headYaw : at.headYaw, source);
             player.handSwingProgress = player.lastHandSwingProgress = at.swing;
             player.handSwinging = at.swing > 0F || at.is(RecapMotion.SWINGING);
             player.preferredHand = at.is(RecapMotion.OFF_HAND_SWING) ? net.minecraft.util.Hand.OFF_HAND : net.minecraft.util.Hand.MAIN_HAND;

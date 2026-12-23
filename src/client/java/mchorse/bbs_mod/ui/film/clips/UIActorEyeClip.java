@@ -46,6 +46,7 @@ public class UIActorEyeClip extends UIClip<ActorEyeClientClip>
     public UIToggle outCursor;
     public UIToggle outCameraShake;
     public UITrackpad hudScale;
+    public UIToggle headAttach;
     public UIToggle headLook;
     public UIToggle hardcoreLook;
     public UIToggle blockOutline;
@@ -92,12 +93,12 @@ public class UIActorEyeClip extends UIClip<ActorEyeClientClip>
         {
             if (this.editor instanceof IUIClipTargets targets)
             {
-                targets.showTargetBones(this.getContext(), this.clip.selector.get(), this.clip.bone.get(), (attachment) -> this.clip.bone.set(attachment));
+                targets.showTargetBones(this.getContext(), this.clip.selector.get(), this.clip.bone.get(), this::pickBone);
 
                 return;
             }
 
-            UIAnchorKeyframeFactory.displayAttachments(this.getParent(UIFilmPanel.class), this.clip.selector.get(), this.clip.bone.get(), (attachment) -> this.clip.bone.set(attachment));
+            UIAnchorKeyframeFactory.displayAttachments(this.getParent(UIFilmPanel.class), this.clip.selector.get(), this.clip.bone.get(), this::pickBone);
         });
         this.bone.tooltip(key("bone_tooltip"));
 
@@ -125,6 +126,8 @@ public class UIActorEyeClip extends UIClip<ActorEyeClientClip>
         this.hudScale.limit(0.25D, 2D).values(0.05D, 0.01D, 0.25D);
         this.hudScale.tooltip(key("hud_scale_tooltip"));
 
+        this.headAttach = this.toggle(key("head_attach"), this.clip.headAttach);
+        this.headAttach.tooltip(key("head_attach_tooltip"));
         this.headLook = this.toggle(key("head_look"), this.clip.headLook);
         this.headLook.tooltip(key("head_look_tooltip"));
         this.hardcoreLook = this.toggle(key("hardcore_look"), this.clip.hardcoreLook);
@@ -166,6 +169,13 @@ public class UIActorEyeClip extends UIClip<ActorEyeClientClip>
         this.editKeyframes.keys().register(Keys.FORMS_EDIT, () -> this.editKeyframes.clickItself());
     }
 
+    private void pickBone(String bone)
+    {
+        this.clip.bone.set(bone);
+        this.clip.headAttach.set(true);
+        this.headAttach.setValue(true);
+    }
+
     private void updateKeyframeSheets()
     {
         this.keyframes.view.removeAllSheets();
@@ -191,7 +201,7 @@ public class UIActorEyeClip extends UIClip<ActorEyeClientClip>
             this.panels.add(this.section(key("replay_source"), this.selector, this.bone));
         }
         this.panels.add(this.section(key("output"), this.hands, this.outHud, this.outCrosshair, this.outPovActions, this.outScreenEffects, this.outCursor, this.outCameraShake, UI.label(key("hud_scale")), this.hudScale));
-        this.panels.add(this.section(key("camera"), this.headLook, this.hardcoreLook, this.blockOutline, this.perspective, this.fov));
+        this.panels.add(this.section(key("camera"), this.headAttach, this.headLook, this.hardcoreLook, this.blockOutline, this.perspective, this.fov));
         this.panels.add(this.offset);
         this.panels.add(this.angle);
         this.panels.add(this.section(key("view"), this.damping, this.hideHead, this.editKeyframes));

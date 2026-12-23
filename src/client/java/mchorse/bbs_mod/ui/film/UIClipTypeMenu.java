@@ -43,7 +43,7 @@ public class UIClipTypeMenu extends UIContextMenu
     private static final Icon[] TAB_ICONS = {Icons.CAMERA, Icons.FOLDER, Icons.CODE, Icons.REFRESH, Icons.MORE};
 
     private static final String[][] POV_CATEGORIES = {
-        {"pov_gui", "pov_boss_bar", "pov_status_effects", "pov_toast", "pov_chat"},
+        {"pov_gui", "pov_boss_bar", "pov_status_effects", "pov_toast", "pov_chat", "pov_title", "pov_scoreboard"},
         {"pov_camera_shake"},
         {"pov_screen_effects", "pov_particle"},
         {}

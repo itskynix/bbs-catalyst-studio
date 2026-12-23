@@ -7,12 +7,14 @@ import mchorse.bbs_mod.film.pov.PovSlotSet;
 import mchorse.bbs_mod.film.pov.PovStatusEffectsClip;
 import mchorse.bbs_mod.film.pov.PovToastClip;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.film.replays.ReplayPov;
 import mchorse.bbs_mod.mixin.client.PovAdvancementToastAccessor;
 import mchorse.bbs_mod.mixin.client.PovBookEditScreenAccessor;
 import mchorse.bbs_mod.mixin.client.PovBookScreenAccessor;
 import mchorse.bbs_mod.mixin.client.PovCreativeScreenAccessor;
 import mchorse.bbs_mod.mixin.client.PovDeathScreenAccessor;
+import mchorse.bbs_mod.mixin.client.PovGameRendererAccessor;
 import mchorse.bbs_mod.mixin.client.PovHeldItemRendererAccessor;
 import mchorse.bbs_mod.mixin.client.PovRecipeBookResultsAccessor;
 import mchorse.bbs_mod.mixin.client.PovRecipeBookWidgetAccessor;
@@ -59,6 +61,7 @@ import net.minecraft.client.toast.AdvancementToast;
 import net.minecraft.client.toast.SystemToast;
 import net.minecraft.client.toast.Toast;
 import net.minecraft.client.util.Window;
+import net.minecraft.entity.JumpingMount;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffect;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -92,6 +95,17 @@ public class PovRecorder
     private static final int TOAST_TICKS = 100;
 
     private final Map<KeyframeChannel<?>, Object> last = new HashMap<>();
+    private final PovHudRecorder hud;
+
+    public PovRecorder()
+    {
+        this(true);
+    }
+
+    public PovRecorder(boolean messages)
+    {
+        this.hud = new PovHudRecorder(this, messages);
+    }
 
     private PovGuiClip open;
 
@@ -100,7 +114,7 @@ public class PovRecorder
     private final Map<String, int[]> effectTimes = new HashMap<>();
     private final Set<String> showing = new HashSet<>();
 
-    private <T> void key(KeyframeChannel<T> channel, int tick, T value)
+    <T> void key(KeyframeChannel<T> channel, int tick, T value)
     {
         Object previous = this.last.get(channel);
 
@@ -124,12 +138,19 @@ public class PovRecorder
         ReplayPov pov = this.pov;
 
         this.key(pov.hudVisible, tick, !mc.options.hudHidden);
+        if (pov.guiScale.isEmpty())
+        {
+            pov.guiHeight.set(mc.getWindow().getFramebufferHeight());
+        }
+
+        this.key(pov.guiScale, tick, PovHud.scaleFor(mc.options.getGuiScale().getValue(), mc.getWindow().getFramebufferWidth(), mc.getWindow().getFramebufferHeight()));
         this.key(pov.gameMode, tick, mc.interactionManager == null ? 0 : mc.interactionManager.getCurrentGameMode().getId());
         this.key(pov.health, tick, (double) player.getHealth());
         this.key(pov.maxHealth, tick, (double) player.getMaxHealth());
         this.key(pov.absorption, tick, (double) player.getAbsorptionAmount());
         this.key(pov.armor, tick, (double) player.getArmor());
         this.key(pov.hunger, tick, (double) player.getHungerManager().getFoodLevel());
+        this.key(pov.saturation, tick, (double) player.getHungerManager().getSaturationLevel());
         this.key(pov.air, tick, (double) player.getAir());
         this.key(pov.experience, tick, (double) player.experienceProgress);
         this.key(pov.experienceLevel, tick, player.experienceLevel);
@@ -156,6 +177,8 @@ public class PovRecorder
         pov.bobStrength.insert(tick, (double) player.strideDistance);
 
         this.recordEffects(tick, player);
+        this.recordIndicators(tick, player, mc);
+        this.hud.record(tick, player, mc);
 
         Screen screen = mc.currentScreen instanceof UIScreen ? null : mc.currentScreen;
 
@@ -190,6 +213,39 @@ public class PovRecorder
         if (this.open != null)
         {
             this.recordScreen(tick - this.open.tick.get(), screen, player);
+        }
+    }
+
+    private void recordIndicators(int tick, ClientPlayerEntity player, MinecraftClient mc)
+    {
+        ReplayPov pov = this.pov;
+        JumpingMount mount = player.getJumpingMount();
+
+        this.key(pov.jumpBar, tick, mount != null);
+
+        if (mount != null)
+        {
+            this.key(pov.jumpStrength, tick, (double) player.getMountJumpStrength());
+            this.key(pov.jumpCooldown, tick, mount.getJumpCooldown() > 0);
+        }
+
+        float charge = player.getAttackCooldownProgress(0F);
+
+        this.key(pov.attackCharge, tick, (double) charge);
+        this.key(pov.attackReady, tick, charge >= 1F && player.getAttackCooldownProgressPerTick() > 5F && mc.targetedEntity instanceof LivingEntity target && target.isAlive());
+
+        for (int i = 0; i < pov.cooldowns.size(); i++)
+        {
+            ItemStack stack = i < ReplayKeyframes.HOTBAR_SIZE ? player.getInventory().getStack(i) : player.getOffHandStack();
+
+            this.key(pov.cooldowns.get(i), tick, stack.isEmpty() ? 0D : (double) player.getItemCooldownManager().getCooldownProgress(stack.getItem(), 0F));
+        }
+
+        this.key(pov.riptide, tick, player.isUsingRiptide());
+
+        if (mc.gameRenderer instanceof PovGameRendererAccessor renderer)
+        {
+            pov.fovMultiplier.insert(tick, (double) renderer.bbs$getFovMultiplier());
         }
     }
 
@@ -410,7 +466,12 @@ public class PovRecorder
 
             if (this.showing.add(id))
             {
-                entry.alpha.insert(rel, 1D);
+                if (rel > 0 && entry.alpha.isEmpty())
+                {
+                    this.key(entry.alpha, 0, 0D);
+                }
+
+                this.key(entry.alpha, rel, 1D);
             }
         }
 
@@ -418,7 +479,7 @@ public class PovRecorder
         {
             if (!seen.contains(id))
             {
-                this.effectEntries.get(id).alpha.insert(rel, 0D);
+                this.key(this.effectEntries.get(id).alpha, rel, 0D);
                 this.showing.remove(id);
                 this.effectTimes.remove(id);
             }
@@ -506,6 +567,7 @@ public class PovRecorder
     public void finish(int tick)
     {
         this.close(tick);
+        this.hud.finish(tick);
 
         if (this.effects != null)
         {
@@ -540,6 +602,8 @@ public class PovRecorder
         {
             target.get(i).copyOver(own.get(i), 0);
         }
+
+        replay.pov.guiHeight.set(this.pov.guiHeight.get());
 
         for (PovClip clip : this.clips)
         {

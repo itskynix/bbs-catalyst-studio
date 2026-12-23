@@ -10,18 +10,23 @@ import mchorse.bbs_mod.film.eye.ActorEyeState;
 import mchorse.bbs_mod.film.eye.PovActions;
 import mchorse.bbs_mod.film.eye.PovHands;
 import mchorse.bbs_mod.film.replays.Replay;
-import mchorse.bbs_mod.film.replays.ReplayItemUse;
 import mchorse.bbs_mod.film.replays.ReplayPov;
+import mchorse.bbs_mod.forms.entities.EntityState;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.entities.MCEntity;
+import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.utils.Anchor;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.RayTracing;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.ClipContext;
 import mchorse.bbs_mod.utils.interps.Lerps;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
+import net.minecraft.fluid.FluidState;
 import net.minecraft.util.UseAction;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import org.joml.Vector3d;
@@ -36,6 +41,14 @@ public class ActorEyeClientClip extends ActorEyeClip
     private static final double STAND_EYE = 1.62D;
     private static final double SNEAK_DROP = 0.35D;
     private static final double MAX_EYE_STEP = 2D;
+    private static final double HEAD_PIVOT = 0.25D;
+    private static final double LOW_EYE = 0.4D;
+
+    private static final double SPRINT_FOV = 1.15D;
+    private static final double FLYING_FOV = 1.1D;
+    private static final int FOV_TICKS = 8;
+    private static final float SPYGLASS_FOV = 0.1F;
+    private static final float FLUID_FOV = 0.85714287F;
 
     private final Position damped = new Position();
     private float dampedTime = Float.NaN;
@@ -75,7 +88,8 @@ public class ActorEyeClientClip extends ActorEyeClip
 
         Point angle = this.angleAt(tick);
         boolean headLook = this.headLook.get();
-        TrackerFrame frame = headLook && !(recorded && "head".equals(this.bone.get())) ? TrackerFrame.resolve(((CameraClipContext) context).entities, entity, this.bone.get(),
+        boolean attached = this.headAttach.get() || isAnchored(entity);
+        TrackerFrame frame = attached && headLook && !(recorded && "head".equals(this.bone.get())) ? TrackerFrame.resolve(((CameraClipContext) context).entities, entity, this.bone.get(),
             position.point.x, position.point.y, position.point.z, context.transition) : null;
         float body = Lerps.lerp(entity.getPrevBodyYaw(), entity.getBodyYaw(), context.transition) + 180F;
 
@@ -110,16 +124,33 @@ public class ActorEyeClientClip extends ActorEyeClip
             x = Lerps.lerp(entity.getPrevX(), entity.getX(), context.transition) + offset.x;
             y = Lerps.lerp(entity.getPrevY(), entity.getY(), context.transition) + entity.getEyeHeight() + offset.y;
 
-            if (recorded)
+            z = Lerps.lerp(entity.getPrevZ(), entity.getZ(), context.transition) + offset.z;
+
+            if (recorded || !attached)
             {
-                y -= 0.25D;
-            }
-            else if (entity.isSneaking())
-            {
-                y -= SNEAK_DROP * entity.getEyeHeight() / STAND_EYE;
+                y -= HEAD_PIVOT;
             }
 
-            z = Lerps.lerp(entity.getPrevZ(), entity.getZ(), context.transition) + offset.z;
+            if (!recorded && !(entity instanceof MCEntity && !attached))
+            {
+                if (!attached && (entity.isFallFlying() || entity.isSwimming()))
+                {
+                    y += LOW_EYE - entity.getEyeHeight();
+                }
+                else if (entity.isSneaking())
+                {
+                    y -= SNEAK_DROP * entity.getEyeHeight() / STAND_EYE;
+                }
+            }
+
+            if (!attached)
+            {
+                double turn = Math.toRadians(headLook ? Lerps.lerp(entity.getPrevHeadYaw(), entity.getHeadYaw(), context.transition) : body - 180F);
+
+                x += offset.x * Math.cos(turn) - offset.z * Math.sin(turn) - offset.x;
+                z += offset.x * Math.sin(turn) + offset.z * Math.cos(turn) - offset.z;
+            }
+
             yaw = (headLook ? Lerps.lerp(entity.getPrevHeadYaw(), entity.getHeadYaw(), context.transition) + 180F : body) + (float) angle.y;
             pitch = (headLook ? Lerps.lerp(entity.getPrevPitch(), entity.getPitch(), context.transition) : 0F) + (float) angle.x;
             roll = (float) angle.z;
@@ -159,6 +190,8 @@ public class ActorEyeClientClip extends ActorEyeClip
             fov = (fov + tilt[2]) * tilt[3];
         }
 
+        double lift = 0D;
+
         if (this.outCameraShake.get() && (pov == null || pov.cameraShake.get()))
         {
             float[] bob = PovHands.bob(replay, entity, replayTick, context.transition);
@@ -167,13 +200,26 @@ public class ActorEyeClientClip extends ActorEyeClip
 
             pitch += Math.abs((float) Math.cos(p - 0.2F) * h) * 5.0F;
             roll += (float) Math.sin(p) * h * 3.0F;
+
+            if (!attached)
+            {
+                double side = Math.sin(p) * h * 0.5D;
+                double turn = Math.toRadians(yaw - 180F);
+
+                x += Math.cos(turn) * side;
+                z += Math.sin(turn) * side;
+                lift = Math.abs(Math.cos(p) * h);
+            }
         }
 
-        float pullProgress = pullProgress(replay, entity, replayTick);
-
-        if (pullProgress > 0.0F)
+        if (this.perspective.get() == PERSPECTIVE_FIRST)
         {
-            fov *= 1.0F - pullProgress * 0.15F;
+            fov *= fovMultiplier(replay, entity, replayTick, attached);
+
+            if (!attached && isInFluid(entity.getWorld(), x, y, z))
+            {
+                fov *= FLUID_FOV;
+            }
         }
 
         if (!Double.isFinite(x + y + z) || !Float.isFinite(yaw + pitch + roll))
@@ -193,7 +239,7 @@ public class ActorEyeClientClip extends ActorEyeClip
 
         double feet = Lerps.lerp(entity.getPrevY(), entity.getY(), context.transition);
 
-        y = feet + this.smoothEye(filmTick, y - feet);
+        y = feet + this.smoothEye(filmTick, y - feet) + lift;
 
         this.damp(filmTick, x, y, z, yaw, pitch, roll);
 
@@ -242,38 +288,106 @@ public class ActorEyeClientClip extends ActorEyeClip
         ActorEyeState.report(entity, this, replay, px, py, pz, replayTick, perspective == PERSPECTIVE_FIRST);
     }
 
+    private static boolean isAnchored(IEntity entity)
+    {
+        Form form = entity.getForm();
+        Anchor anchor = form == null ? null : form.anchor.get();
+
+        return anchor != null && (anchor.hasTarget() || (anchor.previous != null && anchor.previous.hasTarget()));
+    }
+
     private static double keyed(KeyframeChannel<Double> channel, float tick)
     {
         return channel.isEmpty() ? 0D : channel.interpolate(tick, 0D);
+    }
+
+    private static boolean isInFluid(World world, double x, double y, double z)
+    {
+        if (world == null || !Double.isFinite(x + y + z))
+        {
+            return false;
+        }
+
+        BlockPos pos = BlockPos.ofFloored(x, y, z);
+        FluidState fluid = world.getFluidState(pos);
+
+        return !fluid.isEmpty() && y < pos.getY() + fluid.getHeight(world, pos);
+    }
+
+    private static float fovMultiplier(Replay replay, IEntity entity, float tick, boolean attached)
+    {
+        if (replay != null && !replay.pov.fovMultiplier.isEmpty())
+        {
+            return replay.pov.fovMultiplier.interpolate(tick, 1D).floatValue();
+        }
+
+        float multiplier = 1F - pullProgress(replay, entity, tick) * 0.15F;
+        float spyglass = PovHands.spyglassTicks(replay, entity, tick);
+
+        if (replay != null && !attached)
+        {
+            multiplier *= movementFov(replay, tick);
+        }
+
+        if (spyglass >= 0F)
+        {
+            multiplier = SPYGLASS_FOV + (multiplier - SPYGLASS_FOV) * (float) Math.pow(0.5D, spyglass);
+        }
+
+        return multiplier;
+    }
+
+    private static float movementFov(Replay replay, float tick)
+    {
+        KeyframeChannel<Double> sprinting = replay.keyframes.state(EntityState.SPRINTING);
+        KeyframeChannel<Double> flying = replay.keyframes.state(EntityState.FLYING);
+
+        if (sprinting.isEmpty() && flying.isEmpty())
+        {
+            return 1F;
+        }
+
+        int now = (int) Math.floor(tick);
+        double value = movementFov(sprinting, flying, now - FOV_TICKS);
+        double last = value;
+
+        for (int t = now - FOV_TICKS + 1; t <= now + 1; t++)
+        {
+            last = value;
+            value += (movementFov(sprinting, flying, t) - value) * 0.5D;
+        }
+
+        return (float) (last + (value - last) * (tick - now));
+    }
+
+    private static double movementFov(KeyframeChannel<Double> sprinting, KeyframeChannel<Double> flying, float tick)
+    {
+        double fov = 1D;
+
+        if (!sprinting.isEmpty() && EntityState.isOn(sprinting.interpolate(tick, 0D)))
+        {
+            fov *= SPRINT_FOV;
+        }
+
+        if (!flying.isEmpty() && EntityState.isOn(flying.interpolate(tick, 0D)))
+        {
+            fov *= FLYING_FOV;
+        }
+
+        return fov;
     }
 
     private static float pullProgress(Replay replay, IEntity entity, float tick)
     {
         for (int i = 0; i < 2; i++)
         {
-            boolean mainHand = i == 0;
-            ItemUsePose.Use use = replay == null ? null : ReplayItemUse.compute(replay, tick, mainHand);
+            ItemUsePose.Use use = PovHands.useOf(replay, entity, i == 0, tick);
 
-            if (use == null && entity != null)
-            {
-                use = ItemUsePose.get(entity, mainHand);
-            }
-
-            if (use == null)
-            {
-                continue;
-            }
-
-            if (use.action() == UseAction.BOW)
+            if (use != null && use.action() == UseAction.BOW)
             {
                 float progress = Math.max(0.0F, use.elapsed() / 20.0F);
 
                 return progress > 1.0F ? 1.0F : progress * progress;
-            }
-
-            if (use.action() == UseAction.CROSSBOW)
-            {
-                return Math.min(1.0F, Math.max(0.0F, use.elapsed() / Math.max(1.0F, use.window())));
             }
         }
 

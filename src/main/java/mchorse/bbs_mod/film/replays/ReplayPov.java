@@ -6,6 +6,7 @@ import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueForm;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
+import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.utils.clips.Clips;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
@@ -30,10 +31,13 @@ public class ReplayPov extends ValueGroup
     public final ValueBoolean hardcoreLook = new ValueBoolean("hardcore_look", false);
     public final ValueBoolean cameraShake = new ValueBoolean("camera_shake", true);
 
+    public final ValueInt guiHeight = new ValueInt("gui_height", 0);
+
     public final KeyframeChannel<Boolean> hudVisible = this.hotbar.add("hud_visible", KeyframeFactories.BOOLEAN);
     public final KeyframeChannel<Boolean> statusBars = this.hotbar.add("status_bars", KeyframeFactories.BOOLEAN);
     public final KeyframeChannel<Boolean> crosshair = this.hotbar.add("crosshair", KeyframeFactories.BOOLEAN);
     public final KeyframeChannel<Integer> gameMode = this.hotbar.add("game_mode", KeyframeFactories.INTEGER);
+    public final KeyframeChannel<Integer> guiScale = this.hotbar.add("gui_scale", KeyframeFactories.INTEGER);
 
     public final KeyframeChannel<mchorse.bbs_mod.film.pov.PovSlotSet> inventorySlots = this.hotbar.add("inventory_slots", KeyframeFactories.POV_SLOTS);
 
@@ -48,10 +52,20 @@ public class ReplayPov extends ValueGroup
     public final KeyframeChannel<Boolean> hardcore = this.hotbar.add("hardcore", KeyframeFactories.BOOLEAN);
     public final KeyframeChannel<Double> armor = this.hotbar.add("armor", KeyframeFactories.DOUBLE);
     public final KeyframeChannel<Double> hunger = this.hotbar.add("hunger", KeyframeFactories.DOUBLE);
+    public final KeyframeChannel<Double> saturation = this.hotbar.add("saturation", KeyframeFactories.DOUBLE);
     public final KeyframeChannel<Double> air = this.hotbar.add("air", KeyframeFactories.DOUBLE);
     public final KeyframeChannel<Double> mountHealth = this.hotbar.add("mount_health", KeyframeFactories.DOUBLE);
     public final KeyframeChannel<Double> experience = this.hotbar.add("experience", KeyframeFactories.DOUBLE);
     public final KeyframeChannel<Integer> experienceLevel = this.hotbar.add("experience_level", KeyframeFactories.INTEGER);
+
+    public final KeyframeChannel<Boolean> jumpBar = this.hotbar.add("jump_bar", KeyframeFactories.BOOLEAN);
+    public final KeyframeChannel<Double> jumpStrength = this.hotbar.add("jump_strength", KeyframeFactories.DOUBLE);
+    public final KeyframeChannel<Boolean> jumpCooldown = this.hotbar.add("jump_cooldown", KeyframeFactories.BOOLEAN);
+
+    public final KeyframeChannel<Double> attackCharge = this.hotbar.add("attack_charge", KeyframeFactories.DOUBLE);
+    public final KeyframeChannel<Boolean> attackReady = this.hotbar.add("attack_ready", KeyframeFactories.BOOLEAN);
+
+    public final List<KeyframeChannel<Double>> cooldowns = new ArrayList<>();
 
     public final KeyframeChannel<Boolean> rightHandVisible = this.hands.add("right_hand_visible", KeyframeFactories.BOOLEAN);
     public final KeyframeChannel<Boolean> leftHandVisible = this.hands.add("left_hand_visible", KeyframeFactories.BOOLEAN);
@@ -60,6 +74,8 @@ public class ReplayPov extends ValueGroup
     public final KeyframeChannel<Double> leftSwing = this.hands.add("left_swing", KeyframeFactories.DOUBLE);
     public final KeyframeChannel<Double> mainEquip = this.hands.add("main_equip", KeyframeFactories.DOUBLE);
     public final KeyframeChannel<Double> offhandEquip = this.hands.add("offhand_equip", KeyframeFactories.DOUBLE);
+
+    public final KeyframeChannel<Boolean> riptide = this.hands.add("riptide", KeyframeFactories.BOOLEAN);
 
     public final KeyframeChannel<Double> bobPhase = this.hands.add("bob_phase", KeyframeFactories.DOUBLE);
     public final KeyframeChannel<Double> bobStrength = this.hands.add("bob_strength", KeyframeFactories.DOUBLE);
@@ -74,10 +90,18 @@ public class ReplayPov extends ValueGroup
     public final KeyframeChannel<Double> eyeOffsetY = this.vision.add("eye_offset_y", KeyframeFactories.DOUBLE);
     public final KeyframeChannel<Double> eyeOffsetZ = this.vision.add("eye_offset_z", KeyframeFactories.DOUBLE);
     public final KeyframeChannel<Double> fov = this.vision.add("fov", KeyframeFactories.DOUBLE);
+    public final KeyframeChannel<Double> fovMultiplier = this.vision.add("fov_multiplier", KeyframeFactories.DOUBLE);
 
     public ReplayPov(String id)
     {
         super(id);
+
+        for (int i = 0; i < ReplayKeyframes.HOTBAR_SIZE; i++)
+        {
+            this.cooldowns.add(this.hotbar.add("cooldown_" + i, KeyframeFactories.DOUBLE));
+        }
+
+        this.cooldowns.add(this.hotbar.add("cooldown_offhand", KeyframeFactories.DOUBLE));
 
         this.add(this.hotbar);
         this.add(this.hands);
@@ -88,6 +112,7 @@ public class ReplayPov extends ValueGroup
         this.add(this.bodyParts);
         this.add(this.hardcoreLook);
         this.add(this.cameraShake);
+        this.add(this.guiHeight);
     }
 
     public static boolean supports(Replay replay)

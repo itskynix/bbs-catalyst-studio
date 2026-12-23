@@ -572,6 +572,8 @@ public class BBSMod implements ModInitializer
             .register(Link.bbs("pov_status_effects"), mchorse.bbs_mod.film.pov.PovStatusEffectsClip.class, new ClipFactoryData(Icons.CLIP_POV_STATUS_EFFECTS, 0x2fa84f))
             .register(Link.bbs("pov_toast"), mchorse.bbs_mod.film.pov.PovToastClip.class, new ClipFactoryData(Icons.CLIP_POV_TOAST, 0xe0b020))
             .register(Link.bbs("pov_chat"), mchorse.bbs_mod.film.pov.PovChatClip.class, new ClipFactoryData(Icons.CLIP_POV_CHAT, 0xcccccc))
+            .register(Link.bbs("pov_title"), mchorse.bbs_mod.film.pov.PovTitleClip.class, new ClipFactoryData(Icons.CLIP_SUBTITLE, 0xe8833a))
+            .register(Link.bbs("pov_scoreboard"), mchorse.bbs_mod.film.pov.PovScoreboardClip.class, new ClipFactoryData(Icons.CLIP_CHAT, 0x3aa6a0))
             .register(Link.bbs("pov_screen_effects"), mchorse.bbs_mod.film.pov.PovScreenEffectsClip.class, new ClipFactoryData(Icons.CLIP_POV_SCREEN_EFFECTS, 0x6a4fb5));
 
         setupConfig(Icons.SETTINGS, "bbs", new File(settingsFolder, "bbs.json"), BBSSettings::register);

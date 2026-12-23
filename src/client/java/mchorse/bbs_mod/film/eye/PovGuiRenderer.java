@@ -82,6 +82,7 @@ import net.minecraft.screen.ShulkerBoxScreenHandler;
 import net.minecraft.screen.SmithingScreenHandler;
 import net.minecraft.screen.SmokerScreenHandler;
 import net.minecraft.screen.StonecutterScreenHandler;
+import net.minecraft.screen.PlayerScreenHandler;
 import net.minecraft.screen.slot.Slot;
 import net.minecraft.text.OrderedText;
 import net.minecraft.text.StringVisitable;
@@ -103,6 +104,15 @@ import java.util.WeakHashMap;
 
 public final class PovGuiRenderer
 {
+    private static final Identifier[] ARMOR_ICONS =
+    {
+        PlayerScreenHandler.EMPTY_HELMET_SLOT_TEXTURE,
+        PlayerScreenHandler.EMPTY_CHESTPLATE_SLOT_TEXTURE,
+        PlayerScreenHandler.EMPTY_LEGGINGS_SLOT_TEXTURE,
+        PlayerScreenHandler.EMPTY_BOOTS_SLOT_TEXTURE
+    };
+    private static final Identifier OFFHAND_ICON = PlayerScreenHandler.EMPTY_OFFHAND_ARMOR_SLOT;
+
     private static final Identifier INVENTORY = Ids.of("minecraft", "textures/gui/container/inventory.png");
     private static final Identifier CRAFTING = Ids.of("minecraft", "textures/gui/container/crafting_table.png");
     private static final Identifier BEACON = Ids.of("minecraft", "textures/gui/container/beacon.png");
@@ -522,12 +532,22 @@ public final class PovGuiRenderer
         return channel == null || channel.isEmpty() ? ItemStack.EMPTY : channel.interpolate(tick);
     }
 
+    private static void drawEquipmentSlot(DrawContext context, MinecraftClient mc, Identifier icon, ItemStack stack, int x, int y, int mouseX, int mouseY, Hover hover)
+    {
+        if (stack == null || stack.isEmpty())
+        {
+            context.drawSprite(x, y, 0, 16, 16, mc.getSpriteAtlas(PlayerScreenHandler.BLOCK_ATLAS_TEXTURE).apply(icon));
+        }
+
+        drawSlot(context, mc, stack, x, y, mouseX, mouseY, hover);
+    }
+
     private static void drawSlot(DrawContext context, MinecraftClient mc, ItemStack stack, int x, int y, int mouseX, int mouseY, Hover hover)
     {
         if (stack != null && !stack.isEmpty())
         {
             context.drawItem(stack, x, y);
-            context.drawItemInSlot(mc.textRenderer, stack, x, y);
+            PovHud.drawItemDetails(context, mc, stack, x, y, 0F);
         }
 
         if (mouseX >= x && mouseX < x + 16 && mouseY >= y && mouseY < y + 16)
@@ -585,10 +605,10 @@ public final class PovGuiRenderer
 
         for (int i = 0; i < 4; i++)
         {
-            drawSlot(context, mc, playerItem(clip, rel, replay, 39 - i, tick), x0 + 8, y0 + 8 + i * 18, mouseX, mouseY, hover);
+            drawEquipmentSlot(context, mc, ARMOR_ICONS[i], playerItem(clip, rel, replay, 39 - i, tick), x0 + 8, y0 + 8 + i * 18, mouseX, mouseY, hover);
         }
 
-        drawSlot(context, mc, playerItem(clip, rel, replay, 40, tick), x0 + 77, y0 + 62, mouseX, mouseY, hover);
+        drawEquipmentSlot(context, mc, OFFHAND_ICON, playerItem(clip, rel, replay, 40, tick), x0 + 77, y0 + 62, mouseX, mouseY, hover);
         drawPlayerSlots(context, mc, clip, rel, replay, tick, x0, y0, 84, 142, mouseX, mouseY, hover);
 
         boolean lit = PovClip.flag(clip.recipeButton, rel, false) || over(mouseX, mouseY, x0 + 104, h / 2 - 22, 20, 18);
@@ -822,10 +842,10 @@ public final class PovGuiRenderer
 
             for (int i = 0; i < 4; i++)
             {
-                drawSlot(context, mc, playerItem(clip, rel, replay, 39 - i, tick), x0 + 54 + (i / 2) * 54, y0 + 6 + (i % 2) * 27, mouseX, mouseY, hover);
+                drawEquipmentSlot(context, mc, ARMOR_ICONS[i], playerItem(clip, rel, replay, 39 - i, tick), x0 + 54 + (i / 2) * 54, y0 + 6 + (i % 2) * 27, mouseX, mouseY, hover);
             }
 
-            drawSlot(context, mc, playerItem(clip, rel, replay, 40, tick), x0 + 35, y0 + 20, mouseX, mouseY, hover);
+            drawEquipmentSlot(context, mc, OFFHAND_ICON, playerItem(clip, rel, replay, 40, tick), x0 + 35, y0 + 20, mouseX, mouseY, hover);
 
             for (int i = 0; i < 27; i++)
             {

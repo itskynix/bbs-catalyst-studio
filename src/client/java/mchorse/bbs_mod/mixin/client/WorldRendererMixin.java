@@ -111,6 +111,13 @@ public class WorldRendererMixin
             RenderSystem.setShaderFogColor(color.r, color.g, color.b, 1F);
 
             info.cancel();
+
+            return;
+        }
+
+        if (mchorse.bbs_mod.film.eye.PovActions.fog() != null)
+        {
+            info.cancel();
         }
     }
 
