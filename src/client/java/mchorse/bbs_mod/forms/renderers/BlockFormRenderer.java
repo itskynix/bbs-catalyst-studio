@@ -58,7 +58,7 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
     private float openNow;
     private long openTick = Long.MIN_VALUE;
 
-    private float shownOpenness()
+    public float shownOpenness(float transition)
     {
         MinecraftClient mc = MinecraftClient.getInstance();
         float value = this.form.openness.get();
@@ -80,8 +80,9 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
 
         this.openTick = tick;
 
-        return this.openPrev + (this.openNow - this.openPrev) * Math.max(0F, Math.min(1F, this.transition));
+        return this.openPrev + (this.openNow - this.openPrev) * Math.max(0F, Math.min(1F, transition));
     }
+
     private BlockState blockEntityState;
 
     public BlockFormRenderer(BlockForm form)
@@ -287,7 +288,7 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
             mc.getBlockRenderManager().renderFluid(BlockPos.ORIGIN, this.fluidView.set(state, light), consumer, state, fluidState);
         }
 
-        float openness = this.shownOpenness();
+        float openness = this.shownOpenness(this.transition);
 
         if (!picking && mchorse.bbs_mod.film.OpenableModel.kindOf(state) != null
             && mchorse.bbs_mod.film.OpenableModel.render(state, openness, this.form.openAngle.get(), this.form.openablePair.get(), matrices, consumers, light, overlay))

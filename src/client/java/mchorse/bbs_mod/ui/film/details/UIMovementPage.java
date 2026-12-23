@@ -1,8 +1,11 @@
 package mchorse.bbs_mod.ui.film.details;
 
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIHoldKeyframeFactory;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.forms.entities.EntityState;
+import mchorse.bbs_mod.forms.entities.RestChannel;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
@@ -48,8 +51,19 @@ public class UIMovementPage
             states.fields.add(this.state(state));
         }
 
+        UISection rests = new UISection(L10n.lang("bbs.ui.film.character.rest"));
+
+        for (RestChannel rest : RestChannel.values())
+        {
+            rests.fields.add(this.rest(rest));
+        }
+
+        UISection hand = new UISection(L10n.lang("bbs.ui.film.character.hand"));
+
+        hand.fields.add(this.holding());
+
         this.extras = new UIReplayExtras(filmPanel);
-        this.view = UI.scrollView(UIConstants.MARGIN, UIConstants.SCROLL_PADDING, transform, states,
+        this.view = UI.scrollView(UIConstants.MARGIN, UIConstants.SCROLL_PADDING, transform, states, rests, hand,
             this.extras.anchor, this.extras.equipment, this.extras.input);
     }
 
@@ -148,6 +162,39 @@ public class UIMovementPage
     private UIElement number(IKey label, Function<ReplayKeyframes, KeyframeChannel<Double>> getter)
     {
         return this.line(label, this.trackpad(getter), getter);
+    }
+
+    private UIElement rest(RestChannel rest)
+    {
+        Function<ReplayKeyframes, KeyframeChannel<Double>> getter = (keyframes) -> keyframes.rest(rest);
+        UITrackpad trackpad = this.trackpad(getter);
+
+        trackpad.limit(rest.min, rest.max).increment(0.1D).values(0.05D, 0.01D, 0.2D);
+        trackpad.tooltip(L10n.lang("bbs.ui.film.character.rest." + rest.id + ".tooltip"));
+
+        return this.line(L10n.lang("bbs.ui.film.character.rest." + rest.id), trackpad, getter);
+    }
+
+    private UIElement holding()
+    {
+        UIButton button = UIHoldKeyframeFactory.button(this.filmPanel, (id) ->
+        {
+            if (this.keyframes() != null)
+            {
+                this.keyframes().holding.insert(this.getTick(), id);
+            }
+        }, () -> this.keyframes() == null ? "" : this.keyframes().holding.interpolate(this.getTick(), ""));
+        UIElement row = new UIElement();
+        UIElement name = UI.label(L10n.lang("bbs.ui.film.character.holding"), 20).labelAnchor(0F, 0.5F);
+        UIKeyNavigator navigator = new UIKeyNavigator(this.filmPanel, () -> this.keyframes() == null ? List.of() : List.of(this.keyframes().holding));
+
+        name.relative(row).w(LABEL_WIDTH).h(20);
+        button.relative(row).x(LABEL_WIDTH).w(1F, -LABEL_WIDTH - UIKeyNavigator.WIDTH).h(20);
+        navigator.relative(row).x(1F, -UIKeyNavigator.WIDTH);
+        row.h(20);
+        row.add(name, button, navigator);
+
+        return row;
     }
 
     private UIElement state(EntityState state)

@@ -9,6 +9,7 @@ import mchorse.bbs_mod.camera.controller.ICameraController;
 import mchorse.bbs_mod.camera.controller.PlayCameraController;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.IrisHandPass;
+import mchorse.bbs_mod.film.SeatSession;
 import mchorse.bbs_mod.film.eye.ActorEyeHands;
 import mchorse.bbs_mod.client.PixelArt;
 import mchorse.bbs_mod.items.GunZoom;
@@ -23,6 +24,7 @@ import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
@@ -32,6 +34,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(GameRenderer.class)
 public abstract class GameRendererMixin
 {
+    @Unique
+    private boolean bbs$tiltWorld;
+
+    @Unique
+    private float bbs$viewRoll;
+
     @Inject(method = "bobView", at = @At("HEAD"), cancellable = true)
     public void onBob(CallbackInfo ci)
     {
@@ -68,12 +76,24 @@ public abstract class GameRendererMixin
 
         if (controller.getCurrent() != null && !BBSRendering.isIrisShadowPass())
         {
-            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(controller.getRoll()));
+            this.bbs$viewRoll = controller.getRoll();
+            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(this.bbs$viewRoll));
 
             mchorse.bbs_mod.film.eye.PovActions.applyNausea(matrices);
 
             info.cancel();
         }
+        else if (this.bbs$tiltWorld)
+        {
+            this.bbs$viewRoll = SeatSession.getViewRoll(tickDelta);
+
+            if (this.bbs$viewRoll != 0F)
+            {
+                matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(this.bbs$viewRoll));
+            }
+        }
+
+        this.bbs$tiltWorld = false;
     }
 
     //? if >=1.21 {
@@ -128,6 +148,9 @@ public abstract class GameRendererMixin
     @Inject(at = @At("HEAD"), method = "renderWorld")
     private void onWorldRenderBegin(CallbackInfo callbackInfo)
     {
+        this.bbs$tiltWorld = true;
+        this.bbs$viewRoll = 0F;
+
         BBSRendering.onWorldRenderBegin();
     }
 
@@ -174,7 +197,14 @@ public abstract class GameRendererMixin
     *///?}
     private Matrix4f onSetupFrustumProjection(Matrix4f projection)
     {
-        return BBSRendering.getOrthoProjection((GameRenderer) (Object) this, projection, 20F);
+        Matrix4f frustum = BBSRendering.getOrthoProjection((GameRenderer) (Object) this, projection, 20F);
+
+        if (this.bbs$viewRoll == 0F || BBSRendering.isIrisShadersEnabled())
+        {
+            return frustum;
+        }
+
+        return new Matrix4f(frustum).rotateZ((float) Math.toRadians(this.bbs$viewRoll));
     }
 
     //? if >=1.21 {

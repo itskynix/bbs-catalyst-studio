@@ -17,9 +17,12 @@ import mchorse.bbs_mod.cubic.data.animation.Animation;
 import mchorse.bbs_mod.cubic.render.LatticeBake;
 import mchorse.bbs_mod.cubic.render.LatticeDeform;
 import mchorse.bbs_mod.cubic.animation.Animator;
+import mchorse.bbs_mod.cubic.animation.HandPoser;
 import mchorse.bbs_mod.cubic.animation.IAnimator;
 import mchorse.bbs_mod.cubic.animation.ItemUsePose;
 import mchorse.bbs_mod.cubic.animation.ProceduralAnimator;
+import mchorse.bbs_mod.cubic.animation.RestPoser;
+import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.ik.ModelIKDebug;
 import mchorse.bbs_mod.cubic.ik.GroundDetector;
@@ -37,8 +40,11 @@ import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormTranslucentQueue;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.ITickable;
+import mchorse.bbs_mod.film.HandleFinder;
+import mchorse.bbs_mod.forms.entities.HandHold;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.MCEntity;
+import mchorse.bbs_mod.forms.entities.RestPose;
 import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -62,6 +68,7 @@ import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.colors.Color;
+import mchorse.bbs_mod.utils.interps.Lerps;
 import mchorse.bbs_mod.utils.joml.Vectors;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
@@ -82,6 +89,7 @@ import net.minecraft.item.Items;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.RotationAxis;
+import org.joml.Vector3d;
 import org.joml.Vector3f;
 import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11;
@@ -341,6 +349,8 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         }
 
         this.animator.applyActions(entity, model, transition);
+        RestPoser.apply(model.model, model.getProceduralBones(), entity, transition);
+        this.applyHold(entity, model, transition);
 
         model.model.applyPose(model.getDefaultPose());
         model.model.applyPose(this.getPose());
@@ -361,6 +371,39 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         {
             model.clearChannels();
         }
+    }
+
+    private void applyHold(IEntity entity, ModelInstance model, float transition)
+    {
+        HandHold hold = entity == null || this.form.getParentForm() != null ? null : entity.getHold();
+        float weight = hold == null ? 0F : hold.getWeight(transition);
+
+        if (weight <= 0F || ItemUsePose.get(entity, true) != null)
+        {
+            return;
+        }
+
+        Vector3d handle = HandleFinder.find(entity, transition);
+
+        if (handle == null)
+        {
+            return;
+        }
+
+        RestPose rest = entity.getRest();
+        Matrix4f base = new Matrix4f().rotateY(-MathUtils.toRad(Lerps.lerp(entity.getPrevBodyYaw(), entity.getBodyYaw(), transition)));
+
+        handle.sub(HandleFinder.position(entity, transition));
+        this.applyTransforms(base, transition);
+
+        if (!model.model.isFacingFlipped())
+        {
+            base.rotateY(MathUtils.PI);
+        }
+
+        base.invert();
+
+        HandPoser.apply(model.model, model.getProceduralBones(), base.transformPosition(new Vector3f((float) handle.x, (float) handle.y, (float) handle.z)), weight, rest == null || !rest.isActive());
     }
 
     public void ensureAnimator(float transition)
@@ -1014,6 +1057,28 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         matrices.pop();
 
         return true;
+    }
+
+    public Vector3f[] getFirstPersonArm(Hand hand)
+    {
+        ModelInstance model = this.getModel();
+        ArmorSlot slot = model == null ? null : hand == Hand.MAIN_HAND ? model.getFpMain() : model.getFpOffhand();
+        ModelGroup group = slot != null && model.getModel() instanceof Model cubic ? cubic.getGroup(slot.group) : null;
+        Vector3f palm = group == null ? null : HandPoser.palm(group);
+
+        if (palm == null)
+        {
+            return null;
+        }
+
+        MatrixStack stack = new MatrixStack();
+
+        stack.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
+        MatrixStackUtils.applyTransform(stack, slot.transform);
+
+        Matrix4f matrix = stack.peek().getPositionMatrix();
+
+        return new Vector3f[] {matrix.transformPosition(new Vector3f(palm.x, group.getRestTranslation().y / 16F, palm.z)), matrix.transformPosition(palm)};
     }
 
     public boolean renderFirstPersonHand(MatrixStack matrices, int light, Hand hand)

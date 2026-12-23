@@ -23,7 +23,7 @@ public class ActorCamera
         Vector3f rotation = lookRotation(actor, transition);
 
         camera.position.set(position);
-        camera.rotation.set(rotation.x, rotation.y + MathUtils.PI, 0F);
+        camera.rotation.set(rotation.x, rotation.y + MathUtils.PI, MathUtils.toRad(actor.getRestRoll(transition)));
     }
 
     public static void thirdPerson(Camera camera, IEntity actor, float transition, boolean back)
@@ -59,6 +59,14 @@ public class ActorCamera
         Vector3d position = new Vector3d(actor.getPrevX(), actor.getPrevY(), actor.getPrevZ());
 
         position.lerp(new Vector3d(actor.getX(), actor.getY(), actor.getZ()), transition);
+
+        Vector3f rest = actor.getRestEyes(transition);
+
+        if (rest != null)
+        {
+            return position.add(rest.x, rest.y, rest.z);
+        }
+
         position.y += actor.getEyeHeight();
 
         return position;

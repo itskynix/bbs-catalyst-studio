@@ -4,7 +4,10 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.entities.EntityState;
+import mchorse.bbs_mod.forms.entities.HandHold;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.entities.RestChannel;
+import mchorse.bbs_mod.forms.entities.RestPose;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.base.BaseValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
@@ -48,6 +51,19 @@ public class ReplayKeyframes extends ValueGroup
         return "item_slot_" + slot;
     }
 
+    public static boolean isRest(String id)
+    {
+        for (RestChannel rest : RestChannel.values())
+        {
+            if (rest.id.equals(id))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public static final List<String> CURATED_CHANNELS = buildCuratedChannels();
 
     private static List<String> buildCuratedChannels()
@@ -59,10 +75,19 @@ public class ReplayKeyframes extends ValueGroup
             channels.add(state.id);
         }
 
+        for (RestChannel rest : RestChannel.values())
+        {
+            channels.add(rest.id);
+        }
+
+        channels.add(HandHold.ID);
+
         channels.addAll(Arrays.asList("item_slot_0", "item_slot_1", "item_slot_2", "item_slot_3", "item_slot_4", "item_slot_5", "item_slot_6", "item_slot_7", "item_slot_8", "item_off_hand", "item_head", "item_chest", "item_legs", "item_feet", "selected_slot", "stick_lx", "stick_ly", "stick_rx", "stick_ry", "trigger_l", "trigger_r", "extra1_x", "extra1_y", "extra2_x", "extra2_y", "damage", "vX", "vY", "vZ"));
 
         return channels;
     }
+
+    public final KeyframeChannel<String> holding = new KeyframeChannel<>(HandHold.ID, KeyframeFactories.STRING);
 
     public final KeyframeChannel<Double> x = new KeyframeChannel<>("x", KeyframeFactories.DOUBLE);
     public final KeyframeChannel<Double> y = new KeyframeChannel<>("y", KeyframeFactories.DOUBLE);
@@ -83,6 +108,8 @@ public class ReplayKeyframes extends ValueGroup
     public final KeyframeChannel<Double> lookAtZ = new KeyframeChannel<>("look_at_z", KeyframeFactories.DOUBLE);
 
     public final Map<EntityState, KeyframeChannel<Double>> states = new EnumMap<>(EntityState.class);
+
+    public final Map<RestChannel, KeyframeChannel<Double>> rests = new EnumMap<>(RestChannel.class);
 
     public final KeyframeChannel<Double> sneaking = this.state(EntityState.SNEAKING);
     public final KeyframeChannel<Double> sprinting = this.state(EntityState.SPRINTING);
@@ -140,6 +167,13 @@ public class ReplayKeyframes extends ValueGroup
             this.add(this.state(state));
         }
 
+        for (RestChannel rest : RestChannel.values())
+        {
+            this.add(this.rest(rest));
+        }
+
+        this.add(this.holding);
+
         this.add(this.fall);
         this.add(this.damage);
         this.add(this.leaning);
@@ -174,6 +208,11 @@ public class ReplayKeyframes extends ValueGroup
     public KeyframeChannel<Double> state(EntityState state)
     {
         return this.states.computeIfAbsent(state, (s) -> new KeyframeChannel<>(s.id, KeyframeFactories.DOUBLE));
+    }
+
+    public KeyframeChannel<Double> rest(RestChannel rest)
+    {
+        return this.rests.computeIfAbsent(rest, (r) -> new KeyframeChannel<>(r.id, KeyframeFactories.DOUBLE));
     }
 
     public List<KeyframeChannel<?>> getChannels()
@@ -296,6 +335,13 @@ public class ReplayKeyframes extends ValueGroup
         {
             this.getEquipmentChannel(slot).dropRepeats();
         }
+
+        for (KeyframeChannel<Double> channel : this.rests.values())
+        {
+            channel.dropFlats();
+        }
+
+        this.holding.dropRepeats();
     }
 
     public void shift(float tick)
@@ -335,6 +381,8 @@ public class ReplayKeyframes extends ValueGroup
             }
         }
 
+        this.endRest(keyframes, tick);
+
         if (!keyframes.mtrFrames.isEmpty())
         {
             for (Map.Entry<Integer, RecordFrame> entry : keyframes.mtrFrames.entrySet())
@@ -346,6 +394,95 @@ public class ReplayKeyframes extends ValueGroup
                     this.mtrFrames.put(entry.getKey() + tick, frame.copy());
                 }
             }
+        }
+    }
+
+    private void endRest(ReplayKeyframes keyframes, int tick)
+    {
+        if (keyframes.x.isEmpty())
+        {
+            return;
+        }
+
+        for (RestChannel rest : RestChannel.values())
+        {
+            if (!keyframes.rest(rest).isEmpty() || this.rest(rest).isEmpty())
+            {
+                continue;
+            }
+
+            KeyframeChannel<Double> none = new KeyframeChannel<>(rest.id, KeyframeFactories.DOUBLE);
+
+            none.insert(keyframes.x.getKeyframes().get(0).getTick(), 0D);
+            this.rest(rest).copyOver(none, tick);
+        }
+
+        if (keyframes.holding.isEmpty() && !this.holding.isEmpty())
+        {
+            KeyframeChannel<String> none = new KeyframeChannel<>(HandHold.ID, KeyframeFactories.STRING);
+
+            none.insert(keyframes.x.getKeyframes().get(0).getTick(), "");
+            this.holding.copyOver(none, tick);
+        }
+    }
+
+    private void recordRest(int tick, RestPose pose)
+    {
+        for (RestChannel rest : RestChannel.values())
+        {
+            KeyframeChannel<Double> channel = this.rest(rest);
+            double value = pose == null ? 0D : pose.get(rest);
+
+            if (channel.isEmpty())
+            {
+                if (value == 0D)
+                {
+                    continue;
+                }
+
+                if (this.x.getKeyframes().size() > 1)
+                {
+                    channel.insert(tick - 1, 0D);
+                }
+            }
+
+            channel.insert(tick, value);
+        }
+    }
+
+    private void recordHold(int tick, HandHold hold)
+    {
+        String id = hold == null ? "" : hold.recorded;
+
+        if (!this.holding.isEmpty() || !id.isEmpty())
+        {
+            this.holding.insert(tick, id);
+        }
+    }
+
+    private void applyRest(float tick, float step, RestPose pose)
+    {
+        if (pose == null || pose.live)
+        {
+            return;
+        }
+
+        for (RestChannel rest : RestChannel.values())
+        {
+            KeyframeChannel<Double> channel = this.rest(rest);
+
+            if (channel.isEmpty())
+            {
+                pose.set(rest, 0F);
+                pose.setPrevious(rest, 0F);
+
+                continue;
+            }
+
+            Vector2d value = this.getPrev(channel.findSegment(tick), channel.interpolate(tick - step), tick);
+
+            pose.set(rest, (float) value.x);
+            pose.setPrevious(rest, (float) value.y);
         }
     }
 
@@ -583,6 +720,9 @@ public class ReplayKeyframes extends ValueGroup
             this.state(state).insert(tick, state.get(entity) ? 1D : 0D);
         }
 
+        this.recordRest(tick, entity.getRest());
+        this.recordHold(tick, entity.getHold());
+
         this.damage.insert(tick, (double) entity.getHurtTimer());
         this.leaning.insert(tick, (double) entity.getLeaningPitch(1F));
         this.roll.insert(tick, (double) entity.getRoll());
@@ -718,6 +858,8 @@ public class ReplayKeyframes extends ValueGroup
         {
             state.set(entity, EntityState.isOn(this.state(state).interpolate(tick)));
         }
+
+        this.applyRest(tick, step, entity.getRest());
 
         entity.setHurtTimer(this.damage.interpolate(tick).intValue());
         entity.setLeaningPitch(this.leaning.interpolate(tick).floatValue());

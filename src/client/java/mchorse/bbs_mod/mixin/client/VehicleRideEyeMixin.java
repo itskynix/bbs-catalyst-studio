@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.mixin.client;
 
+import mchorse.bbs_mod.film.SeatSession;
 import mchorse.bbs_mod.film.VehicleRide;
 import net.minecraft.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
@@ -14,6 +15,11 @@ public class VehicleRideEyeMixin
     public void onGetStandingEyeHeight(CallbackInfoReturnable<Float> cir)
     {
         float eye = VehicleRide.getEyeHeight((Entity) (Object) this);
+
+        if (eye < 0F)
+        {
+            eye = SeatSession.getEyeHeight((Entity) (Object) this);
+        }
 
         if (eye >= 0F)
         {

@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.film.replays;
 
+import mchorse.bbs_mod.forms.entities.HandHold;
 import mchorse.bbs_mod.videodance.UIDancePanel;
 import mchorse.bbs_mod.api.client.editor.TrackCategory;
 import mchorse.bbs_mod.api.client.editor.TrackCategories;
@@ -1189,6 +1190,15 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
                 {
                     KeyframeChannel channel = (KeyframeChannel) this.replay.keyframes.get(key);
                     UIKeyframeSheet sheet = new UIKeyframeSheet(getColor(key), channel, null).icon(getIcon(key));
+                    if (ReplayKeyframes.isRest(key))
+                    {
+                        sheet.title = L10n.lang("bbs.ui.film.character.rest." + key);
+                    }
+                    else if (key.equals(HandHold.ID))
+                    {
+                        sheet.title = L10n.lang("bbs.ui.film.character.holding");
+                    }
+
                     if (key.startsWith("anim_"))
             {
                 sheet.title = IKey.constant(key.substring(5));

@@ -23,9 +23,14 @@ import net.minecraft.util.Hand;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 
+import java.util.function.Function;
+
 public class MCEntity implements IEntity
 {
     private Entity mcEntity;
+
+    private final RestPose rest = new RestPose();
+    private final HandHold hold = new HandHold();
 
     private float prevPrevBodyYaw;
     private Vec3d lastVelocity = Vec3d.ZERO;
@@ -187,6 +192,21 @@ public class MCEntity implements IEntity
     public void setSwimming(boolean swimming)
     {
         this.mcEntity.setSwimming(swimming);
+    }
+
+    public static Function<Entity, RestPose> restSource = (entity) -> null;
+    public static Function<Entity, HandHold> holdSource = (entity) -> null;
+
+    @Override
+    public RestPose getRest()
+    {
+        return this.mcEntity instanceof PlayerEntity ? restSource.apply(this.mcEntity) : this.rest;
+    }
+
+    @Override
+    public HandHold getHold()
+    {
+        return this.mcEntity instanceof PlayerEntity ? holdSource.apply(this.mcEntity) : this.hold;
     }
 
     public static java.util.function.Predicate<net.minecraft.entity.Entity> ridingOverride = (entity) -> false;
@@ -482,7 +502,9 @@ public class MCEntity implements IEntity
     @Override
     public double getEyeHeight()
     {
-        return this.mcEntity.getEyeHeight(this.mcEntity.getPose());
+        RestPose rest = this.getRest();
+
+        return rest != null && rest.isActive() ? rest.getEyes(1F, 0F).y : this.mcEntity.getEyeHeight(this.mcEntity.getPose());
     }
 
     @Override

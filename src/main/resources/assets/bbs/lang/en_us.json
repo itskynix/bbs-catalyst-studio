@@ -41,6 +41,7 @@
     "key.bbs.replay_prev_track": "Previous Actor / Take",
     "key.bbs.teleport": "Teleport to Current Replay",
     "key.bbs.vehicle_door": "Open or Close Vehicle Door",
+    "key.bbs.rest": "Sit or Lie Down",
     "key.bbs.zoom": "Zoom (BBS Gun)",
     "category.bbs.main": "Blockbuster Catalyst Mod",
     "gamerule.bbsEditing": "BBS Mod Editing Permission",

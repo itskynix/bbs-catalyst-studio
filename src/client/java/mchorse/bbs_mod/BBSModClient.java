@@ -125,6 +125,7 @@ import mchorse.bbs_mod.utils.resources.CemSourcePack;
 import mchorse.bbs_mod.utils.resources.MinecraftSourcePack;
 import mchorse.bbs_mod.utils.resources.PlayerSkinSourcePack;
 import mchorse.bbs_mod.utils.resources.PlayerSkins;
+import mchorse.bbs_mod.film.SeatSession;
 import mchorse.bbs_mod.film.VehicleRide;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
@@ -721,6 +722,8 @@ public class BBSModClient implements ClientModInitializer
         keyTeleport = this.createKey("teleport", GLFW.GLFW_KEY_Y);
         VehicleRide.doorKey = this.createKey("vehicle_door", GLFW.GLFW_KEY_G);
         VehicleRide.init();
+        SeatSession.key = this.createKey("rest", GLFW.GLFW_KEY_V);
+        SeatSession.init();
         mchorse.bbs_mod.film.ActorSounds.init();
         keyZoom = this.createKeyMouse("zoom", 2);
 
@@ -920,6 +923,7 @@ public class BBSModClient implements ClientModInitializer
             if (!mc.isPaused())
             {
                 VehicleRide.tick(mc);
+                SeatSession.tick(mc);
                 films.update();
                 modelBlockItemRenderer.update();
                 gunItemRenderer.update();

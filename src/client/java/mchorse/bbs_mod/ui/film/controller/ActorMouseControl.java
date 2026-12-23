@@ -1,10 +1,12 @@
 package mchorse.bbs_mod.ui.film.controller;
 
+import mchorse.bbs_mod.film.SeatSession;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.utils.MathUtils;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.Mouse;
+import org.joml.Vector2d;
 import org.joml.Vector2f;
 import org.joml.Vector2i;
 
@@ -80,7 +82,9 @@ public class ActorMouseControl
                 float cursorDeltaX = (x - this.lastMouse.x) / 2F;
                 float cursorDeltaY = (y - this.lastMouse.y) / 2F;
 
-                MinecraftClient.getInstance().player.changeLookDirection(cursorDeltaX, cursorDeltaY);
+                Vector2d look = SeatSession.turnLook(cursorDeltaX, cursorDeltaY);
+
+                MinecraftClient.getInstance().player.changeLookDirection(look.x, look.y);
             }
             else
             {

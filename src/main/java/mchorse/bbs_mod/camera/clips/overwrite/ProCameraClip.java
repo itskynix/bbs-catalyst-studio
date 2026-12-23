@@ -210,6 +210,14 @@ public class ProCameraClip extends KeyframeClip
             double y = Lerps.lerp(actor.getPrevY(), actor.getY(), context.transition) + actor.getEyeHeight();
             double z = Lerps.lerp(actor.getPrevZ(), actor.getZ(), context.transition);
             Vector3d bone = new Vector3d();
+            Vector3f rest = actor.getRestEyes(context.transition);
+
+            if (rest != null)
+            {
+                x += rest.x;
+                y += rest.y - actor.getEyeHeight();
+                z += rest.z;
+            }
 
             if (actor instanceof IFocusPoint point && point.focusPoint(this.focusTargetBone.get(), context.transition, bone))
             {

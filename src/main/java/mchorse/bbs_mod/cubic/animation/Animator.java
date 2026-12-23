@@ -4,6 +4,7 @@ import mchorse.bbs_mod.cubic.IModelInstance;
 import mchorse.bbs_mod.cubic.data.animation.Animation;
 import mchorse.bbs_mod.cubic.data.animation.Animations;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.entities.RestPose;
 import net.minecraft.util.math.Vec3d;
 
 import java.util.ArrayList;
@@ -213,7 +214,9 @@ public class Animator implements IAnimator
         double dx = target.getX() - this.prevX;
         double dz = target.getZ() - this.prevZ;
         final float threshold = 0.01F;
-        boolean moves = Math.abs(dx) > threshold || Math.abs(dz) > threshold;
+        RestPose rest = target.getRest();
+        boolean resting = rest != null && rest.isActive();
+        boolean moves = !resting && (Math.abs(dx) > threshold || Math.abs(dz) > threshold);
 
         ActionPlayback state = this.pickState(target, moves);
 

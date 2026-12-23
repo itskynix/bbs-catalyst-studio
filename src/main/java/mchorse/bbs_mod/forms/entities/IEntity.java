@@ -3,12 +3,14 @@ package mchorse.bbs_mod.forms.entities;
 import mchorse.bbs_mod.cubic.jem.CemVariables;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.utils.AABB;
+import mchorse.bbs_mod.utils.interps.Lerps;
 import net.minecraft.entity.EntityPose;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LimbAnimator;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
+import org.joml.Vector3f;
 
 public interface IEntity
 {
@@ -54,6 +56,40 @@ public interface IEntity
     public boolean isRiding();
 
     public void setRiding(boolean riding);
+
+    public default RestPose getRest()
+    {
+        return null;
+    }
+
+    public default HandHold getHold()
+    {
+        return null;
+    }
+
+    public default Vector3f getRestEyes(float transition)
+    {
+        RestPose rest = this.getRest();
+
+        return rest == null || !rest.isActive() ? null : rest.getEyes(transition, Lerps.lerp(this.getPrevBodyYaw(), this.getBodyYaw(), transition));
+    }
+
+    public default float getRestRoll(float transition)
+    {
+        RestPose rest = this.getRest();
+
+        return rest == null ? 0F : rest.getViewRoll(transition);
+    }
+
+    public default void snapRest()
+    {
+        RestPose rest = this.getRest();
+
+        if (rest != null && !rest.live)
+        {
+            rest.snap();
+        }
+    }
 
     public boolean isFlying();
 
@@ -272,6 +308,14 @@ public interface IEntity
         for (EntityState state : EntityState.values())
         {
             state.set(this, state.get(entity));
+        }
+
+        RestPose rest = this.getRest();
+        RestPose other = entity.getRest();
+
+        if (rest != null && !rest.live && other != null)
+        {
+            rest.copy(other);
         }
 
         this.setFallDistance(entity.getFallDistance());

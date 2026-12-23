@@ -2,6 +2,7 @@ package mchorse.bbs_mod.film;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.forms.BlockForm;
 import mchorse.bbs_mod.forms.forms.DoorForm;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
@@ -109,7 +110,7 @@ public final class DoorCollision
     public record Leaf(Box box, Vector3f pivot, int axis, float sign)
     {}
 
-    public static void describe(DoorForm door, Consumer<Leaf> out)
+    public static void describe(BlockForm door, Consumer<Leaf> out)
     {
         BlockState state = door.blockState.get();
         OpenableModel.Kind kind = OpenableModel.kindOf(state);

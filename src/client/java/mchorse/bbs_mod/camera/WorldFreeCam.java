@@ -151,7 +151,7 @@ public class WorldFreeCam implements ICameraController
         this.speed = MathUtils.clamp(this.speed * (vertical > 0 ? 1.25F : 0.8F), MIN_SPEED, MAX_SPEED);
     }
 
-    private static boolean down(KeyBinding binding)
+    public static boolean down(KeyBinding binding)
     {
         InputUtil.Key key = KeyBindingHelper.getBoundKeyOf(binding);
 

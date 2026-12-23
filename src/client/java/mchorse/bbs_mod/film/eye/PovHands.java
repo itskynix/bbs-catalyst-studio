@@ -59,6 +59,7 @@ public final class PovHands
 
     private static final int SWAY_TICKS = 16;
     private static final float SWAY = 0.1F;
+    private static final float LOWERED = 1.5F;
 
     private PovHands()
     {}
@@ -167,8 +168,8 @@ public final class PovHands
         boolean mainRight = isMainArmRight(entity);
         boolean swingingRight = mainRight != offSwing;
 
-        Side right = sideOf(true, mainRight, replay, entity, pov, tick, swingingRight ? swing : 0F, invisible);
-        Side left = sideOf(false, !mainRight, replay, entity, pov, tick, swingingRight ? 0F : swing, invisible);
+        Side right = sideOf(true, mainRight, replay, entity, pov, tick, swingingRight ? swing : 0F, invisible, frames == null ? PovGrip.of(entity, transition) : null);
+        Side left = sideOf(false, !mainRight, replay, entity, pov, tick, swingingRight ? 0F : swing, invisible, null);
 
         Side main = right.mainHand ? right : left;
         Side other = right.mainHand ? left : right;
@@ -206,7 +207,7 @@ public final class PovHands
         return (float) MathHelper.lerp(tick - now, before, behind);
     }
 
-    private record Side(boolean right, boolean mainHand, ItemStack stack, boolean visible, float swing, float equip, boolean invisible)
+    private record Side(boolean right, boolean mainHand, ItemStack stack, boolean visible, float swing, float equip, boolean invisible, PovGrip grip)
     {}
 
     private static boolean isMap(ItemStack stack)
@@ -274,17 +275,17 @@ public final class PovHands
         return mainHand || !isCharged(main);
     }
 
-    private static Side sideOf(boolean right, boolean mainHand, Replay replay, IEntity entity, ReplayPov pov, float tick, float swing, boolean invisible)
+    private static Side sideOf(boolean right, boolean mainHand, Replay replay, IEntity entity, ReplayPov pov, float tick, float swing, boolean invisible, PovGrip grip)
     {
         ItemStack stack = heldItem(replay, entity, mainHand, tick);
         boolean holding = stack != null && !stack.isEmpty();
         boolean defaultVisible = (mainHand || holding) && showsHand(replay, entity, mainHand, tick);
         KeyframeChannel<Boolean> visibility = pov == null ? null : (right ? pov.rightHandVisible : pov.leftHandVisible);
-        boolean visible = flag(visibility, tick, defaultVisible);
+        boolean visible = flag(visibility, tick, defaultVisible || grip != null);
         float handSwing = pov == null ? swing : swingAt(right ? pov.rightSwing : pov.leftSwing, tick, swing);
         float equip = pov == null ? 0F : (float) value(mainHand ? pov.mainEquip : pov.offhandEquip, tick, 0D);
 
-        return new Side(right, mainHand, stack, visible, handSwing, equip, invisible);
+        return new Side(right, mainHand, stack, visible, handSwing, defaultVisible || grip == null ? equip : LOWERED, invisible, grip);
     }
 
     static boolean isMainArmRight(IEntity entity)
@@ -350,6 +351,17 @@ public final class PovHands
 
         ItemStack stack = side.stack;
         boolean holding = stack != null && !stack.isEmpty();
+
+        if (holding && side.grip != null)
+        {
+            float lowered = side.equip + side.grip.weight() * LOWERED;
+
+            renderSide(matrices, consumers, light, replay, entity, model, new Side(side.right, side.mainHand, stack, true, side.swing, lowered, side.invisible, null), tick, transition, frames);
+            renderSide(matrices, consumers, light, replay, entity, model, new Side(side.right, side.mainHand, ItemStack.EMPTY, true, 0F, LOWERED, side.invisible, side.grip), tick, transition, frames);
+
+            return;
+        }
+
         float f = side.right ? 1F : -1F;
         float hx = f * (holding ? ITEM_X : ARM_X);
         float hy = holding ? ITEM_Y : ARM_Y;
@@ -462,6 +474,11 @@ public final class PovHands
         matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(200F));
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(f * -135F));
         matrices.translate(f * 5.6F, 0F, 0F);
+
+        if (side.grip != null)
+        {
+            side.grip.apply(matrices, model);
+        }
 
         renderArm(matrices, light, entity, model, rig, side.right, frames);
     }
