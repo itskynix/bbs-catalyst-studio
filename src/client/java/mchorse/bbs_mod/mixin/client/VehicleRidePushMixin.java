@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.mixin.client;
 
+import mchorse.bbs_mod.film.SeatSession;
 import mchorse.bbs_mod.film.VehicleRide;
 import net.minecraft.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
@@ -13,7 +14,8 @@ public class VehicleRidePushMixin
     @Inject(method = "pushAwayFrom", at = @At("HEAD"), cancellable = true)
     public void onPushAwayFrom(Entity entity, CallbackInfo info)
     {
-        if (VehicleRide.isSeatedAnywhere((Entity) (Object) this) || VehicleRide.isSeatedAnywhere(entity))
+        if (VehicleRide.isSeatedAnywhere((Entity) (Object) this) || VehicleRide.isSeatedAnywhere(entity)
+            || SeatSession.isResting((Entity) (Object) this) || SeatSession.isResting(entity))
         {
             info.cancel();
         }

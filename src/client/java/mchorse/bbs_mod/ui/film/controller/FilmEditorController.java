@@ -140,6 +140,7 @@ public class FilmEditorController extends BaseFilmController
             entity.setPrevYaw(entity.getYaw());
             entity.setPrevHeadYaw(entity.getHeadYaw());
             entity.setPrevBodyYaw(entity.getBodyYaw());
+            entity.snapRest();
             entity.setPrevPitch(entity.getPitch());
 
             int diff = ticks - this.lastTick;
@@ -197,6 +198,7 @@ public class FilmEditorController extends BaseFilmController
                     entity.setPrevYaw(entity.getYaw());
                     entity.setPrevHeadYaw(entity.getHeadYaw());
                     entity.setPrevBodyYaw(entity.getBodyYaw());
+                    entity.snapRest();
                     entity.setPrevPitch(entity.getPitch());
                 }
             }
@@ -319,6 +321,7 @@ public class FilmEditorController extends BaseFilmController
                         entity.setPrevYaw(entity.getYaw());
                         entity.setPrevHeadYaw(entity.getHeadYaw());
                         entity.setPrevBodyYaw(entity.getBodyYaw());
+                        entity.snapRest();
                         entity.setPrevPitch(entity.getPitch());
                     }
                 }

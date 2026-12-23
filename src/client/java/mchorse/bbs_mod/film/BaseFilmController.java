@@ -29,6 +29,7 @@ import mchorse.bbs_mod.forms.FormPortals;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.entities.EntityState;
 import mchorse.bbs_mod.camera.clips.misc.StopMotionClip;
+import mchorse.bbs_mod.forms.entities.HandHold;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
@@ -190,6 +191,7 @@ public abstract class BaseFilmController
         entity.setPrevHeadYaw(entity.getHeadYaw());
         entity.setPrevPitch(entity.getPitch());
         entity.setPrevBodyYaw(entity.getBodyYaw());
+        entity.snapRest();
     }
 
     private static int whole(float time)
@@ -263,6 +265,7 @@ public abstract class BaseFilmController
                 entity.setPrevHeadYaw(entity.getHeadYaw());
                 entity.setPrevPitch(entity.getPitch());
                 entity.setPrevBodyYaw(entity.getBodyYaw());
+                entity.snapRest();
 
                 this.entities.put(replay.getId(), entity);
             }
@@ -682,6 +685,10 @@ public abstract class BaseFilmController
 
             this.applyTracks(replay, form1, exactTick, delta);
 
+            HandHold.Grip grip = HandHold.sample(replay.keyframes.holding, exactTick);
+
+            this.applyHold(entity, grip);
+
             ItemUsePose.Use use = ReplayItemUse.compute(replay, exactTick, true);
             ItemUsePose.Use offUse = ReplayItemUse.compute(replay, exactTick, false);
 
@@ -702,6 +709,7 @@ public abstract class BaseFilmController
                     if (anEntity instanceof ActorEntity actor)
                     {
                         this.applyTracks(replay, actor.getForm(), exactTick, delta);
+                        this.applyHold(actor.getEntity(), grip);
 
                         if (mtrSynced)
                         {
@@ -731,6 +739,7 @@ public abstract class BaseFilmController
                         if (morph != null)
                         {
                             this.applyTracks(replay, morph.getForm(), exactTick, delta);
+                            this.applyHold(morph.entity, grip);
                         }
 
                         float yawHead = mtrSynced ? entity.getHeadYaw() : replay.keyframes.headYaw.interpolate(exactTick).floatValue();
@@ -748,6 +757,16 @@ public abstract class BaseFilmController
                     }
                 }
             }
+        }
+    }
+
+    private void applyHold(IEntity entity, HandHold.Grip grip)
+    {
+        HandHold hold = entity.getHold();
+
+        if (hold != null && !hold.live)
+        {
+            hold.set(grip.weight() <= 0F ? null : this.entities.get(grip.id()), grip.weight(), grip.weight());
         }
     }
 
@@ -977,6 +996,7 @@ public abstract class BaseFilmController
                 entity.setPrevYaw(entity.getYaw());
                 entity.setPrevHeadYaw(entity.getHeadYaw());
                 entity.setPrevBodyYaw(entity.getBodyYaw());
+                entity.snapRest();
                 entity.setPrevPitch(entity.getPitch());
                 RenderFrame.invalidate();
 

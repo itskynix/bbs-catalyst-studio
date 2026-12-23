@@ -659,6 +659,7 @@ public final class PovHud
     private static void renderCrosshair(DrawContext context, Batcher2D batcher, MinecraftClient mc, ReplayPov pov, float tick, int w, int h)
     {
         context.draw();
+        PovActions.settleBlend(context);
         RenderSystem.enableBlend();
         RenderSystem.blendFuncSeparate(GL11.GL_ONE_MINUS_DST_COLOR, GL11.GL_ONE_MINUS_SRC_COLOR, GL11.GL_ONE, GL11.GL_ZERO);
         batcher.drawGuiTexture(sprite("crosshair"), (w - 15) / 2, (h - 15) / 2, 15, 15);

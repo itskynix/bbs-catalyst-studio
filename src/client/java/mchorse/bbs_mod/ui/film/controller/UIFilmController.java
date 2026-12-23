@@ -16,6 +16,7 @@ import org.joml.Vector3f;
 import org.lwjgl.glfw.GLFW;
 
 import mchorse.bbs_mod.film.SceneMarkerRenderer;
+import mchorse.bbs_mod.film.SeatSession;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
@@ -69,6 +70,7 @@ import mchorse.bbs_mod.utils.profiler.BBSProfiler;
 import mchorse.bbs_mod.utils.PlayerUtils;
 import mchorse.bbs_mod.utils.RayTracing;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.GameOptions;
 import net.minecraft.client.util.InputUtil;
@@ -710,7 +712,8 @@ public class UIFilmController extends UIElement implements GizmoViewport
 
         GameOptions options = MinecraftClient.getInstance().options;
 
-        return options.forwardKey.getDefaultKey() == utilKey
+        return SeatSession.key != null && KeyBindingHelper.getBoundKeyOf(SeatSession.key) == utilKey
+            || options.forwardKey.getDefaultKey() == utilKey
             || options.backKey.getDefaultKey() == utilKey
             || options.leftKey.getDefaultKey() == utilKey
             || options.rightKey.getDefaultKey() == utilKey
@@ -899,6 +902,7 @@ public class UIFilmController extends UIElement implements GizmoViewport
     {
         for (var tool : this.addonTools) tool.updateTool(context);
         this.hud.render(context, hud, navBlock);
+        SeatSession.renderMenu(context.batcher, context.menu.width / 2 + 20, context.menu.height / 2);
     }
 
     public void startRenderFrame(float tickDelta)

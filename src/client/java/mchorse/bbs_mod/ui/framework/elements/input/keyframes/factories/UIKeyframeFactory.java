@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories;
 
+import mchorse.bbs_mod.forms.entities.HandHold;
 import mchorse.bbs_mod.BBSSettings;
 
 import mchorse.bbs_mod.camera.clips.fx.ScreenShaderGraphClip;
@@ -80,6 +81,7 @@ public abstract class UIKeyframeFactory<T> extends UIElement
 
         registerProperty("model", UIModelKeyframeFactory::new);
         registerProperty("targetActor", UITargetActorKeyframeFactory::new);
+        registerProperty(HandHold.ID, UIHoldKeyframeFactory::new);
         registerProperty(ScreenShaderGraphClip.PACK, UIShaderPackKeyframeFactory::new);
     }
 
@@ -133,6 +135,11 @@ public abstract class UIKeyframeFactory<T> extends UIElement
         if (id.endsWith("targetActor") || id.equals("targetActor"))
         {
             return PROPERTIES.get("targetActor");
+        }
+
+        if (id.equals(HandHold.ID))
+        {
+            return PROPERTIES.get(HandHold.ID);
         }
 
         if (id.equals(ScreenShaderGraphClip.PACK))

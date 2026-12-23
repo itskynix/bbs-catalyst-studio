@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.mixin.client;
 
+import mchorse.bbs_mod.film.SeatSession;
 import mchorse.bbs_mod.film.VehicleRide;
 import net.minecraft.server.network.ServerPlayNetworkHandler;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -20,7 +21,7 @@ public class VehicleRideMoveMixin
     @Inject(method = "isPlayerNotCollidingWithBlocks", at = @At("HEAD"), cancellable = true)
     private void bbs$seatedInVehicle(WorldView world, Box box, double newX, double newY, double newZ, CallbackInfoReturnable<Boolean> cir)
     {
-        if (VehicleRide.isSeatedAnywhere(this.player))
+        if (VehicleRide.isSeatedAnywhere(this.player) || SeatSession.isResting(this.player))
         {
             cir.setReturnValue(false);
         }

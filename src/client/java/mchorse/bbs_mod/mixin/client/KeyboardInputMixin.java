@@ -6,6 +6,7 @@ import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIScreen;
+import mchorse.bbs_mod.film.SeatSession;
 import mchorse.bbs_mod.film.VehicleRide;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.MinecraftClient;
@@ -47,7 +48,7 @@ public class KeyboardInputMixin
     @Inject(method = "tick", at = @At("RETURN"))
     public void onTick(boolean slowDown, float slowDownFactor, CallbackInfo info)
     {
-        if (WorldFreeCam.isActive() || VehicleRide.isActive())
+        if (WorldFreeCam.isActive() || VehicleRide.isActive() || SeatSession.isActive())
         {
             KeyboardInput idle = (KeyboardInput) (Object) this;
 

@@ -30,6 +30,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import org.joml.Vector3d;
+import org.joml.Vector3f;
 
 import java.util.List;
 
@@ -126,6 +127,15 @@ public class ActorEyeClientClip extends ActorEyeClip
 
             z = Lerps.lerp(entity.getPrevZ(), entity.getZ(), context.transition) + offset.z;
 
+            Vector3f rest = entity.getRestEyes(context.transition);
+
+            if (rest != null)
+            {
+                x += rest.x;
+                y += rest.y - entity.getEyeHeight();
+                z += rest.z;
+            }
+
             if (recorded || !attached)
             {
                 y -= HEAD_PIVOT;
@@ -154,6 +164,11 @@ public class ActorEyeClientClip extends ActorEyeClip
             yaw = (headLook ? Lerps.lerp(entity.getPrevHeadYaw(), entity.getHeadYaw(), context.transition) + 180F : body) + (float) angle.y;
             pitch = (headLook ? Lerps.lerp(entity.getPrevPitch(), entity.getPitch(), context.transition) : 0F) + (float) angle.x;
             roll = (float) angle.z;
+
+            if (headLook && this.perspective.get() == PERSPECTIVE_FIRST)
+            {
+                roll += entity.getRestRoll(context.transition);
+            }
         }
 
         if (this.hardcoreLook.get() || (pov != null && pov.hardcoreLook.get()))

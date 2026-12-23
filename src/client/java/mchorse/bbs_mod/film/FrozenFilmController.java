@@ -63,6 +63,7 @@ public class FrozenFilmController extends BaseFilmController
                 entity.setPrevYaw(entity.getYaw());
                 entity.setPrevHeadYaw(entity.getHeadYaw());
                 entity.setPrevBodyYaw(entity.getBodyYaw());
+                entity.snapRest();
                 entity.setPrevPitch(entity.getPitch());
 
                 replay.keyframes.apply(this.replayTime(replay, this.getTick() + 1, 0F), entity);
@@ -75,6 +76,7 @@ public class FrozenFilmController extends BaseFilmController
                 entity.setPrevYaw(entity.getYaw());
                 entity.setPrevHeadYaw(entity.getHeadYaw());
                 entity.setPrevBodyYaw(entity.getBodyYaw());
+                entity.snapRest();
                 entity.setPrevPitch(entity.getPitch());
             }
         }

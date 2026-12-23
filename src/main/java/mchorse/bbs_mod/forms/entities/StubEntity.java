@@ -37,6 +37,9 @@ public class StubEntity implements IEntity
 
     private final int id = nextId++;
 
+    private final RestPose rest = new RestPose();
+    private final HandHold hold = new HandHold();
+
     private float prevLeaningPitch;
     private float leaningPitch;
     private int roll;
@@ -195,6 +198,18 @@ public class StubEntity implements IEntity
     public void setSwimming(boolean swimming)
     {
         this.swimming = swimming;
+    }
+
+    @Override
+    public RestPose getRest()
+    {
+        return this.rest;
+    }
+
+    @Override
+    public HandHold getHold()
+    {
+        return this.hold;
     }
 
     @Override
@@ -371,7 +386,7 @@ public class StubEntity implements IEntity
     @Override
     public double getEyeHeight()
     {
-        return 1.8F * 0.9F;
+        return this.rest.isActive() ? this.rest.getEyes(1F, 0F).y : 1.8F * 0.9F;
     }
 
     @Override
@@ -542,6 +557,7 @@ public class StubEntity implements IEntity
 
         this.prevPrevBodyYaw = this.prevBodyYaw;
         this.prevLeaningPitch = this.leaningPitch;
+        this.rest.snap();
         this.prevVelocity = this.velocity;
 
         this.prevYaw = this.yaw;

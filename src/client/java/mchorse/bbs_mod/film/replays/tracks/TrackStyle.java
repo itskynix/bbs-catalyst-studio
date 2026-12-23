@@ -4,6 +4,7 @@ import java.util.Objects;
 import mchorse.bbs_mod.l10n.keys.IKey;
 
 import mchorse.bbs_mod.forms.entities.EntityState;
+import mchorse.bbs_mod.forms.entities.HandHold;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
@@ -117,6 +118,9 @@ public class TrackStyle
         COLORS.put("color", Colors.INACTIVE);
         COLORS.put("color_overlay", 0xc46aff);
         COLORS.put("culling", 0x8899bb);
+        putColors(0xe59a5c, "sitting", "sit_lean", "sit_legs");
+        putColors(0x7f9cf0, "lying", "lying_side");
+        COLORS.put(HandHold.ID, 0x5fc9a8);
         putColors(0xd9b23f, "smoothness", "metallic", "sss", "pixel_emission", "relief");
         COLORS.put("shape_keys", Colors.PINK);
         COLORS.put("focus_distance", 0x54a0ff);
@@ -222,6 +226,9 @@ public class TrackStyle
             ICONS.put(state.id, stateIcon(state));
         }
 
+        putIcons(Icons.SLAB, "sitting", "sit_legs");
+        putIcons(Icons.ARC, "sit_lean", "lying", "lying_side");
+        ICONS.put(HandHold.ID, Icons.INTERACTIVE_OPENABLES);
         ICONS.put("damage", Icons.SKULL);
         ICONS.put("velocity", Icons.ARROW_RIGHT);
         ICONS.put("leaning", Icons.ARC);

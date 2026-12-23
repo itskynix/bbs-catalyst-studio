@@ -1110,6 +1110,12 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_DOOR_AUTO_TOOLTIP = L10n.lang("bbs.ui.forms.editors.door.auto-tooltip");
     public static final IKey FORMS_EDITORS_DOOR_COLLISION = L10n.lang("bbs.ui.forms.editors.door.collision");
     public static final IKey FORMS_EDITORS_DOOR_COLLISION_TOOLTIP = L10n.lang("bbs.ui.forms.editors.door.collision-tooltip");
+    public static final IKey FORMS_EDITORS_DOOR_HANDLE = L10n.lang("bbs.ui.forms.editors.door.handle");
+    public static final IKey FORMS_EDITORS_DOOR_HANDLE_TOOLTIP = L10n.lang("bbs.ui.forms.editors.door.handle-tooltip");
+    public static final IKey FORMS_EDITORS_DOOR_HANDLE_UP = L10n.lang("bbs.ui.forms.editors.door.handle_up");
+    public static final IKey FORMS_EDITORS_DOOR_HANDLE_UP_TOOLTIP = L10n.lang("bbs.ui.forms.editors.door.handle_up-tooltip");
+    public static final IKey FORMS_EDITORS_DOOR_HANDLE_IN = L10n.lang("bbs.ui.forms.editors.door.handle_in");
+    public static final IKey FORMS_EDITORS_DOOR_HANDLE_IN_TOOLTIP = L10n.lang("bbs.ui.forms.editors.door.handle_in-tooltip");
     public static final IKey FORMS_EDITORS_BLOCK_EMPTY = L10n.lang("bbs.ui.forms.editors.block.empty");
     public static final IKey FORMS_EDITORS_EXTRUDED_TITLE = L10n.lang("bbs.ui.forms.editors.extruded.title");
     public static final IKey FORMS_EDITORS_FRAMEBUFFER_TITLE = L10n.lang("bbs.ui.forms.editors.framebuffer.title");

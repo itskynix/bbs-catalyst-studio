@@ -3,7 +3,9 @@ package mchorse.bbs_mod.film;
 import mchorse.bbs_mod.utils.ClientCompat;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.forms.entities.HandHold;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.forms.BlockForm;
 import mchorse.bbs_mod.forms.forms.DoorForm;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -36,7 +38,11 @@ public final class OpenableAnimator
 
     private static final int SETTLE_TICKS = 6;
 
+    private static final HandHold HOLD = new HandHold();
+
     private static Drag drag;
+    private static Drag held;
+    private static float grip;
 
     record Target(mchorse.bbs_mod.film.Film film, IntSupplier tick, Runnable rebuild, java.util.function.Function<String, IEntity> entity) {}
 
@@ -59,7 +65,42 @@ public final class OpenableAnimator
 
     public static void register()
     {
-        ClientTickEvents.END_CLIENT_TICK.register((mc) -> tick());
+        MCEntity.holdSource = (entity) -> entity == MinecraftClient.getInstance().player ? HOLD : null;
+
+        ClientTickEvents.END_CLIENT_TICK.register((mc) ->
+        {
+            tick();
+            hold();
+        });
+    }
+
+    private static void hold()
+    {
+        boolean gripping = drag != null && drag.settle < 0;
+        float before = grip;
+
+        if (gripping)
+        {
+            held = drag;
+        }
+
+        grip = gripping ? Math.min(1F, grip + 1F / HandHold.REACH_TICKS) : Math.max(0F, grip - 1F / HandHold.RELEASE_TICKS);
+        HOLD.recorded = gripping ? drag.replay.getId() : "";
+
+        IEntity door = held == null || before <= 0F && grip <= 0F ? null : held.target.entity().apply(held.replay.getId());
+
+        HOLD.live = door != null;
+
+        if (door == null)
+        {
+            held = null;
+            grip = 0F;
+            HOLD.clear();
+
+            return;
+        }
+
+        HOLD.set(door, HandHold.ease(before), HandHold.ease(grip));
     }
 
     private static Form settingsForm(MinecraftClient mc)

@@ -107,7 +107,15 @@ public class UIDoorFormPanel extends UIFormPanel<DoorForm>
             UIValues.toggle(UIKeys.FORMS_EDITORS_DOOR_COLLISION, () -> this.form.collision).tooltip(UIKeys.FORMS_EDITORS_DOOR_COLLISION_TOOLTIP)
         );
 
-        this.options.add(look, opening, auto, collision);
+        UISection handle = this.section(UIKeys.FORMS_EDITORS_DOOR_HANDLE, "door.handle", true);
+
+        handle.tooltip(UIKeys.FORMS_EDITORS_DOOR_HANDLE_TOOLTIP);
+        handle.fields.add(
+            UI.labelRow(UIKeys.FORMS_EDITORS_DOOR_HANDLE_UP, this.trackpad(() -> this.form.handleUp, -1D, 1D, false, UIKeys.FORMS_EDITORS_DOOR_HANDLE_UP_TOOLTIP)),
+            UI.labelRow(UIKeys.FORMS_EDITORS_DOOR_HANDLE_IN, this.trackpad(() -> this.form.handleIn, -0.2D, 0.6D, false, UIKeys.FORMS_EDITORS_DOOR_HANDLE_IN_TOOLTIP))
+        );
+
+        this.options.add(look, opening, handle, auto, collision);
     }
 
     private UITrackpad trackpad(java.util.function.Supplier<? extends mchorse.bbs_mod.settings.values.base.BaseValueNumber<?>> value, double min, double max, boolean integer, IKey tooltip)

@@ -458,6 +458,11 @@ public final class PovActions
         return strength * strength * strength * strength * 0.8F + 0.2F;
     }
 
+    public static void settleBlend(DrawContext context)
+    {
+        context.drawTexture(VIGNETTE, 0, 0, -90, 0F, 0F, 0, 0, 256, 256);
+    }
+
     public static void renderScreenEffects(DrawContext context, List<Active> actives, int w, int h)
     {
         for (Active active : actives)
@@ -480,6 +485,7 @@ public final class PovActions
                         float g = color == null ? 0F : color.g;
                         float b = color == null ? 0F : color.b;
 
+                        settleBlend(context);
                         RenderSystem.enableBlend();
                         RenderSystem.blendFuncSeparate(GL11.GL_ZERO, GL11.GL_ONE_MINUS_SRC_COLOR, GL11.GL_ONE, GL11.GL_ZERO);
                         RenderSystem.setShaderColor((1F - r) * opacity, (1F - g) * opacity, (1F - b) * opacity, 1F);

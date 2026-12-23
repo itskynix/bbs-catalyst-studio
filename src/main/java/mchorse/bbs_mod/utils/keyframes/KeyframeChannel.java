@@ -697,6 +697,19 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
         return object instanceof KeyframeChannel<?> channel && super.equals(object) && this.loops.equals(channel.loops);
     }
 
+    public void dropFlats()
+    {
+        for (int i = this.list.size() - 2; i > 0; i--)
+        {
+            T value = this.list.get(i).getValue();
+
+            if (this.factory.compare(value, this.list.get(i - 1).getValue()) && this.factory.compare(value, this.list.get(i + 1).getValue()))
+            {
+                this.list.remove(i);
+            }
+        }
+    }
+
     public void dropRepeats()
     {
         for (int i = this.list.size() - 1; i > 0; i--)
