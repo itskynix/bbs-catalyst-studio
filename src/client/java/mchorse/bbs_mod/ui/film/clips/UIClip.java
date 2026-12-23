@@ -169,6 +169,8 @@ public abstract class UIClip <T extends Clip> extends UIElement
         register(mchorse.bbs_mod.film.pov.PovStatusEffectsClip.class, mchorse.bbs_mod.ui.film.clips.pov.UIPovStatusEffectsClip::new);
         register(mchorse.bbs_mod.film.pov.PovToastClip.class, mchorse.bbs_mod.ui.film.clips.pov.UIPovToastClip::new);
         register(mchorse.bbs_mod.film.pov.PovChatClip.class, mchorse.bbs_mod.ui.film.clips.pov.UIPovChatClip::new);
+        register(mchorse.bbs_mod.film.pov.PovTitleClip.class, mchorse.bbs_mod.ui.film.clips.pov.UIPovTitleClip::new);
+        register(mchorse.bbs_mod.film.pov.PovScoreboardClip.class, mchorse.bbs_mod.ui.film.clips.pov.UIPovScoreboardClip::new);
         register(mchorse.bbs_mod.film.pov.PovScreenEffectsClip.class, mchorse.bbs_mod.ui.film.clips.pov.UIPovScreenEffectsClip::new);
 
         register(ChatActionClip.class, UIChatActionClip::new);

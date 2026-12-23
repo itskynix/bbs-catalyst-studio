@@ -38,6 +38,17 @@ public class BackgroundRendererMixin
             blue = (recapFog & 0xff) / 255F;
         }
 
+        mchorse.bbs_mod.film.eye.PovActions.Fog povFog = mchorse.bbs_mod.film.eye.PovActions.fog();
+
+        if (povFog != null)
+        {
+            float light = povFog.brightness();
+
+            red *= light;
+            green *= light;
+            blue *= light;
+        }
+
         BBSRendering.setFogColor(red, green, blue);
         RenderSystem.clearColor(red, green, blue, 1.0F);
     }
@@ -61,6 +72,16 @@ public class BackgroundRendererMixin
 
             RenderSystem.setShaderFogStart(end * 0.25F);
             RenderSystem.setShaderFogEnd(end);
+        }
+
+        mchorse.bbs_mod.film.eye.PovActions.Fog povFog = camera.getSubmersionType().name().equals("NONE") ? mchorse.bbs_mod.film.eye.PovActions.fog() : null;
+
+        if (povFog != null)
+        {
+            float[] range = povFog.range(viewDistance, fogType == BackgroundRenderer.FogType.FOG_SKY);
+
+            RenderSystem.setShaderFogStart(range[0]);
+            RenderSystem.setShaderFogEnd(range[1]);
         }
     }
 }

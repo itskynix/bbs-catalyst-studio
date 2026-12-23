@@ -2,32 +2,44 @@ package mchorse.bbs_mod.film.eye;
 
 import mchorse.bbs_mod.utils.ClientCompat;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.systems.VertexSorter;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.film.pov.PovBossBarClip;
 import mchorse.bbs_mod.film.pov.PovChatClip;
 import mchorse.bbs_mod.film.pov.PovClip;
 import mchorse.bbs_mod.film.pov.PovGuiClip;
 import mchorse.bbs_mod.film.pov.PovParticleClip;
+import mchorse.bbs_mod.film.pov.PovScoreboardClip;
 import mchorse.bbs_mod.film.pov.PovScreenEffectsClip;
 import mchorse.bbs_mod.film.pov.PovShakeClip;
 import mchorse.bbs_mod.film.pov.PovStatusEffectsClip;
+import mchorse.bbs_mod.film.pov.PovTitleClip;
 import mchorse.bbs_mod.film.pov.PovToastClip;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.mixin.client.PovOverlayInvoker;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.utils.Ids;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.colors.Color;
+import mchorse.bbs_mod.utils.keyframes.KeyframeSegment;
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.client.render.Camera;
+import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
+import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.model.json.ModelTransformationMode;
 import net.minecraft.client.texture.Sprite;
 import net.minecraft.entity.effect.StatusEffect;
+import net.minecraft.item.BlockItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.particle.ParticleEffect;
@@ -36,8 +48,11 @@ import net.minecraft.registry.Registries;
 import net.minecraft.text.OrderedText;
 import net.minecraft.text.Text;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
 import net.minecraft.util.Identifier;
+import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.lwjgl.opengl.GL11;
 
@@ -52,6 +67,16 @@ public final class PovActions
     private static final Identifier VIGNETTE = Ids.of("minecraft", "textures/misc/vignette.png");
     private static final Identifier PUMPKIN = Ids.of("minecraft", "textures/misc/pumpkinblur.png");
     private static final Identifier FREEZE = Ids.of("minecraft", "textures/misc/powder_snow_outline.png");
+
+    private static final Identifier UNDERWATER = Ids.of("minecraft", "textures/misc/underwater.png");
+    private static final Identifier SPYGLASS = Ids.of("minecraft", "textures/misc/spyglass_scope.png");
+
+    private static final int CHAT_WIDTH = 320;
+    private static final float CHAT_FADE = 20F;
+    private static final float TITLE_FADE_IN = 10F;
+    private static final float TITLE_FADE_OUT = 20F;
+    private static final float DARKNESS_FADE = 22F;
+    private static final int MIN_TEXT_ALPHA = 10;
 
     private static final float TOTEM_TICKS = 40F;
     private static final float TOAST_SLIDE = 10F;
@@ -85,6 +110,111 @@ public final class PovActions
         }
 
         return list;
+    }
+
+    public static boolean hasEffect(List<Active> actives, String id)
+    {
+        for (Active active : actives)
+        {
+            if (active.clip instanceof PovStatusEffectsClip status)
+            {
+                for (PovStatusEffectsClip.Effect effect : status.effects.getAllTyped())
+                {
+                    if (effect.effect.get().equals(id) && PovClip.value(effect.alpha, active.tick, 1D) > 0D)
+                    {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
+    static float freezing(PovScreenEffectsClip.Effect effect, Active active)
+    {
+        return (float) PovClip.value(effect.opacity.isEmpty() ? effect.progress : effect.opacity, active.tick, 1D) * active.factor;
+    }
+
+    public record Fog(float blindness, float darkness)
+    {
+        public float brightness()
+        {
+            float light = 1F - Math.max(this.blindness, this.darkness);
+
+            return light * light;
+        }
+
+        public float[] range(float distance, boolean sky)
+        {
+            if (this.blindness > 0F)
+            {
+                float end = distance + (5F - distance) * this.blindness;
+
+                return sky ? new float[] {0F, end * 0.8F} : new float[] {end * 0.25F, end};
+            }
+
+            float end = distance + (15F - distance) * this.darkness;
+
+            return new float[] {sky ? 0F : end * 0.75F, end};
+        }
+    }
+
+    public static Fog fog()
+    {
+        ActorEyeState.Report report = ActorEyeState.current();
+
+        if (report == null || report.replay() == null || !report.firstPerson() || !report.clip().outScreenEffects.get())
+        {
+            return null;
+        }
+
+        float blindness = 0F;
+        float darkness = 0F;
+
+        for (Active active : active(report.replay(), report.tick()))
+        {
+            if (!(active.clip instanceof PovStatusEffectsClip status))
+            {
+                continue;
+            }
+
+            for (PovStatusEffectsClip.Effect effect : status.effects.getAllTyped())
+            {
+                String id = effect.effect.get();
+                boolean blind = id.equals("minecraft:blindness");
+
+                if (!blind && !id.equals("minecraft:darkness") || PovClip.value(effect.alpha, active.tick, 1D) <= 0D)
+                {
+                    continue;
+                }
+
+                float duration = (float) Math.max(0D, PovClip.value(effect.duration, active.tick, 1200D));
+
+                if (blind)
+                {
+                    blindness = Math.max(blindness, Math.min(1F, duration / 20F) * active.factor);
+                }
+                else
+                {
+                    KeyframeSegment<Double> shown = effect.alpha.isEmpty() ? null : effect.alpha.find(active.tick);
+                    float since = shown == null || shown.a == null ? active.tick : active.tick - Math.max(0F, shown.a.getTick());
+                    float fade = Math.max(0F, Math.min(1F, Math.min(since, duration) / DARKNESS_FADE));
+
+                    darkness = Math.max(darkness, fade * active.factor);
+                }
+            }
+        }
+
+        return blindness > 0F || darkness > 0F ? new Fog(blindness, darkness) : null;
+    }
+
+    public static boolean nightVision()
+    {
+        ActorEyeState.Report report = ActorEyeState.beforeCamera();
+
+        return report != null && report.replay() != null && report.firstPerson() && report.clip().outScreenEffects.get()
+            && hasEffect(active(report.replay(), report.tick()), "minecraft:night_vision");
     }
 
     public static final float HURT_TICKS = 10F;
@@ -201,6 +331,133 @@ public final class PovActions
         matrices.multiply(axis.rotationDegrees(-angle));
     }
 
+    public static void renderHeldSpyglass(DrawContext context, List<Active> actives, Replay replay, IEntity entity, float tick, int w, int h)
+    {
+        for (Active active : actives)
+        {
+            if (active.clip instanceof PovScreenEffectsClip screen)
+            {
+                for (PovScreenEffectsClip.Effect effect : screen.effects.getAllTyped())
+                {
+                    if (effect.type.get().equals("spyglass"))
+                    {
+                        return;
+                    }
+                }
+            }
+        }
+
+        float elapsed = PovHands.spyglassTicks(replay, entity, tick);
+
+        if (elapsed >= 0F)
+        {
+            spyglass(context, 1F, spyglassProgress(elapsed), w, h);
+        }
+    }
+
+    private static float spyglassProgress(float elapsed)
+    {
+        return 1F - (float) Math.exp(-0.5D * Math.max(0F, elapsed));
+    }
+
+    private static void spyglass(DrawContext context, float opacity, float progress, int w, int h)
+    {
+        int alpha = (int) (Math.max(0F, Math.min(1F, opacity)) * 255F);
+
+        if (alpha <= 0)
+        {
+            return;
+        }
+
+        int size = (int) Math.floor(Math.min(w, h) * (0.5F + 0.625F * Math.max(0F, progress)));
+        int x = (w - size) / 2;
+        int y = (h - size) / 2;
+        int color = alpha << 24;
+
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.setShaderColor(1F, 1F, 1F, alpha / 255F);
+        context.drawTexture(SPYGLASS, x, y, -90, 0F, 0F, size, size, size, size);
+        RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+        context.fill(RenderLayer.getGuiOverlay(), 0, y + size, w, h, -90, color);
+        context.fill(RenderLayer.getGuiOverlay(), 0, 0, w, y, -90, color);
+        context.fill(RenderLayer.getGuiOverlay(), 0, y, x, y + size, -90, color);
+        context.fill(RenderLayer.getGuiOverlay(), x + size, y, w, y + size, -90, color);
+        context.draw();
+    }
+
+    private static void underwater(DrawContext context, float opacity, int w, int h)
+    {
+        MinecraftClient mc = MinecraftClient.getInstance();
+
+        if (opacity <= 0F || mc.world == null)
+        {
+            return;
+        }
+
+        Camera camera = mc.gameRenderer.getCamera();
+        float light = LightmapTextureManager.getBrightness(mc.world.getDimension(), mc.world.getLightLevel(BlockPos.ofFloored(camera.getPos())));
+        int tile = Math.max(1, Math.round(h / 1.4F));
+
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.setShaderColor(light, light, light, 0.1F * Math.min(1F, opacity));
+        context.drawTexture(UNDERWATER, 0, 0, -90, camera.getYaw() / 64F * tile, camera.getPitch() / 64F * tile, w, h, tile, tile);
+        RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+    }
+
+    private static void fire(DrawContext context, float opacity, int w, int h)
+    {
+        if (opacity <= 0F)
+        {
+            return;
+        }
+
+        Matrix4f projection = new Matrix4f(RenderSystem.getProjectionMatrix());
+        VertexSorter sorting = RenderSystem.getVertexSorting();
+
+        context.draw();
+        RenderSystem.setProjectionMatrix(new Matrix4f().setPerspective((float) Math.toRadians(70D), w / (float) h, 0.05F, 100F), VertexSorter.BY_DISTANCE);
+        RenderSystem.setShaderColor(1F, 1F, 1F, Math.min(1F, opacity));
+
+        try
+        {
+            PovOverlayInvoker.bbs$renderFireOverlay(MinecraftClient.getInstance(), new MatrixStack());
+        }
+        finally
+        {
+            RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+            RenderSystem.setProjectionMatrix(projection, sorting);
+            RenderSystem.enableBlend();
+            RenderSystem.defaultBlendFunc();
+        }
+    }
+
+    private static void block(DrawContext context, BlockState state, float shade, float opacity, int x, int y, int w, int h)
+    {
+        if (opacity <= 0F)
+        {
+            return;
+        }
+
+        Sprite sprite = MinecraftClient.getInstance().getBlockRenderManager().getModels().getModelParticleSprite(state);
+
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        context.drawSprite(x, y, -90, w, h, sprite, shade, shade, shade, Math.min(1F, opacity));
+        RenderSystem.enableBlend();
+    }
+
+    private static float portalAlpha(float strength)
+    {
+        if (strength <= 0F || strength >= 1F)
+        {
+            return Math.max(0F, Math.min(1F, strength));
+        }
+
+        return strength * strength * strength * strength * 0.8F + 0.2F;
+    }
+
     public static void renderScreenEffects(DrawContext context, List<Active> actives, int w, int h)
     {
         for (Active active : actives)
@@ -231,7 +488,19 @@ public final class PovActions
                         RenderSystem.defaultBlendFunc();
                     }
                     case "pumpkin" -> overlay(context, PUMPKIN, opacity, w, h);
-                    case "freeze" -> overlay(context, FREEZE, effect.opacity.isEmpty() ? (float) PovClip.value(effect.progress, active.tick, 1D) * active.factor : opacity, w, h);
+                    case "freeze" -> overlay(context, FREEZE, freezing(effect, active), w, h);
+                    case "spyglass" -> spyglass(context, opacity, (float) PovClip.value(effect.progress, active.tick, spyglassProgress(active.tick)), w, h);
+                    case "underwater" -> underwater(context, opacity, w, h);
+                    case "fire" -> fire(context, opacity, w, h);
+                    case "portal" -> block(context, Blocks.NETHER_PORTAL.getDefaultState(), 1F, portalAlpha(opacity), 0, 0, w, h);
+                    case "in_wall" ->
+                    {
+                        ItemStack stack = effect.item.get();
+                        Block wall = stack != null && stack.getItem() instanceof BlockItem item ? item.getBlock() : Blocks.STONE;
+                        int size = Math.max(w, (int) Math.ceil(h / 0.35F));
+
+                        block(context, wall.getDefaultState(), 0.1F, opacity, (w - size) / 2, (h - size) / 2, size, size);
+                    }
                     default -> {}
                 }
             }
@@ -274,6 +543,14 @@ public final class PovActions
                 else if (active.clip instanceof PovChatClip chat)
                 {
                     renderChat(context, mc, chat, active, tick, w, h);
+                }
+                else if (active.clip instanceof PovTitleClip title)
+                {
+                    renderTitle(context, mc, title, active, w, h);
+                }
+                else if (active.clip instanceof PovScoreboardClip board)
+                {
+                    renderScoreboard(context, mc, board, active, w, h);
                 }
             }
         }
@@ -389,9 +666,12 @@ public final class PovActions
 
             float duration = (float) PovClip.value(entry.duration, active.tick, 1200D);
 
-            if (!entry.ambient.get() && duration < 200F)
+            if (!entry.ambient.get() && duration <= 200F)
             {
-                alpha *= 0.55F + 0.45F * (float) Math.cos(duration * Math.PI / 5F);
+                float left = 10F - (int) (duration / 20F);
+
+                alpha *= Math.max(0F, Math.min(0.5F, duration / 100F))
+                    + (float) Math.cos(duration * Math.PI / 5F) * Math.max(0F, Math.min(0.25F, left / 40F));
             }
 
             RenderSystem.setShaderColor(1F, 1F, 1F, active.factor);
@@ -405,6 +685,140 @@ public final class PovActions
         }
     }
 
+    private static void renderTitle(DrawContext context, MinecraftClient mc, PovTitleClip clip, Active active, int w, int h)
+    {
+        TextRenderer font = mc.textRenderer;
+        MatrixStack matrices = context.getMatrices();
+        float left = clip.duration.get() - active.tick;
+        String title = PovClip.keyed(clip.titleText, active.tick, "");
+        String subtitle = PovClip.keyed(clip.subtitleText, active.tick, "");
+        String bar = PovClip.keyed(clip.actionBar, active.tick, "");
+        int titleAlpha = alpha(PovClip.value(clip.titleOpacity, active.tick, Math.min(active.tick / TITLE_FADE_IN, left / TITLE_FADE_OUT)) * active.factor);
+        int barAlpha = alpha(PovClip.value(clip.actionOpacity, active.tick, left / TITLE_FADE_OUT) * active.factor);
+
+        if (!bar.isEmpty() && barAlpha >= MIN_TEXT_ALPHA)
+        {
+            int color = PovClip.flag(clip.actionRainbow, active.tick, false) ? MathHelper.hsvToRgb(Math.floorMod((int) left, 50) / 50F, 0.7F, 0.6F) & 0xFFFFFF : 0xFFFFFF;
+
+            context.drawTextWithShadow(font, bar, (w - font.getWidth(bar)) / 2, h - 72, color | barAlpha << 24);
+        }
+
+        if (titleAlpha < MIN_TEXT_ALPHA)
+        {
+            return;
+        }
+
+        matrices.push();
+        matrices.translate(w / 2F, h / 2F, 0F);
+        RenderSystem.enableBlend();
+
+        if (!title.isEmpty())
+        {
+            matrices.push();
+            matrices.scale(4F, 4F, 4F);
+            context.drawTextWithShadow(font, title, -font.getWidth(title) / 2, -10, 0xFFFFFF | titleAlpha << 24);
+            matrices.pop();
+        }
+
+        if (!subtitle.isEmpty())
+        {
+            matrices.push();
+            matrices.scale(2F, 2F, 2F);
+            context.drawTextWithShadow(font, subtitle, -font.getWidth(subtitle) / 2, 5, 0xFFFFFF | titleAlpha << 24);
+            matrices.pop();
+        }
+
+        matrices.pop();
+    }
+
+    private static int alpha(double opacity)
+    {
+        return (int) (Math.max(0D, Math.min(1D, opacity)) * 255D);
+    }
+
+    private static void renderScoreboard(DrawContext context, MinecraftClient mc, PovScoreboardClip clip, Active active, int w, int h)
+    {
+        TextRenderer font = mc.textRenderer;
+        String title = PovClip.keyed(clip.boardTitle, active.tick, "");
+        String text = PovClip.keyed(clip.boardLines, active.tick, "");
+        float opacity = (float) PovClip.value(clip.opacity, active.tick, 1D) * active.factor;
+        int alpha = alpha(opacity);
+
+        if (title.isEmpty() && text.isEmpty() || alpha < MIN_TEXT_ALPHA)
+        {
+            return;
+        }
+
+        String[] lines = text.isEmpty() ? new String[0] : text.split("\n", -1);
+        String[] names = new String[lines.length];
+        String[] scores = new String[lines.length];
+        int gap = font.getWidth(": ");
+        int width = font.getWidth(title);
+
+        for (int i = 0; i < lines.length; i++)
+        {
+            int split = lines[i].lastIndexOf(PovScoreboardClip.SCORE);
+
+            names[i] = split < 0 ? lines[i] : lines[i].substring(0, split).stripTrailing();
+            scores[i] = split < 0 ? "" : lines[i].substring(split + 1).strip();
+
+            int score = font.getWidth(scores[i]);
+
+            width = Math.max(width, font.getWidth(names[i]) + (score > 0 ? gap + score : 0));
+        }
+
+        int height = lines.length * 9;
+        int bottom = h / 2 + height / 3;
+        int top = bottom - height;
+        int x = w - width - 3;
+        int right = w - 1;
+        int body = (int) (mc.options.getTextBackgroundOpacity(0.3F) * opacity * 255F) << 24;
+        int head = (int) (mc.options.getTextBackgroundOpacity(0.4F) * opacity * 255F) << 24;
+        int color = 0xFFFFFF | alpha << 24;
+
+        context.fill(x - 2, top - 10, right, top - 1, head);
+        context.fill(x - 2, top - 1, right, bottom, body);
+        context.drawText(font, title, x + width / 2 - font.getWidth(title) / 2, top - 9, color, false);
+
+        for (int i = 0; i < lines.length; i++)
+        {
+            context.drawText(font, names[i], x, top + i * 9, color, false);
+
+            if (!scores[i].isEmpty())
+            {
+                context.drawText(font, scores[i], right - font.getWidth(scores[i]), top + i * 9, color, false);
+            }
+        }
+    }
+
+    private static int lineCount(String text)
+    {
+        return text.isEmpty() ? 0 : text.split("\n").length;
+    }
+
+    private static float[] expiring(PovChatClip chat, float tick)
+    {
+        KeyframeSegment<String> segment = chat.executed.isEmpty() ? null : chat.executed.find(tick);
+
+        if (segment == null || segment.a == null || segment.b == null || segment.a == segment.b)
+        {
+            return new float[] {0F, 1F};
+        }
+
+        String now = segment.a.getValue();
+        String next = segment.b.getValue();
+        float left = segment.b.getTick() - tick;
+
+        if (left < 0F || left >= CHAT_FADE || now.equals(next) || !next.isEmpty() && !now.endsWith("\n" + next))
+        {
+            return new float[] {0F, 1F};
+        }
+
+        float fade = left / CHAT_FADE;
+
+        return new float[] {lineCount(now) - lineCount(next), fade * fade};
+    }
+
     private static void renderChat(DrawContext context, MinecraftClient mc, PovChatClip chat, Active active, float tick, int w, int h)
     {
         TextRenderer font = mc.textRenderer;
@@ -415,17 +829,25 @@ public final class PovActions
         if (!executed.isEmpty())
         {
             String[] lines = executed.split("\n");
+            boolean open = PovClip.flag(chat.background, active.tick, !chat.chatText.isEmpty());
+            float[] expiring = open ? new float[] {0F, 1F} : expiring(chat, active.tick);
             int y = h - 40;
 
-            for (int i = lines.length - 1 - scroll; i >= 0 && y > 0; i--, y -= 9)
+            for (int i = Math.min(lines.length - 1, lines.length - 1 - scroll); i >= 0 && y > 0; i--)
             {
-                if (i >= lines.length)
-                {
-                    continue;
-                }
+                float fade = i < expiring[0] ? expiring[1] : 1F;
+                int textAlpha = alpha(fade * active.factor);
+                List<OrderedText> wrapped = font.wrapLines(Text.literal(lines[i]), CHAT_WIDTH);
 
-                context.fill(0, y - 1, 320, y + 8, alpha << 24);
-                context.drawTextWithShadow(font, lines[i], 2, y, 0xFFFFFF);
+                for (int j = wrapped.size() - 1; j >= 0 && y > 0; j--, y -= 9)
+                {
+                    context.fill(0, y - 1, CHAT_WIDTH + 8, y + 8, (int) (alpha * fade) << 24);
+
+                    if (textAlpha >= MIN_TEXT_ALPHA)
+                    {
+                        context.drawTextWithShadow(font, wrapped.get(j), 4, y, 0xFFFFFF | textAlpha << 24);
+                    }
+                }
             }
         }
 

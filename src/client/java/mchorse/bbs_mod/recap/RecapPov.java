@@ -73,7 +73,7 @@ public class RecapPov
             if (current == null)
             {
                 current = new Segment(tick);
-                current.recorder = new PovRecorder();
+                current.recorder = new PovRecorder(false);
                 this.segments.add(current);
             }
 

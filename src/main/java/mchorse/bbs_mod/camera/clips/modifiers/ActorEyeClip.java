@@ -3,6 +3,7 @@ package mchorse.bbs_mod.camera.clips.modifiers;
 import mchorse.bbs_mod.camera.data.Point;
 import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.camera.values.ValuePoint;
+import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
@@ -37,6 +38,7 @@ public class ActorEyeClip extends EntityClip
     public final ValueBoolean outCameraShake = new ValueBoolean("out_camera_shake", true);
     public final ValueFloat hudScale = new ValueFloat("hud_scale", 1F, 0.25F, 2F);
 
+    public final ValueBoolean headAttach = new ValueBoolean("head_attach", false);
     public final ValueBoolean headLook = new ValueBoolean("head_look", true);
     public final ValueBoolean hardcoreLook = new ValueBoolean("hardcore_look", false);
     public final ValueBoolean blockOutline = new ValueBoolean("block_outline", true);
@@ -70,6 +72,7 @@ public class ActorEyeClip extends EntityClip
         this.add(this.outCursor);
         this.add(this.outCameraShake);
         this.add(this.hudScale);
+        this.add(this.headAttach);
         this.add(this.headLook);
         this.add(this.hardcoreLook);
         this.add(this.blockOutline);
@@ -97,6 +100,17 @@ public class ActorEyeClip extends EntityClip
         Point angle = this.angle.get();
 
         return new Point(angle.x, angle.y, angle.z + keyed(this.channelRoll, tick));
+    }
+
+    @Override
+    public void fromData(BaseType data)
+    {
+        super.fromData(data);
+
+        if (data.isMap() && data.asMap().has(this.bone.getId()) && !data.asMap().has(this.headAttach.getId()))
+        {
+            this.headAttach.set(true);
+        }
     }
 
     @Override

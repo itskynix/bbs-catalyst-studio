@@ -57,7 +57,6 @@ public class UIPovScreenEffectsClip extends UIPovClip<PovScreenEffectsClip>
                 entry.item.set(stack == null ? ItemStack.EMPTY : stack.copy());
             }
         });
-        this.item.tooltip(key("screen.totem_item"));
     }
 
     private void openPicker()
@@ -98,15 +97,17 @@ public class UIPovScreenEffectsClip extends UIPovClip<PovScreenEffectsClip>
     {
         PovScreenEffectsClip.Effect entry = this.list.getCurrentFirst();
         boolean totem = entry != null && entry.type.get().equals("totem");
+        boolean wall = entry != null && entry.type.get().equals("in_wall");
 
         this.editKeyframes.setEnabled(entry != null);
-        this.item.setVisible(totem);
+        this.item.setVisible(totem || wall);
 
-        if (totem)
+        if (totem || wall)
         {
             ItemStack stack = entry.item.get();
 
-            this.item.setStack(stack == null || stack.isEmpty() ? new ItemStack(Items.TOTEM_OF_UNDYING) : stack);
+            this.item.setStack(stack == null || stack.isEmpty() ? new ItemStack(wall ? Items.STONE : Items.TOTEM_OF_UNDYING) : stack);
+            this.item.tooltip(key(wall ? "screen.wall_item" : "screen.totem_item"));
         }
 
         this.updateSheets();

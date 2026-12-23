@@ -8,6 +8,7 @@ import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.PovBodyParts;
 import mchorse.bbs_mod.film.replays.PovRig;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.film.replays.ReplayItemUse;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.film.replays.ReplayPov;
 import mchorse.bbs_mod.forms.FormUtilsClient;
@@ -18,6 +19,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
+import mchorse.bbs_mod.mixin.client.PovHeldItemRendererAccessor;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
@@ -32,7 +34,9 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.CrossbowItem;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 import net.minecraft.util.Arm;
 import net.minecraft.util.UseAction;
 import net.minecraft.util.Hand;
@@ -41,6 +45,7 @@ import net.minecraft.util.math.RotationAxis;
 import org.joml.Matrix4f;
 
 import java.util.Map;
+import java.util.function.DoubleUnaryOperator;
 
 public final class PovHands
 {
@@ -51,6 +56,9 @@ public final class PovHands
     private static final float ARM_X = 0.64F;
     private static final float ARM_Y = -0.6F;
     private static final float HAND_Z = -0.72F;
+
+    private static final int SWAY_TICKS = 16;
+    private static final float SWAY = 0.1F;
 
     private PovHands()
     {}
@@ -139,40 +147,147 @@ public final class PovHands
                 applyBob(matrices, bob[0], bob[1]);
             }
 
-            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees((float) value(pov.renderPitch, tick, 0D)));
-            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees((float) value(pov.renderYaw, tick, 0D)));
+            KeyframeChannel<Double> look = replay.keyframes.headYaw.isEmpty() ? replay.keyframes.yaw : replay.keyframes.headYaw;
+            double pitch = pov.renderPitch.isEmpty() ? sway((t) -> value(replay.keyframes.pitch, (float) t, 0D), tick) * SWAY : value(pov.renderPitch, tick, 0D);
+            double yaw = pov.renderYaw.isEmpty() ? sway((t) -> value(look, (float) t, 0D), tick) * SWAY : value(pov.renderYaw, tick, 0D);
+
+            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees((float) pitch));
+            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees((float) yaw));
         }
 
+        if (spyglassTicks(replay, entity, tick) >= 0F)
+        {
+            matrices.pop();
+            consumers.draw();
+
+            return;
+        }
+
+        boolean invisible = replay != null && PovActions.hasEffect(PovActions.active(replay, tick), "minecraft:invisibility");
         boolean mainRight = isMainArmRight(entity);
         boolean swingingRight = mainRight != offSwing;
 
-        Side right = sideOf(true, mainRight, replay, entity, pov, tick, swingingRight ? swing : 0F);
-        Side left = sideOf(false, !mainRight, replay, entity, pov, tick, swingingRight ? 0F : swing);
+        Side right = sideOf(true, mainRight, replay, entity, pov, tick, swingingRight ? swing : 0F, invisible);
+        Side left = sideOf(false, !mainRight, replay, entity, pov, tick, swingingRight ? 0F : swing, invisible);
 
-        renderSide(matrices, consumers, light, replay, entity, model, right, tick, transition, frames);
-        renderSide(matrices, consumers, light, replay, entity, model, left, tick, transition, frames);
+        Side main = right.mainHand ? right : left;
+        Side other = right.mainHand ? left : right;
+
+        if (main.visible && isMap(main.stack) && (other.stack == null || other.stack.isEmpty()))
+        {
+            renderMapInBothHands(matrices, consumers, light, replay, entity, model, main, right, left, tick, transition, frames);
+        }
+        else
+        {
+            renderSide(matrices, consumers, light, replay, entity, model, right, tick, transition, frames);
+            renderSide(matrices, consumers, light, replay, entity, model, left, tick, transition, frames);
+        }
 
         matrices.pop();
         consumers.draw();
     }
 
-    private record Side(boolean right, boolean mainHand, ItemStack stack, boolean visible, float swing, float equip)
+    public static float sway(DoubleUnaryOperator angle, float tick)
+    {
+        int now = (int) Math.floor(tick);
+        double last = angle.applyAsDouble(now - SWAY_TICKS);
+        double behind = 0D;
+        double before = 0D;
+
+        for (int t = now - SWAY_TICKS + 1; t <= now + 1; t++)
+        {
+            double value = angle.applyAsDouble(t);
+
+            before = behind;
+            behind = (behind + MathHelper.wrapDegrees(value - last)) * 0.5D;
+            last = value;
+        }
+
+        return (float) MathHelper.lerp(tick - now, before, behind);
+    }
+
+    private record Side(boolean right, boolean mainHand, ItemStack stack, boolean visible, float swing, float equip, boolean invisible)
     {}
 
-    private static Side sideOf(boolean right, boolean mainHand, Replay replay, IEntity entity, ReplayPov pov, float tick, float swing)
+    private static boolean isMap(ItemStack stack)
+    {
+        return stack != null && stack.isOf(Items.FILLED_MAP);
+    }
+
+    private static boolean isCharged(ItemStack stack)
+    {
+        return stack != null && stack.isOf(Items.CROSSBOW) && CrossbowItem.isCharged(stack);
+    }
+
+    public static ItemUsePose.Use useOf(Replay replay, IEntity entity, boolean mainHand, float tick)
+    {
+        ItemUsePose.Use use = replay == null ? null : ReplayItemUse.compute(replay, tick, mainHand);
+
+        return use != null || entity == null ? use : ItemUsePose.get(entity, mainHand);
+    }
+
+    public static float spyglassTicks(Replay replay, IEntity entity, float tick)
+    {
+        for (int i = 0; i < 2; i++)
+        {
+            ItemUsePose.Use use = useOf(replay, entity, i == 0, tick);
+
+            if (use != null && use.action() == UseAction.SPYGLASS)
+            {
+                return Math.max(0F, use.elapsed());
+            }
+        }
+
+        return -1F;
+    }
+
+    private static boolean showsHand(Replay replay, IEntity entity, boolean mainHand, float tick)
+    {
+        ItemStack main = heldItem(replay, entity, true, tick);
+        ItemStack other = heldItem(replay, entity, false, tick);
+        boolean ranged = main != null && (main.isOf(Items.BOW) || main.isOf(Items.CROSSBOW))
+            || other != null && (other.isOf(Items.BOW) || other.isOf(Items.CROSSBOW));
+
+        if (!ranged)
+        {
+            return true;
+        }
+
+        for (int i = 0; i < 2; i++)
+        {
+            boolean active = i == 0;
+            ItemUsePose.Use use = useOf(replay, entity, active, tick);
+
+            if (use == null || use.action() == UseAction.NONE)
+            {
+                continue;
+            }
+
+            if (use.action() == UseAction.BOW || use.action() == UseAction.CROSSBOW)
+            {
+                return mainHand == active;
+            }
+
+            return mainHand || !active || !isCharged(other);
+        }
+
+        return mainHand || !isCharged(main);
+    }
+
+    private static Side sideOf(boolean right, boolean mainHand, Replay replay, IEntity entity, ReplayPov pov, float tick, float swing, boolean invisible)
     {
         ItemStack stack = heldItem(replay, entity, mainHand, tick);
         boolean holding = stack != null && !stack.isEmpty();
-        boolean defaultVisible = mainHand || holding;
+        boolean defaultVisible = (mainHand || holding) && showsHand(replay, entity, mainHand, tick);
         KeyframeChannel<Boolean> visibility = pov == null ? null : (right ? pov.rightHandVisible : pov.leftHandVisible);
         boolean visible = flag(visibility, tick, defaultVisible);
         float handSwing = pov == null ? swing : swingAt(right ? pov.rightSwing : pov.leftSwing, tick, swing);
         float equip = pov == null ? 0F : (float) value(mainHand ? pov.mainEquip : pov.offhandEquip, tick, 0D);
 
-        return new Side(right, mainHand, stack, visible, handSwing, equip);
+        return new Side(right, mainHand, stack, visible, handSwing, equip, invisible);
     }
 
-    private static boolean isMainArmRight(IEntity entity)
+    static boolean isMainArmRight(IEntity entity)
     {
         if (entity instanceof MCEntity)
         {
@@ -238,7 +353,6 @@ public final class PovHands
         float f = side.right ? 1F : -1F;
         float hx = f * (holding ? ITEM_X : ARM_X);
         float hy = holding ? ITEM_Y : ARM_Y;
-        Hand hand = side.right ? Hand.MAIN_HAND : Hand.OFF_HAND;
 
         matrices.push();
 
@@ -247,13 +361,26 @@ public final class PovHands
         matrices.translate(-hx, -hy, -HAND_Z);
         renderParts(matrices, light, replay, entity, armId, transition);
 
-        if (holding)
+        if (isMap(stack))
+        {
+            renderEnd(matrices, light, replay, entity, rig, side.right, transition, frames, tick);
+            renderMapInOneHand(matrices, consumers, light, entity, model, rig, side, tick, frames);
+        }
+        else if (holding)
         {
             ItemUsePose.Use use = ItemUsePose.get(entity, side.mainHand);
 
             if (use != null && use.action() != UseAction.NONE)
             {
                 applyUse(matrices, use, f, side.equip);
+                renderEnd(matrices, light, replay, entity, rig, side.right, transition, frames, tick);
+            }
+            else if (isRiptide(replay, entity, tick))
+            {
+                applyEquipOffset(matrices, f, side.equip);
+                matrices.translate(f * -0.4F, 0.8F, 0.3F);
+                matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(f * 65F));
+                matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(f * -85F));
                 renderEnd(matrices, light, replay, entity, rig, side.right, transition, frames, tick);
             }
             else
@@ -264,6 +391,12 @@ public final class PovHands
                 applyEquipOffset(matrices, f, side.equip);
                 renderEnd(matrices, light, replay, entity, rig, side.right, transition, frames, tick);
                 applySwingOffset(matrices, f, side.swing);
+
+                if (side.mainHand && side.swing < 0.001F && isCharged(stack))
+                {
+                    matrices.translate(f * -0.641864F, 0F, 0F);
+                    matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(f * 10F));
+                }
             }
 
             String itemId = PovRig.itemOf(side.right);
@@ -284,45 +417,169 @@ public final class PovHands
             renderParts(matrices, light, replay, entity, itemId, transition);
             matrices.pop();
         }
-        else if (model != null)
+        else if (model != null && !side.invisible)
         {
             float root = (float) Math.sqrt(side.swing);
             float push = -0.3F * (float) Math.sin(root * PI);
             float lift = 0.4F * (float) Math.sin(root * PI * 2F);
             float reach = -0.4F * (float) Math.sin(side.swing * PI);
 
-            matrices.translate(f * (push + ARM_X), lift + ARM_Y - side.equip * 0.6F, reach + HAND_Z);
-
             matrices.push();
+            matrices.translate(f * (push + ARM_X), lift + ARM_Y - side.equip * 0.6F, reach + HAND_Z);
             renderEnd(matrices, light, replay, entity, rig, side.right, transition, frames, tick);
             matrices.pop();
 
-            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(f * 45F));
-            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(f * (float) Math.sin(root * PI) * 70F));
-            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(f * (float) Math.sin(side.swing * side.swing * PI) * -20F));
-            matrices.translate(f * -1F, 3.6F, 3.5F);
-            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(f * 120F));
-            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(200F));
-            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(f * -135F));
-            matrices.translate(f * 5.6F, 0F, 0F);
-
-            model.renderFirstPersonHand(matrices, light, hand);
-
-            String armorId = PovRig.armorOf(side.right);
-            PovRig.Bone armor = rig == null ? null : rig.getBone(armorId);
-
-            if (frames != null)
-            {
-                frames.put(armorId, new Matrix4f(matrices.peek().getPositionMatrix()));
-                frames.put(parentFrame(armorId), new Matrix4f(matrices.peek().getPositionMatrix()));
-            }
-
-            if (armor == null || armor.visible.get())
-            {
-                model.renderFirstPersonArmor(entity, matrices, light, hand, armor == null ? null : armor.transform.get());
-            }
+            renderArmHoldingItem(matrices, light, entity, model, rig, side, frames);
         }
 
+        matrices.pop();
+    }
+
+    private static boolean isRiptide(Replay replay, IEntity entity, float tick)
+    {
+        if (replay != null && !replay.pov.riptide.isEmpty())
+        {
+            return replay.pov.riptide.interpolate(tick, false);
+        }
+
+        return entity instanceof MCEntity mc && mc.getMcEntity() instanceof LivingEntity living && living.isUsingRiptide();
+    }
+
+    private static void renderArmHoldingItem(MatrixStack matrices, int light, IEntity entity, ModelFormRenderer model, PovRig rig, Side side, Map<String, Matrix4f> frames)
+    {
+        float f = side.right ? 1F : -1F;
+        float root = (float) Math.sqrt(side.swing);
+        float push = -0.3F * (float) Math.sin(root * PI);
+        float lift = 0.4F * (float) Math.sin(root * PI * 2F);
+        float reach = -0.4F * (float) Math.sin(side.swing * PI);
+
+        matrices.translate(f * (push + ARM_X), lift + ARM_Y - side.equip * 0.6F, reach + HAND_Z);
+        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(f * 45F));
+        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(f * (float) Math.sin(root * PI) * 70F));
+        matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(f * (float) Math.sin(side.swing * side.swing * PI) * -20F));
+        matrices.translate(f * -1F, 3.6F, 3.5F);
+        matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(f * 120F));
+        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(200F));
+        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(f * -135F));
+        matrices.translate(f * 5.6F, 0F, 0F);
+
+        renderArm(matrices, light, entity, model, rig, side.right, frames);
+    }
+
+    private static void renderArm(MatrixStack matrices, int light, IEntity entity, ModelFormRenderer model, PovRig rig, boolean right, Map<String, Matrix4f> frames)
+    {
+        Hand hand = right ? Hand.MAIN_HAND : Hand.OFF_HAND;
+        String armorId = PovRig.armorOf(right);
+        PovRig.Bone armor = rig == null ? null : rig.getBone(armorId);
+
+        model.renderFirstPersonHand(matrices, light, hand);
+
+        if (frames != null)
+        {
+            frames.put(armorId, new Matrix4f(matrices.peek().getPositionMatrix()));
+            frames.put(parentFrame(armorId), new Matrix4f(matrices.peek().getPositionMatrix()));
+        }
+
+        if (armor == null || armor.visible.get())
+        {
+            model.renderFirstPersonArmor(entity, matrices, light, hand, armor == null ? null : armor.transform.get());
+        }
+    }
+
+    private static void renderMap(MatrixStack matrices, VertexConsumerProvider consumers, int light, PovRig rig, boolean right, ItemStack stack, float tick, Map<String, Matrix4f> frames)
+    {
+        String itemId = PovRig.itemOf(right);
+        PovRig.Bone item = rig == null ? null : rig.getBone(itemId);
+
+        bone(matrices, item, itemId, frames, tick);
+
+        if ((item == null || item.visible.get()) && MinecraftClient.getInstance().getEntityRenderDispatcher().getHeldItemRenderer() instanceof PovHeldItemRendererAccessor held)
+        {
+            held.bbs$renderFirstPersonMap(matrices, consumers, light, stack);
+        }
+    }
+
+    private static void renderMapInOneHand(MatrixStack matrices, VertexConsumerProvider consumers, int light, IEntity entity, ModelFormRenderer model, PovRig rig, Side side, float tick, Map<String, Matrix4f> frames)
+    {
+        float f = side.right ? 1F : -1F;
+        float root = (float) Math.sqrt(side.swing);
+        float turn = (float) Math.sin(root * PI);
+
+        matrices.translate(f * 0.125F, -0.125F, 0F);
+
+        if (model != null && !side.invisible)
+        {
+            matrices.push();
+            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(f * 10F));
+            renderArmHoldingItem(matrices, light, entity, model, rig, side, frames);
+            matrices.pop();
+        }
+
+        matrices.push();
+        matrices.translate(f * 0.51F, -0.08F + side.equip * -1.2F, -0.75F);
+        matrices.translate(f * -0.5F * turn, 0.4F * (float) Math.sin(root * PI * 2F) - 0.3F * turn, -0.3F * (float) Math.sin(side.swing * PI));
+        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(turn * -45F));
+        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(f * turn * -30F));
+        renderMap(matrices, consumers, light, rig, side.right, side.stack, tick, frames);
+        matrices.pop();
+    }
+
+    private static float mapAngle(float pitch)
+    {
+        float angle = MathHelper.clamp(1F - pitch / 45F + 0.1F, 0F, 1F);
+
+        return -MathHelper.cos(angle * PI) * 0.5F + 0.5F;
+    }
+
+    private static void renderMapInBothHands(MatrixStack matrices, VertexConsumerProvider consumers, int light, Replay replay, IEntity entity, ModelFormRenderer model, Side main, Side right, Side left, float tick, float transition, Map<String, Matrix4f> frames)
+    {
+        PovRig rig = replay == null ? null : replay.pov.rig;
+        float root = (float) Math.sqrt(main.swing);
+        float pitch = replay == null || replay.keyframes.pitch.isEmpty()
+            ? MathHelper.lerp(transition, entity.getPrevPitch(), entity.getPitch())
+            : (float) value(replay.keyframes.pitch, tick, 0D);
+        float angle = mapAngle(pitch);
+
+        matrices.push();
+        matrices.translate(0F, 0.1F * (float) Math.sin(main.swing * PI), -0.4F * (float) Math.sin(root * PI));
+        matrices.translate(0F, 0.04F + main.equip * -1.2F + angle * -0.5F, -0.72F);
+        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(angle * -85F));
+
+        if (model != null && !main.invisible)
+        {
+            matrices.push();
+            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(90F));
+            renderMapArm(matrices, light, replay, entity, model, rig, right, tick, transition, frames);
+            renderMapArm(matrices, light, replay, entity, model, rig, left, tick, transition, frames);
+            matrices.pop();
+        }
+
+        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees((float) Math.sin(root * PI) * 20F));
+        matrices.scale(2F, 2F, 2F);
+        renderMap(matrices, consumers, light, rig, main.right, main.stack, tick, frames);
+        matrices.pop();
+    }
+
+    private static void renderMapArm(MatrixStack matrices, int light, Replay replay, IEntity entity, ModelFormRenderer model, PovRig rig, Side side, float tick, float transition, Map<String, Matrix4f> frames)
+    {
+        String armId = side.right ? PovRig.RIGHT_ARM : PovRig.LEFT_ARM;
+        PovRig.Bone arm = rig == null ? null : rig.getBone(armId);
+        KeyframeChannel<Boolean> visibility = replay == null ? null : side.right ? replay.pov.rightHandVisible : replay.pov.leftHandVisible;
+        float f = side.right ? 1F : -1F;
+
+        if (!flag(visibility, tick, true) || arm != null && !arm.visible.get())
+        {
+            return;
+        }
+
+        matrices.push();
+        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(92F));
+        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(45F));
+        matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(f * -41F));
+        matrices.translate(f * 0.3F, -1.1F, 0.45F);
+        bone(matrices, arm, armId, frames, tick);
+        renderParts(matrices, light, replay, entity, armId, transition);
+        renderArm(matrices, light, entity, model, rig, side.right, frames);
         matrices.pop();
     }
 
@@ -369,6 +626,30 @@ public final class PovHands
             }
             case BOW -> drawn(matrices, f, equip, elapsed, 20F, -0.2785682F, 0.18344387F, 0.15731531F, -13.935F, 35.3F, 0.04F);
             case CROSSBOW -> drawn(matrices, f, equip, elapsed, window, -0.4785682F, -0.094387F, 0.05731531F, -11.935F, 65.3F, 0.04F);
+            case BRUSH ->
+            {
+                float whole = (float) Math.floor(elapsed);
+                float left = Math.floorMod((int) -whole, 10) - (elapsed - whole) + 1F;
+                float angle = -15F + 75F * (float) Math.cos((1F - left / 10F) * 2F * PI);
+
+                applyEquipOffset(matrices, f, equip);
+
+                if (f > 0F)
+                {
+                    matrices.translate(-0.25F, 0.22F, 0.35F);
+                    matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-80F));
+                    matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(90F));
+                    matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(angle));
+                }
+                else
+                {
+                    matrices.translate(0.1F, 0.83F, 0.35F);
+                    matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-80F));
+                    matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-90F));
+                    matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(angle));
+                    matrices.translate(-0.3F, 0.22F, 0.35F);
+                }
+            }
             case SPEAR -> drawn(matrices, f, equip, elapsed, 10F, -0.5F, 0.7F, 0.1F, -55F, 35.3F, 0.2F);
             default -> applyEquipOffset(matrices, f, equip);
         }
@@ -464,7 +745,7 @@ public final class PovHands
         }
     }
 
-    private static ItemStack heldItem(Replay replay, IEntity entity, boolean mainHand, float tick)
+    static ItemStack heldItem(Replay replay, IEntity entity, boolean mainHand, float tick)
     {
         if (replay != null)
         {

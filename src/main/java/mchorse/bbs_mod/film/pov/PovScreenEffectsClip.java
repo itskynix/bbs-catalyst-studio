@@ -16,8 +16,8 @@ import java.util.List;
 
 public class PovScreenEffectsClip extends PovClip
 {
-    public static final List<String> VISION = Collections.unmodifiableList(Arrays.asList("vignette", "pumpkin"));
-    public static final List<String> HAZARDS = Collections.unmodifiableList(Arrays.asList("freeze", "nausea"));
+    public static final List<String> VISION = Collections.unmodifiableList(Arrays.asList("vignette", "pumpkin", "spyglass", "underwater"));
+    public static final List<String> HAZARDS = Collections.unmodifiableList(Arrays.asList("freeze", "nausea", "fire", "in_wall", "portal"));
     public static final List<String> POPUPS = Collections.unmodifiableList(Arrays.asList("totem"));
 
     public final Effects effects = new Effects("effects");
@@ -43,6 +43,7 @@ public class PovScreenEffectsClip extends PovClip
             case "totem" -> Arrays.asList("progress", "particles");
             case "freeze" -> Arrays.asList("opacity", "progress");
             case "nausea" -> Arrays.asList("strength", "speed");
+            case "spyglass" -> Arrays.asList("opacity", "progress");
             default -> Collections.singletonList("opacity");
         };
     }

@@ -114,7 +114,11 @@ public class UIPovVisualEffectPicker extends UIPovGridPicker<String>
             case "vignette" -> this.texture(context, "textures/misc/vignette.png", x, y, w, h, 256, 256, true);
             case "pumpkin" -> this.texture(context, "textures/misc/pumpkinblur.png", x, y, w, h, 256, 256, false);
             case "freeze" -> this.texture(context, "textures/misc/powder_snow_outline.png", x, y, w, h, 256, 256, false);
-            case "nausea" -> this.texture(context, "textures/block/nether_portal.png", x, y, w, h, 16, 16, false);
+            case "spyglass" -> this.texture(context, "textures/misc/spyglass_scope.png", x, y, w, h, 256, 256, false);
+            case "underwater" -> this.texture(context, "textures/misc/underwater.png", x, y, w, h, 256, 256, false);
+            case "fire" -> this.texture(context, "textures/block/fire_1.png", x, y, w, h, 16, 16, false);
+            case "in_wall" -> this.texture(context, "textures/block/stone.png", x, y, w, h, 16, 16, false);
+            case "portal", "nausea" -> this.texture(context, "textures/block/nether_portal.png", x, y, w, h, 16, 16, false);
             case "totem" ->
             {
                 int size = Math.max(16, Math.min(w, h) - 8);
@@ -134,7 +138,7 @@ public class UIPovVisualEffectPicker extends UIPovGridPicker<String>
 
     private void texture(DrawContext context, String path, int x, int y, int w, int h, int tw, int th, boolean darken)
     {
-        int frames = path.contains("nether_portal") ? 32 : 1;
+        int frames = path.contains("nether_portal") || path.contains("fire_1") ? 32 : 1;
 
         context.draw();
         RenderSystem.enableBlend();

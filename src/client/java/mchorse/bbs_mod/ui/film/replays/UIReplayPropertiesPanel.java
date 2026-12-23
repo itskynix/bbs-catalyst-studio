@@ -437,18 +437,16 @@ public class UIReplayPropertiesPanel extends UIElement
         UISection extra = new UISection(UIKeys.FILM_REPLAY_EXTRA);
 
         general.fields.add(this.detach(this.enabled, this.label, this.nameTag, this.fp));
+        this.povSection.fields.add(this.detach(this.povHand, this.povHandReset, this.povHardcoreLook, this.povCameraShake, this.povPartsHeader, this.povParts, this.povPartFields));
         extra.fields.add(this.detach(this.featureHeader, this.featureList, this.featureEmpty));
         this.featureList.setList(new ArrayList<>());
         this.pickFeature(null);
 
-        return UI.scrollView(UIConstants.MARGIN, UIConstants.SCROLL_PADDING, this.detach(general, extra, this.featureSettings));
+        return UI.scrollView(UIConstants.MARGIN, UIConstants.SCROLL_PADDING, this.detach(general, this.povSection, extra, this.featureSettings));
     }
 
     private void createFeatures()
     {
-        this.features.add(new Feature("pov", UIKeys.FILM_REPLAY_POV_SECTION, Icons.FRUSTUM, ReplayPov::supports,
-            (r) -> List.of(r.pov.handForm, r.pov.hardcoreLook, r.pov.cameraShake, r.pov.bodyParts),
-            () -> new UIElement[] {this.povHand, this.povHandReset, this.povHardcoreLook, this.povCameraShake, this.povPartsHeader, this.povParts, this.povPartFields}));
         this.features.add(new Feature("look_at", UIKeys.FILM_REPLAY_LOOK_AT, Icons.VISIBLE, null,
             (r) -> List.of(r.lookAtMode, r.lookAtTarget, r.lookAtPoint, r.lookAtStyle, r.lookAtSmooth, r.lookAtBody),
             () -> new UIElement[] {this.lookAtMode, this.lookAtTarget, this.lookAtPoint, this.lookAtStyle, this.lookAtNatural}));

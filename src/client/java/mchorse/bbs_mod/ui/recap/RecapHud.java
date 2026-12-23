@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.recap;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.systems.VertexSorter;
 import mchorse.bbs_mod.mixin.client.RecapInGameHudAccessor;
+import mchorse.bbs_mod.film.eye.PovHud;
 import mchorse.bbs_mod.recap.RecapHudStream;
 import mchorse.bbs_mod.recap.RecapOption;
 import mchorse.bbs_mod.recap.RecapScene;
@@ -56,7 +57,7 @@ public final class RecapHud
         }
 
         Framebuffer fb = mc.getFramebuffer();
-        int scale = scaleFor(mc, fb.textureWidth, fb.textureHeight);
+        int scale = PovHud.scaleFor(mc, RecapScene.povReplay(), RecapScene.povTick(), fb.textureWidth, fb.textureHeight);
         int w = (int) Math.ceil(fb.textureWidth / (double) scale);
         int h = (int) Math.ceil(fb.textureHeight / (double) scale);
         Matrix4f projection = new Matrix4f(RenderSystem.getProjectionMatrix());
@@ -89,19 +90,6 @@ public final class RecapHud
             RenderSystem.setProjectionMatrix(projection, sorting);
             RenderSystem.defaultBlendFunc();
         }
-    }
-
-    private static int scaleFor(MinecraftClient mc, int width, int height)
-    {
-        int chosen = mc.options.getGuiScale().getValue();
-        int scale = 1;
-
-        while ((chosen == 0 || scale < chosen) && width / (scale + 1) >= 320 && height / (scale + 1) >= 240)
-        {
-            scale += 1;
-        }
-
-        return scale;
     }
 
     private static void renderPieces(MinecraftClient mc, DrawContext draw, RecapInGameHudAccessor access, int sw, int sh, float tickDelta)
