@@ -24,6 +24,13 @@ abstract class BonePoser
     protected static final String[] LOWER_NAMES = {"low", "knee", "elbow", "shin", "calf", "forearm", "bend", "fist", "down"};
     protected static final String[] IGNORED_NAMES = {"end", "item", "armor", "pole", "controller"};
 
+    private static final float REACH = 0.995F;
+    private static final float ARM = 10F / 16F;
+    private static final float FOREARM = 1.2F;
+    private static final float FILLED_ELBOW_BEND = MathUtils.toRad(95F);
+    private static final float TUCK = 3F / 16F;
+    private static final int SWING_STEPS = 6;
+
     protected final IModel model;
     protected final Map<String, String> assignments;
     protected final boolean flipped;
@@ -241,6 +248,190 @@ abstract class BonePoser
         {
             Matrices.toCompatibleEulerZYXRadians(rotation, reference, transform.rotate);
         }
+    }
+
+    protected Vector3f hips()
+    {
+        RigBone right = this.bone(ProceduralBone.RIGHT_LEG);
+        RigBone left = this.bone(ProceduralBone.LEFT_LEG);
+
+        return right == null && left == null ? new Vector3f(0F, 0.75F, 0F) : this.hips(right, left);
+    }
+
+    protected List<RigBone> whole()
+    {
+        return present(this.bone(ProceduralBone.TORSO), this.bone(ProceduralBone.HEAD), this.bone(ProceduralBone.RIGHT_ARM),
+            this.bone(ProceduralBone.LEFT_ARM), this.bone(ProceduralBone.RIGHT_LEG), this.bone(ProceduralBone.LEFT_LEG));
+    }
+
+    protected Matrix4f body(RigBone torso, List<RigBone> upper)
+    {
+        return this.skin(torso == null ? upper.get(0).getParentBone() : torso);
+    }
+
+    protected void tilt(List<RigBone> upper, RigBone root, Quaternionf tilt, Vector3f pivot)
+    {
+        RigBone spine = common(upper);
+
+        for (RigBone bone : spine != null && spine != root ? List.of(spine) : tops(upper, root))
+        {
+            this.move(bone, tilt, pivot, new Vector3f());
+        }
+    }
+
+    protected float sideOf(RigBone arm, Vector3f hips)
+    {
+        return this.canonical(this.rest(arm).sub(hips)).x < 0F ? -1F : 1F;
+    }
+
+    protected Vector3f look(float yaw, float pitch)
+    {
+        return new Quaternionf().rotateY(MathUtils.toRad(yaw)).rotateX(MathUtils.toRad(this.flipped ? pitch : -pitch)).transform(new Vector3f(0F, 0F, this.flipped ? 1F : -1F));
+    }
+
+    protected void nod(RigBone head, Quaternionf body, float nod, float tilt, float turn)
+    {
+        Quaternionf change = this.toModel(new Quaternionf().rotateY(MathUtils.toRad(turn)).rotateZ(MathUtils.toRad(tilt)).rotateX(-MathUtils.toRad(nod)));
+        Quaternionf current = this.skin(head).getNormalizedRotation(new Quaternionf());
+
+        this.rotate(head, new Quaternionf(body).mul(change).mul(new Quaternionf(body).conjugate()).mul(current), 1F);
+    }
+
+    protected void reach(RigBone arm, EmoteShape.Arm place, Matrix4f body, Vector3f hips, float weight)
+    {
+        float side = this.sideOf(arm, hips);
+        float scale = MathUtils.clamp((this.rest(arm).y - hips.y) * 16F / EmoteShape.SHOULDER_HEIGHT, 0.5F, 2F) / 16F;
+        Vector3f target = body.transformPosition(this.canonical(place.place(side)).mul(scale).add(hips));
+
+        this.reach(arm, target, body.transformDirection(this.canonical(place.pole(side))), weight * place.weight());
+    }
+
+    protected void reach(RigBone arm, Vector3f target, Vector3f pole, float weight)
+    {
+        RigBone lower = this.lower(arm);
+        Vector3f shoulder = this.rest(arm);
+        Vector3f elbow = lower == null ? null : this.rest(lower);
+        Vector3f palm = this.palm(arm, lower, shoulder, elbow);
+        Vector3f from = this.pivot(arm);
+        float length = (lower == null ? shoulder.distance(palm) : shoulder.distance(elbow) + elbow.distance(palm)) * REACH;
+        float distance = from.distance(target);
+
+        if (weight <= 0F || distance < 1.0E-3F)
+        {
+            return;
+        }
+
+        Vector3f direction = this.canonical(new Vector3f(target).sub(from)).normalize();
+        Vector3f outward = this.canonical(new Vector3f(pole));
+
+        outward.sub(new Vector3f(direction).mul(outward.dot(direction))).normalize();
+
+        Vector3f axis = new Vector3f(outward).cross(direction).normalize();
+        Vector3f via = this.parentRotation(arm).transform(this.canonical(new Vector3f(this.sideOf(arm, this.hips()) * 0.8F, 0F, -0.6F)));
+
+        if (lower == null)
+        {
+            this.swing(arm, this.skin(arm).getNormalizedRotation(new Quaternionf()), this.turn(shoulder, palm, direction, axis), new Vector3f(palm).sub(shoulder), via, weight);
+
+            if (distance < length)
+            {
+                Vector3f back = new Vector3f(from).sub(target).normalize(Math.min(length - distance, TUCK) * weight);
+
+                this.move(arm, new Quaternionf(), new Vector3f(), back);
+            }
+
+            return;
+        }
+
+        float a = shoulder.distance(elbow);
+        float b = elbow.distance(palm);
+        float nearest = (float) Math.sqrt(a * a + b * b + 2F * a * b * Math.cos(this.filler(arm) == null ? Math.PI * 0.8D : FILLED_ELBOW_BEND));
+        float reach = MathUtils.clamp(distance, nearest, a + b);
+        float bend = (float) Math.acos(MathUtils.clamp((a * a + reach * reach - b * b) / (2F * a * reach), -1F, 1F));
+        Vector3f upper = new Vector3f(direction).mul((float) Math.cos(bend)).add(new Vector3f(outward).mul((float) Math.sin(bend)));
+        Vector3f fore = new Vector3f(direction).mul(reach).sub(new Vector3f(upper).mul(a)).normalize();
+
+        Quaternionf upperNow = this.skin(arm).getNormalizedRotation(new Quaternionf());
+        Quaternionf foreNow = this.skin(lower).getNormalizedRotation(new Quaternionf());
+
+        this.swing(arm, upperNow, this.turn(shoulder, elbow, upper, axis), new Vector3f(elbow).sub(shoulder), via, weight);
+        this.swing(lower, foreNow, this.turn(elbow, palm, fore, axis), new Vector3f(palm).sub(elbow), via, weight);
+        this.fillJoint(arm, lower);
+    }
+
+    protected Vector3f palm(RigBone arm, RigBone lower, Vector3f shoulder, Vector3f elbow)
+    {
+        Vector3f palm = (lower == null ? arm : lower) instanceof ModelGroup group ? HandPoser.palm(group) : null;
+
+        if (palm != null && palm.y < (elbow == null ? shoulder : elbow).y - HandPoser.PALM)
+        {
+            return palm;
+        }
+
+        return elbow == null ? new Vector3f(shoulder).sub(0F, ARM, 0F) : new Vector3f(elbow).sub(shoulder).mul(FOREARM).add(elbow);
+    }
+
+    protected Quaternionf turn(Vector3f from, Vector3f to, Vector3f direction, Vector3f axis)
+    {
+        Vector3f rest = this.canonical(new Vector3f(to).sub(from)).normalize();
+        Vector3f hinge = new Vector3f(1F, 0F, 0F).sub(new Vector3f(rest).mul(rest.x)).normalize();
+
+        return this.toModel(frame(direction, axis).mul(frame(rest, hinge).conjugate()));
+    }
+
+    protected Vector3f canonical(Vector3f vector)
+    {
+        return this.flipped ? vector.mul(-1F, 1F, -1F) : vector;
+    }
+
+    private static Vector3f across(Vector3f vector, Vector3f line)
+    {
+        float length = line.lengthSquared();
+
+        return length < 1.0E-6F ? new Vector3f(vector) : new Vector3f(vector).sub(new Vector3f(line).mul(vector.dot(line) / length));
+    }
+
+    private void swing(RigBone bone, Quaternionf now, Quaternionf target, Vector3f rest, Vector3f via, float weight)
+    {
+        if (weight >= 1F)
+        {
+            this.rotate(bone, target, 1F);
+
+            return;
+        }
+
+        Vector3f from = now.transform(new Vector3f(rest)).normalize();
+        Vector3f to = target.transform(new Vector3f(rest)).normalize();
+        float around = MathUtils.clamp(-from.dot(to), 0F, 1F);
+        Vector3f line = new Vector3f(to).sub(from);
+        Vector3f arc = across(via, line);
+        Quaternionf turned = new Quaternionf(now);
+
+        arc.add(across(new Vector3f(0F, -1F, 0F), line).mul(1F - Math.min(arc.length(), 1F)));
+        Quaternionf reached = null;
+        Vector3f last = from;
+
+        for (int i = 1; i <= SWING_STEPS * 2; i++)
+        {
+            float x = i <= SWING_STEPS ? weight * i / SWING_STEPS : weight + (1F - weight) * (i - SWING_STEPS) / SWING_STEPS;
+            Vector3f next = new Vector3f(from).lerp(to, x).add(new Vector3f(arc).mul(4F * x * (1F - x) * around)).normalize();
+
+            turned.premul(new Quaternionf().rotationTo(last, next)).normalize();
+            last = next;
+
+            if (i == SWING_STEPS)
+            {
+                reached = new Quaternionf(turned);
+            }
+        }
+
+        Quaternionf twist = new Quaternionf(target).mul(turned.conjugate());
+        float angle = 2F * (float) Math.atan2(to.dot(twist.x, twist.y, twist.z), twist.w);
+        Vector3f place = reached.transform(new Vector3f(rest)).normalize();
+
+        angle -= MathUtils.PI * 2F * Math.round(angle / (MathUtils.PI * 2F));
+
+        this.rotate(bone, new Quaternionf().rotationAxis(angle * weight, place).mul(reached), 1F);
     }
 
     protected static float angle(Quaternionf rotation)

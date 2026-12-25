@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.recap;
 
+import mchorse.bbs_mod.camera.clips.misc.AudioClip;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.recap.RecapOption;
@@ -325,6 +326,14 @@ public class UIRecapEditor extends UIElement
             RecapRecord record = UIRecapEditor.this.record;
 
             return record == null || record.outPoint <= record.inPoint ? null : new int[] {record.inPoint, record.outPoint};
+        }
+
+        @Override
+        public List<AudioClip> getDeliverAudio()
+        {
+            RecapRecord record = UIRecapEditor.this.record;
+
+            return record == null ? List.of() : record.clips.getClips(AudioClip.class);
         }
 
         @Override

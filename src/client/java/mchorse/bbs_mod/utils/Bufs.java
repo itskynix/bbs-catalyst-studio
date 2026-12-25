@@ -62,6 +62,24 @@ public class Bufs
         return true;
     }
 
+    //? if <1.21 {
+    public static void free(BufferBuilder builder)
+    {
+        if (builder.isBuilding())
+        {
+            BufferBuilder.BuiltBuffer built = builder.endNullable();
+
+            if (built != null)
+            {
+                built.release();
+            }
+        }
+
+        builder.reset();
+        builder.close();
+    }
+    //?}
+
     public static class Owned implements AutoCloseable
     {
         private final BufferBuilder builder;
@@ -88,8 +106,11 @@ public class Bufs
         @Override
         public void close()
         {
-            //? if >=1.21
-            /*this.allocator.close();*/
+            //? if >=1.21 {
+            /*this.allocator.close();
+            *///?} else {
+            free(this.builder);
+            //?}
         }
     }
 }

@@ -8,6 +8,10 @@ import java.util.List;
 
 public class FFmpegCommandBuilder
 {
+    private static final double QUALITY_CEILING_BITS = 0.9D;
+    private static final int MIN_QUALITY_CEILING = 50000;
+    private static final int MAX_QUALITY_CEILING = 500000;
+
     private VideoExportProfile profile;
     private String movieName;
     private File audioFile;
@@ -380,6 +384,15 @@ public class FFmpegCommandBuilder
         return sb.toString();
     }
 
+    private int getQualityCeiling()
+    {
+        boolean scaled = this.profile.getWidth() > 0 && this.profile.getHeight() > 0;
+        double pixels = scaled ? (double) this.profile.getWidth() * this.profile.getHeight() : (double) this.inputWidth * this.inputHeight;
+        double fps = this.profile.getFrameRate() > 0D ? this.profile.getFrameRate() : this.inputFps / (1 << this.motionBlurSteps);
+
+        return (int) Math.max(MIN_QUALITY_CEILING, Math.min(MAX_QUALITY_CEILING, pixels * fps * QUALITY_CEILING_BITS / 1000D));
+    }
+
     private void appendVideoCodecArgs(List<String> args)
     {
         VideoCodec codec = this.profile.getCodec();
@@ -432,6 +445,11 @@ public class FFmpegCommandBuilder
         int bitrate = this.profile.getBitrate();
         EncoderPreset preset = this.profile.getPreset();
 
+        if (encoder.startsWith("lib"))
+        {
+            hw = HardwareEncoder.CPU;
+        }
+
         switch (hw)
         {
             case NVENC:
@@ -480,16 +498,22 @@ public class FFmpegCommandBuilder
                 }
                 else
                 {
+                    int ceiling = this.getQualityCeiling();
+
                     args.add("-tune");
-                    args.add("ll");
-                    args.add("-zerolatency");
-                    args.add("1");
+                    args.add("hq");
                     args.add("-rc:v");
                     args.add("vbr");
                     args.add("-cq:v");
                     args.add(String.valueOf(quality));
                     args.add("-b:v");
                     args.add("0");
+                    args.add("-maxrate");
+                    args.add(ceiling + "k");
+                    args.add("-bufsize");
+                    args.add((ceiling * 2) + "k");
+                    args.add("-spatial-aq");
+                    args.add("1");
                 }
                 break;
 
@@ -628,6 +652,30 @@ public class FFmpegCommandBuilder
                     args.add("8");
                     args.add("-crf");
                     args.add(String.valueOf(quality));
+                }
+                else if ("libvpx-vp9".equals(encoder))
+                {
+                    boolean constant = rc == RateControl.CRF;
+
+                    args.add("-deadline");
+                    args.add("realtime");
+                    args.add("-cpu-used");
+                    args.add("5");
+                    args.add("-row-mt");
+                    args.add("1");
+                    args.add("-b:v");
+                    args.add(constant || rc == RateControl.LOSSLESS ? "0" : bitrate + "k");
+
+                    if (constant)
+                    {
+                        args.add("-crf");
+                        args.add(String.valueOf(quality));
+                    }
+                    else if (rc == RateControl.LOSSLESS)
+                    {
+                        args.add("-lossless");
+                        args.add("1");
+                    }
                 }
                 break;
         }

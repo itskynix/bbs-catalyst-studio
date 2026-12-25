@@ -1,10 +1,13 @@
 package mchorse.bbs_mod.ui.film.clips;
 
 import mchorse.bbs_mod.camera.Camera;
+import mchorse.bbs_mod.camera.clips.CameraMount;
 import mchorse.bbs_mod.camera.clips.overwrite.ProCameraClip;
 import mchorse.bbs_mod.camera.data.Point;
 import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.forms.FormUtils;
+import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
@@ -12,17 +15,22 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.ui.film.IUIClipTargets;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.film.clips.modules.UIPointModule;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIAnchorKeyframeFactory;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.settings.values.base.BaseValue;
+import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.utils.RayTracing;
+import mchorse.bbs_mod.utils.StringUtils;
+import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.KeyframeSegment;
 import net.minecraft.client.MinecraftClient;
@@ -30,8 +38,15 @@ import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Vector3f;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeSet;
+import java.util.function.Consumer;
 
 public class UIProCameraClip extends UIKeyframeClip
 {
@@ -56,6 +71,16 @@ public class UIProCameraClip extends UIKeyframeClip
     public UIIcon pickFocusActor;
 
     public UIIcon focusPlaneIcon;
+
+    public UIButton trackActor;
+    public UIIcon pickTrackActor;
+    public UIButton trackBone;
+    public UICirculate trackRotation;
+
+    public UIButton lookActor;
+    public UIIcon pickLookActor;
+    public UIButton lookBone;
+    public UIPointModule lookOffset;
 
     public ProCameraClip getProClip()
     {
@@ -158,6 +183,235 @@ public class UIProCameraClip extends UIKeyframeClip
         this.focusPlaneIcon.wh(20, 20);
         this.focusPlaneIcon.highlight(() -> this.getProClip().showFocusPlane.get(), Direction.BOTTOM);
         this.focusPlaneIcon.tooltip(UIKeys.CAMERA_PANELS_DOF_SHOW_FOCUS_PLANE_TOOLTIP);
+
+        this.trackActor = new UIButton(UIKeys.CAMERA_PANELS_TRACK_NONE, (b) -> this.showActors(pro.trackActor.get(), (id) -> this.setTarget(pro.trackActor, pro.trackBone, id, "")));
+        this.trackActor.tooltip(UIKeys.CAMERA_PANELS_TRACK_ACTOR_TOOLTIP);
+        this.pickTrackActor = this.targetPicker(pro.trackActor, pro.trackBone);
+        this.trackBone = new UIButton(UIKeys.CAMERA_PANELS_TRACK_WHOLE, (b) -> this.showBones(pro.trackActor.get(), pro.trackBone.get(), (bone) -> this.setTarget(pro.trackActor, pro.trackBone, pro.trackActor.get(), bone)));
+        this.trackBone.tooltip(UIKeys.CAMERA_PANELS_TRACK_BONE_TOOLTIP);
+        this.trackRotation = new UICirculate((b) -> this.retarget(() -> pro.trackRotation.set(b.getValue())));
+        this.trackRotation.addLabel(UIKeys.CAMERA_PANELS_TRACK_ROTATION_FULL);
+        this.trackRotation.addLabel(UIKeys.CAMERA_PANELS_TRACK_ROTATION_YAW);
+        this.trackRotation.addLabel(UIKeys.CAMERA_PANELS_TRACK_ROTATION_NONE);
+        this.trackRotation.tooltip(UIKeys.CAMERA_PANELS_TRACK_ROTATION_TOOLTIP);
+
+        this.lookActor = new UIButton(UIKeys.CAMERA_PANELS_TRACK_NONE, (b) -> this.showActors(pro.lookActor.get(), (id) -> this.setTarget(pro.lookActor, pro.lookBone, id, "")));
+        this.lookActor.tooltip(UIKeys.CAMERA_PANELS_LOOK_ACTOR_TOOLTIP);
+        this.pickLookActor = this.targetPicker(pro.lookActor, pro.lookBone);
+        this.lookBone = new UIButton(UIKeys.CAMERA_PANELS_TRACK_WHOLE, (b) -> this.showBones(pro.lookActor.get(), pro.lookBone.get(), (bone) -> this.setTarget(pro.lookActor, pro.lookBone, pro.lookActor.get(), bone)));
+        this.lookBone.tooltip(UIKeys.CAMERA_PANELS_LOOK_BONE_TOOLTIP);
+        this.lookOffset = this.bind(new UIPointModule(this.editor, UIKeys.CAMERA_PANELS_LOOK_OFFSET).contextMenu(), () -> this.lookOffset.fill(this.getProClip().lookOffset));
+    }
+
+    private UIIcon targetPicker(ValueString actorValue, ValueString boneValue)
+    {
+        UIIcon[] holder = new UIIcon[1];
+
+        UIIcon icon = new UIIcon(Icons.EYEDROPPER, (b) ->
+        {
+            UIFilmPanel panel = this.getParent(UIFilmPanel.class);
+
+            if (panel != null)
+            {
+                panel.getController().picker.toggleTargetPick(holder[0], null, (actor, pair) ->
+                {
+                    String bone = pair == null || pair.a == null ? "" : StringUtils.combinePaths(FormUtils.getPath(pair.a), pair.b);
+
+                    this.setTarget(actorValue, boneValue, actor, bone);
+                });
+            }
+        });
+
+        holder[0] = icon;
+
+        icon.wh(20, 20);
+        icon.highlight(() ->
+        {
+            UIFilmPanel panel = this.getParent(UIFilmPanel.class);
+
+            return panel != null && panel.getController().picker.isPickingTarget(icon);
+        }, Direction.BOTTOM);
+        icon.tooltip(UIKeys.CAMERA_PANELS_TRACK_PICK_TOOLTIP);
+
+        return icon;
+    }
+
+    private void showActors(String current, Consumer<String> callback)
+    {
+        if (this.editor instanceof IUIClipTargets targets)
+        {
+            targets.showTargets(this.getContext(), current, callback);
+
+            return;
+        }
+
+        UIFilmPanel panel = this.getParent(UIFilmPanel.class);
+
+        if (panel != null)
+        {
+            UIAnchorKeyframeFactory.displayActors(this.getContext(), panel.getController().getEntities(), current, callback);
+        }
+    }
+
+    private void showBones(String actor, String current, Consumer<String> callback)
+    {
+        if (actor.isEmpty())
+        {
+            return;
+        }
+
+        if (this.editor instanceof IUIClipTargets targets)
+        {
+            targets.showTargetBones(this.getContext(), actor, current, callback);
+
+            return;
+        }
+
+        UIFilmPanel panel = this.getParent(UIFilmPanel.class);
+
+        if (panel != null)
+        {
+            UIAnchorKeyframeFactory.displayAttachments(panel, actor, current, callback);
+        }
+    }
+
+    private void setTarget(ValueString actorValue, ValueString boneValue, String actor, String bone)
+    {
+        this.retarget(() ->
+        {
+            actorValue.set(actor == null ? "" : actor);
+            boneValue.set(bone == null ? "" : bone);
+        });
+    }
+
+    private Map<String, IEntity> getTargetEntities()
+    {
+        if (this.editor instanceof IUIClipTargets targets)
+        {
+            return targets.targetEntities();
+        }
+
+        UIFilmPanel panel = this.getParent(UIFilmPanel.class);
+
+        return panel == null ? null : panel.getController().getEntities();
+    }
+
+    private void retarget(Runnable change)
+    {
+        ProCameraClip clip = this.getProClip();
+        UIContext context = this.getContext();
+        float transition = context == null ? 0F : context.getTransition();
+        Map<String, IEntity> entities = this.getTargetEntities();
+
+        BaseValue.edit(clip, (value) ->
+        {
+            List<Position> positions = new ArrayList<>();
+            List<KeyframeChannel<Double>> channels = List.of(clip.x, clip.y, clip.z, clip.yaw, clip.pitch, clip.roll);
+            TreeSet<Float> ticks = new TreeSet<>();
+            CameraMount mount = clip.resolveMount(entities, transition);
+            CameraMount look = clip.resolveLook(entities, transition);
+            boolean known = (!clip.isMounted() || mount != null) && (!clip.isLooking() || look != null);
+
+            for (KeyframeChannel<Double> channel : channels)
+            {
+                for (Keyframe<Double> keyframe : channel.getKeyframes())
+                {
+                    ticks.add(keyframe.getTick());
+                }
+            }
+
+            for (float tick : ticks)
+            {
+                Position position = new Position();
+
+                position.point.set(clip.x.interpolate(tick, 0D), clip.y.interpolate(tick, 0D), clip.z.interpolate(tick, 0D));
+                position.angle.set(clip.yaw.interpolate(tick, 0D).floatValue(), clip.pitch.interpolate(tick, 0D).floatValue());
+                position.angle.roll = clip.roll.interpolate(tick, 0D).floatValue();
+                clip.toWorld(position, mount, look);
+                positions.add(position);
+            }
+
+            change.run();
+
+            CameraMount newMount = clip.resolveMount(entities, transition);
+            CameraMount newLook = clip.resolveLook(entities, transition);
+
+            if (!known || clip.additive.get() || (clip.isMounted() && newMount == null) || (clip.isLooking() && newLook == null))
+            {
+                return;
+            }
+
+            int index = 0;
+
+            for (float tick : ticks)
+            {
+                Position position = positions.get(index);
+
+                clip.toLocal(position, newMount, newLook);
+
+                if (index > 0)
+                {
+                    float previous = positions.get(index - 1).angle.yaw;
+
+                    position.angle.yaw = previous + MathHelper.wrapDegrees(position.angle.yaw - previous);
+                }
+
+                index += 1;
+                this.insertKeyframe(tick, clip.x, position.point.x);
+                this.insertKeyframe(tick, clip.y, position.point.y);
+                this.insertKeyframe(tick, clip.z, position.point.z);
+                this.insertKeyframe(tick, clip.yaw, position.angle.yaw);
+                this.insertKeyframe(tick, clip.pitch, position.angle.pitch);
+                this.insertKeyframe(tick, clip.roll, position.angle.roll);
+            }
+        });
+
+        this.editor.fillData();
+        this.fillData();
+    }
+
+    private IKey targetLabel(String id)
+    {
+        if (id.isEmpty())
+        {
+            return UIKeys.CAMERA_PANELS_TRACK_NONE;
+        }
+
+        if (this.editor instanceof IUIClipTargets targets)
+        {
+            return IKey.constant(targets.targetName(id));
+        }
+
+        UIFilmPanel panel = this.getParent(UIFilmPanel.class);
+
+        if (panel != null)
+        {
+            for (Replay replay : panel.getData().replays.getList())
+            {
+                if (replay.getId().equals(id))
+                {
+                    return IKey.constant(replay.getName());
+                }
+            }
+        }
+
+        return IKey.constant(id);
+    }
+
+    private void fillTracking()
+    {
+        ProCameraClip clip = this.getProClip();
+        String trackBone = clip.trackBone.get();
+        String lookBone = clip.lookBone.get();
+
+        this.trackActor.label = this.targetLabel(clip.trackActor.get());
+        this.trackBone.label = trackBone.isEmpty() ? UIKeys.CAMERA_PANELS_TRACK_WHOLE : IKey.constant(trackBone);
+        this.trackBone.setEnabled(!clip.trackActor.get().isEmpty());
+        this.trackRotation.setValue(clip.trackRotation.get());
+        this.trackRotation.setEnabled(!clip.trackActor.get().isEmpty());
+        this.lookActor.label = this.targetLabel(clip.lookActor.get());
+        this.lookBone.label = lookBone.isEmpty() ? UIKeys.CAMERA_PANELS_TRACK_WHOLE : IKey.constant(lookBone);
+        this.lookBone.setEnabled(!clip.lookActor.get().isEmpty());
     }
 
     private void setFocusActor(String id)
@@ -239,6 +493,23 @@ public class UIProCameraClip extends UIKeyframeClip
         UIButton roll0   = new UIButton(IKey.raw("0°"), (b) -> this.applyRoll(0));
         UIButton rollP15 = new UIButton(IKey.raw("+15°"), (b) -> this.applyRoll(15));
         UIButton rollP45 = new UIButton(IKey.raw("+45°"), (b) -> this.applyRoll(45));
+
+        if (this.editor.pickActors() || this.editor instanceof IUIClipTargets)
+        {
+            this.pickTrackActor.setVisible(this.editor.pickActors());
+            this.pickLookActor.setVisible(this.editor.pickActors());
+
+            this.panels.add(this.section(UIKeys.CAMERA_PANELS_TRACK_TITLE,
+                UI.row(UIConstants.MARGIN, 0, 20, this.trackActor, this.pickTrackActor),
+                this.trackBone,
+                UI.labelRow(UIKeys.CAMERA_PANELS_TRACK_ROTATION, this.trackRotation)
+            ));
+            this.panels.add(this.section(UIKeys.CAMERA_PANELS_LOOK_TITLE,
+                UI.row(UIConstants.MARGIN, 0, 20, this.lookActor, this.pickLookActor),
+                this.lookBone,
+                this.lookOffset
+            ));
+        }
 
         this.panels.add(this.section(IKey.raw("Lens & Focal Length (35mm)"),
             UI.row(UIConstants.MARGIN, 0, 20, btn24, btn35, btn50, btn85),
@@ -422,11 +693,47 @@ public class UIProCameraClip extends UIKeyframeClip
     @Override
     public void editClip(Position position)
     {
-        super.editClip(position);
+        ProCameraClip pro = this.getProClip();
+
+        if (pro.isMounted() || pro.isLooking())
+        {
+            UIContext context = this.getContext();
+            float transition = context == null ? 0F : context.getTransition();
+            Map<String, IEntity> entities = this.getTargetEntities();
+            CameraMount mount = pro.resolveMount(entities, transition);
+            CameraMount look = pro.resolveLook(entities, transition);
+
+            if ((pro.isMounted() && mount == null) || (pro.isLooking() && look == null))
+            {
+                return;
+            }
+
+            Position local = position.copy();
+
+            pro.toLocal(local, mount, look);
+            this.unwrapYaw(local);
+            super.editClip(local);
+        }
+        else
+        {
+            super.editClip(position);
+        }
 
         if (this.fov != null) this.fov.setValue(position.angle.fov);
         if (this.focalLength != null) this.focalLength.setValue((float) ProCameraClip.fovToFocalLength(position.angle.fov));
         if (this.roll != null) this.roll.setValue(position.angle.roll);
+    }
+
+    private void unwrapYaw(Position position)
+    {
+        if (this.clip.yaw.isEmpty())
+        {
+            return;
+        }
+
+        float current = this.clip.yaw.interpolate(this.getCurrentClipTick()).floatValue();
+
+        position.angle.yaw = current + MathHelper.wrapDegrees(position.angle.yaw - current);
     }
 
     private void insertKeyframe(float tick, KeyframeChannel<Double> channel, double x)
@@ -462,6 +769,7 @@ public class UIProCameraClip extends UIKeyframeClip
         this.bokehIntensity.setValue((float) (pro.bokehIntensity.isEmpty() ? 0.5D : pro.bokehIntensity.interpolate(tick)));
         this.generalBlur.setValue((float) (pro.generalBlur.isEmpty() ? 0D : pro.generalBlur.interpolate(tick)));
         this.fillFocusSource();
+        this.fillTracking();
         this.baseSubjectDistance.setValue(this.getProClip().baseSubjectDistance.get());
     }
 

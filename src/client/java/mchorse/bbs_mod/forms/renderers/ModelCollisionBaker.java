@@ -39,6 +39,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.RotationAxis;
 import net.minecraft.world.EmptyBlockView;
+import net.minecraft.world.World;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
@@ -53,7 +54,17 @@ public class ModelCollisionBaker
 {
     private static final float AXIS_EPSILON = 1.0e-4F;
 
-    private final CollisionVoxelizer voxelizer = new CollisionVoxelizer();
+    private final CollisionVoxelizer voxelizer;
+
+    private ModelCollisionBaker(CollisionVoxelizer voxelizer)
+    {
+        this.voxelizer = voxelizer;
+    }
+
+    public static void collect(Form form, World world, CollisionVoxelizer voxelizer)
+    {
+        new ModelCollisionBaker(voxelizer).form(form, new StubEntity(world), new MatrixStack());
+    }
 
     public static Outcome bake(ModelBlockEntity entity)
     {
@@ -82,7 +93,7 @@ public class ModelCollisionBaker
         {
             if (form != null)
             {
-                ModelCollisionBaker baker = new ModelCollisionBaker();
+                ModelCollisionBaker baker = new ModelCollisionBaker(new CollisionVoxelizer());
                 MatrixStack stack = new MatrixStack();
 
                 stack.translate(0.5F, 0F, 0.5F);

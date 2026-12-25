@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.actions.ActionState;
 import mchorse.bbs_mod.audio.AudioRenderer;
 import mchorse.bbs_mod.camera.clips.misc.AudioClip;
+import mchorse.bbs_mod.camera.export.VideoExportProfile;
 import mchorse.bbs_mod.camera.utils.TimeUtils;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.film.Film;
@@ -66,32 +67,34 @@ public class PanelVideoExportSession extends VideoExportSession
         return this.begin(textureId, width, height, delayMs);
     }
 
+    public static int[] resolveRange(UIFilmPanel editor, VideoExportProfile profile, int duration)
+    {
+        int min = editor.cameraEditor.clips.loopMin;
+        int max = editor.cameraEditor.clips.loopMax;
+        VideoExportProfile.RangeType type = profile == null ? null : profile.getRangeType();
+
+        if (type == VideoExportProfile.RangeType.CUSTOM)
+        {
+            int start = Math.max(0, profile.getCustomStartTick());
+
+            return new int[] {start, Math.max(start + 1, profile.getCustomEndTick() > 0 ? profile.getCustomEndTick() : duration)};
+        }
+
+        if (min != max && (type == VideoExportProfile.RangeType.IN_OUT || BBSSettings.editorLoop.get()))
+        {
+            return new int[] {Math.min(min, max), Math.max(min, max)};
+        }
+
+        return new int[] {0, duration};
+    }
+
     @Override
     protected boolean prepare()
     {
-        int min = this.editor.cameraEditor.clips.loopMin;
-        int max = this.editor.cameraEditor.clips.loopMax;
+        int[] range = resolveRange(this.editor, this.profile, this.duration);
 
-        if (this.profile != null && this.profile.getRangeType() == mchorse.bbs_mod.camera.export.VideoExportProfile.RangeType.IN_OUT && min != max)
-        {
-            this.startTick = Math.min(min, max);
-            this.endTick = Math.max(min, max);
-        }
-        else if (this.profile != null && this.profile.getRangeType() == mchorse.bbs_mod.camera.export.VideoExportProfile.RangeType.CUSTOM)
-        {
-            this.startTick = Math.max(0, this.profile.getCustomStartTick());
-            this.endTick = Math.max(this.startTick + 1, this.profile.getCustomEndTick() > 0 ? this.profile.getCustomEndTick() : this.duration);
-        }
-        else if (BBSSettings.editorLoop.get() && min != max)
-        {
-            this.startTick = Math.min(min, max);
-            this.endTick = Math.max(min, max);
-        }
-        else
-        {
-            this.startTick = 0;
-            this.endTick = this.duration;
-        }
+        this.startTick = range[0];
+        this.endTick = range[1];
 
         try
         {
@@ -136,7 +139,7 @@ public class PanelVideoExportSession extends VideoExportSession
     {
         if (this.customMovieName != null && !this.customMovieName.isEmpty())
         {
-            return uniqueName(BBSRendering.getVideoFolder(), this.customMovieName);
+            return this.resolveMovieName(BBSRendering.getVideoFolder(), this.customMovieName);
         }
 
         Film film = this.editor.getData();
@@ -149,43 +152,7 @@ public class PanelVideoExportSession extends VideoExportSession
             film == null ? 0 : film.camera.calculateDuration()
         );
 
-        return uniqueName(BBSRendering.getVideoFolder(), base);
-    }
-
-    private static String uniqueName(File folder, String base)
-    {
-        String candidate = base;
-
-        for (int i = 1; nameTaken(folder, candidate); i++)
-        {
-            candidate = base + " (" + i + ")";
-        }
-
-        return candidate;
-    }
-
-    private static boolean nameTaken(File folder, String base)
-    {
-        File[] files = folder.listFiles();
-
-        if (files == null)
-        {
-            return false;
-        }
-
-        String prefix = (base + ".").toLowerCase();
-
-        for (File file : files)
-        {
-            String name = file.getName().toLowerCase();
-
-            if (name.startsWith(prefix) && !isExportArtifact(name.substring(prefix.length())))
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return this.resolveMovieName(BBSRendering.getVideoFolder(), base);
     }
 
     @Override

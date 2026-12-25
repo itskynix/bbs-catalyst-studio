@@ -31,6 +31,7 @@ public class MCEntity implements IEntity
 
     private final RestPose rest = new RestPose();
     private final HandHold hold = new HandHold();
+    private final EmoteState emotes = new EmoteState();
 
     private float prevPrevBodyYaw;
     private Vec3d lastVelocity = Vec3d.ZERO;
@@ -196,6 +197,7 @@ public class MCEntity implements IEntity
 
     public static Function<Entity, RestPose> restSource = (entity) -> null;
     public static Function<Entity, HandHold> holdSource = (entity) -> null;
+    public static Function<Entity, EmoteState> emoteSource = (entity) -> null;
 
     @Override
     public RestPose getRest()
@@ -207,6 +209,12 @@ public class MCEntity implements IEntity
     public HandHold getHold()
     {
         return this.mcEntity instanceof PlayerEntity ? holdSource.apply(this.mcEntity) : this.hold;
+    }
+
+    @Override
+    public EmoteState getEmotes()
+    {
+        return this.mcEntity instanceof PlayerEntity ? emoteSource.apply(this.mcEntity) : this.emotes;
     }
 
     public static java.util.function.Predicate<net.minecraft.entity.Entity> ridingOverride = (entity) -> false;

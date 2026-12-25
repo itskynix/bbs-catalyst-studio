@@ -30,6 +30,8 @@ public class FxOverlay
 
     public static final int WORLD_BEND = 24;
 
+    public static final int RAIN = 25;
+
     public static final int LIBRARY = 30;
 
     public static final int SHADER_GRAPH = 40;
@@ -40,6 +42,8 @@ public class FxOverlay
     public final float[] params = new float[PARAMS];
 
     public ShaderGraphFrame graph;
+    public RainClip source;
+    public float tick;
 
     public FxOverlay(int kind)
     {

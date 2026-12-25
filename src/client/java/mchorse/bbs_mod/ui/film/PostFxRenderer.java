@@ -100,7 +100,7 @@ public class PostFxRenderer
                 return true;
             }
 
-            if (overlay.kind == FxOverlay.WORLD_WOBBLE || overlay.kind == FxOverlay.DEPTH_OF_FIELD)
+            if (overlay.kind == FxOverlay.WORLD_WOBBLE || overlay.kind == FxOverlay.DEPTH_OF_FIELD || overlay.kind == FxOverlay.RAIN)
             {
                 return true;
             }
@@ -318,6 +318,29 @@ public class PostFxRenderer
         }
     }
 
+    public static int copyScene(Framebuffer main)
+    {
+        if (scratch == null)
+        {
+            scratch = new SimpleFramebuffer(main.textureWidth, main.textureHeight, true, MinecraftClient.IS_SYSTEM_MAC);
+        }
+        else if (scratch.textureWidth != main.textureWidth || scratch.textureHeight != main.textureHeight)
+        {
+            scratch.resize(main.textureWidth, main.textureHeight, MinecraftClient.IS_SYSTEM_MAC);
+        }
+
+        copyColor(main, scratch);
+
+        return scratch.getColorAttachment();
+    }
+
+    public static int getWorldDepth(Framebuffer main)
+    {
+        boolean usable = depthCaptured && worldDepth != null && worldDepth.textureWidth == main.textureWidth && worldDepth.textureHeight == main.textureHeight;
+
+        return usable && hasDepth(main.textureWidth, main.textureHeight) ? worldDepth.getDepthAttachment() : -1;
+    }
+
     private static void copyColor(Framebuffer from, Framebuffer to)
     {
         int w = from.textureWidth;
@@ -447,7 +470,7 @@ public class PostFxRenderer
                 {
                     graphPass(main, overlay.graph);
                 }
-                else if (program != null && overlay.kind != FxOverlay.DEPTH_OF_FIELD && overlay.kind != FxOverlay.TRANSFORM && overlay.kind != FxOverlay.WORLD_BEND)
+                else if (program != null && overlay.kind != FxOverlay.DEPTH_OF_FIELD && overlay.kind != FxOverlay.TRANSFORM && overlay.kind != FxOverlay.WORLD_BEND && overlay.kind != FxOverlay.RAIN)
                 {
                     pass(program, main, overlay);
                 }

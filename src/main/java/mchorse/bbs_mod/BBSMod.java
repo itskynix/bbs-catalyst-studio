@@ -40,6 +40,7 @@ import mchorse.bbs_mod.camera.clips.fx.ScreenShakeClip;
 import mchorse.bbs_mod.camera.clips.fx.MotionBlurClip;
 import mchorse.bbs_mod.camera.clips.fx.ScreenShaderGraphClip;
 import mchorse.bbs_mod.camera.clips.fx.VignetteClip;
+import mchorse.bbs_mod.camera.clips.fx.RainClip;
 import mchorse.bbs_mod.camera.clips.fx.WorldBendClip;
 import mchorse.bbs_mod.camera.clips.fx.WorldWobbleClip;
 import mchorse.bbs_mod.camera.clips.misc.AudioClip;
@@ -99,6 +100,7 @@ import mchorse.bbs_mod.forms.forms.TrailForm;
 import mchorse.bbs_mod.forms.forms.VanillaParticleForm;
 import mchorse.bbs_mod.items.GunItem;
 import mchorse.bbs_mod.morphing.Morph;
+import mchorse.bbs_mod.network.ChunkFocus;
 import mchorse.bbs_mod.network.ServerNetwork;
 import mchorse.bbs_mod.resources.AssetProvider;
 import mchorse.bbs_mod.resources.ISourcePack;
@@ -541,6 +543,7 @@ public class BBSMod implements ModInitializer
             .register(Link.bbs("screen_shake"), ScreenShakeClip.class, new ClipFactoryData(Icons.CLIP_SCREEN_SHAKE, 0xc2562f))
             .register(Link.bbs("world_wobble"), WorldWobbleClip.class, new ClipFactoryData(Icons.CLIP_WORLD_WOBBLE, 0x6a4fb5))
             .register(Link.bbs("world_bend"), WorldBendClip.class, new ClipFactoryData(Icons.CLIP_WORLD_WOBBLE, 0x4f7ab5))
+            .register(Link.bbs("rain"), RainClip.class, new ClipFactoryData(Icons.DROP, 0x3f7fb8))
             .register(Link.bbs("debris"), DebrisClip.class, new ClipFactoryData(Icons.CLIP_DEBRIS, 0xd9822b))
             .register(Link.bbs("screen_shader_graph"), ScreenShaderGraphClip.class, new ClipFactoryData(Icons.CLIP_SCREEN_SHADER_GRAPH, 0x7a3fb0))
             .register(Link.bbs("compound_fx"), CompoundFxClip.class, new ClipFactoryData(Icons.CLIP_COMPOUND_FX, 0x9b59b6))
@@ -673,6 +676,7 @@ public class BBSMod implements ModInitializer
         {
             actions.stopFor(handler.getPlayer());
             ServerNetwork.forgetPlayer(handler.getPlayer().getUuid());
+            ChunkFocus.forget(handler.getPlayer().getUuid());
             mchorse.bbs_mod.network.Presence.left(server, handler.getPlayer());
             mchorse.bbs_mod.network.EditSessions.end(handler.getPlayer().getUuid());
             mchorse.bbs_mod.network.FilmSync.hub().releasePlayer(handler.getPlayer().getUuid());
@@ -694,12 +698,14 @@ public class BBSMod implements ModInitializer
             }
 
             runnables.clear();
+            ChunkFocus.tick(server);
         });
 
         ServerLifecycleEvents.SERVER_STOPPED.register((server) ->
         {
             actions.reset();
             ServerNetwork.reset();
+            ChunkFocus.reset();
         });
 
         EntityTrackingEvents.START_TRACKING.register((trackedEntity, player) ->

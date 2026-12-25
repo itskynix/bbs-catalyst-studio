@@ -1,8 +1,6 @@
 package mchorse.bbs_mod.ui.recap;
 
 import mchorse.bbs_mod.BBSModClient;
-import mchorse.bbs_mod.BBSSettings;
-import mchorse.bbs_mod.camera.utils.TimeUtils;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.ui.film.export.UIRenderMonitorHud;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -36,6 +34,7 @@ public class UIRecapRenderOverlay extends UIElement
 
         this.attached = context;
         this.monitor.start(movieName, this.export.getProfile(), ticks, (int) (ticks * (fps / 20D)), fps, this.export::cancel);
+        this.monitor.setOutput(this.export::getOutputFile);
 
         context.menu.main.setEnabled(false);
         context.menu.main.setVisible(false);
@@ -57,6 +56,7 @@ public class UIRecapRenderOverlay extends UIElement
         }
 
         this.attached = null;
+        this.monitor.finish();
         context.menu.main.setVisible(true);
         context.menu.main.setEnabled(true);
         context.render.postRunnable(this.keys::removeFromParent);
@@ -73,18 +73,13 @@ public class UIRecapRenderOverlay extends UIElement
     @Override
     public void render(UIContext context)
     {
-        if (BBSSettings.recordingOverlays.get())
+        if (this.export.isWarmingUp())
         {
-            if (this.export.isWarmingUp())
-            {
-                int countdown = Math.max(0, (int) Math.ceil(this.export.getWarmupRemainingMs() / 50D));
-
-                BBSRendering.renderRecordingTimerOverlay(context.batcher, String.valueOf(TimeUtils.toSeconds(countdown)), 5, 5);
-            }
-            else if (this.export.isRecording())
-            {
-                this.monitor.updateProgress(BBSModClient.getVideoRecorder().getCounter(), Math.max(0, this.editor.getCursor() - this.export.getStartTick()));
-            }
+            this.monitor.setWarmup(this.export.getWarmupRemainingMs() / 1000F);
+        }
+        else if (this.export.isRecording())
+        {
+            this.monitor.updateProgress(BBSModClient.getVideoRecorder().getCounter());
         }
 
         this.monitor.setVisible(this.export.isExporting());
@@ -104,7 +99,7 @@ public class UIRecapRenderOverlay extends UIElement
 
             if (context.isPressed(GLFW.GLFW_KEY_ESCAPE))
             {
-                UIRecapRenderOverlay.this.export.cancel();
+                UIRecapRenderOverlay.this.monitor.holdEscape();
 
                 return true;
             }

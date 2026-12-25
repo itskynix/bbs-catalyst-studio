@@ -9,6 +9,7 @@ import mchorse.bbs_mod.camera.clips.overwrite.DollyClip;
 import mchorse.bbs_mod.camera.clips.overwrite.IdleClip;
 import mchorse.bbs_mod.camera.clips.overwrite.KeyframeClip;
 import mchorse.bbs_mod.camera.clips.overwrite.PathClip;
+import mchorse.bbs_mod.camera.clips.overwrite.ProCameraClip;
 import mchorse.bbs_mod.camera.data.Point;
 import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -114,6 +115,11 @@ public final class RecapPathPreview
         int duration = Math.max(1, clip.duration.get());
         TreeSet<Integer> keys = new TreeSet<>();
         boolean moves;
+
+        if (clip instanceof ProCameraClip pro && pro.isMounted())
+        {
+            return null;
+        }
 
         if (clip instanceof KeyframeClip keyframes)
         {

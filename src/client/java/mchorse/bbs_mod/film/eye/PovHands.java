@@ -15,6 +15,7 @@ import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.EntityState;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.MCEntity;
+import mchorse.bbs_mod.forms.entities.RestChannel;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
@@ -168,8 +169,8 @@ public final class PovHands
         boolean mainRight = isMainArmRight(entity);
         boolean swingingRight = mainRight != offSwing;
 
-        Side right = sideOf(true, mainRight, replay, entity, pov, tick, swingingRight ? swing : 0F, invisible, frames == null ? PovGrip.of(entity, transition) : null);
-        Side left = sideOf(false, !mainRight, replay, entity, pov, tick, swingingRight ? 0F : swing, invisible, null);
+        Side right = sideOf(true, mainRight, replay, entity, pov, tick, swingingRight ? swing : 0F, invisible, frames == null ? PovGrip.of(entity, transition, true) : null);
+        Side left = sideOf(false, !mainRight, replay, entity, pov, tick, swingingRight ? 0F : swing, invisible, frames == null ? PovGrip.of(entity, transition, false) : null);
 
         Side main = right.mainHand ? right : left;
         Side other = right.mainHand ? left : right;
@@ -792,9 +793,22 @@ public final class PovHands
         ReplayPov pov = replay == null ? null : replay.pov;
         float[] step = defaultBob(replay, entity, tick, transition);
         float phase = pov != null && !pov.bobPhase.isEmpty() ? pov.bobPhase.interpolate(tick, (double) step[0]).floatValue() : step[0];
+
+        if (isAnchored(entity))
+        {
+            step[1] = 0F;
+        }
+
         float strength = pov != null && !pov.bobStrength.isEmpty() ? pov.bobStrength.interpolate(tick, (double) step[1]).floatValue() : step[1];
 
         return new float[] {phase, strength};
+    }
+
+    private static boolean isAnchored(IEntity entity)
+    {
+        Form form = entity == null ? null : entity.getForm();
+
+        return form != null && form.anchor.get().hasTarget();
     }
 
     private static float[] defaultBob(Replay replay, IEntity entity, float tick, float transition)
@@ -806,6 +820,7 @@ public final class PovHands
             KeyframeChannel<Double> ridingChannel = kf.state(EntityState.RIDING);
             KeyframeChannel<Double> flyingChannel = kf.state(EntityState.FLYING);
             KeyframeChannel<Double> glidingChannel = kf.state(EntityState.GLIDING);
+            KeyframeChannel<Double> sittingChannel = kf.rest(RestChannel.SITTING);
             int full = Math.max(0, (int) Math.floor(tick));
             float frac = Math.max(0F, tick - full);
             double prevX = kf.x.interpolate(0F, 0D);
@@ -839,7 +854,8 @@ public final class PovHands
                 boolean riding = !ridingChannel.isEmpty() && EntityState.isOn(ridingChannel.interpolate((float) t, 0D));
                 boolean flying = !flyingChannel.isEmpty() && EntityState.isOn(flyingChannel.interpolate((float) t, 0D));
                 boolean gliding = !glidingChannel.isEmpty() && EntityState.isOn(glidingChannel.interpolate((float) t, 0D));
-                float step = grounded && !swimming && !riding && !flying && !gliding ? Math.min(0.1F, dist) : 0F;
+                float upright = sittingChannel.isEmpty() ? 1F : 1F - MathHelper.clamp(sittingChannel.interpolate((float) t, 0D).floatValue(), 0F, 1F);
+                float step = grounded && !swimming && !riding && !flying && !gliding ? Math.min(0.1F, dist) * upright : 0F;
 
                 stride += (step - stride) * 0.4F;
             }

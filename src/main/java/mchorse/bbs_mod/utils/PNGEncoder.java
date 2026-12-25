@@ -149,10 +149,10 @@ public class PNGEncoder
             {
                 Color color = pixels.getColor(x, y);
 
-                scanlines.write((int) (color.r * 255F));
-                scanlines.write((int) (color.g * 255F));
-                scanlines.write((int) (color.b * 255F));
-                scanlines.write((int) (color.a * 255F));
+                scanlines.write(Math.round(color.r * 255F));
+                scanlines.write(Math.round(color.g * 255F));
+                scanlines.write(Math.round(color.b * 255F));
+                scanlines.write(Math.round(color.a * 255F));
             }
         }
 

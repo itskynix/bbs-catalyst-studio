@@ -35,7 +35,7 @@ public class UIClipTypeMenu extends UIContextMenu
     private static final String[][] CATEGORIES = {
         {"idle", "dolly", "path", "keyframe", "pro_camera", "actor_eye", "third_person", "pov"},
         {"audio", "video", "image", "dialogue", "subtitle"},
-        {"cinematic_effects", "color_grade", "compound_fx", "motion_blur", "vignette", "letterbox", "grain", "lens_distortion", "screen_shake", "world_wobble", "world_bend", "debris", "screen_shader_graph", "eye", "transform"},
+        {"cinematic_effects", "color_grade", "compound_fx", "motion_blur", "vignette", "letterbox", "grain", "lens_distortion", "screen_shake", "world_wobble", "world_bend", "rain", "debris", "screen_shader_graph", "eye", "transform"},
         {"translate", "angle", "drag", "shake", "math", "look", "orbit", "remapper", "speed", "stop_motion", "tracker", "dolly_zoom", "fov_punch"},
         {}
     };

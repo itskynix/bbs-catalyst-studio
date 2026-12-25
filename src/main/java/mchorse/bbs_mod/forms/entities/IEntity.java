@@ -67,6 +67,11 @@ public interface IEntity
         return null;
     }
 
+    public default EmoteState getEmotes()
+    {
+        return null;
+    }
+
     public default Vector3f getRestEyes(float transition)
     {
         RestPose rest = this.getRest();

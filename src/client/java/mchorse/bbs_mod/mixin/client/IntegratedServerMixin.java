@@ -2,7 +2,10 @@ package mchorse.bbs_mod.mixin.client;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import mchorse.bbs.compat.mtr.MtrFarView;
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.client.FilmChunks;
+import mchorse.bbs_mod.network.ChunkFocus;
 import mchorse.bbs_mod.utils.VideoRecorder;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.integrated.IntegratedServer;
@@ -26,6 +29,12 @@ public class IntegratedServerMixin
                 original.call(server, supplier);
 
                 videoRecorder.lastServerTicks += 1;
+            }
+
+            if (FilmChunks.isHolding())
+            {
+                MtrFarView.pump();
+                ChunkFocus.pump(server);
             }
         }
         else

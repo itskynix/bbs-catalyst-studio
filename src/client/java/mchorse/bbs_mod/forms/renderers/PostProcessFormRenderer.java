@@ -70,6 +70,16 @@ public class PostProcessFormRenderer extends FormRenderer<PostProcessForm>
         VIEW.set(view).setTranslation(0F, 0F, 0F);
     }
 
+    public static Matrix4f getProjection()
+    {
+        return PROJECTION;
+    }
+
+    public static Matrix4f getView()
+    {
+        return VIEW;
+    }
+
     public static void clearQueue()
     {
         QUEUE.clear();

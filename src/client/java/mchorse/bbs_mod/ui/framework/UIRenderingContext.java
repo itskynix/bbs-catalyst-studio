@@ -31,9 +31,9 @@ public class UIRenderingContext
 
     public void executeRunnables()
     {
-        for (Runnable runnable : this.runnables)
+        for (int i = 0; i < this.runnables.size(); i++)
         {
-            runnable.run();
+            this.runnables.get(i).run();
         }
 
         this.runnables.clear();

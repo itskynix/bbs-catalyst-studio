@@ -69,6 +69,7 @@ import org.joml.Vector3f;
 import org.joml.Vector4f;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -381,12 +382,16 @@ public class ModelInstance implements IModelInstance
 
     public List<ArmorSlot> getItemsMain()
     {
-        return this.config.getItemsMain();
+        List<ArmorSlot> slots = this.config.getItemsMain();
+
+        return slots.isEmpty() ? this.fallbackItems(true) : slots;
     }
 
     public List<ArmorSlot> getItemsOff()
     {
-        return this.config.getItemsOff();
+        List<ArmorSlot> slots = this.config.getItemsOff();
+
+        return slots.isEmpty() ? this.fallbackItems(false) : slots;
     }
 
     public ArmorSlot getFpMain()
@@ -401,6 +406,48 @@ public class ModelInstance implements IModelInstance
         ArmorSlot slot = this.config.getFpOffhand();
 
         return slot != null ? slot : this.fallbackFp(false);
+    }
+
+    private transient List<ArmorSlot> fallbackItemsMain;
+    private transient List<ArmorSlot> fallbackItemsOff;
+
+    private List<ArmorSlot> fallbackItems(boolean main)
+    {
+        if (this.model == null)
+        {
+            return Collections.emptyList();
+        }
+
+        if (this.fallbackItemsMain == null)
+        {
+            this.fallbackItemsMain = this.findItemSlots(true);
+            this.fallbackItemsOff = this.findItemSlots(false);
+        }
+
+        return main ? this.fallbackItemsMain : this.fallbackItemsOff;
+    }
+
+    private List<ArmorSlot> findItemSlots(boolean right)
+    {
+        String side = right ? "right" : "left";
+        String[] names = {side + "armitem", side + "handitem", side + "item", "item" + side};
+
+        for (String name : names)
+        {
+            for (ModelGroup group : this.model.getAllGroups())
+            {
+                if (normalize(group.id).equals(name))
+                {
+                    ArmorSlot slot = new ArmorSlot();
+
+                    slot.group = group.id;
+
+                    return Collections.singletonList(slot);
+                }
+            }
+        }
+
+        return Collections.emptyList();
     }
 
     private transient ArmorSlot fallbackFpMain;
@@ -451,7 +498,7 @@ public class ModelInstance implements IModelInstance
             }
         }
 
-        List<ArmorSlot> items = right ? this.getItemsMain() : this.getItemsOff();
+        List<ArmorSlot> items = right ? this.config.getItemsMain() : this.config.getItemsOff();
         String found = null;
 
         if (!items.isEmpty())

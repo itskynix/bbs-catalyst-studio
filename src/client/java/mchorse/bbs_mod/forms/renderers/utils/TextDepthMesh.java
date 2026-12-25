@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.utils;
 
+import mchorse.bbs_mod.utils.Bufs;
 import mchorse.bbs_mod.utils.ModelViewStack;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -238,7 +239,8 @@ public class TextDepthMesh
             /*BufferAllocator allocator = new BufferAllocator(2048);
             VertexConsumerProvider.Immediate provider = VertexConsumerProvider.immediate(allocator);
             *///?} else {
-            VertexConsumerProvider.Immediate provider = VertexConsumerProvider.immediate(new BufferBuilder(2048));
+            BufferBuilder builder = new BufferBuilder(2048);
+            VertexConsumerProvider.Immediate provider = VertexConsumerProvider.immediate(builder);
             //?}
 
             renderer.draw(
@@ -246,8 +248,11 @@ public class TextDepthMesh
                 TextRenderer.TextLayerType.NORMAL, 0, LightmapTextureManager.MAX_LIGHT_COORDINATE
             );
             provider.draw();
-            //? if >=1.21
-            /*allocator.close();*/
+            //? if >=1.21 {
+            /*allocator.close();
+            *///?} else {
+            Bufs.free(builder);
+            //?}
 
             NativeImage image = new NativeImage(pw, ph, false);
 

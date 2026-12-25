@@ -1,13 +1,12 @@
 package mchorse.bbs_mod.ui.film;
 
-import mchorse.bbs_mod.BBSSettings;
-import mchorse.bbs_mod.camera.utils.TimeUtils;
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.film.VideoExportSession;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.ui.film.export.UIRenderMonitorHud;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
-import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import org.lwjgl.glfw.GLFW;
 
@@ -19,7 +18,7 @@ public class UIFilmRecorder extends UIElement
 
     private final PanelVideoExportSession session;
     private final UIExit exit = new UIExit(this);
-    private final mchorse.bbs_mod.ui.film.export.UIRenderMonitorHud monitorHud = new mchorse.bbs_mod.ui.film.export.UIRenderMonitorHud();
+    private final UIRenderMonitorHud monitorHud = new UIRenderMonitorHud();
 
     public UIFilmRecorder(UIFilmPanel editor)
     {
@@ -112,6 +111,7 @@ public class UIFilmRecorder extends UIElement
         int totalTicks = Math.max(1, end - start);
         int totalFrames = (int) (totalTicks * (BBSRendering.getVideoFrameRate() / 20.0));
         this.monitorHud.start(filmTitle, this.session.getProfile(), totalTicks, totalFrames, BBSRendering.getVideoFrameRate(), this::cancel);
+        this.monitorHud.setOutput(this.session::getOutputFile);
         this.monitorHud.setVisible(true);
 
         context.menu.main.setEnabled(false);
@@ -128,6 +128,7 @@ public class UIFilmRecorder extends UIElement
     {
         UIContext context = this.editor.getContext();
 
+        this.monitorHud.finish();
         context.menu.main.setVisible(true);
         context.menu.main.setEnabled(true);
         context.render.postRunnable(this.exit::removeFromParent);
@@ -144,21 +145,13 @@ public class UIFilmRecorder extends UIElement
     @Override
     public void render(UIContext context)
     {
-        if (this.session.isWarmingUp() && BBSSettings.recordingOverlays.get())
+        if (this.session.isWarmingUp())
         {
-            long remainingMs = this.session.getWarmupRemainingMs();
-            int countdown = Math.max(0, (int) Math.ceil(remainingMs / 50D));
-            Area previewArea = this.editor.preview.getViewport();
-
-            BBSRendering.renderRecordingTimerOverlay(context.batcher, String.valueOf(TimeUtils.toSeconds(countdown)), previewArea.x + 5, previewArea.y + 5);
+            this.monitorHud.setWarmup(this.session.getWarmupRemainingMs() / 1000F);
         }
-        else if (this.session.isRecording() && BBSSettings.recordingOverlays.get())
+        else if (this.session.isRecording())
         {
-            int relativeTick = Math.max(0, this.editor.getCursor() - this.session.getStart());
-            this.monitorHud.updateProgress(
-                mchorse.bbs_mod.BBSModClient.getVideoRecorder().getCounter(),
-                relativeTick
-            );
+            this.monitorHud.updateProgress(BBSModClient.getVideoRecorder().getCounter());
         }
 
         this.monitorHud.setVisible(this.session.isExporting());
@@ -187,7 +180,7 @@ public class UIFilmRecorder extends UIElement
 
             if (context.isPressed(GLFW.GLFW_KEY_ESCAPE))
             {
-                this.recorder.cancel();
+                this.recorder.monitorHud.holdEscape();
 
                 return true;
             }

@@ -57,6 +57,7 @@ public class ThirdPersonClip extends CameraClip
     public final Channel yaw = this.channel("yaw", 0D);
     public final Channel pitch = this.channel("pitch", 10D);
     public final Channel roll = this.channel("roll", 0D);
+    public final Channel fov = this.channel("fov", 70D);
     public final Channel autoAlign = this.channel("auto_align", 1D);
 
     public final Channel positionLagSpeed = this.channel("position_lag_speed", 8D);
@@ -79,7 +80,11 @@ public class ThirdPersonClip extends CameraClip
         for (Channel channel : this.spring)
         {
             this.add(channel.channel);
-            channel.channel.insert(0, channel.fallback);
+
+            if (channel != this.fov)
+            {
+                channel.channel.insert(0, channel.fallback);
+            }
         }
     }
 

@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories;
 
+import mchorse.bbs_mod.forms.entities.EmoteState;
 import mchorse.bbs_mod.forms.entities.HandHold;
 import mchorse.bbs_mod.BBSSettings;
 
@@ -24,6 +25,7 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.ui.framework.elements.utils.ScrollMemory;
 import mchorse.bbs_mod.utils.interps.Interpolation;
+import mchorse.bbs_mod.utils.iris.ShaderCurves;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
@@ -82,7 +84,10 @@ public abstract class UIKeyframeFactory<T> extends UIElement
         registerProperty("model", UIModelKeyframeFactory::new);
         registerProperty("targetActor", UITargetActorKeyframeFactory::new);
         registerProperty(HandHold.ID, UIHoldKeyframeFactory::new);
+        registerProperty(EmoteState.STYLE, UIEmoteKeyframeFactory::new);
+        registerProperty(EmoteState.GESTURE, UIEmoteKeyframeFactory::new);
         registerProperty(ScreenShaderGraphClip.PACK, UIShaderPackKeyframeFactory::new);
+        registerProperty(ShaderCurves.WEATHER, UIWeatherKeyframeFactory::new);
     }
 
     public static <T> void register(IKeyframeFactory<T> clazz, IUIKeyframeFactoryFactory<T> factory)
@@ -137,9 +142,14 @@ public abstract class UIKeyframeFactory<T> extends UIElement
             return PROPERTIES.get("targetActor");
         }
 
-        if (id.equals(HandHold.ID))
+        if (id.equals(HandHold.ID) || EmoteState.is(id))
         {
-            return PROPERTIES.get(HandHold.ID);
+            return PROPERTIES.get(id);
+        }
+
+        if (id.equals(ShaderCurves.WEATHER) && sheet.channel.getFactory() == KeyframeFactories.DOUBLE)
+        {
+            return PROPERTIES.get(ShaderCurves.WEATHER);
         }
 
         if (id.equals(ScreenShaderGraphClip.PACK))

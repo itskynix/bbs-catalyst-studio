@@ -17,6 +17,7 @@ import mchorse.bbs_mod.cubic.data.animation.Animation;
 import mchorse.bbs_mod.cubic.render.LatticeBake;
 import mchorse.bbs_mod.cubic.render.LatticeDeform;
 import mchorse.bbs_mod.cubic.animation.Animator;
+import mchorse.bbs_mod.cubic.animation.EmotePoser;
 import mchorse.bbs_mod.cubic.animation.HandPoser;
 import mchorse.bbs_mod.cubic.animation.IAnimator;
 import mchorse.bbs_mod.cubic.animation.ItemUsePose;
@@ -350,6 +351,12 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
         this.animator.applyActions(entity, model, transition);
         RestPoser.apply(model.model, model.getProceduralBones(), entity, transition);
+
+        if (this.form.getParentForm() == null)
+        {
+            EmotePoser.apply(model.model, model.getProceduralBones(), entity, transition);
+        }
+
         this.applyHold(entity, model, transition);
 
         model.model.applyPose(model.getDefaultPose());

@@ -6,6 +6,8 @@ import mchorse.bbs_mod.api.client.events.FormPoseEvents;
 import com.mojang.blaze3d.systems.RenderSystem;
 import mchorse.bbs_mod.camera.data.Point;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.RainShelters;
+import mchorse.bbs_mod.client.RainWetness;
 import mchorse.bbs_mod.client.renderer.DeathPose;
 import mchorse.bbs_mod.client.renderer.ModelBlockEntityRenderer;
 import mchorse.bbs_mod.forms.FormUtils;
@@ -173,7 +175,7 @@ public class FilmEntityRenderer
             .set(FormRenderType.ENTITY, entity, stack, light, overlay, transition)
             .camera(camera)
             .stencilMap(context.map)
-            .color(context.color);
+            .color(context.map == null ? RainWetness.tint(context.color, RainShelters.getWetness(entity)) : context.color);
 
         stack.push();
 

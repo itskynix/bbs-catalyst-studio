@@ -1,10 +1,13 @@
 package mchorse.bbs_mod.ui.film.details;
 
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIEmoteKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIHoldKeyframeFactory;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
+import mchorse.bbs_mod.forms.entities.EmoteState;
 import mchorse.bbs_mod.forms.entities.EntityState;
+import mchorse.bbs_mod.forms.entities.HandHold;
 import mchorse.bbs_mod.forms.entities.RestChannel;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
@@ -58,8 +61,11 @@ public class UIMovementPage
             rests.fields.add(this.rest(rest));
         }
 
+        rests.fields.add(this.emote(EmoteState.STYLE, (keyframes) -> keyframes.restStyle));
+
         UISection hand = new UISection(L10n.lang("bbs.ui.film.character.hand"));
 
+        hand.fields.add(this.emote(EmoteState.GESTURE, (keyframes) -> keyframes.gesture));
         hand.fields.add(this.holding());
 
         this.extras = new UIReplayExtras(filmPanel);
@@ -184,9 +190,28 @@ public class UIMovementPage
                 this.keyframes().holding.insert(this.getTick(), id);
             }
         }, () -> this.keyframes() == null ? "" : this.keyframes().holding.interpolate(this.getTick(), ""));
+
+        return this.picker(HandHold.ID, button, (keyframes) -> keyframes.holding);
+    }
+
+    private UIElement emote(String track, Function<ReplayKeyframes, KeyframeChannel<String>> getter)
+    {
+        UIButton button = UIEmoteKeyframeFactory.button(track, (id) ->
+        {
+            if (this.keyframes() != null)
+            {
+                getter.apply(this.keyframes()).insert(this.getTick(), id);
+            }
+        }, () -> this.keyframes() == null ? "" : getter.apply(this.keyframes()).interpolate(this.getTick(), ""));
+
+        return this.picker(track, button, getter);
+    }
+
+    private UIElement picker(String track, UIButton button, Function<ReplayKeyframes, KeyframeChannel<String>> getter)
+    {
         UIElement row = new UIElement();
-        UIElement name = UI.label(L10n.lang("bbs.ui.film.character.holding"), 20).labelAnchor(0F, 0.5F);
-        UIKeyNavigator navigator = new UIKeyNavigator(this.filmPanel, () -> this.keyframes() == null ? List.of() : List.of(this.keyframes().holding));
+        UIElement name = UI.label(L10n.lang("bbs.ui.film.character." + track), 20).labelAnchor(0F, 0.5F);
+        UIKeyNavigator navigator = new UIKeyNavigator(this.filmPanel, () -> this.keyframes() == null ? List.of() : List.of(getter.apply(this.keyframes())));
 
         name.relative(row).w(LABEL_WIDTH).h(20);
         button.relative(row).x(LABEL_WIDTH).w(1F, -LABEL_WIDTH - UIKeyNavigator.WIDTH).h(20);

@@ -2,6 +2,10 @@ package mchorse.bbs_mod.film.eye;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.film.HandleFinder;
+import mchorse.bbs_mod.cubic.animation.ItemUsePose;
+import mchorse.bbs_mod.forms.entities.Emote;
+import mchorse.bbs_mod.forms.entities.EmoteLayer;
+import mchorse.bbs_mod.forms.entities.EmoteState;
 import mchorse.bbs_mod.forms.entities.HandHold;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
@@ -17,7 +21,9 @@ import org.joml.Quaternionf;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
-public record PovGrip(Vector3f point, float weight)
+import java.util.List;
+
+public record PovGrip(Vector3f point, float weight, boolean right)
 {
     private static final Vector3f BASE = new Vector3f(0.46F, -0.72F, 0.12F);
     private static final float SHOULDER_SIDE = 0.35F;
@@ -49,7 +55,80 @@ public record PovGrip(Vector3f point, float weight)
 
         weight *= HandHold.ease((-point.z - NEAREST) / DEPTH_FADE);
 
-        return weight <= 0F ? null : new PovGrip(point, weight);
+        return weight <= 0F ? null : new PovGrip(point, weight, true);
+    }
+
+    public static PovGrip of(IEntity entity, float transition, boolean right)
+    {
+        PovGrip hold = right ? of(entity, transition) : null;
+
+        return hold == null ? gesture(entity, transition, right) : hold;
+    }
+
+    private static PovGrip gesture(IEntity entity, float transition, boolean right)
+    {
+        EmoteState emotes = entity.getEmotes();
+        List<EmoteLayer> layers = emotes == null ? List.of() : emotes.getGestures(transition);
+
+        if (layers.isEmpty() || ItemUsePose.get(entity, true) != null || ItemUsePose.get(entity, false) != null)
+        {
+            return null;
+        }
+
+        Vector3f point = null;
+        float weight = 0F;
+
+        for (EmoteLayer layer : layers)
+        {
+            Vector3f place = place(layer.emote(), layer.time(), right);
+
+            if (place == null || layer.weight() <= 0F)
+            {
+                continue;
+            }
+
+            place.x *= right ? 1F : -1F;
+            float part = layer.part(layers, (emote) -> place(emote, 0F, right) != null);
+
+            point = point == null ? place : point.lerp(place, part);
+            weight += (1F - weight) * part;
+        }
+
+        return point == null ? null : new PovGrip(point, weight, right);
+    }
+
+    private static Vector3f place(Emote emote, float time, boolean right)
+    {
+        if (!right && (emote == Emote.WAVE || emote == Emote.POINT || emote == Emote.DISMISS))
+        {
+            return null;
+        }
+
+        return switch (emote)
+        {
+            case ARMS_CROSSED, WALL_LEAN -> right ? new Vector3f(-0.2F, -0.3F, -0.62F) : new Vector3f(-0.16F, -0.38F, -0.58F);
+            case HANDS_ON_HIPS -> right ? new Vector3f(0.75F, -0.95F, -0.35F) : null;
+            case THINKING -> right ? new Vector3f(0.1F, -0.33F, -0.45F) : new Vector3f(0F, -0.52F, -0.55F);
+            case WAVE -> new Vector3f(0.42F + 0.1F * (float) Math.sin(time * Math.PI * 2D / 11D), 0F, -0.72F);
+            case SHRUG -> new Vector3f(0.56F, -0.42F + 0.2F * bump(time, 0F, 8F, 24F, 34F), -0.75F);
+            case CLAP -> new Vector3f(0.05F + 0.1F * (1F - (float) Math.sin(time * Math.PI * 2D / 7D)), -0.24F, -0.65F);
+            case POINT -> new Vector3f(0.16F, -0.16F, -0.95F);
+            case COVER_FACE -> new Vector3f(0.1F, 0.11F, -0.34F);
+            case STRETCH ->
+            {
+                float up = bump(time, 0F, 14F, 36F, 48F);
+                float mouth = right ? HandHold.ease((time - 38F) / 10F) : 0F;
+
+                yield new Vector3f(0.62F, -0.9F + 1.2F * up, -0.62F).lerp(new Vector3f(0.05F, -0.26F, -0.4F), mouth);
+            }
+            case DISMISS -> new Vector3f(0.22F, -0.27F, -0.55F).lerp(new Vector3f(0.6F, -0.05F, -0.75F), HandHold.ease((time - 6F) / 7F));
+            default -> null;
+        };
+    }
+
+    private static float bump(float time, float in, float full, float fade, float out)
+    {
+        return HandHold.ease((time - in) / (full - in)) * (1F - HandHold.ease((time - fade) / (out - fade)));
     }
 
     private static Vector3f view(Vector3d world)
@@ -67,7 +146,7 @@ public record PovGrip(Vector3f point, float weight)
 
     public void apply(MatrixStack matrices, ModelFormRenderer model)
     {
-        Vector3f[] arm = model.getFirstPersonArm(Hand.MAIN_HAND);
+        Vector3f[] arm = model.getFirstPersonArm(this.right ? Hand.MAIN_HAND : Hand.OFF_HAND);
 
         if (arm == null)
         {
@@ -76,18 +155,18 @@ public record PovGrip(Vector3f point, float weight)
 
         Matrix4f matrix = matrices.peek().getPositionMatrix();
 
-        move(matrix, matrices.peek().getNormalMatrix(), arm[0], arm[1], this.point, this.weight);
+        move(matrix, matrices.peek().getNormalMatrix(), arm[0], arm[1], this.point, this.right ? BASE : new Vector3f(-BASE.x, BASE.y, BASE.z), this.weight);
     }
 
-    public static void move(Matrix4f matrix, Matrix3f normal, Vector3f shoulder, Vector3f palm, Vector3f point, float weight)
+    public static void move(Matrix4f matrix, Matrix3f normal, Vector3f shoulder, Vector3f palm, Vector3f point, Vector3f base, float weight)
     {
         Vector3f from = matrix.transformPosition(new Vector3f(palm));
         Vector3f direction = new Vector3f(from).sub(matrix.transformPosition(new Vector3f(shoulder)));
         float length = direction.length();
-        Vector3f wanted = new Vector3f(point).sub(BASE).normalize();
+        Vector3f wanted = new Vector3f(point).sub(base).normalize();
         Quaternionf rotation = new Quaternionf().slerp(new Quaternionf().rotationTo(direction.normalize(), wanted), weight);
         Vector3f to = new Vector3f(from).lerp(point, weight);
-        float stretch = 1F + (MathUtils.clamp(point.distance(BASE) * COVER / length, 1F, STRETCH) - 1F) * weight;
+        float stretch = 1F + (MathUtils.clamp(point.distance(base) * COVER / length, 1F, STRETCH) - 1F) * weight;
         Vector3f along = new Vector3f(palm).sub(shoulder).normalize();
         Quaternionf upright = new Quaternionf().rotationTo(new Vector3f(0F, 1F, 0F), along);
 

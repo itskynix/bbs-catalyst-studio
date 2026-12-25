@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.film.replays;
 
+import mchorse.bbs_mod.forms.entities.EmoteState;
 import mchorse.bbs_mod.forms.entities.HandHold;
 import mchorse.bbs_mod.actions.ReplayActionRelocator;
 import mchorse.bbs_mod.film.Film;
@@ -94,7 +95,7 @@ public class UIProcessReplaysPanel extends UIConfirmOverlayPanel
 
     private static IKey channelTitle(String id)
     {
-        return CHANNEL_TITLES.computeIfAbsent(id, (i) -> ReplayKeyframes.isRest(i) ? L10n.lang("bbs.ui.film.character.rest." + i) : HandHold.ID.equals(i) ? L10n.lang("bbs.ui.film.character.holding") : NAMED_CHANNELS.contains(i) ? L10n.lang("bbs.ui.scene.replays.context.process.channel." + i) : IKey.constant(i));
+        return CHANNEL_TITLES.computeIfAbsent(id, (i) -> ReplayKeyframes.isRest(i) ? L10n.lang("bbs.ui.film.character.rest." + i) : HandHold.ID.equals(i) || ReplayKeyframes.WETNESS.equals(i) || EmoteState.is(i) ? L10n.lang("bbs.ui.film.character." + i) : NAMED_CHANNELS.contains(i) ? L10n.lang("bbs.ui.scene.replays.context.process.channel." + i) : IKey.constant(i));
     }
 
     private static class ProcessReplaysState

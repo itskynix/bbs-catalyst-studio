@@ -6,7 +6,7 @@ public enum RestChannel
     LEAN("sit_lean", -1F, 1F),
     LEGS("sit_legs", -1F, 1F),
     LYING("lying", 0F, 1F),
-    SIDE("lying_side", -1F, 1F);
+    SIDE("lying_side", -2F, 2F);
 
     public final String id;
     public final float min;

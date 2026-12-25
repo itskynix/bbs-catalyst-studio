@@ -19,13 +19,9 @@ public class HandPoser extends BonePoser
     private static final float LEAN = MathUtils.toRad(28F);
     private static final float TWIST = MathUtils.toRad(26F);
     private static final float STRAIGHT = 0.995F;
-    private static final float PALM = 1F / 16F;
-    private static final float ARM = 10F / 16F;
-    private static final float FOREARM = 1.2F;
+    static final float PALM = 1F / 16F;
     private static final float SIDE_START = MathUtils.toRad(100F);
     private static final float SIDE_END = MathUtils.toRad(150F);
-    private static final float FILLED_ELBOW_BEND = MathUtils.toRad(95F);
-    private static final float TUCK = 3F / 16F;
     private static final int STEPS = 10;
 
     public static void apply(IModel model, Map<String, String> assignments, Vector3f target, float weight, boolean lean)
@@ -118,59 +114,9 @@ public class HandPoser extends BonePoser
             return;
         }
 
-        Vector3f direction = this.canonical(new Vector3f(target).sub(from)).normalize();
         float side = this.canonical(new Vector3f(shoulder).sub(hips)).x < 0F ? -1F : 1F;
-        Vector3f outward = new Vector3f(side * 0.45F, -1F, 0.4F);
 
-        outward.sub(new Vector3f(direction).mul(outward.dot(direction))).normalize();
-
-        Vector3f axis = new Vector3f(outward).cross(direction).normalize();
-
-        if (lower == null)
-        {
-            this.rotate(arm, this.turn(shoulder, palm, direction, axis), weight);
-
-            if (distance < length)
-            {
-                Vector3f back = new Vector3f(from).sub(target).normalize(Math.min(length - distance, TUCK) * weight);
-
-                this.move(arm, new Quaternionf(), new Vector3f(), back);
-            }
-
-            return;
-        }
-
-        float a = shoulder.distance(elbow);
-        float b = elbow.distance(palm);
-        float nearest = (float) Math.sqrt(a * a + b * b + 2F * a * b * Math.cos(this.filler(arm) == null ? Math.PI * 0.8D : FILLED_ELBOW_BEND));
-        float reach = MathUtils.clamp(distance, nearest, a + b);
-        float bend = (float) Math.acos(MathUtils.clamp((a * a + reach * reach - b * b) / (2F * a * reach), -1F, 1F));
-        Vector3f upper = new Vector3f(direction).mul((float) Math.cos(bend)).add(new Vector3f(outward).mul((float) Math.sin(bend)));
-        Vector3f fore = new Vector3f(direction).mul(reach).sub(new Vector3f(upper).mul(a)).normalize();
-
-        this.rotate(arm, this.turn(shoulder, elbow, upper, axis), weight);
-        this.rotate(lower, this.turn(elbow, palm, fore, axis), weight);
-        this.fillJoint(arm, lower);
-    }
-
-    private Vector3f palm(RigBone arm, RigBone lower, Vector3f shoulder, Vector3f elbow)
-    {
-        Vector3f palm = (lower == null ? arm : lower) instanceof ModelGroup group ? palm(group) : null;
-
-        if (palm != null && palm.y < (elbow == null ? shoulder : elbow).y - PALM)
-        {
-            return palm;
-        }
-
-        return elbow == null ? new Vector3f(shoulder).sub(0F, ARM, 0F) : new Vector3f(elbow).sub(shoulder).mul(FOREARM).add(elbow);
-    }
-
-    private Vector3f hips()
-    {
-        RigBone right = this.bone(ProceduralBone.RIGHT_LEG);
-        RigBone left = this.bone(ProceduralBone.LEFT_LEG);
-
-        return right == null && left == null ? new Vector3f(0F, 0.75F, 0F) : this.hips(right, left);
+        this.reach(arm, target, this.canonical(new Vector3f(side * 0.45F, -1F, 0.4F)), weight);
     }
 
     private void lean(RigBone arm, Vector3f target, Vector3f hips, Vector3f heading, float angle, float length, float weight)
@@ -244,18 +190,5 @@ public class HandPoser extends BonePoser
         }
 
         return new Quaternionf().rotationAxis(LEAN * amount, axis.normalize()).rotateY(twist * amount);
-    }
-
-    private Quaternionf turn(Vector3f from, Vector3f to, Vector3f direction, Vector3f axis)
-    {
-        Vector3f rest = this.canonical(new Vector3f(to).sub(from)).normalize();
-        Vector3f hinge = new Vector3f(1F, 0F, 0F).sub(new Vector3f(rest).mul(rest.x)).normalize();
-
-        return this.toModel(frame(direction, axis).mul(frame(rest, hinge).conjugate()));
-    }
-
-    private Vector3f canonical(Vector3f vector)
-    {
-        return this.flipped ? vector.mul(-1F, 1F, -1F) : vector;
     }
 }

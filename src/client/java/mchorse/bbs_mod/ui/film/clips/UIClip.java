@@ -21,6 +21,7 @@ import mchorse.bbs_mod.actions.types.item.UseItemActionClip;
 import mchorse.bbs_mod.camera.clips.misc.AudioClientClip;
 import mchorse.bbs_mod.camera.clips.misc.CurveClientClip;
 import mchorse.bbs_mod.camera.clips.misc.ImageClip;
+import mchorse.bbs_mod.camera.clips.fx.RainClip;
 import mchorse.bbs_mod.camera.clips.misc.DialogueClip;
 import mchorse.bbs_mod.camera.clips.misc.SubtitleClip;
 import mchorse.bbs_mod.camera.clips.misc.TrackerClientClip;
@@ -157,6 +158,7 @@ public abstract class UIClip <T extends Clip> extends UIElement
         register(mchorse.bbs_mod.camera.clips.fx.ScreenShakeClip.class, UIFxClips.UIScreenShakeClip::new);
         register(mchorse.bbs_mod.camera.clips.fx.WorldWobbleClip.class, UIFxClips.UIWorldWobbleClip::new);
         register(mchorse.bbs_mod.camera.clips.fx.WorldBendClip.class, UIFxClips.UIWorldBendClip::new);
+        register(RainClip.class, UIFxClips.UIRainClip::new);
         register(mchorse.bbs_mod.camera.clips.fx.DebrisClip.class, UIFxClips.UIDebrisClip::new);
         register(mchorse.bbs_mod.camera.clips.fx.ScreenShaderGraphClip.class, UIScreenShaderGraphClip::new);
         register(mchorse.bbs_mod.camera.clips.fx.CompoundFxClip.class, UICompoundFxClip::new);

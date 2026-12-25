@@ -195,49 +195,13 @@ public class RecapVideoExport extends VideoExportSession
     {
         if (this.movieName != null && !this.movieName.trim().isEmpty())
         {
-            return uniqueName(BBSRendering.getVideoFolder(), this.movieName.trim());
+            return this.resolveMovieName(BBSRendering.getVideoFolder(), this.movieName.trim());
         }
 
         RecapRecord record = this.editor.getRecord();
         String name = record == null ? "recap" : record.name.replaceAll("[\\\\/:*?\"<>|]", "_").trim();
 
         return (name.isEmpty() ? "recap" : name) + " " + StringUtils.createTimestampFilename();
-    }
-
-    private static String uniqueName(File folder, String base)
-    {
-        String candidate = base;
-
-        for (int i = 1; taken(folder, candidate); i++)
-        {
-            candidate = base + " " + i;
-        }
-
-        return candidate;
-    }
-
-    private static boolean taken(File folder, String base)
-    {
-        File[] files = folder.listFiles();
-
-        if (files == null)
-        {
-            return false;
-        }
-
-        String prefix = (base + ".").toLowerCase();
-
-        for (File file : files)
-        {
-            String name = file.getName().toLowerCase();
-
-            if (name.startsWith(prefix) && !isExportArtifact(name.substring(prefix.length())))
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     @Override

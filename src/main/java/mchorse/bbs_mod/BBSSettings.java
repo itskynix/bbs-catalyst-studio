@@ -149,6 +149,7 @@ public class BBSSettings {
 	public static ValueInt videoMotionBlur;
 	public static ValueInt videoHeldFrames;
 	public static ValueFloat videoDelay;
+	public static ValueInt videoCancelHold;
 	public static ValueBoolean videoOpenFolderAfterExport;
 	public static ValueBoolean videoPlaySoundAfterExport;
 	public static ValueString videoArguments;
@@ -182,6 +183,7 @@ public class BBSSettings {
 	public static ValueFloat editorCameraSmoothness;
 	public static ValueInt editorCameraMode;
 	public static ValueBoolean editorPlayerFollowsCamera;
+	public static ValueBoolean editorChunksFollowCamera;
 	public static ValueEditorLayout editorLayoutSettings;
 	public static ValueOnionSkin editorOnionSkin;
 	public static ValueIKDebug ikDebug;
@@ -822,6 +824,7 @@ public class BBSSettings {
 		editorHorizontalFlight = builder.getBoolean("horizontal_flight", false);
 		editorCameraSmoothness = builder.getFloat("camera_smoothness", 0.1F, 0F, 0.95F).slider();
 		editorPlayerFollowsCamera = builder.getBoolean("player_follows_camera", false);
+		editorChunksFollowCamera = builder.getBoolean("chunks_follow_camera", true);
 		editorOrbitMovementRequiresFlight = builder.getBoolean("orbit_movement_requires_flight", true);
 		editorOrbitCenterMarker = builder.getBoolean("orbit_center_marker", false);
 		editorOrbitGizmo = builder.getBoolean("orbit_gizmo", true);
@@ -965,6 +968,7 @@ public class BBSSettings {
 		videoMotionBlur = builder.getInt("motion_blur", 0, 0, 6);
 		videoHeldFrames = builder.getInt("held_frames", 1, 1, 1000);
 		videoDelay = builder.getFloat("delay", 0.5F, 0F, 30F);
+		videoCancelHold = builder.getInt("cancel_hold", 5, 1, 10);
 		videoOpenFolderAfterExport = builder.getBoolean("open_folder_after_export", false);
 		videoPlaySoundAfterExport = builder.getBoolean("play_sound_after_export", true);
 		videoEncoderPath = builder.getString("encoder_path", "ffmpeg");

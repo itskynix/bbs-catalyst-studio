@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.RainShelters;
 import mchorse.bbs_mod.compat.VeloceCompat;
 import mchorse.bbs_mod.client.renderer.ItemUseEffects;
 import mchorse.bbs_mod.client.renderer.LivePlayerItemUse;
@@ -29,6 +30,9 @@ import mchorse.bbs_mod.forms.FormPortals;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.entities.EntityState;
 import mchorse.bbs_mod.camera.clips.misc.StopMotionClip;
+import mchorse.bbs_mod.forms.entities.Emote;
+import mchorse.bbs_mod.forms.entities.EmoteLayer;
+import mchorse.bbs_mod.forms.entities.EmoteState;
 import mchorse.bbs_mod.forms.entities.HandHold;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.MCEntity;
@@ -687,7 +691,11 @@ public abstract class BaseFilmController
 
             HandHold.Grip grip = HandHold.sample(replay.keyframes.holding, exactTick);
 
+            List<EmoteLayer> gestures = EmoteLayer.sample(replay.keyframes.gesture, exactTick, Emote.Kind.GESTURE.blend);
+            List<EmoteLayer> styles = EmoteLayer.sample(replay.keyframes.restStyle, exactTick, Emote.Kind.SITTING.blend);
+
             this.applyHold(entity, grip);
+            this.applyEmotes(entity, gestures, styles);
 
             ItemUsePose.Use use = ReplayItemUse.compute(replay, exactTick, true);
             ItemUsePose.Use offUse = ReplayItemUse.compute(replay, exactTick, false);
@@ -710,6 +718,7 @@ public abstract class BaseFilmController
                     {
                         this.applyTracks(replay, actor.getForm(), exactTick, delta);
                         this.applyHold(actor.getEntity(), grip);
+                        this.applyEmotes(actor.getEntity(), gestures, styles);
 
                         if (mtrSynced)
                         {
@@ -740,6 +749,7 @@ public abstract class BaseFilmController
                         {
                             this.applyTracks(replay, morph.getForm(), exactTick, delta);
                             this.applyHold(morph.entity, grip);
+                            this.applyEmotes(morph.entity, gestures, styles);
                         }
 
                         float yawHead = mtrSynced ? entity.getHeadYaw() : replay.keyframes.headYaw.interpolate(exactTick).floatValue();
@@ -757,6 +767,16 @@ public abstract class BaseFilmController
                     }
                 }
             }
+        }
+    }
+
+    private void applyEmotes(IEntity entity, List<EmoteLayer> gestures, List<EmoteLayer> styles)
+    {
+        EmoteState emotes = entity.getEmotes();
+
+        if (emotes != null && !emotes.live)
+        {
+            emotes.set(gestures, styles);
         }
     }
 
@@ -862,6 +882,7 @@ public abstract class BaseFilmController
             float renderTick = this.replayTime(replay, this.getTick(), this.getTransition(entity, context./*$ wtd*/tickDelta()/**/));
 
             this.applyMtrSync(replay, renderTick, entity, true);
+            RainShelters.add(this.entities, replay, entity, this.getTransition(entity, context./*$ wtd*/tickDelta()/**/));
 
             if (frustum != null && this.isCulled(frustum, replay, entity))
             {

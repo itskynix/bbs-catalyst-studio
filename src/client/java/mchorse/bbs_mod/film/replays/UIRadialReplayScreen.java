@@ -506,7 +506,7 @@ public class UIRadialReplayScreen extends Screen
         Bufs.draw(buffer);
     }
 
-    private void fan(Matrix4f matrix, int cx, int cy, float r0, float r1, double a0, double a1, int steps, int color)
+    public static void fan(Matrix4f matrix, int cx, int cy, float r0, float r1, double a0, double a1, int steps, int color)
     {
         BufferBuilder buffer;
 

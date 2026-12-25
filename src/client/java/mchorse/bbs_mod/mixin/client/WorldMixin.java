@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.recap.RecapScene;
 import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -29,7 +30,8 @@ public class WorldMixin
             return;
         }
 
-        Double thunder = mchorse.bbs_mod.recap.RecapScene.thunder();
+        Double curve = BBSRendering.getThunder();
+        Double thunder = curve == null ? RecapScene.thunder() : curve;
 
         if (thunder != null)
         {

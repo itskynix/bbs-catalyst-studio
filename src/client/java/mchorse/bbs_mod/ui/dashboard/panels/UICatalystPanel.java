@@ -1,5 +1,8 @@
 package mchorse.bbs_mod.ui.dashboard.panels;
 
+import mchorse.bbs_mod.utils.VideoRecorder;
+import mchorse.bbs_mod.l10n.L10n;
+import mchorse.bbs_mod.camera.export.ExportFiles;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.catalyst.CatalystComposition;
 import mchorse.bbs_mod.catalyst.CatalystLayer;
@@ -497,6 +500,7 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
     private Texture exportTexture = null;
     private ByteBuffer exportBuffer = null;
     private File exportTargetFile = null;
+    private File exportReplaceFile = null;
     private File exportTempAudioMixFile = null;
     private File exportTempVideoFile = null;
     private File exportAudioSourceFile = null;
@@ -3238,7 +3242,7 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
                 super.render(context);
             }
         };
-        this.renderMonitorHud.relative(this.previewArea).y(1F, -50).w(1F).h(50);
+        this.renderMonitorHud.full(this.previewArea);
         this.renderMonitorHud.setVisible(false);
         this.previewArea.add(this.renderMonitorHud);
 
@@ -3522,58 +3526,6 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         {
             context.batcher.box(area.x, area.y, area.ex(), area.ey(), 0xFF000000);
 
-            int viewH = Math.max(1, area.h - 50);
-            float scale = Math.min((float) area.w / compW, (float) viewH / compH);
-            if (scale <= 0.0001F) scale = 1.0F;
-
-            float drawW = compW * scale;
-            float drawH = compH * scale;
-            float offsetX = area.x + (area.w - drawW) / 2.0F;
-            float offsetY = area.y + (viewH - drawH) / 2.0F;
-
-            context.batcher.flush();
-
-            int canvasX = (int) Math.floor(offsetX);
-            int canvasY = (int) Math.floor(offsetY);
-            int canvasW = (int) Math.ceil(drawW);
-            int canvasH = (int) Math.ceil(drawH);
-
-            int cX = Math.max(area.x, canvasX);
-            int cY = Math.max(area.y, canvasY);
-            int cEx = Math.min(area.ex(), canvasX + canvasW);
-            int cEy = Math.min(area.y + viewH, canvasY + canvasH);
-            int cW = Math.max(0, cEx - cX);
-            int cH = Math.max(0, cEy - cY);
-
-            MinecraftClient mc = MinecraftClient.getInstance();
-            int guiFactor = (mc != null && mc.getWindow() != null) ? (int) mc.getWindow().getScaleFactor() : 1;
-            int fbH = (mc != null && mc.getWindow() != null) ? mc.getWindow().getFramebufferHeight() : (area.y + viewH);
-            int sx = cX * guiFactor;
-            int sy = fbH - (cY + cH) * guiFactor;
-            int sw = cW * guiFactor;
-            int sh = cH * guiFactor;
-
-            boolean prevScissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
-            GL11.glEnable(GL11.GL_SCISSOR_TEST);
-            GL11.glScissor(sx, Math.max(0, sy), Math.max(0, sw), Math.max(0, sh));
-
-            MatrixStack viewStack = context.batcher.getContext().getMatrices();
-            viewStack.push();
-            viewStack.translate(offsetX, offsetY, 0);
-            viewStack.scale(scale, scale, 1.0F);
-
-            context.batcher.box(0, 0, compW, compH, 0xFF0D0D11);
-
-            this.renderCompositionLayers(context, comp, playhead, compW, compH, targetFps);
-            context.batcher.outline(0, 0, compW, compH, 0xFF222228, 1);
-
-            context.batcher.flush();
-            viewStack.pop();
-
-            if (!prevScissor)
-            {
-                GL11.glDisable(GL11.GL_SCISSOR_TEST);
-            }
             return;
         }
 
@@ -4832,7 +4784,7 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
     {
         if (this.isExporting && context.isPressed(GLFW.GLFW_KEY_ESCAPE))
         {
-            this.cancelExport();
+            this.renderMonitorHud.holdEscape();
             return true;
         }
 
@@ -5103,6 +5055,7 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
     public void exitExportMode()
     {
         this.exportLayout = false;
+        this.renderMonitorHud.finish();
         this.renderMonitorHud.setVisible(false);
         this.topBar.setVisible(true);
         this.editorActions.setVisible(true);
@@ -5193,6 +5146,17 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         this.exportWidth = width;
         this.exportHeight = height;
         this.exportFps = (int) Math.round(fps);
+        this.exportReplaceFile = null;
+
+        if (profile.isOverwrite() && profile.isExportVideo() && !profile.getFormat().isImageSequence() && outputFile.exists())
+        {
+            String name = outputFile.getName();
+            String base = name.substring(0, name.length() - profile.getFormat().getExtension().length());
+
+            this.exportReplaceFile = outputFile;
+            outputFile = ExportFiles.target(outputFile.getParentFile(), ExportFiles.uniqueName(outputFile.getParentFile(), base, profile), profile);
+        }
+
         this.exportTargetFile = outputFile;
         this.exportCurrentFrame = 0;
         this.exportTotalFrames = Math.max(1, duration);
@@ -5509,6 +5473,7 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
             BBSModClient.getVideoRecorder().setExportFboId(screenFboId);
 
             this.renderMonitorHud.start(comp.name, profile, duration, duration, fps, this::cancelExport);
+            this.renderMonitorHud.setOutput(() -> this.exportTempVideoFile != null ? this.exportTempVideoFile : this.exportTargetFile);
             this.enterExportMode();
             this.isExporting = true;
             UIUtils.playClick(2.0F);
@@ -5628,6 +5593,7 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         GL11.glReadBuffer(readBufferMode);
 
         GL11.glReadPixels(0, offsetY, readW, readH, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, this.exportBuffer);
+        this.renderMonitorHud.capture(screenFboId, 0, offsetY, readW, readH);
 
         if (readH < this.exportHeight)
         {
@@ -5707,7 +5673,7 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         }
 
         this.exportCurrentFrame++;
-        this.renderMonitorHud.updateProgress(this.exportCurrentFrame, this.exportCurrentFrame);
+        this.renderMonitorHud.updateProgress(this.exportCurrentFrame);
 
         if (this.exportCurrentFrame >= this.exportTotalFrames)
         {
@@ -5886,6 +5852,20 @@ public class UICatalystPanel extends UIDashboardPanel implements mchorse.bbs_mod
         {
             this.exportTexture.delete();
             this.exportTexture = null;
+        }
+
+        if (this.exportReplaceFile != null)
+        {
+            if (ExportFiles.replace(this.exportTargetFile, this.exportReplaceFile))
+            {
+                this.exportTargetFile = this.exportReplaceFile;
+            }
+            else
+            {
+                VideoRecorder.sendChatMessage("§e" + L10n.lang("bbs.ui.deliver.exists_locked").format(this.exportReplaceFile.getName(), this.exportTargetFile.getName()).get());
+            }
+
+            this.exportReplaceFile = null;
         }
 
         if (this.currentExportJob != null)

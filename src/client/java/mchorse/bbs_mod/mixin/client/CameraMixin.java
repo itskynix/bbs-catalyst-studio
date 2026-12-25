@@ -3,6 +3,7 @@ package mchorse.bbs_mod.mixin.client;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.camera.WorldFreeCam;
 import mchorse.bbs_mod.camera.controller.CameraController;
+import mchorse.bbs_mod.client.FilmRain;
 import mchorse.bbs_mod.film.SeatSession;
 import mchorse.bbs_mod.film.VehicleRide;
 import net.minecraft.client.render.Camera;
@@ -44,9 +45,12 @@ public abstract class CameraMixin
 
             this.setPos(position.x, position.y, position.z);
             this.setRotation(yaw, pitch);
+            FilmRain.frame((Camera) (Object) this);
 
             return;
         }
+
+        FilmRain.frame((Camera) (Object) this);
 
         Vec3d offset = VehicleRide.getCameraOffset(focusedEntity, thirdPerson, tickDelta);
 

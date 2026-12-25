@@ -42,6 +42,7 @@ public class Replay extends ValueGroup
     public final ValueFloat shadowSize = new ValueFloat("shadow_size", 0.5F);
     public final ValueBoolean shadowFollow = new ValueBoolean("shadow_follow", false);
     public final ValuePoint shadowOffset = new ValuePoint("shadow_offset", new Point(0, 0, 0));
+    public final ValueBoolean rainShelter = new ValueBoolean("rain_shelter", false);
     public final ValueInt looping = new ValueInt("looping", 0);
 
     public final ValueBoolean actor = new ValueBoolean("actor", false);
@@ -86,6 +87,7 @@ public class Replay extends ValueGroup
         this.add(this.shadowSize);
         this.add(this.shadowFollow);
         this.add(this.shadowOffset);
+        this.add(this.rainShelter);
         this.add(this.looping);
 
         this.add(this.actor);

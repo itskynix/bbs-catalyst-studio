@@ -6,7 +6,9 @@ import mchorse.bbs_mod.audio.MinecraftSoundCapture;
 import mchorse.bbs_mod.audio.MinecraftSoundMixer;
 import mchorse.bbs_mod.audio.Wave;
 import mchorse.bbs_mod.audio.wav.WaveReader;
+import mchorse.bbs_mod.camera.export.ExportFiles;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.VideoMuxer;
 import mchorse.bbs_mod.utils.VideoRecorder;
@@ -34,6 +36,7 @@ public abstract class VideoExportSession
 
     private String movieName;
     private File deferredAudioFile;
+    private File replaceTarget;
     private double recordingFrameRate;
     protected long recordingStartedAtMs;
 
@@ -290,11 +293,20 @@ public abstract class VideoExportSession
         if (postPass)
         {
             this.finishCapturedSounds(capture, recordedFrames);
-            recorder.playFinishEffects();
         }
         else if (this.deferredAudioFile != null)
         {
             this.deferredAudioFile.delete();
+        }
+
+        if (this.replaceTarget != null && !cancelled && recordedFrames > 0)
+        {
+            this.replaceExisting();
+        }
+
+        if (postPass)
+        {
+            recorder.playFinishEffects();
         }
 
         this.state = State.IDLE;
@@ -321,6 +333,36 @@ public abstract class VideoExportSession
         }
     }
 
+    protected String resolveMovieName(File folder, String name)
+    {
+        if (ExportFiles.findExisting(folder, name, this.profile) == null)
+        {
+            return name;
+        }
+
+        if (this.profile != null && this.profile.isOverwrite())
+        {
+            if (this.profile.getFormat().isImageSequence())
+            {
+                return name;
+            }
+
+            this.replaceTarget = ExportFiles.target(folder, name, this.profile);
+        }
+
+        return ExportFiles.uniqueName(folder, name, this.profile);
+    }
+
+    private void replaceExisting()
+    {
+        File video = this.findRecordedVideo(BBSRendering.getVideoFolder());
+
+        if (video != null && !ExportFiles.replace(video, this.replaceTarget))
+        {
+            VideoRecorder.sendChatMessage("§e" + L10n.lang("bbs.ui.deliver.exists_locked").format(this.replaceTarget.getName(), video.getName()).get());
+        }
+    }
+
     private void finishCapturedSounds(MinecraftSoundCapture capture, int recordedFrames)
     {
         capture.end();
@@ -342,7 +384,7 @@ public abstract class VideoExportSession
             }
 
             File folder = BBSRendering.getVideoFolder();
-            File audio = new File(folder, this.movieName + ".wav");
+            File audio = new File(folder, this.movieName + ".tmp.mix.wav");
             Wave filmAudio = readWave(deferred);
 
             boolean hasFilmAudio = filmAudio != null || !capture.getExternalTracks().isEmpty();
@@ -451,6 +493,11 @@ public abstract class VideoExportSession
         }
     }
 
+    public File getOutputFile()
+    {
+        return this.state == State.RECORDING && this.movieName != null ? this.findRecordedVideo(BBSRendering.getVideoFolder()) : null;
+    }
+
     private File findRecordedVideo(File folder)
     {
         File base = new File(folder, this.movieName);
@@ -473,7 +520,7 @@ public abstract class VideoExportSession
                 continue;
             }
 
-            if (isExportArtifact(file.getName().substring(prefix.length())))
+            if (ExportFiles.isArtifact(file.getName().substring(prefix.length())))
             {
                 continue;
             }
@@ -492,13 +539,6 @@ public abstract class VideoExportSession
         return found;
     }
 
-    protected static boolean isExportArtifact(String rest)
-    {
-        rest = rest.toLowerCase();
-
-        return rest.equals("wav") || rest.equals("log") || rest.endsWith(".log") || rest.startsWith("tmp.") || rest.startsWith("mux.");
-    }
-
     private void reset()
     {
         this.state = State.IDLE;
@@ -509,6 +549,7 @@ public abstract class VideoExportSession
         this.height = 0;
         this.movieName = null;
         this.deferredAudioFile = null;
+        this.replaceTarget = null;
         this.recordingFrameRate = 0D;
         this.recordingStartedAtMs = 0L;
     }

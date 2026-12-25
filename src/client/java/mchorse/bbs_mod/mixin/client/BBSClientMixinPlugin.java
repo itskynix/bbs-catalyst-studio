@@ -13,6 +13,8 @@ public class BBSClientMixinPlugin implements IMixinConfigPlugin
     private static final boolean IRIS_LOADED = FabricLoader.getInstance().isModLoaded("iris");
     private static final boolean SODIUM_LOADED = FabricLoader.getInstance().isModLoaded("sodium");
     private static final boolean MTR_LOADED = FabricLoader.getInstance().isModLoaded("mtr");
+    private static final boolean RAIN_LOADED = FabricLoader.getInstance().isModLoaded("particlerain");
+    private static final boolean SMART_LOADED = FabricLoader.getInstance().isModLoaded("smart_particles");
 
     @Override
     public void onLoad(String mixinPackage)
@@ -40,6 +42,16 @@ public class BBSClientMixinPlugin implements IMixinConfigPlugin
         if (mixinClassName.contains(".mtr.") || targetClassName.startsWith("org.mtr."))
         {
             return MTR_LOADED;
+        }
+
+        if (mixinClassName.endsWith(".rain.SmartParticlesMixin"))
+        {
+            return SMART_LOADED;
+        }
+
+        if (mixinClassName.contains(".rain."))
+        {
+            return RAIN_LOADED;
         }
 
         return true;

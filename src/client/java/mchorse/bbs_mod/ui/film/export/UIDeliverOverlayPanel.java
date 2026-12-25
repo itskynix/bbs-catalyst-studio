@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.ui.film.export;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.camera.clips.misc.AudioClip;
 import mchorse.bbs_mod.camera.export.*;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.l10n.L10n;
@@ -8,6 +10,7 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.catalyst.CatalystComposition;
 import mchorse.bbs_mod.ui.dashboard.panels.UICatalystPanel;
+import mchorse.bbs_mod.ui.film.PanelVideoExportSession;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -17,6 +20,7 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIMessageFolderOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIPromptOverlayPanel;
@@ -31,9 +35,12 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 public class UIDeliverOverlayPanel extends UIOverlayPanel
 {
+    private static final List<String> GIF_DITHERS = List.of("sierra2_4a", "bayer", "floyd_steinberg", "none");
+
     private final UIFilmPanel filmPanel;
     private final UICatalystPanel catalystPanel;
     private final IDeliverTarget target;
@@ -146,12 +153,6 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
             this.currentProfile.setRangeType(VideoExportProfile.RangeType.ENTIRE);
         }
 
-        if (!this.currentProfile.getFormat().isGif() && !this.currentProfile.getFormat().isImageSequence())
-        {
-            this.currentProfile.setRateControl(RateControl.CRF);
-            this.currentProfile.setQuality(18);
-        }
-
         this.setupTopPresetBar();
         this.setupTabs();
         this.setupVideoTab();
@@ -183,41 +184,59 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
 
     private void setupTopPresetBar()
     {
-        this.presetButton = new UIButton(key("preset").format(this.currentProfile.getName()), (b) ->
+        this.presetButton = new UIButton(this.getPresetLabel(), (b) ->
         {
-            this.getContext().replaceContextMenu((menu) ->
-            {
-                for (VideoExportProfile p : ExportProfiles.getProfiles())
-                {
-                    menu.action(Icons.FILM, IKey.raw(p.getName() + " (" + p.getFormat().name() + ")"), () ->
-                    {
-                        this.currentProfile = p.copy();
-                        ExportProfiles.setSelectedProfile(p);
-                        this.applyProfileToUI();
-                    });
-                }
-            });
+            UIExportPresetsOverlayPanel presets = new UIExportPresetsOverlayPanel(() -> this.currentProfile, this::applyPreset);
+
+            presets.onClose((e) -> this.updatePresetLabel());
+            UIOverlay.addOverlay(this.getContext(), presets, 660, 440);
         });
 
         this.savePreset = new UIIcon(Icons.SAVED, (b) ->
         {
-            UIPromptOverlayPanel prompt = new UIPromptOverlayPanel(
-                key("save_preset"),
-                key("save_preset_prompt"),
-                (name) ->
-                {
-                    if (name != null && !name.trim().isEmpty())
-                    {
-                        this.currentProfile.setName(name.trim());
-                        this.currentProfile.setId("custom_" + StringUtils.createTimestampFilename());
-                        ExportProfiles.addProfile(this.currentProfile.copy());
-                        this.presetButton.label = key("preset").format(name.trim());
-                    }
-                }
-            );
-            UIOverlay.addOverlay(this.getContext(), prompt);
+            UIExportPresetsOverlayPanel.promptSave(this.getContext(), () -> this.currentProfile, (profile) -> this.updatePresetLabel());
         });
         this.savePreset.tooltip(key("save_preset_tooltip"));
+    }
+
+    private IKey getPresetLabel()
+    {
+        return key("preset").format(ExportPresets.getTitle(this.currentProfile));
+    }
+
+    private void updatePresetLabel()
+    {
+        this.presetButton.label = this.getPresetLabel();
+    }
+
+    private void applyPreset(VideoExportProfile preset)
+    {
+        VideoExportProfile profile = preset.copy();
+
+        profile.setRangeType(this.currentProfile.getRangeType());
+        profile.setCustomStartTick(this.currentProfile.getCustomStartTick());
+        profile.setCustomEndTick(this.currentProfile.getCustomEndTick());
+
+        this.currentProfile = profile;
+
+        ExportProfiles.setSelectedProfile(preset);
+        this.applyProfileToUI();
+    }
+
+    private void fillFilmSize()
+    {
+        CatalystComposition comp = this.catalystPanel != null ? this.catalystPanel.getActiveComposition() : null;
+
+        if (this.currentProfile.getWidth() <= 0 || this.currentProfile.getHeight() <= 0)
+        {
+            this.currentProfile.setWidth(comp != null && comp.width > 0 ? comp.width : BBSSettings.videoWidth.get());
+            this.currentProfile.setHeight(comp != null && comp.height > 0 ? comp.height : BBSSettings.videoHeight.get());
+        }
+
+        if (this.currentProfile.getFrameRate() <= 0D)
+        {
+            this.currentProfile.setFrameRate(comp != null && comp.fps > 0 ? comp.fps : BBSSettings.videoFrameRate.get());
+        }
     }
 
     private void setupTabs()
@@ -400,8 +419,7 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
 
         this.gifDitherCirculate = new UICirculate((c) ->
         {
-            String[] dithers = new String[]{"sierra2_4a", "bayer", "floyd_steinberg", "none"};
-            this.currentProfile.setGifDither(dithers[c.getValue()]);
+            this.currentProfile.setGifDither(GIF_DITHERS.get(c.getValue()));
         });
         this.gifDitherCirculate.addLabel(key("dither_sierra"));
         this.gifDitherCirculate.addLabel(key("dither_bayer"));
@@ -445,6 +463,7 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
             this.currentProfile.setExportVideo(t.getValue());
             this.validateRenderButtons();
         });
+        this.exportVideoToggle.tooltip(key("export_video_tooltip"));
 
         UIElement videoCol = UI.column(
             4, 0,
@@ -649,14 +668,15 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
 
     private void applyProfileToUI()
     {
-        this.presetButton.label = key("preset").format(this.currentProfile.getName());
+        this.fillFilmSize();
+        this.updatePresetLabel();
         this.formatCirculate.setValue(this.currentProfile.getFormat().ordinal());
         this.refreshCodecCirculate();
         this.hwEncoderCirculate.setValue(this.currentProfile.getHardwareEncoder().ordinal());
 
-        if (this.currentProfile.getWidth() > 0) this.widthTrackpad.setValue(this.currentProfile.getWidth());
-        if (this.currentProfile.getHeight() > 0) this.heightTrackpad.setValue(this.currentProfile.getHeight());
-        if (this.currentProfile.getFrameRate() > 0) this.fpsTrackpad.setValue(this.currentProfile.getFrameRate());
+        this.widthTrackpad.setValue(this.currentProfile.getWidth());
+        this.heightTrackpad.setValue(this.currentProfile.getHeight());
+        this.fpsTrackpad.setValue(this.currentProfile.getFrameRate());
 
         this.rateControlCirculate.setValue(this.currentProfile.getRateControl().ordinal());
         this.qualityTrackpad.setValue(this.currentProfile.getQuality());
@@ -665,6 +685,7 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
 
         this.gifFpsTrackpad.setValue(this.currentProfile.getGifFps());
         this.gifColorsTrackpad.setValue(this.currentProfile.getGifMaxColors());
+        this.gifDitherCirculate.setValue(Math.max(0, GIF_DITHERS.indexOf(this.currentProfile.getGifDither())));
 
         if (this.exportVideoToggle != null) this.exportVideoToggle.setValue(this.currentProfile.isExportVideo());
         if (this.exportAudioToggle != null) this.exportAudioToggle.setValue(this.currentProfile.isExportAudio());
@@ -700,6 +721,15 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
     public void validateRenderButtons()
     {
         boolean valid = this.currentProfile != null && (this.currentProfile.isExportVideo() || this.currentProfile.isExportAudio());
+        if (this.splitAudioTracksToggle != null)
+        {
+            boolean video = this.currentProfile != null && this.currentProfile.isExportVideo();
+
+            this.captureMinecraftSoundsToggle.setEnabled(video);
+            this.splitAudioTracksToggle.setEnabled(video && BBSSettings.videoExportMinecraftSounds.get());
+            this.muteWhileRenderToggle.setEnabled(video);
+        }
+
         if (this.renderNowButton != null)
         {
             this.renderNowButton.setEnabled(valid);
@@ -905,6 +935,11 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
 
     private void addCurrentToQueue()
     {
+        this.addCurrentToQueue(null);
+    }
+
+    private void addCurrentToQueue(Runnable after)
+    {
         if (!this.checkOutputFolder())
         {
             return;
@@ -971,9 +1006,151 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
         }
 
         File folder = BBSRendering.getVideoFolder();
-        RenderJob job = new RenderJob(filmId, filename, this.currentProfile, folder, filename, duration);
-        RenderQueue.addJob(job);
-        this.jobList.updateList();
+        String jobFilm = filmId;
+        int jobDuration = duration;
+
+        this.confirmFile(filename.trim(), (name, overwrite) ->
+        {
+            RenderJob job = new RenderJob(jobFilm, name, this.currentProfile, folder, name, jobDuration);
+
+            job.getProfile().setOverwrite(overwrite);
+            RenderQueue.addJob(job);
+            this.jobList.updateList();
+
+            if (after != null)
+            {
+                after.run();
+            }
+        });
+    }
+
+    private void confirmFile(String name, FileChoice callback)
+    {
+        File folder = BBSRendering.getVideoFolder();
+        File existing = ExportFiles.findExisting(folder, name, this.currentProfile);
+
+        if (existing == null)
+        {
+            callback.choose(name, false);
+
+            return;
+        }
+
+        String copy = ExportFiles.uniqueName(folder, name, this.currentProfile);
+        String copyFile = ExportFiles.target(folder, copy, this.currentProfile).getName();
+
+        UIOverlay.addOverlay(this.getContext(), new UIExportExistsOverlayPanel(existing, copyFile, (overwrite) ->
+        {
+            callback.choose(overwrite ? name : copy, overwrite);
+        }));
+    }
+
+    private void exportAudioOnly(VideoExportProfile profile, String filename, RenderJob job, Consumer<Boolean> after)
+    {
+        UIContext context = this.filmPanel != null ? this.filmPanel.getContext() : this.getContext();
+        List<AudioClip> clips;
+        int[] range;
+        int duration;
+
+        if (this.filmPanel != null)
+        {
+            duration = this.filmPanel.getData().camera.calculateDuration();
+            clips = this.filmPanel.getData().camera.getClips(AudioClip.class);
+            range = PanelVideoExportSession.resolveRange(this.filmPanel, profile, duration);
+        }
+        else
+        {
+            int[] inOut = this.target.getDeliverRange();
+
+            duration = this.target.getDeliverDuration();
+            clips = this.target.getDeliverAudio();
+            range = new int[] {0, duration};
+
+            if (profile.getRangeType() == VideoExportProfile.RangeType.CUSTOM)
+            {
+                range[0] = Math.max(0, profile.getCustomStartTick());
+                range[1] = Math.max(range[0] + 1, profile.getCustomEndTick() > 0 ? profile.getCustomEndTick() : duration);
+            }
+            else if (profile.getRangeType() == VideoExportProfile.RangeType.IN_OUT && inOut != null)
+            {
+                range = inOut;
+            }
+        }
+
+        if (clips.isEmpty())
+        {
+            this.finishAudioOnly(context, job, false, after, () -> context.notifyError(key("audio_only_empty")));
+
+            return;
+        }
+
+        File folder = BBSRendering.getVideoFolder();
+        String name = profile.isOverwrite() ? filename : ExportFiles.uniqueName(folder, filename, profile);
+        File file = ExportFiles.target(folder, name, profile);
+
+        if (job != null)
+        {
+            RenderQueue.setActiveJob(job);
+            job.setStatus(RenderJob.Status.RENDERING);
+        }
+
+        context.notifyInfo(key("audio_only_started"));
+
+        AudioOnlyExport.start(clips, duration, range[0], range[1], profile, file, (success) ->
+        {
+            this.finishAudioOnly(context, job, success, after, () ->
+            {
+                if (!success)
+                {
+                    context.notifyError(key("audio_only_failed"));
+
+                    return;
+                }
+
+                BBSModClient.getVideoRecorder().playFinishEffects();
+
+                if (job != null)
+                {
+                    context.notifySuccess(key("audio_only_done").format(file.getName()));
+
+                    return;
+                }
+
+                String message = key("audio_only_done").format(file.getName()).get();
+
+                if (BBSSettings.videoExportMinecraftSounds.get())
+                {
+                    message += "\n\n" + key("audio_only_minecraft").get();
+                }
+
+                UIOverlay.addOverlay(context, new UIMessageFolderOverlayPanel(UIKeys.GENERAL_SUCCESS, IKey.constant(message), file.getParentFile()));
+            });
+        });
+    }
+
+    private void finishAudioOnly(UIContext context, RenderJob job, boolean success, Consumer<Boolean> after, Runnable notice)
+    {
+        if (job != null)
+        {
+            job.setStatus(success ? RenderJob.Status.COMPLETED : RenderJob.Status.FAILED);
+
+            if (RenderQueue.getActiveJob() == job)
+            {
+                RenderQueue.setActiveJob(null);
+            }
+
+            this.jobList.updateList();
+        }
+
+        if (context != null)
+        {
+            notice.run();
+        }
+
+        if (after != null)
+        {
+            after.accept(success);
+        }
     }
 
     private void onQueueUpdated()
@@ -993,9 +1170,16 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
 
         if (RenderQueue.getJobs().isEmpty())
         {
-            this.addCurrentToQueue();
+            this.addCurrentToQueue(this::processQueue);
+
+            return;
         }
 
+        this.processQueue();
+    }
+
+    private void processQueue()
+    {
         RenderQueue.setProcessingQueue(true);
         this.close();
 
@@ -1025,7 +1209,8 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
             VideoExportProfile prof = job.getProfile();
             File folder = job.getOutputFolder();
             if (folder != null && !folder.exists()) folder.mkdirs();
-            File targetOut = new File(folder, prof.getFormat().getOutputPattern(job.getFilename()));
+            String jobName = prof.isOverwrite() ? job.getFilename() : ExportFiles.uniqueName(folder, job.getFilename(), prof);
+            File targetOut = ExportFiles.target(folder, jobName, prof);
 
             this.catalystPanel.startExportFromProfile(prof, targetOut, job.getDuration(), job, () ->
             {
@@ -1034,6 +1219,21 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
                     this.processNextQueueJob();
                 }
             });
+            return;
+        }
+
+        boolean hasSource = this.filmPanel != null ? this.filmPanel.getData() != null : this.target != null;
+
+        if (ExportFiles.isAudioOnly(job.getProfile()) && hasSource)
+        {
+            this.exportAudioOnly(job.getProfile(), job.getFilename(), job, (success) ->
+            {
+                if (RenderQueue.isProcessingQueue())
+                {
+                    this.processNextQueueJob();
+                }
+            });
+
             return;
         }
 
@@ -1226,6 +1426,52 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
             return;
         }
 
+        this.confirmFile(this.getExportName(), (name, overwrite) ->
+        {
+            this.currentProfile.setOverwrite(overwrite);
+            this.renderImmediately(name);
+        });
+    }
+
+    private String getExportName()
+    {
+        String name = this.filenameTextbox.getText().trim();
+
+        if (!name.isEmpty())
+        {
+            return name;
+        }
+
+        if (this.catalystPanel != null)
+        {
+            CatalystComposition comp = this.catalystPanel.getActiveComposition();
+
+            name = comp != null ? comp.name.replaceAll("[^a-zA-Z0-9._-]", "_") : "catalyst";
+        }
+        else if (this.filmPanel != null && this.filmPanel.getData() != null)
+        {
+            name = this.filmPanel.getData().getId();
+        }
+        else
+        {
+            name = this.target != null ? safeName(this.target.getDeliverName()) : "export";
+        }
+
+        return name + "_" + StringUtils.createTimestampFilename();
+    }
+
+    private void renderImmediately(String finalFilename)
+    {
+        boolean hasSource = this.filmPanel != null ? this.filmPanel.getData() != null : this.target != null;
+
+        if (this.catalystPanel == null && hasSource && ExportFiles.isAudioOnly(this.currentProfile))
+        {
+            this.exportAudioOnly(this.currentProfile, finalFilename, null, null);
+            this.close();
+
+            return;
+        }
+
         this.close();
 
         if (this.catalystPanel != null)
@@ -1239,13 +1485,8 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
                 duration = Math.max(1, end - start);
             }
 
-            String rawFilename = this.filenameTextbox.getText().trim();
-            final String finalFilename = rawFilename.isEmpty()
-                ? (comp != null ? comp.name.replaceAll("[^a-zA-Z0-9._-]", "_") : "catalyst") + "_" + StringUtils.createTimestampFilename()
-                : rawFilename;
-
             File folder = BBSRendering.getVideoFolder();
-            File targetOut = new File(folder, this.currentProfile.getFormat().getOutputPattern(finalFilename));
+            File targetOut = ExportFiles.target(folder, finalFilename, this.currentProfile);
 
             String compFilmId = comp != null ? "catalyst:" + comp.name : "Catalyst";
             RenderJob matchingJob = null;
@@ -1254,9 +1495,7 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
                 if (j.getStatus() == RenderJob.Status.PENDING)
                 {
                     if (j.getFilename().equalsIgnoreCase(finalFilename)
-                        || j.getFilename().equalsIgnoreCase(rawFilename)
                         || j.getTitle().equalsIgnoreCase(finalFilename)
-                        || j.getTitle().equalsIgnoreCase(rawFilename)
                         || (j.getFilmId() != null && j.getFilmId().equals(compFilmId)))
                     {
                         matchingJob = j;
@@ -1276,10 +1515,7 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
 
         if (this.filmPanel == null && this.target != null)
         {
-            String rawFilename = this.filenameTextbox.getText().trim();
-            String filename = rawFilename.isEmpty() ? safeName(this.target.getDeliverName()) + "_" + StringUtils.createTimestampFilename() : rawFilename;
-
-            this.deliverToTarget(this.currentProfile, filename, null, null);
+            this.deliverToTarget(this.currentProfile, finalFilename, null, null);
 
             return;
         }
@@ -1297,11 +1533,6 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
         if (width % 2 != 0) width++;
         if (height % 2 != 0) height++;
 
-        String rawFilename = this.filenameTextbox.getText().trim();
-        final String finalFilename = rawFilename.isEmpty()
-            ? this.filmPanel.getData().getId() + "_" + StringUtils.createTimestampFilename()
-            : rawFilename;
-
         String currentFilmId = this.filmPanel.getData().getId();
 
         RenderJob matchingJob = null;
@@ -1310,9 +1541,7 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
             if (j.getStatus() == RenderJob.Status.PENDING)
             {
                 if (j.getFilename().equalsIgnoreCase(finalFilename)
-                    || j.getFilename().equalsIgnoreCase(rawFilename)
                     || j.getTitle().equalsIgnoreCase(finalFilename)
-                    || j.getTitle().equalsIgnoreCase(rawFilename)
                     || (j.getFilmId() != null && j.getFilmId().equals(currentFilmId)))
                 {
                     matchingJob = j;
@@ -1459,5 +1688,10 @@ public class UIDeliverOverlayPanel extends UIOverlayPanel
         context.batcher.box(divX, this.settingsContainer.area.y, divX + 1, this.settingsContainer.area.ey(), Colors.A25 | Colors.GRAY);
 
         super.render(context);
+    }
+
+    private interface FileChoice
+    {
+        void choose(String name, boolean overwrite);
     }
 }

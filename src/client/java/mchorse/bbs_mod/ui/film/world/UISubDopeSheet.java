@@ -554,6 +554,7 @@ public class UISubDopeSheet extends UITimelineCanvas
     @Override
     public void render(UIContext context)
     {
+        this.xAxis.updateZoom();
         this.dopeSheet.drag(context);
         this.handleInteraction(context);
 
@@ -833,7 +834,6 @@ public class UISubDopeSheet extends UITimelineCanvas
                 batcher.clip(labelX + 24, ry, Math.max(10, textRight - (labelX + 24)), ROW_HEIGHT, context);
                 batcher.textShadow(row.title.get(), labelX + 24, ry + (ROW_HEIGHT - font.getHeight()) / 2, textColor);
                 batcher.unclip(context);
-                batcher.clipBox(labelX, rulerBottom, labelX + LABEL_WIDTH, this.area.ey(), context);
 
                 boolean hoverVis = hover && mouseX >= visX && mouseX < visX + ICON_SLOT_SIZE;
                 boolean hoverLock = hover && mouseX >= lockX && mouseX < lockX + ICON_SLOT_SIZE;

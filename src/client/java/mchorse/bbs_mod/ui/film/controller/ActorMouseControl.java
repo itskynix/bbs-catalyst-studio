@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.film.controller;
 
+import mchorse.bbs_mod.film.EmoteMenu;
 import mchorse.bbs_mod.film.SeatSession;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.graphics.window.Window;
@@ -75,7 +76,7 @@ public class ActorMouseControl
         int x = (int) mouse.getX();
         int y = (int) mouse.getY();
 
-        if (driving)
+        if (driving && !EmoteMenu.look((x - this.lastMouse.x) / 2F, (y - this.lastMouse.y) / 2F))
         {
             if (this.isLookMode() && onModdedServer)
             {

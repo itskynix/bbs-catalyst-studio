@@ -2,6 +2,7 @@ package mchorse.bbs_mod.mixin.client;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import mchorse.bbs_mod.film.EmoteMenu;
 import mchorse.bbs_mod.film.SeatSession;
 import mchorse.bbs_mod.forms.structure.StructureWand;
 import mchorse.bbs_mod.graphics.window.Window;
@@ -58,6 +59,11 @@ public class MouseMixin
     @WrapOperation(method = "updateMouse", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/network/ClientPlayerEntity;changeLookDirection(DD)V"))
     public void restingLook(ClientPlayerEntity player, double x, double y, Operation<Void> original)
     {
+        if (EmoteMenu.look(x, MinecraftClient.getInstance().options.getInvertYMouse().getValue() ? -y : y))
+        {
+            return;
+        }
+
         Vector2d look = SeatSession.turnLook(x, y);
 
         original.call(player, look.x, look.y);

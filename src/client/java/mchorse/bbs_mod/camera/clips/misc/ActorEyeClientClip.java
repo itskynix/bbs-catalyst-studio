@@ -256,7 +256,7 @@ public class ActorEyeClientClip extends ActorEyeClip
 
         y = feet + this.smoothEye(filmTick, y - feet) + lift;
 
-        this.damp(filmTick, x, y, z, yaw, pitch, roll);
+        this.damp(filmTick, x, y, z, yaw, pitch, roll, isAnchored(entity));
 
         double px = this.damped.point.x;
         double py = this.damped.point.y;
@@ -434,7 +434,7 @@ public class ActorEyeClientClip extends ActorEyeClip
         return this.eyeHeight;
     }
 
-    private void damp(float time, double x, double y, double z, float yaw, float pitch, float roll)
+    private void damp(float time, double x, double y, double z, float yaw, float pitch, float roll, boolean carried)
     {
         float damping = Math.min(this.damping.get(), 0.98F);
         float dt = time - this.dampedTime;
@@ -458,7 +458,15 @@ public class ActorEyeClientClip extends ActorEyeClip
         float follow = 1F - (float) Math.pow(damping, dt);
         Position d = this.damped;
 
-        d.point.set(d.point.x + (x - d.point.x) * follow, d.point.y + (y - d.point.y) * follow, d.point.z + (z - d.point.z) * follow);
+        if (carried)
+        {
+            d.point.set(x, y, z);
+        }
+        else
+        {
+            d.point.set(d.point.x + (x - d.point.x) * follow, d.point.y + (y - d.point.y) * follow, d.point.z + (z - d.point.z) * follow);
+        }
+
         d.angle.yaw += wrap(yaw - d.angle.yaw) * follow;
         d.angle.pitch += (pitch - d.angle.pitch) * follow;
         d.angle.roll += wrap(roll - d.angle.roll) * follow;

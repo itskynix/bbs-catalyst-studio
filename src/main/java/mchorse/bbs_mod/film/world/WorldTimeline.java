@@ -132,6 +132,13 @@ public class WorldTimeline extends BaseValue
                 continue;
             }
 
+            if (block.isStagedTrain())
+            {
+                block.applyStaged(tick - block.startTick, mtrBridge);
+
+                continue;
+            }
+
             if (tick < block.startTick)
             {
                 block.onScrubBeforeStart(mtrBridge);
@@ -272,6 +279,16 @@ public class WorldTimeline extends BaseValue
         long governVehicle(String ownerId, long recordedVehicleId, long sidingId, double railProgress, double speed, double doorValue, int doorMultiplier, boolean reversed);
 
         void releaseVehicle(String ownerId);
+
+        default long stageTrain(WorldEventBlock block, MtrDispatchTrack track, float localTick)
+        {
+            return 0L;
+        }
+
+        default long stageRecordedVehicle(WorldEventBlock block, MtrVehicleTrack track, MtrVehicleTrack.Sample sample)
+        {
+            return 0L;
+        }
 
         void syncVehicleProgress(
             String sidingId,

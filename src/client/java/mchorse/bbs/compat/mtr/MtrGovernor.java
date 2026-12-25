@@ -86,7 +86,7 @@ public final class MtrGovernor
 
     public static void releaseOwner(String owner)
     {
-        if (owner == null || TARGETS.isEmpty())
+        if (owner == null)
         {
             return;
         }
@@ -103,6 +103,8 @@ public final class MtrGovernor
                 it.remove();
             }
         }
+
+        MtrStageTrains.release(owner);
     }
 
     public static void releaseAll()
@@ -131,6 +133,7 @@ public final class MtrGovernor
         if (System.currentTimeMillis() - target.touched > STALE_MILLIS)
         {
             release(id);
+            MtrStageTrains.releaseStale(id);
 
             return;
         }

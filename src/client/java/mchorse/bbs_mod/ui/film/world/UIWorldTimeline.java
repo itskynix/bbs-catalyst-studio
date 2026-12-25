@@ -1290,6 +1290,7 @@ public class UIWorldTimeline extends UITimelineCanvas
             this.centerScroll();
         }
 
+        this.xAxis.updateZoom();
         this.vertical.drag(context);
         this.handleInteraction(context);
 

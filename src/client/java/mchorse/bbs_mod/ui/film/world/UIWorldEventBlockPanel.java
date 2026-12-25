@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.film.world;
 
 import mchorse.bbs.compat.mtr.MtrCompatHelper;
+import mchorse.bbs.compat.mtr.MtrStageTrains;
 import mchorse.bbs_mod.film.world.MtrDispatchTrack;
 import mchorse.bbs_mod.film.world.WorldEventBlock;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -24,6 +25,7 @@ public class UIWorldEventBlockPanel extends UIElement
 
     public UITextbox sidingId;
     public UIButton pickVehicle;
+    public UIButton flipDirection;
     public UITrackpad targetStationId;
     public UITrackpad dwellTimeTicks;
 
@@ -82,11 +84,19 @@ public class UIWorldEventBlockPanel extends UIElement
         {
             this.editor.timeline.markDirtyBeforeEdit();
             this.block.subDopeSheet.getPrimaryTrack().sidingId = text.trim();
+            this.forgetTrain();
             this.editor.timeline.notifyEdited();
         });
 
         this.pickVehicle = new UIButton(UIKeys.WORLD_TIMELINE_PANEL_PICK_VEHICLE, (b) ->
         {
+            if (this.block.isStagedTrain())
+            {
+                this.captureTrain(false);
+
+                return;
+            }
+
             String detected = MtrCompatHelper.detectNearestVehicleOrSidingId();
 
             if (detected != null && !detected.isEmpty())
@@ -98,10 +108,13 @@ public class UIWorldEventBlockPanel extends UIElement
             }
         });
 
+        this.flipDirection = new UIButton(UIKeys.WORLD_TIMELINE_PANEL_FLIP_DIRECTION, (b) -> this.captureTrain(true));
+
         this.targetStationId = new UITrackpad((v) ->
         {
             this.editor.timeline.markDirtyBeforeEdit();
             this.block.subDopeSheet.getPrimaryTrack().targetStationId = v.longValue();
+            this.forgetTrain();
             this.editor.timeline.notifyEdited();
         }).integer();
 
@@ -173,6 +186,13 @@ public class UIWorldEventBlockPanel extends UIElement
         else
         {
             this.add(UI.label(UIKeys.WORLD_TIMELINE_PANEL_SIDING_ID).marginTop(6), this.sidingId, this.pickVehicle);
+
+            if (this.block.isStagedTrain())
+            {
+                this.pickVehicle.label = UIKeys.WORLD_TIMELINE_PANEL_BRING_TRAIN;
+                this.add(this.flipDirection);
+            }
+
             this.add(UI.label(UIKeys.WORLD_TIMELINE_PANEL_TARGET_STATION), this.targetStationId);
             this.add(UI.label(UIKeys.WORLD_TIMELINE_PANEL_DWELL_TIME), this.dwellTimeTicks);
 
@@ -185,6 +205,30 @@ public class UIWorldEventBlockPanel extends UIElement
         }
 
         this.fillData();
+    }
+
+    private void captureTrain(boolean flip)
+    {
+        this.editor.timeline.markDirtyBeforeEdit();
+
+        if (!MtrStageTrains.capture(this.block, flip))
+        {
+            this.getContext().notifyError(UIKeys.WORLD_TIMELINE_PANEL_NO_TRAIN);
+
+            return;
+        }
+
+        this.fillData();
+        this.editor.timeline.notifyEdited();
+        this.getContext().notifySuccess(UIKeys.WORLD_TIMELINE_PANEL_TRAIN_SET);
+    }
+
+    private void forgetTrain()
+    {
+        if (this.block.isStagedTrain())
+        {
+            this.block.subDopeSheet.getPrimaryTrack().vehicle.snapshot = "";
+        }
     }
 
     public void fillData()

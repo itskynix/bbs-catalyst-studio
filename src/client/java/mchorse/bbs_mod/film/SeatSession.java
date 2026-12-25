@@ -6,6 +6,7 @@ import mchorse.bbs_mod.camera.WorldFreeCam;
 import mchorse.bbs_mod.data.DataToString;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.forms.entities.Emote;
 import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.entities.RestChannel;
 import mchorse.bbs_mod.forms.entities.RestPose;
@@ -15,9 +16,7 @@ import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.controller.UIFilmController;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
-import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.utils.MathUtils;
-import mchorse.bbs_mod.utils.colors.Colors;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.MinecraftClient;
@@ -39,6 +38,7 @@ import org.joml.Vector2d;
 import org.joml.Vector3f;
 
 import java.io.File;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -70,11 +70,28 @@ public class SeatSession
     private static final double STANDING_HIPS = 0.703125D;
 
     private static final String HEIGHTS_FILE = "rest_heights.json";
-    private static final String[] SIT_STYLES = {"normal", "forward", "back", "crossed"};
-    private static final String[] LIE_STYLES = {"on_back", "right_side", "left_side"};
-
-    private static final int HUD_ROW = 13;
-    private static final int HUD_WIDTH = 130;
+    private static final Style[] SIT_STYLES =
+    {
+        new Style("bbs.rest.style.normal", "", 0F, 0F, 5F),
+        new Style("bbs.rest.style.forward", "", 1F, 0F, 5F),
+        new Style("bbs.rest.style.back", "", -1F, 0F, 5F),
+        new Style("bbs.rest.style.crossed", "", 0F, -1F, 5F),
+        style(Emote.LEG_OVER, -0.25F, 0F, 5F),
+        style(Emote.KNEES_HUGGED, 0.5F, 0F, 15F),
+        style(Emote.ELBOWS_ON_KNEES, 0.8F, 0F, 38F),
+        style(Emote.ONE_KNEE, 0.1F, 0F, 5F),
+        style(Emote.ARMS_SPREAD, -0.75F, 0F, 0F)
+    };
+    private static final Style[] LIE_STYLES =
+    {
+        new Style("bbs.rest.style.on_back", "", 0F, 0F, LYING_PITCH),
+        new Style("bbs.rest.style.right_side", "", 0F, 1F, 0F),
+        new Style("bbs.rest.style.left_side", "", 0F, -1F, 0F),
+        style(Emote.HANDS_BEHIND_HEAD, 0F, 0F, LYING_PITCH),
+        style(Emote.FACE_DOWN, 0F, 2F, 0F),
+        style(Emote.FETAL, 0F, 1F, 0F),
+        style(Emote.STARFISH, 0F, 0F, LYING_PITCH)
+    };
 
     private static final RestPose pose = new RestPose();
 
@@ -83,9 +100,6 @@ public class SeatSession
     private static Map<String, Double> heights;
 
     private static int held;
-    private static boolean menu;
-    private static boolean consumed;
-    private static int choice;
     private static boolean headTurned;
     private static float headYaw;
     private static float headPitch;
@@ -106,8 +120,14 @@ public class SeatSession
     private int lieStyle;
     private boolean lying;
     private boolean leaving;
+    private boolean lieNext;
     private boolean released;
     private boolean heightChanged;
+
+    private static Style style(Emote emote, float lean, float bend, float pitch)
+    {
+        return new Style("bbs.emote." + emote.id, emote.id, lean, bend, pitch);
+    }
 
     public static void init()
     {
@@ -208,7 +228,7 @@ public class SeatSession
         Vector3f look = new Quaternionf().rotateY(-MathUtils.toRad(yaw)).rotateX(-MathUtils.toRad(pitch)).transform(new Vector3f(front));
 
         RestPose.bodyRotation(lying, side).invert().transform(look);
-        RestPose.headTurn(front, look, lying).transform(front);
+        RestPose.headTurn(front, look, RestPose.stiffness(lying, side)).transform(front);
 
         headYaw = MathHelper.lerp(lying, yaw, MathUtils.toDeg((float) Math.atan2(front.x, -front.z)));
         headPitch = MathHelper.lerp(lying, pitch, -MathUtils.toDeg((float) Math.asin(MathUtils.clamp(front.y, -1F, 1F))));
@@ -272,9 +292,9 @@ public class SeatSession
             return false;
         }
 
-        if (menu)
+        if (EmoteMenu.isOpen())
         {
-            choice = Math.floorMod(choice - (int) Math.signum(vertical), styles().length);
+            EmoteMenu.scroll(-(int) Math.signum(vertical));
 
             return true;
         }
@@ -305,7 +325,7 @@ public class SeatSession
         if (player == null || mc.world == null)
         {
             held = 0;
-            menu = false;
+            EmoteMenu.close();
 
             return;
         }
@@ -326,10 +346,9 @@ public class SeatSession
         {
             held += 1;
 
-            if (held == HOLD_TICKS && canRest(player) && (session == null || !session.leaving))
+            if (held == HOLD_TICKS && !player.isSpectator() && !player.isDead() && !WorldFreeCam.isActive() && (session == null || !session.leaving))
             {
-                menu = true;
-                choice = session == null ? 0 : session.lying ? session.lieStyle : session.sitStyle;
+                EmoteMenu.open(sections());
             }
 
             return;
@@ -337,7 +356,7 @@ public class SeatSession
 
         if (held > 0 && canUseKeys(mc))
         {
-            if (menu)
+            if (EmoteMenu.isOpen())
             {
                 choose(mc, player);
             }
@@ -348,24 +367,65 @@ public class SeatSession
         }
 
         held = 0;
-        menu = false;
+        EmoteMenu.close();
+    }
+
+    private static List<EmoteMenu.Section> sections()
+    {
+        List<Emote> gestures = Emote.menu();
+        boolean lying = session != null && (session.lying || session.lieNext);
+
+        return List.of(
+            new EmoteMenu.Section(EmoteMenu.Kind.GESTURE, "bbs.emote.menu.gestures", gestures.stream().map((emote) -> "bbs.emote." + emote.id).toList(), gestures.indexOf(Emote.get(EmoteSession.getGesture()))),
+            new EmoteMenu.Section(EmoteMenu.Kind.LIE, "bbs.emote.menu.lie", Arrays.stream(LIE_STYLES).map(Style::title).toList(), lying ? session.lieStyle : -1),
+            new EmoteMenu.Section(EmoteMenu.Kind.SIT, "bbs.emote.menu.sit", Arrays.stream(SIT_STYLES).map(Style::title).toList(), session == null || lying ? -1 : session.sitStyle)
+        );
     }
 
     private static void choose(MinecraftClient mc, ClientPlayerEntity player)
     {
-        if (session == null)
+        EmoteMenu.Choice choice = EmoteMenu.choice();
+
+        if (choice == null)
         {
-            begin(mc, player, choice);
+            return;
         }
-        else if (session.lying)
+
+        int item = choice.item();
+
+        if (choice.section() == EmoteMenu.Kind.GESTURE)
         {
-            session.lieStyle = choice;
-            session.restyle();
+            if (item < 0)
+            {
+                EmoteSession.play("");
+            }
+            else
+            {
+                EmoteSession.toggle(Emote.menu().get(item));
+            }
+        }
+        else if (choice.section() == EmoteMenu.Kind.SIT)
+        {
+            if (session == null)
+            {
+                begin(mc, player, Math.max(item, 0));
+            }
+            else
+            {
+                session.sit(Math.max(item, 0));
+            }
         }
         else
         {
-            session.sitStyle = choice;
-            session.restyle();
+            if (session == null)
+            {
+                begin(mc, player, 0);
+            }
+
+            if (session != null)
+            {
+                session.lie(Math.max(item, 0));
+            }
         }
     }
 
@@ -422,11 +482,6 @@ public class SeatSession
             && panel.getController().canControl();
     }
 
-    private static String[] styles()
-    {
-        return session != null && session.lying ? LIE_STYLES : SIT_STYLES;
-    }
-
     private static void stop()
     {
         SeatSession current = session;
@@ -438,6 +493,7 @@ public class SeatSession
 
         session = null;
         resting = null;
+        EmoteSession.style("");
         current.player.setNoGravity(false);
         pose.copy(new RestPose());
 
@@ -546,33 +602,7 @@ public class SeatSession
 
         if (!mc.options.hudHidden && mc.currentScreen == null)
         {
-            renderMenu(batcher, mc.getWindow().getScaledWidth() / 2 + 20, mc.getWindow().getScaledHeight() / 2);
-        }
-    }
-
-    public static void renderMenu(Batcher2D batcher, int x, int middle)
-    {
-        if (!menu)
-        {
-            return;
-        }
-
-        FontRenderer font = batcher.getFont();
-        String[] styles = styles();
-        int y = middle - styles.length * HUD_ROW / 2;
-
-        batcher.box(x, y - 3, x + HUD_WIDTH, y + styles.length * HUD_ROW + 3, Colors.A75);
-
-        for (int i = 0; i < styles.length; i++)
-        {
-            int row = y + i * HUD_ROW;
-
-            if (i == choice)
-            {
-                batcher.box(x + 2, row, x + HUD_WIDTH - 2, row + HUD_ROW, Colors.A50 | Colors.ACTIVE);
-            }
-
-            batcher.textShadow(font.limitToWidth(L10n.lang("bbs.rest.style." + styles[i]).get(), HUD_WIDTH - 12), x + 6, row + 3, Colors.WHITE);
+            EmoteMenu.render(batcher, mc.getWindow().getScaledWidth(), mc.getWindow().getScaledHeight());
         }
     }
 
@@ -595,7 +625,48 @@ public class SeatSession
         pose.set(RestChannel.LEGS, this.legs());
         pose.snap();
         this.go(this.seat(), spot.sitYaw, this.values(1F, 0F), SIT_TICKS + Math.round((float) distance * TICKS_PER_BLOCK), Kind.ENTER);
-        this.move.view(player, spot.sitYaw, 5F);
+        this.move.view(player, spot.sitYaw, SIT_STYLES[style].pitch);
+        EmoteSession.style(SIT_STYLES[style].emote);
+    }
+
+    private void sit(int style)
+    {
+        this.sitStyle = style;
+        this.lieNext = false;
+
+        if (this.lying)
+        {
+            this.toggle();
+        }
+        else
+        {
+            this.restyle();
+        }
+    }
+
+    private void lie(int style)
+    {
+        if (this.spot.lie == null)
+        {
+            message("bbs.rest.no_lie");
+
+            return;
+        }
+
+        this.lieStyle = style;
+
+        if (this.lying)
+        {
+            this.restyle();
+        }
+        else if (this.move != null && this.move.kind == Kind.ENTER)
+        {
+            this.lieNext = true;
+        }
+        else
+        {
+            this.toggle();
+        }
     }
 
     private Vec3d seat()
@@ -605,12 +676,12 @@ public class SeatSession
 
     private float lean()
     {
-        return this.sitStyle == 1 ? 1F : this.sitStyle == 2 ? -1F : 0F;
+        return SIT_STYLES[this.sitStyle].lean;
     }
 
     private float legs()
     {
-        return this.sitStyle == 3 ? -1F : this.legs;
+        return SIT_STYLES[this.sitStyle].bend < 0F ? -1F : this.legs;
     }
 
     private float lieYaw()
@@ -634,10 +705,7 @@ public class SeatSession
         this.sitYaw = this.bodyYaw;
         this.legs = MathHelper.lerp(LEGS_EASE, this.legs, this.legRoom());
 
-        if (this.sitStyle != 3)
-        {
-            pose.set(RestChannel.LEGS, this.legs);
-        }
+        pose.set(RestChannel.LEGS, this.legs());
     }
 
     private float legRoom()
@@ -676,12 +744,14 @@ public class SeatSession
         if (this.lying)
         {
             this.lying = false;
+            EmoteSession.style(SIT_STYLES[this.sitStyle].emote);
             this.go(this.seat(), this.sitYaw, this.values(1F, 0F), LIE_TICKS, Kind.CHANGE);
-            this.move.view(this.player, this.sitYaw, 0F);
+            this.move.view(this.player, this.sitYaw, SIT_STYLES[this.sitStyle].pitch);
         }
         else if (this.spot.lie != null)
         {
             this.lying = true;
+            EmoteSession.style(LIE_STYLES[this.lieStyle].emote);
             this.go(this.spot.lie.add(0D, this.height, 0D), this.lieYaw(), this.values(1F, 1F), LIE_TICKS, Kind.CHANGE);
             this.viewLying();
         }
@@ -693,25 +763,28 @@ public class SeatSession
 
     private float side()
     {
-        return this.lieStyle == 1 ? 1F : this.lieStyle == 2 ? -1F : 0F;
+        return LIE_STYLES[this.lieStyle].bend;
     }
 
     private void viewLying()
     {
-        float side = this.side();
-
-        this.move.view(this.player, this.lieYaw() + 90F * side, side == 0F ? LYING_PITCH : 0F);
+        this.move.view(this.player, this.lieYaw() + 90F * MathUtils.clamp(this.side(), -1F, 1F), LIE_STYLES[this.lieStyle].pitch);
     }
 
     private void restyle()
     {
         Vec3d target = this.lying ? this.spot.lie.add(0D, this.height, 0D) : this.seat();
 
+        EmoteSession.style(this.lying ? LIE_STYLES[this.lieStyle].emote : SIT_STYLES[this.sitStyle].emote);
         this.go(target, this.lying ? this.lieYaw() : this.sitYaw, this.values(1F, this.lying ? 1F : 0F), STYLE_TICKS, Kind.CHANGE);
 
         if (this.lying)
         {
             this.viewLying();
+        }
+        else if (!SIT_STYLES[this.sitStyle].emote.isEmpty())
+        {
+            this.move.view(this.player, this.player.getYaw(), SIT_STYLES[this.sitStyle].pitch);
         }
     }
 
@@ -736,6 +809,7 @@ public class SeatSession
         float yaw = this.lying ? this.sitYaw : this.bodyYaw;
 
         this.leaving = true;
+        EmoteSession.style("");
         this.go(exit, yaw, this.values(0F, 0F), this.lying ? LIE_TICKS : STAND_TICKS, Kind.LEAVE);
 
         if (this.lying)
@@ -834,6 +908,12 @@ public class SeatSession
             {
                 this.move.turnTo(this.player, 1F);
                 this.move = null;
+
+                if (this.lieNext)
+                {
+                    this.lieNext = false;
+                    this.toggle();
+                }
             }
         }
         else if (!this.lying && !this.leaving)
@@ -874,6 +954,9 @@ public class SeatSession
 
         return pressed && this.released;
     }
+
+    private record Style(String title, String emote, float lean, float bend, float pitch)
+    {}
 
     private enum Kind
     {

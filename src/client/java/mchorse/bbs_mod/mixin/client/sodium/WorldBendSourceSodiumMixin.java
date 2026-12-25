@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.mixin.client.sodium;
 
+import mchorse.bbs_mod.client.RainPuddleShader;
 import mchorse.bbs_mod.client.WorldBend;
 import mchorse.bbs_mod.client.WorldBendShader;
 import org.lwjgl.opengl.GL20;
@@ -29,7 +30,7 @@ public class WorldBendSourceSodiumMixin
 
         if (type == GL20.GL_FRAGMENT_SHADER)
         {
-            return WorldBendShader.patchFragment(source.toString());
+            return WorldBendShader.patchFragment(RainPuddleShader.patch(source.toString()));
         }
 
         return source;

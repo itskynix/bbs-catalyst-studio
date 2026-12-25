@@ -2,11 +2,15 @@ package mchorse.bbs_mod.cubic.animation;
 
 import mchorse.bbs_mod.cubic.IModel;
 import mchorse.bbs_mod.cubic.RigBone;
+import mchorse.bbs_mod.forms.entities.Emote;
+import mchorse.bbs_mod.forms.entities.EmoteLayer;
+import mchorse.bbs_mod.forms.entities.EmoteState;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.RestChannel;
 import mchorse.bbs_mod.forms.entities.RestPose;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.interps.Lerps;
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -20,6 +24,11 @@ public class RestPoser extends BonePoser
     private static final Limb CROSSED = crossed();
     private static final Limb STRAIGHT = new Limb(new Quaternionf(), new Quaternionf());
     private static final Limb CURLED = new Limb(pitch(48F, 0F), pitch(-22F, 0F));
+
+    private static final Limb RAISED = leaning(136F, 3F, 2F, 3F);
+    private static final Limb APART = leaning(84F, 14F, 4F, 4F);
+    private static final Limb TUCKED = leaning(108F, 2F, -24F, 0F);
+    private static final Limb SPREAD = new Limb(roll(26F), roll(26F));
 
     private static final Limb ARMS_ON_KNEES = new Limb(pitch(16F, 0F), pitch(52F, -16F));
     private static final Limb ARMS_TO_FACE = new Limb(pitch(14F, 0F), pitch(142F, -30F));
@@ -52,6 +61,11 @@ public class RestPoser extends BonePoser
     private static Quaternionf roll(float outward)
     {
         return new Quaternionf().rotateZ(MathUtils.toRad(outward));
+    }
+
+    private static Limb leaning(float thigh, float thighOut, float shin, float shinOut)
+    {
+        return new Limb(pitch(thigh, thighOut), pitch(shin, shinOut));
     }
 
     private static Limb crossed()
@@ -135,9 +149,30 @@ public class RestPoser extends BonePoser
         this.poseArm(rightArm, false, leanChannel, toLying, side, weight * free);
         this.poseArm(leftArm, true, leanChannel, toLying, side, using ? 0F : weight);
 
+        EmoteState emotes = entity.getEmotes();
+        List<EmoteLayer> styles = emotes == null ? List.of() : emotes.getStyles(transition);
+
+        for (EmoteLayer style : styles)
+        {
+            float share = weight * (style.emote().kind == Emote.Kind.LYING ? toLying : 1F - toLying);
+            float amount = share * style.weight();
+
+            this.poseStyle(style, share * style.part(styles, Emote::usesLegs), using ? 0F : amount * free, using ? 0F : amount);
+        }
+
         Quaternionf body = this.toModel(RestPose.bodyRotation(lying, side));
 
-        this.poseHead(head, entity, body, transition, lying, MathUtils.clamp(Math.abs(lean) + lying, 0F, 1F));
+        this.poseHead(head, entity, body, transition, RestPose.stiffness(lying, side), MathUtils.clamp(Math.abs(lean) + lying, 0F, 1F));
+
+        for (EmoteLayer style : styles)
+        {
+            float nod = EmoteShape.of(style.emote(), style.time()).nod;
+
+            if (head != null && nod != 0F)
+            {
+                this.nod(head, new Quaternionf(), nod * weight * style.fading() * (style.emote().kind == Emote.Kind.LYING ? toLying : 1F - toLying), 0F, 0F);
+            }
+        }
 
         this.settle(head, side > 0F ? rightArm : leftArm, lying, side);
 
@@ -158,7 +193,7 @@ public class RestPoser extends BonePoser
 
         RigBone lower = this.lower(leg);
         Limb seated = HANGING.blend(legs >= 0F ? STRETCHED : CROSSED, Math.abs(legs));
-        Limb down = STRAIGHT.blend(CURLED, Math.abs(side));
+        Limb down = STRAIGHT.blend(CURLED, RestPose.across(side));
         Limb target = seated.blend(down, lying);
 
         if (lower == null)
@@ -176,6 +211,56 @@ public class RestPoser extends BonePoser
         this.fillJoint(leg, lower);
     }
 
+    private void poseStyle(EmoteLayer style, float weight, float rightArm, float leftArm)
+    {
+        switch (style.emote())
+        {
+            case LEG_OVER -> this.poseLegs(leaning(112F, -24F, 24F, -18F), HANGING, weight, false);
+            case KNEES_HUGGED -> this.poseLegs(RAISED, RAISED, weight, false);
+            case ELBOWS_ON_KNEES -> this.poseLegs(APART, APART, weight, false);
+            case ONE_KNEE -> this.poseLegs(RAISED, CROSSED, weight, false);
+            case FETAL -> this.poseLegs(TUCKED, TUCKED, weight, false);
+            case STARFISH -> this.poseLegs(SPREAD, SPREAD, weight, true);
+        }
+
+        EmoteShape shape = EmoteShape.of(style.emote(), style.time());
+        Vector3f hips = this.hips();
+        boolean attached = style.emote().kind == Emote.Kind.LYING || style.emote() == Emote.ARMS_SPREAD;
+        RigBone right = this.bone(ProceduralBone.RIGHT_ARM);
+        RigBone left = this.bone(ProceduralBone.LEFT_ARM);
+
+        for (RigBone arm : present(right, left))
+        {
+            Matrix4f body = attached ? this.body(this.bone(ProceduralBone.TORSO), List.of(arm)) : new Matrix4f();
+
+            this.reach(arm, arm == right ? shape.right : shape.left, body, hips, arm == right ? rightArm : leftArm);
+        }
+    }
+
+    private void poseLegs(Limb right, Limb left, float weight, boolean rigid)
+    {
+        this.bendLeg(this.bone(ProceduralBone.RIGHT_LEG), right, false, weight, rigid);
+        this.bendLeg(this.bone(ProceduralBone.LEFT_LEG), left, true, weight, rigid);
+    }
+
+    private void bendLeg(RigBone leg, Limb limb, boolean left, float weight, boolean rigid)
+    {
+        RigBone lower = leg == null ? null : this.lower(leg);
+
+        if (leg == null || weight <= 0F || lower == null && !rigid)
+        {
+            return;
+        }
+
+        this.rotate(leg, this.side(limb.upper, left), weight);
+
+        if (lower != null)
+        {
+            this.rotate(lower, this.side(limb.lower, left), weight);
+            this.fillJoint(leg, lower);
+        }
+    }
+
     private void poseArm(RigBone arm, boolean left, float lean, float lying, float side, float weight)
     {
         if (arm == null || weight <= 0F)
@@ -185,7 +270,7 @@ public class RestPoser extends BonePoser
 
         RigBone lower = this.lower(arm);
         Limb seated = ARMS_ON_KNEES.blend(lean >= 0F ? ARMS_TO_FACE : ARMS_RELAXED, Math.abs(lean));
-        Limb down = ARMS_BESIDE.blend(ARMS_FOLDED, Math.abs(side));
+        Limb down = ARMS_BESIDE.blend(ARMS_FOLDED, RestPose.across(side));
 
         if (lower == null)
         {
@@ -208,7 +293,7 @@ public class RestPoser extends BonePoser
         this.fillJoint(arm, lower);
     }
 
-    private void poseHead(RigBone head, IEntity entity, Quaternionf body, float transition, float lying, float weight)
+    private void poseHead(RigBone head, IEntity entity, Quaternionf body, float transition, float stiffness, float weight)
     {
         if (head == null || weight <= 0F)
         {
@@ -224,16 +309,16 @@ public class RestPoser extends BonePoser
 
         new Quaternionf(body).mul(neck).invert().transform(look);
 
-        this.rotate(head, neck.mul(RestPose.headTurn(front, look, lying)), weight);
+        this.rotate(head, neck.mul(RestPose.headTurn(front, look, stiffness)), weight);
     }
 
     private void settle(RigBone head, RigBone under, float lying, float side)
     {
         float front = this.flipped ? 1F : -1F;
         float pillow = PILLOW * lying * (1F - Math.abs(side));
-        float tuck = lying * Math.abs(side);
+        float tuck = lying * RestPose.across(side);
 
-        if (head != null && pillow > 0F)
+        if (head != null && pillow != 0F)
         {
             this.move(head, new Quaternionf(), new Vector3f(), new Vector3f(0F, 0F, front * pillow));
         }

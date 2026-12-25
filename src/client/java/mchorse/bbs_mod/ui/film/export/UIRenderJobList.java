@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.film.export;
 
+import mchorse.bbs_mod.camera.export.ExportPresets;
 import mchorse.bbs_mod.camera.export.RenderJob;
 import mchorse.bbs_mod.camera.export.RenderQueue;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -74,7 +75,7 @@ public class UIRenderJobList extends UIList<RenderJob>
         String title = element.getTitle();
         context.batcher.textShadow(title, x + 24, y + 4, RowStyle.textColor(hover || selected));
 
-        String sub = element.getProfile().getName() + " • " + element.getProfile().getFormat().name();
+        String sub = ExportPresets.getTitle(element.getProfile()) + " • " + element.getProfile().getFormat().name();
         context.batcher.text(sub, x + 24, y + 17, Colors.LIGHTEST_GRAY);
 
         String statusText;

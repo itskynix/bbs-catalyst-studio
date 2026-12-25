@@ -2,8 +2,6 @@ package mchorse.bbs_mod.camera.export;
 
 import mchorse.bbs_mod.data.types.MapType;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 public class VideoExportProfile
@@ -31,6 +29,7 @@ public class VideoExportProfile
 
     private boolean exportVideo = true;
     private boolean exportAudio = true;
+    private boolean overwrite;
 
     private int gifFps = 24;
     private String gifDither = "sierra2_4a";
@@ -99,6 +98,7 @@ public class VideoExportProfile
         copy.audioBitrate = this.audioBitrate;
         copy.exportVideo = this.exportVideo;
         copy.exportAudio = this.exportAudio;
+        copy.overwrite = this.overwrite;
         copy.gifFps = this.gifFps;
         copy.gifDither = this.gifDither;
         copy.gifMaxColors = this.gifMaxColors;
@@ -324,6 +324,16 @@ public class VideoExportProfile
         this.customArguments = customArguments == null ? "" : customArguments;
     }
 
+    public boolean isOverwrite()
+    {
+        return this.overwrite;
+    }
+
+    public void setOverwrite(boolean overwrite)
+    {
+        this.overwrite = overwrite;
+    }
+
     public boolean isExportVideo()
     {
         return this.exportVideo;
@@ -443,104 +453,6 @@ public class VideoExportProfile
 
     public static List<VideoExportProfile> getBuiltInPresets()
     {
-        List<VideoExportProfile> presets = new ArrayList<>();
-
-        VideoExportProfile yt1080 = new VideoExportProfile("youtube_1080p", "YouTube 1080p", "High-Quality H.264 standard for YouTube (1080p, 60fps)");
-        yt1080.setFormat(ExportFormat.MP4);
-        yt1080.setCodec(VideoCodec.H264);
-        yt1080.setHardwareEncoder(HardwareEncoder.AUTO);
-        yt1080.setWidth(1920);
-        yt1080.setHeight(1080);
-        yt1080.setFrameRate(60);
-        yt1080.setRateControl(RateControl.CRF);
-        yt1080.setQuality(18);
-        yt1080.setBitrate(20000);
-        yt1080.setPreset(EncoderPreset.FAST);
-        yt1080.setPixelFormat("yuv420p");
-        yt1080.setAudioCodec(AudioCodec.AAC);
-        yt1080.setAudioBitrate(192);
-        presets.add(yt1080);
-
-        VideoExportProfile yt4k = new VideoExportProfile("youtube_4k", "YouTube 4K UHD", "Ultra HD H.265/HEVC with high bitrate (3840x2160, 60fps)");
-        yt4k.setFormat(ExportFormat.MP4);
-        yt4k.setCodec(VideoCodec.H265);
-        yt4k.setHardwareEncoder(HardwareEncoder.AUTO);
-        yt4k.setWidth(3840);
-        yt4k.setHeight(2160);
-        yt4k.setFrameRate(60);
-        yt4k.setRateControl(RateControl.CRF);
-        yt4k.setQuality(18);
-        yt4k.setBitrate(45000);
-        yt4k.setPreset(EncoderPreset.MEDIUM);
-        yt4k.setPixelFormat("yuv420p");
-        yt4k.setAudioCodec(AudioCodec.AAC);
-        yt4k.setAudioBitrate(256);
-        presets.add(yt4k);
-
-        VideoExportProfile prores = new VideoExportProfile("prores_master", "ProRes 422 HQ Master", "Industry standard editing & post-production master (10-bit)");
-        prores.setFormat(ExportFormat.MOV);
-        prores.setCodec(VideoCodec.PRORES);
-        prores.setHardwareEncoder(HardwareEncoder.AUTO);
-        prores.setWidth(0);
-        prores.setHeight(0);
-        prores.setFrameRate(0);
-        prores.setRateControl(RateControl.LOSSLESS);
-        prores.setPixelFormat("yuv422p10le");
-        prores.setAudioCodec(AudioCodec.PCM_16);
-        presets.add(prores);
-
-        VideoExportProfile discord = new VideoExportProfile("discord_web", "Discord / Web Fast", "High compression H.264 designed for chat sharing and small size (720p30)");
-        discord.setFormat(ExportFormat.MP4);
-        discord.setCodec(VideoCodec.H264);
-        discord.setHardwareEncoder(HardwareEncoder.CPU);
-        discord.setWidth(1280);
-        discord.setHeight(720);
-        discord.setFrameRate(30);
-        discord.setRateControl(RateControl.CBR);
-        discord.setBitrate(3000);
-        discord.setQuality(24);
-        discord.setPreset(EncoderPreset.FAST);
-        discord.setPixelFormat("yuv420p");
-        discord.setAudioCodec(AudioCodec.AAC);
-        discord.setAudioBitrate(128);
-        presets.add(discord);
-
-        VideoExportProfile av1 = new VideoExportProfile("av1_cinematic", "Cinematic AV1", "Next-generation royalty-free codec with extreme compression efficiency");
-        av1.setFormat(ExportFormat.MKV);
-        av1.setCodec(VideoCodec.AV1);
-        av1.setHardwareEncoder(HardwareEncoder.AUTO);
-        av1.setWidth(0);
-        av1.setHeight(0);
-        av1.setFrameRate(60);
-        av1.setRateControl(RateControl.CRF);
-        av1.setQuality(22);
-        av1.setPreset(EncoderPreset.MEDIUM);
-        av1.setPixelFormat("yuv420p");
-        av1.setAudioCodec(AudioCodec.OPUS);
-        av1.setAudioBitrate(160);
-        presets.add(av1);
-
-        VideoExportProfile gif = new VideoExportProfile("hq_gif", "Animated GIF (HQ Palette)", "High-quality animated GIF with custom 256-color palette and dithering");
-        gif.setFormat(ExportFormat.GIF);
-        gif.setCodec(VideoCodec.GIF);
-        gif.setWidth(640);
-        gif.setHeight(360);
-        gif.setFrameRate(24);
-        gif.setGifFps(24);
-        gif.setGifDither("sierra2_4a");
-        gif.setGifMaxColors(256);
-        gif.setAudioCodec(AudioCodec.NONE);
-        presets.add(gif);
-
-        VideoExportProfile pngSeq = new VideoExportProfile("png_sequence", "PNG Image Sequence", "Lossless individual frames formatted as image sequence (%NAME%_00001.png)");
-        pngSeq.setFormat(ExportFormat.PNG_SEQUENCE);
-        pngSeq.setCodec(VideoCodec.PNG);
-        pngSeq.setWidth(0);
-        pngSeq.setHeight(0);
-        pngSeq.setFrameRate(0);
-        pngSeq.setAudioCodec(AudioCodec.NONE);
-        presets.add(pngSeq);
-
-        return Collections.unmodifiableList(presets);
+        return ExportPresets.getAll();
     }
 }

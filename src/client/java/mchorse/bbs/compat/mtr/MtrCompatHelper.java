@@ -1,6 +1,8 @@
 package mchorse.bbs.compat.mtr;
 
 import mchorse.bbs.compat.mtr.mixin.VehicleRidingMovementAccessor;
+import mchorse.bbs_mod.film.world.MtrDispatchTrack;
+import mchorse.bbs_mod.film.world.WorldEventBlock;
 import mchorse.bbs_mod.film.world.WorldTimeline;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.MinecraftClient;
@@ -146,6 +148,18 @@ public final class MtrCompatHelper
                 public long governVehicle(String ownerId, long recordedVehicleId, long sidingId, double railProgress, double speed, double doorValue, int doorMultiplier, boolean reversed)
                 {
                     return MtrCompatHelper.governVehicle(ownerId, recordedVehicleId, sidingId, railProgress, speed, doorValue, doorMultiplier, reversed);
+                }
+
+                @Override
+                public long stageTrain(WorldEventBlock block, MtrDispatchTrack track, float localTick)
+                {
+                    return MtrStageTrains.direct(block, track, localTick);
+                }
+
+                @Override
+                public long stageRecordedVehicle(WorldEventBlock block, MtrVehicleTrack track, MtrVehicleTrack.Sample sample)
+                {
+                    return MtrStageTrains.directRecorded(block, track, sample);
                 }
 
                 @Override
@@ -574,6 +588,13 @@ public final class MtrCompatHelper
         }
     }
 
+    static double readRailProgress(Object vehicle) throws IllegalAccessException
+    {
+        initSimReflection();
+
+        return fieldVehicleRailProgress == null ? 0D : fieldVehicleRailProgress.getDouble(vehicle);
+    }
+
     static void writeGovernedState(Object vehicle, MtrGovernor.Target target, boolean fromSimulation)
     {
         initPoseReflection();
@@ -965,6 +986,13 @@ public final class MtrCompatHelper
             if (!(vehiclesObj instanceof Iterable<?> vehicles))
             {
                 return "";
+            }
+
+            VehicleLiveState nearest = sampleTrackedVehicleState(0L);
+
+            if (nearest != null && !MtrGovernor.isGoverned(nearest.vehicleId))
+            {
+                return Long.toString(nearest.sidingId != 0L ? nearest.sidingId : nearest.vehicleId);
             }
 
             for (Object vehicle : vehicles)

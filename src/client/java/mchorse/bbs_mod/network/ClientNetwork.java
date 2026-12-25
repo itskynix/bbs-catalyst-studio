@@ -40,6 +40,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -821,6 +822,22 @@ public class ClientNetwork
         buf.writeFloat(pitch);
 
         BBSClientNetworking.send(ServerNetwork.SERVER_PLAYER_TP, buf);
+    }
+
+    public static void sendChunkFocus(Vec3d position)
+    {
+        PacketByteBuf buf = PacketByteBufs.create();
+
+        buf.writeBoolean(position != null);
+
+        if (position != null)
+        {
+            buf.writeDouble(position.x);
+            buf.writeDouble(position.y);
+            buf.writeDouble(position.z);
+        }
+
+        BBSClientNetworking.send(ServerNetwork.SERVER_CHUNK_FOCUS, buf);
     }
 
     public static void sendFormTrigger(String triggerId, int type)

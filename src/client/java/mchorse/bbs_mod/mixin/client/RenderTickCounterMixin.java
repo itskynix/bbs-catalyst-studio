@@ -3,6 +3,7 @@ package mchorse.bbs_mod.mixin.client;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.FilmChunks;
 import mchorse.bbs_mod.utils.VideoRecorder;
 import mchorse.bbs_mod.utils.iris.ShaderPackDirector;
 import net.minecraft.client.render.RenderTickCounter;
@@ -36,7 +37,7 @@ public class RenderTickCounterMixin
 
         if (videoRecorder.isRecording())
         {
-            if (mchorse.bbs_mod.recap.RecapWorldOverlay.takeHold() | ShaderPackDirector.takeHold())
+            if (mchorse.bbs_mod.recap.RecapWorldOverlay.takeHold() | ShaderPackDirector.takeHold() | FilmChunks.takeHold())
             {
                 BBSRendering.canRender = true;
                 info.setReturnValue(0);
@@ -125,7 +126,7 @@ public class RenderTickCounterMixin
 
         if (videoRecorder.isRecording())
         {
-            if (mchorse.bbs_mod.recap.RecapWorldOverlay.takeHold() | ShaderPackDirector.takeHold())
+            if (mchorse.bbs_mod.recap.RecapWorldOverlay.takeHold() | ShaderPackDirector.takeHold() | FilmChunks.takeHold())
             {
                 BBSRendering.canRender = true;
                 info.setReturnValue(0);

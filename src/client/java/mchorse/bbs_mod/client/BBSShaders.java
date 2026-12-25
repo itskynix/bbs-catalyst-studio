@@ -27,6 +27,9 @@ public class BBSShaders
     private static ShaderProgram postFxLibrary;
     private static ShaderProgram postFxVolume;
     private static ShaderProgram decay;
+    private static ShaderProgram rain;
+    private static ShaderProgram wetGround;
+    private static ShaderProgram wetForm;
     private static ShaderProgram recapOutline;
     private static ShaderProgram formGlow;
     private static ShaderProgram formGlowAdd;
@@ -55,10 +58,16 @@ public class BBSShaders
         if (postFx != null) postFx.close();
         if (postFxLibrary != null) postFxLibrary.close();
         if (postFxVolume != null) postFxVolume.close();
+        if (rain != null) rain.close();
+        if (wetGround != null) wetGround.close();
+        if (wetForm != null) wetForm.close();
 
         postFx = null;
         postFxLibrary = null;
         postFxVolume = null;
+        rain = null;
+        wetGround = null;
+        wetForm = null;
 
         if (pickerPreview != null) pickerPreview.close();
         if (pickerOutline != null) pickerOutline.close();
@@ -153,6 +162,27 @@ public class BBSShaders
             e.printStackTrace();
         }
 
+        try
+        {
+            rain = new ShaderProgram(new ProxyResourceFactory(MinecraftClient.getInstance().getResourceManager()), "rain", VertexFormats.POSITION_TEXTURE_COLOR);
+        }
+        catch (Throwable e)
+        {
+            System.err.println("[BBS] Shader 'rain' failed to compile or link; the rain clip draws nothing. Reason: " + e.getMessage());
+            e.printStackTrace();
+        }
+
+        try
+        {
+            wetGround = new ShaderProgram(new ProxyResourceFactory(MinecraftClient.getInstance().getResourceManager()), "wet_ground", VertexFormats.POSITION_TEXTURE_COLOR);
+            wetForm = new ShaderProgram(new ProxyResourceFactory(MinecraftClient.getInstance().getResourceManager()), "wet_form", VertexFormats.POSITION_TEXTURE_COLOR);
+        }
+        catch (Throwable e)
+        {
+            System.err.println("[BBS] Shader 'wet_ground' or 'wet_form' failed to compile or link; rain does not wet surfaces. Reason: " + e.getMessage());
+            e.printStackTrace();
+        }
+
         if (recapOutline != null) recapOutline.close();
 
         recapOutline = null;
@@ -232,6 +262,21 @@ public class BBSShaders
     public static ShaderProgram getPostFxLibraryProgram()
     {
         return postFxLibrary;
+    }
+
+    public static ShaderProgram getWetGroundProgram()
+    {
+        return wetGround;
+    }
+
+    public static ShaderProgram getWetFormProgram()
+    {
+        return wetForm;
+    }
+
+    public static ShaderProgram getRainProgram()
+    {
+        return rain;
     }
 
     public static ShaderProgram getPostFxVolumeProgram()

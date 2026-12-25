@@ -39,6 +39,7 @@ public class StubEntity implements IEntity
 
     private final RestPose rest = new RestPose();
     private final HandHold hold = new HandHold();
+    private final EmoteState emotes = new EmoteState();
 
     private float prevLeaningPitch;
     private float leaningPitch;
@@ -210,6 +211,12 @@ public class StubEntity implements IEntity
     public HandHold getHold()
     {
         return this.hold;
+    }
+
+    @Override
+    public EmoteState getEmotes()
+    {
+        return this.emotes;
     }
 
     @Override

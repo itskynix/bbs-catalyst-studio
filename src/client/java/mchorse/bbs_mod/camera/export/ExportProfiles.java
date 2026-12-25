@@ -6,14 +6,18 @@ import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class ExportProfiles
 {
-    private static final List<VideoExportProfile> profiles = new ArrayList<>();
-    private static VideoExportProfile selectedProfile = null;
-    private static boolean initialized = false;
+    private static final List<VideoExportProfile> customs = new ArrayList<>();
+    private static VideoExportProfile selectedProfile;
+    private static boolean initialized;
 
     public static synchronized void initialize()
     {
@@ -22,47 +26,42 @@ public class ExportProfiles
             return;
         }
 
-        profiles.clear();
-        profiles.addAll(VideoExportProfile.getBuiltInPresets());
+        initialized = true;
 
         loadCustomProfiles();
-
-        if (selectedProfile == null && !profiles.isEmpty())
-        {
-            selectedProfile = profiles.get(0);
-        }
-
-        initialized = true;
     }
 
     public static List<VideoExportProfile> getProfiles()
     {
-        if (!initialized)
-        {
-            initialize();
-        }
+        initialize();
+
+        List<VideoExportProfile> profiles = new ArrayList<>(ExportPresets.getAll());
+
+        profiles.addAll(customs);
 
         return profiles;
     }
 
+    public static List<VideoExportProfile> getCustomProfiles()
+    {
+        initialize();
+
+        return Collections.unmodifiableList(customs);
+    }
+
     public static VideoExportProfile getSelectedProfile()
     {
-        if (!initialized)
-        {
-            initialize();
-        }
+        initialize();
 
-        if (selectedProfile == null && !profiles.isEmpty())
-        {
-            selectedProfile = profiles.get(0);
-        }
-
-        return selectedProfile;
+        return selectedProfile == null ? ExportPresets.getAll().get(0) : selectedProfile;
     }
 
     public static void setSelectedProfile(VideoExportProfile profile)
     {
+        initialize();
+
         selectedProfile = profile;
+        saveCustomProfiles();
     }
 
     public static void addProfile(VideoExportProfile profile)
@@ -72,7 +71,37 @@ public class ExportProfiles
             return;
         }
 
-        profiles.add(profile);
+        initialize();
+
+        customs.add(profile);
+        selectedProfile = profile;
+        saveCustomProfiles();
+    }
+
+    public static void renameProfile(VideoExportProfile profile, String name)
+    {
+        profile.setName(name);
+        saveCustomProfiles();
+    }
+
+    public static void replaceProfile(VideoExportProfile old, VideoExportProfile profile)
+    {
+        int index = customs.indexOf(old);
+
+        if (index < 0)
+        {
+            return;
+        }
+
+        profile.setId(old.getId());
+        profile.setName(old.getName());
+        customs.set(index, profile);
+
+        if (selectedProfile == old)
+        {
+            selectedProfile = profile;
+        }
+
         saveCustomProfiles();
     }
 
@@ -83,11 +112,13 @@ public class ExportProfiles
             return;
         }
 
-        profiles.remove(profile);
+        initialize();
+
+        customs.remove(profile);
 
         if (selectedProfile == profile)
         {
-            selectedProfile = !profiles.isEmpty() ? profiles.get(0) : null;
+            selectedProfile = null;
         }
 
         saveCustomProfiles();
@@ -105,18 +136,15 @@ public class ExportProfiles
             File file = getConfigFile();
             ListType list = new ListType();
 
-            for (VideoExportProfile profile : profiles)
+            for (VideoExportProfile profile : customs)
             {
                 list.add(profile.toData());
             }
 
             MapType root = new MapType();
-            root.put("profiles", list);
 
-            if (selectedProfile != null)
-            {
-                root.putString("selected", selectedProfile.getId());
-            }
+            root.put("profiles", list);
+            root.putString("selected", getSelectedProfile().getId());
 
             DataToString.write(file, root, true);
         }
@@ -130,6 +158,9 @@ public class ExportProfiles
     {
         File file = getConfigFile();
 
+        customs.clear();
+        selectedProfile = null;
+
         if (!file.exists())
         {
             return;
@@ -138,41 +169,46 @@ public class ExportProfiles
         try
         {
             MapType root = DataToString.read(file).asMap();
+            ListType list = root.getList("profiles");
 
-            if (root.has("profiles"))
+            for (int i = 0; i < list.size(); i++)
             {
-                ListType list = root.getList("profiles");
-                profiles.clear();
+                VideoExportProfile profile = new VideoExportProfile("", "", "");
 
-                for (int i = 0; i < list.size(); i++)
-                {
-                    MapType map = list.getMap(i);
-                    VideoExportProfile profile = new VideoExportProfile("", "", "");
-                    profile.fromData(map);
-                    profiles.add(profile);
-                }
+                profile.fromData(list.getMap(i));
 
-                if (profiles.isEmpty())
+                if (!ExportPresets.isBuiltIn(profile.getId()))
                 {
-                    profiles.addAll(VideoExportProfile.getBuiltInPresets());
+                    customs.add(profile);
                 }
             }
 
-            if (root.has("selected"))
-            {
-                String selectedId = root.getString("selected");
+            String selected = root.getString("selected");
 
-                for (VideoExportProfile p : profiles)
+            for (VideoExportProfile profile : getProfiles())
+            {
+                if (profile.getId().equals(selected))
                 {
-                    if (p.getId().equals(selectedId))
-                    {
-                        selectedProfile = p;
-                        break;
-                    }
+                    selectedProfile = profile;
+
+                    break;
                 }
             }
         }
         catch (Exception e)
+        {
+            e.printStackTrace();
+            keepUnreadableFile(file);
+        }
+    }
+
+    private static void keepUnreadableFile(File file)
+    {
+        try
+        {
+            Files.copy(file.toPath(), new File(file.getParentFile(), file.getName() + ".bak").toPath(), StandardCopyOption.REPLACE_EXISTING);
+        }
+        catch (IOException e)
         {
             e.printStackTrace();
         }

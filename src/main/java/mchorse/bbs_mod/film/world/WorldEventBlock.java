@@ -27,6 +27,8 @@ public class WorldEventBlock
     public static final String TYPE_FLUID = "world_fluid";
     public static final String TYPE_MOB_DEATH = "world_mob_death";
 
+    private static final float STAGE_MARGIN = 800F;
+
     public static final int COLOR_DISPATCH_TRAIN = 0xFF1E88E5;
     public static final int COLOR_FLIGHT_OPERATION = 0xFF00ACC1;
     public static final int COLOR_STATION_DOORS = 0xFF43A047;
@@ -189,6 +191,33 @@ public class WorldEventBlock
     public int getEndTick()
     {
         return this.startTick + this.duration;
+    }
+
+    public boolean isStagedTrain()
+    {
+        if (this.recording || this.subDopeSheet == null || !TYPE_DISPATCH_TRAIN.equals(this.operationType) && !TYPE_FLIGHT_OPERATION.equals(this.operationType))
+        {
+            return false;
+        }
+
+        MtrDispatchTrack track = this.subDopeSheet.getPrimaryTrack();
+
+        return !track.vehicle.hasData() && Double.isNaN(track.initialRailProgress);
+    }
+
+    public void applyStaged(float localTick, WorldTimeline.IMtrWorldBridge bridge)
+    {
+        MtrDispatchTrack track = this.subDopeSheet.getPrimaryTrack();
+
+        if (localTick < track.openDoorsTick - STAGE_MARGIN || localTick > track.closeDoorsTick + STAGE_MARGIN)
+        {
+            this.onScrubBeforeStart(bridge);
+
+            return;
+        }
+
+        this.activeVehicleId = bridge.stageTrain(this, track, localTick);
+        this.dispatched = this.dispatched || this.activeVehicleId != 0L;
     }
 
     public void onScrubBeforeStart(WorldTimeline.IMtrWorldBridge bridge)

@@ -1,5 +1,7 @@
 package mchorse.bbs_mod;
 
+import mchorse.bbs_mod.client.WorldRain;
+import mchorse.bbs_mod.camera.clips.fx.FxOverlay;
 import mchorse.bbs_mod.utils.Bufs;
 import mchorse.bbs_mod.utils.Ids;
 import mchorse.bbs_mod.api.client.editor.TrackCategories;
@@ -17,7 +19,9 @@ import mchorse.bbs_mod.blocks.ModelBlock;
 import mchorse.bbs_mod.blocks.entities.ModelProperties;
 import mchorse.bbs_mod.camera.clips.ClipFactoryData;
 import mchorse.bbs_mod.camera.clips.misc.AudioClientClip;
+import mchorse.bbs_mod.camera.clips.CameraMount;
 import mchorse.bbs_mod.camera.clips.fx.ScreenShaderGraphClip;
+import mchorse.bbs_mod.camera.clips.misc.TrackerFrame;
 import mchorse.bbs_mod.camera.clips.misc.CurveClientClip;
 import mchorse.bbs_mod.utils.iris.ShaderCurves;
 import mchorse.bbs_mod.camera.clips.misc.TrackerClientClip;
@@ -125,6 +129,7 @@ import mchorse.bbs_mod.utils.resources.CemSourcePack;
 import mchorse.bbs_mod.utils.resources.MinecraftSourcePack;
 import mchorse.bbs_mod.utils.resources.PlayerSkinSourcePack;
 import mchorse.bbs_mod.utils.resources.PlayerSkins;
+import mchorse.bbs_mod.film.EmoteSession;
 import mchorse.bbs_mod.film.SeatSession;
 import mchorse.bbs_mod.film.VehicleRide;
 import net.fabricmc.api.ClientModInitializer;
@@ -669,6 +674,7 @@ public class BBSModClient implements ClientModInitializer
             .register(Link.bbs("curve"), CurveClientClip.class, new ClipFactoryData(Icons.CLIP_CURVE, 0xff1493));
 
         ScreenShaderGraphClip.optionConsumer = ShaderCurves::setValue;
+        CameraMount.source = TrackerFrame::mount;
 
         FormUtilsClient.setup();
         BBSMod.events.post(new RegisterFormRenderersEvent());
@@ -724,6 +730,7 @@ public class BBSModClient implements ClientModInitializer
         VehicleRide.init();
         SeatSession.key = this.createKey("rest", GLFW.GLFW_KEY_V);
         SeatSession.init();
+        EmoteSession.init();
         mchorse.bbs_mod.film.ActorSounds.init();
         keyZoom = this.createKeyMouse("zoom", 2);
 
@@ -820,6 +827,11 @@ public class BBSModClient implements ClientModInitializer
 
             mchorse.bbs_mod.forms.renderers.PostProcessFormRenderer.captureView(context.projectionMatrix(), mchorse.bbs_mod.utils.WorldViewCompat.view(context));
             BBSRendering.captureWobbleDepth();
+
+            if (!BBSRendering.isIrisShadersEnabled())
+            {
+                WorldRain.renderWetness(BBSRendering.findOverlay(FxOverlay.RAIN));
+            }
 
             mchorse.bbs_mod.forms.renderers.AudioFormRenderer.flushRipples();
 
@@ -924,6 +936,7 @@ public class BBSModClient implements ClientModInitializer
             {
                 VehicleRide.tick(mc);
                 SeatSession.tick(mc);
+                EmoteSession.tick(mc);
                 films.update();
                 modelBlockItemRenderer.update();
                 gunItemRenderer.update();

@@ -16,6 +16,7 @@ import org.joml.Vector3f;
 import org.lwjgl.glfw.GLFW;
 
 import mchorse.bbs_mod.film.SceneMarkerRenderer;
+import mchorse.bbs_mod.film.EmoteMenu;
 import mchorse.bbs_mod.film.SeatSession;
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -902,7 +903,7 @@ public class UIFilmController extends UIElement implements GizmoViewport
     {
         for (var tool : this.addonTools) tool.updateTool(context);
         this.hud.render(context, hud, navBlock);
-        SeatSession.renderMenu(context.batcher, context.menu.width / 2 + 20, context.menu.height / 2);
+        EmoteMenu.render(context.batcher, context.menu.width, context.menu.height);
     }
 
     public void startRenderFrame(float tickDelta)

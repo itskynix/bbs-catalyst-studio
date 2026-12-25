@@ -16,6 +16,7 @@ public class RestPose
     private static final float HIP = 12F;
     private static final float HIP_TO_EYES = 15.6F;
     private static final float FACE = 4F;
+    private static final float PRONE = 2F;
     private static final float EPSILON = 1.0E-4F;
     private static final float HEAD_SITTING = 80F;
     private static final float HEAD_LYING = 45F;
@@ -35,7 +36,19 @@ public class RestPose
     {
         float angle = MathUtils.PI * 0.5F * rest;
 
-        return hip * ((float) Math.cos(angle) + (float) Math.sin(angle) * HIP_REST + (HIP_SIDE - HIP_REST) * Math.abs(side) * lying);
+        return hip * ((float) Math.cos(angle) + (float) Math.sin(angle) * HIP_REST + (HIP_SIDE - HIP_REST) * across(side) * lying);
+    }
+
+    public static float across(float side)
+    {
+        float turn = Math.abs(side);
+
+        return turn <= 1F ? turn : 2F - turn;
+    }
+
+    public static float stiffness(float lying, float side)
+    {
+        return lying * MathUtils.clamp(2F - Math.abs(side), 0F, 1F);
     }
 
     public static Quaternionf bodyRotation(float lying, float side)
@@ -114,7 +127,7 @@ public class RestPose
 
     public float getViewRoll(float transition)
     {
-        return 90F * this.get(RestChannel.SIDE, transition) * this.get(RestChannel.LYING, transition);
+        return 90F * MathUtils.clamp(this.get(RestChannel.SIDE, transition), -1F, 1F) * this.get(RestChannel.LYING, transition);
     }
 
     public Vector3f getEyes(float transition, float bodyYaw)
@@ -123,9 +136,12 @@ public class RestPose
         float lying = this.get(RestChannel.LYING, transition);
         float side = this.get(RestChannel.SIDE, transition);
         float lean = MathUtils.toRad(leanAngle(this.get(RestChannel.LEAN, transition))) * sitting * (1F - lying);
-        Vector3f eyes = new Vector3f(0F, HIP_TO_EYES, 0F).rotateX(lean).add(0F, 0F, -FACE * lying);
+        Vector3f eyes = new Vector3f(0F, HIP_TO_EYES, 0F).rotateX(lean);
+        Vector3f face = new Vector3f(0F, 0F, -FACE * lying);
 
         bodyRotation(lying, side).transform(eyes);
+        eyes.add(bodyRotation(lying, MathUtils.clamp(side, -1F, 1F)).transform(face));
+        eyes.y += PRONE * lying * Math.max(Math.abs(side) - 1F, 0F);
 
         return eyes.add(0F, hipHeight(HIP, weight(sitting, lying), lying, side), 0F)
             .mul(PIXEL)

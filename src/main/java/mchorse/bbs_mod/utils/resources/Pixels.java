@@ -2,7 +2,6 @@ package mchorse.bbs_mod.utils.resources;
 
 import mchorse.bbs_mod.utils.IOUtils;
 import mchorse.bbs_mod.utils.colors.Color;
-import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.interps.Lerps;
 import org.lwjgl.stb.STBImage;
 import org.lwjgl.system.MemoryStack;
@@ -81,6 +80,7 @@ public class Pixels
     public static Pixels fromIntArray(int width, int height, int[] data)
     {
         Pixels pixels = fromSize(width, height);
+        Color color = new Color();
 
         for (int x = 0; x < width; x++)
         {
@@ -88,7 +88,7 @@ public class Pixels
             {
                 int i = x + y * width;
 
-                pixels.setColor(x, y, Colors.COLOR.set(data[i]));
+                pixels.setColor(x, y, color.set(data[i]));
             }
         }
 

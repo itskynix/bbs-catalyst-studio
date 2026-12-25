@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.forms.renderers.mob.MobRenderContext;
+import mchorse.bbs_mod.film.EmoteSession;
 import mchorse.bbs_mod.film.SeatSession;
 import mchorse.bbs_mod.film.VehicleRide;
 import net.minecraft.client.render.VertexConsumerProvider;
@@ -26,6 +27,10 @@ public abstract class LivingEntityRendererMixin
         if (context != null)
         {
             context.applyPose();
+        }
+        else
+        {
+            EmoteSession.poseVanilla(livingEntity, ((LivingEntityRenderer<?, ?>) (Object) this).getModel(), g);
         }
     }
 

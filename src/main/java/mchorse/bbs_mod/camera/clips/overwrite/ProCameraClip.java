@@ -2,6 +2,7 @@ package mchorse.bbs_mod.camera.clips.overwrite;
 
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.camera.clips.CameraClipContext;
+import mchorse.bbs_mod.camera.clips.CameraMount;
 import mchorse.bbs_mod.camera.clips.IFocusPoint;
 import mchorse.bbs_mod.camera.clips.fx.FxClip;
 import mchorse.bbs_mod.forms.entities.IEntity;
@@ -13,6 +14,7 @@ import mchorse.bbs_mod.utils.interps.Lerps;
 import mchorse.bbs_mod.utils.joml.Matrices;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import org.joml.Vector3d;
@@ -20,6 +22,7 @@ import org.joml.Vector3f;
 
 import java.util.Map;
 import mchorse.bbs_mod.camera.clips.fx.FxOverlay;
+import mchorse.bbs_mod.camera.data.Angle;
 import mchorse.bbs_mod.camera.data.Point;
 import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.camera.values.ValuePoint;
@@ -63,6 +66,14 @@ public class ProCameraClip extends KeyframeClip
 
     public final ValueFloat focalLength = new ValueFloat("focal_length", 35.0F);
 
+    public final ValueString trackActor = new ValueString("track_actor", "");
+    public final ValueString trackBone = new ValueString("track_bone", "");
+    public final ValueInt trackRotation = new ValueInt("track_rotation", CameraMount.ROTATION_FULL, CameraMount.ROTATION_FULL, CameraMount.ROTATION_NONE);
+
+    public final ValueString lookActor = new ValueString("look_actor", "");
+    public final ValueString lookBone = new ValueString("look_bone", "");
+    public final ValuePoint lookOffset = new ValuePoint("look_offset", new Point(0, 0, 0));
+
     public ProCameraClip()
     {
         super();
@@ -84,6 +95,71 @@ public class ProCameraClip extends KeyframeClip
         this.add(this.subject);
         this.add(this.baseSubjectDistance);
         this.add(this.focalLength);
+        this.add(this.trackActor);
+        this.add(this.trackBone);
+        this.add(this.trackRotation);
+        this.add(this.lookActor);
+        this.add(this.lookBone);
+        this.add(this.lookOffset);
+    }
+
+    public boolean isMounted()
+    {
+        return !this.trackActor.get().isEmpty() && !this.additive.get();
+    }
+
+    public boolean isLooking()
+    {
+        return !this.lookActor.get().isEmpty() && !this.additive.get();
+    }
+
+    public CameraMount resolveMount(Map<String, IEntity> entities, float transition)
+    {
+        return this.isMounted() ? CameraMount.resolve(entities, this.trackActor.get(), this.trackBone.get(), this.trackRotation.get(), transition) : null;
+    }
+
+    public CameraMount resolveLook(Map<String, IEntity> entities, float transition)
+    {
+        return this.isLooking() ? CameraMount.resolve(entities, this.lookActor.get(), this.lookBone.get(), CameraMount.ROTATION_FULL, transition) : null;
+    }
+
+    public void toWorld(Position position, CameraMount mount, CameraMount look)
+    {
+        float yaw = position.angle.yaw;
+        float pitch = position.angle.pitch;
+        float roll = position.angle.roll;
+
+        if (mount != null)
+        {
+            mount.toWorld(position);
+        }
+
+        if (look != null)
+        {
+            Angle angle = look.lookFrom(position.point, this.lookOffset.get());
+
+            position.angle.set(angle.yaw + yaw, angle.pitch + pitch);
+            position.angle.roll = roll;
+        }
+    }
+
+    public void toLocal(Position position, CameraMount mount, CameraMount look)
+    {
+        Angle angle = look == null ? null : look.lookFrom(position.point, this.lookOffset.get());
+        float yaw = position.angle.yaw;
+        float pitch = position.angle.pitch;
+        float roll = position.angle.roll;
+
+        if (mount != null)
+        {
+            mount.toLocal(position);
+        }
+
+        if (angle != null)
+        {
+            position.angle.set(MathHelper.wrapDegrees(yaw - angle.yaw), pitch - angle.pitch);
+            position.angle.roll = roll;
+        }
     }
 
     public static double fovToFocalLength(double fov)
@@ -113,7 +189,14 @@ public class ProCameraClip extends KeyframeClip
     @Override
     public void applyClip(ClipContext context, Position position)
     {
-        super.applyClip(context, position);
+        if (this.isMounted() || this.isLooking())
+        {
+            this.applyTracked(context, position);
+        }
+        else
+        {
+            super.applyClip(context, position);
+        }
 
         float t = context.relativeTick + context.transition;
 
@@ -133,7 +216,7 @@ public class ProCameraClip extends KeyframeClip
             double d0 = Math.sqrt(
                 Math.pow(x0 - s.x, 2) + Math.pow(y0 - s.y, 2) + Math.pow(z0 - s.z, 2)
             );
-            if (d0 < 0.05)
+            if (d0 < 0.05 || this.isMounted())
             {
                 d0 = Math.max(0.5, this.baseSubjectDistance.get());
             }
@@ -159,6 +242,41 @@ public class ProCameraClip extends KeyframeClip
         position.focusDistance = (float) this.resolveFocus(context, position, manual);
 
         this.collectDepthOfField(context, position, t);
+    }
+
+    private void applyTracked(ClipContext context, Position position)
+    {
+        Map<String, IEntity> entities = context instanceof CameraClipContext camera ? camera.entities : null;
+        CameraMount mount = this.resolveMount(entities, context.transition);
+        CameraMount look = this.resolveLook(entities, context.transition);
+        Position tracked = position.copy();
+
+        if (mount != null)
+        {
+            tracked.point.set(0D, 0D, 0D);
+        }
+
+        tracked.angle.set(0F, 0F);
+        tracked.angle.roll = 0F;
+        super.applyClip(context, tracked);
+
+        if (this.isMounted() && mount == null)
+        {
+            position.angle.fov = tracked.angle.fov;
+
+            return;
+        }
+
+        if (this.isLooking() && look == null && mount == null)
+        {
+            position.point.set(tracked.point);
+            position.angle.fov = tracked.angle.fov;
+
+            return;
+        }
+
+        this.toWorld(tracked, mount, look);
+        position.set(tracked);
     }
 
     private void collectDepthOfField(ClipContext context, Position position, float t)

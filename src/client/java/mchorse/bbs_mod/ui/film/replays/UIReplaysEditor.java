@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.film.replays;
 
+import mchorse.bbs_mod.forms.entities.EmoteState;
 import mchorse.bbs_mod.forms.entities.HandHold;
 import mchorse.bbs_mod.videodance.UIDancePanel;
 import mchorse.bbs_mod.api.client.editor.TrackCategory;
@@ -1194,9 +1195,9 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost
                     {
                         sheet.title = L10n.lang("bbs.ui.film.character.rest." + key);
                     }
-                    else if (key.equals(HandHold.ID))
+                    else if (key.equals(HandHold.ID) || key.equals(ReplayKeyframes.WETNESS) || EmoteState.is(key))
                     {
-                        sheet.title = L10n.lang("bbs.ui.film.character.holding");
+                        sheet.title = L10n.lang("bbs.ui.film.character." + key);
                     }
 
                     if (key.startsWith("anim_"))

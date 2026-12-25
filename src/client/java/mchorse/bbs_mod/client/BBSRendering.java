@@ -688,6 +688,11 @@ public class BBSRendering
 
     public static FxOverlay findWorldBend()
     {
+        return findOverlay(FxOverlay.WORLD_BEND);
+    }
+
+    public static FxOverlay findOverlay(int kind)
+    {
         ClipContext context = null;
 
         if (BBSModClient.getCameraController().getCurrent() instanceof PlayCameraController controller)
@@ -703,47 +708,47 @@ public class BBSRendering
             context = mchorse.bbs_mod.recap.RecapScene.getContext();
         }
 
-        FxOverlay bend = findWorldBend(context);
+        FxOverlay last = findOverlay(context, kind);
 
-        if (bend != null)
+        if (last != null)
         {
-            return bend;
+            return last;
         }
 
         for (BaseFilmController controller : BBSModClient.getFilms().getControllers())
         {
             if (controller instanceof WorldFilmController world)
             {
-                FxOverlay found = findWorldBend(world.getContext());
+                FxOverlay found = findOverlay(world.getContext(), kind);
 
                 if (found != null)
                 {
-                    bend = found;
+                    last = found;
                 }
             }
         }
 
-        return bend;
+        return last;
     }
 
-    private static FxOverlay findWorldBend(ClipContext context)
+    private static FxOverlay findOverlay(ClipContext context, int kind)
     {
         if (context == null)
         {
             return null;
         }
 
-        FxOverlay bend = null;
+        FxOverlay last = null;
 
         for (FxOverlay overlay : FxClip.getOverlays(context))
         {
-            if (overlay.kind == FxOverlay.WORLD_BEND)
+            if (overlay.kind == kind)
             {
-                bend = overlay;
+                last = overlay;
             }
         }
 
-        return bend;
+        return last;
     }
 
     public static void captureWobbleDepth()
@@ -767,7 +772,7 @@ public class BBSRendering
 
         if (!wanted)
         {
-            wanted = mchorse.bbs_mod.forms.renderers.PostProcessFormRenderer.wantsDepth();
+            wanted = mchorse.bbs_mod.forms.renderers.PostProcessFormRenderer.wantsDepth() || findOverlay(FxOverlay.RAIN) != null;
         }
 
         if (wanted)
@@ -779,6 +784,8 @@ public class BBSRendering
     public static void onWorldRenderEnd()
     {
         MinecraftClient mc = MinecraftClient.getInstance();
+
+        WorldRain.render(findOverlay(FxOverlay.RAIN));
 
         if (mchorse.bbs_mod.ui.film.viewport.ViewportSet.skipPostEffects())
         {
@@ -831,6 +838,7 @@ public class BBSRendering
         frameCapturedThisRender = true;
 
         boolean recording = BBSModClient.getVideoRecorder().isRecording();
+        boolean frameReady = canRender || !recording;
 
         if (recording && canRender && mchorse.bbs_mod.recap.RecapScene.isActive())
         {
@@ -859,9 +867,14 @@ public class BBSRendering
             }
         }
 
+        if (!FilmChunks.update(BBSModClient.getVideoRecorder().isRecording(), recording && canRender))
+        {
+            recording = false;
+        }
+
         boolean needsExportFrame = pendingExportResolutionAction != null || recording;
 
-        if (needsExportFrame && canRender)
+        if (needsExportFrame && frameReady)
         {
             captureExportFrame();
         }
@@ -878,7 +891,10 @@ public class BBSRendering
             toggleFramebuffer(false);
         }
 
-        runPendingExportAction();
+        if (frameReady)
+        {
+            runPendingExportAction();
+        }
     }
 
     private static void runPendingExportAction()
@@ -1317,6 +1333,13 @@ public class BBSRendering
         return getCurveValue(ShaderCurves.BRIGHTNESS, CurveClip::getValues);
     }
 
+    public static Double getThunder()
+    {
+        Double value = getCurveValue(ShaderCurves.WEATHER, CurveClip::getValues);
+
+        return value == null ? null : Double.valueOf(Math.min(Math.max(value - 1D, 0D), 1D));
+    }
+
     public static Double getWeather()
     {
         return getWeather(true);
@@ -1326,9 +1349,14 @@ public class BBSRendering
     {
         Double value = getCurveValue(ShaderCurves.WEATHER, CurveClip::getValues);
 
-        if (value != null || !clientWorld)
+        if (value != null)
         {
-            return value;
+            return Math.min(Math.max(value, 0D), 1D);
+        }
+
+        if (!clientWorld)
+        {
+            return null;
         }
 
         return mchorse.bbs_mod.recap.RecapScene.weather();

@@ -297,16 +297,22 @@ public class MtrDispatchTrack
         {
             if (this.vehicle.sample(localTick, this.sample))
             {
-                block.activeVehicleId = bridge.governVehicle(
-                    block.id,
-                    this.vehicle.vehicleId,
-                    this.vehicle.sidingId,
-                    this.sample.railProgress,
-                    this.sample.speed,
-                    this.sample.doorValue,
-                    this.sample.doorMultiplier,
-                    this.sample.reversed
-                );
+                block.activeVehicleId = bridge.stageRecordedVehicle(block, this.vehicle, this.sample);
+
+                if (block.activeVehicleId == 0L)
+                {
+                    block.activeVehicleId = bridge.governVehicle(
+                        block.id,
+                        this.vehicle.vehicleId,
+                        this.vehicle.sidingId,
+                        this.sample.railProgress,
+                        this.sample.speed,
+                        this.sample.doorValue,
+                        this.sample.doorMultiplier,
+                        this.sample.reversed
+                    );
+                }
+
                 block.dispatched = block.activeVehicleId != 0L;
             }
 
@@ -421,7 +427,7 @@ public class MtrDispatchTrack
         map.put("keyframes", this.keyframes.toData());
         map.put("action_keyframes", this.actionKeyframes.toData());
 
-        if (this.vehicle.hasData())
+        if (this.vehicle.hasData() || !this.vehicle.snapshot.isEmpty())
         {
             map.put("vehicle_track", this.vehicle.toNbt());
         }

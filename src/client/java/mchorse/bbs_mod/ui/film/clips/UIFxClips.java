@@ -10,6 +10,7 @@ import mchorse.bbs_mod.camera.clips.fx.LetterboxClip;
 import mchorse.bbs_mod.camera.clips.fx.ScreenShakeClip;
 import mchorse.bbs_mod.camera.clips.fx.WorldWobbleClip;
 import mchorse.bbs_mod.camera.clips.fx.WorldBendClip;
+import mchorse.bbs_mod.camera.clips.fx.RainClip;
 import mchorse.bbs_mod.camera.clips.fx.MotionBlurClip;
 import mchorse.bbs_mod.camera.clips.fx.TransformFxClip;
 import mchorse.bbs_mod.camera.clips.fx.VignetteClip;
@@ -202,6 +203,61 @@ public class UIFxClips
             this.panels.add(this.section(key("bend_presets"), this.presets));
             this.panels.add(this.section(key("bend_anchor"), this.anchored, this.fromCamera, this.x, this.y, this.z));
             this.panels.add(this.section(key("bend_direction"), this.direction));
+        }
+    }
+
+    public static class UIRainClip extends UIFxClip<RainClip>
+    {
+        public UIButton presets;
+
+        public UIRainClip(RainClip clip, IUIClipsDelegate editor)
+        {
+            super(clip, editor);
+        }
+
+        @Override
+        protected void registerUI()
+        {
+            super.registerUI();
+
+            this.presets = new UIButton(key("bend_presets"), (b) -> this.getContext().replaceContextMenu((menu) ->
+            {
+                for (int i = 0; i < RainClip.PRESETS.length; i++)
+                {
+                    double[] values = RainClip.PRESET_VALUES[i];
+
+                    menu.action(Icons.DROP, key("rain_preset_" + RainClip.PRESETS[i]), () -> this.applyPreset(values));
+                }
+            }));
+        }
+
+        private void applyPreset(double[] values)
+        {
+            RainClip.Channel[] channels = this.clip.presetChannels();
+
+            for (int i = 0; i < channels.length; i++)
+            {
+                RainClip.Channel channel = channels[i];
+                double value = values[i];
+
+                this.editor.editMultiple(channel.channel, (c) ->
+                {
+                    c.removeAll();
+
+                    if (value != channel.fallback)
+                    {
+                        c.insert(0, value);
+                    }
+                });
+            }
+
+            this.fillData();
+        }
+
+        @Override
+        protected void addFxPanels()
+        {
+            this.panels.add(this.section(key("bend_presets"), this.presets));
         }
     }
 

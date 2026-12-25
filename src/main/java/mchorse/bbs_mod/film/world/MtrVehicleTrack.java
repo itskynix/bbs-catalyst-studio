@@ -40,6 +40,30 @@ public class MtrVehicleTrack
         return this.size;
     }
 
+    public double getMinProgress()
+    {
+        double min = Double.MAX_VALUE;
+
+        for (int i = 0; i < this.size; i++)
+        {
+            min = Math.min(min, this.railProgress[i]);
+        }
+
+        return min;
+    }
+
+    public double getMaxProgress()
+    {
+        double max = -Double.MAX_VALUE;
+
+        for (int i = 0; i < this.size; i++)
+        {
+            max = Math.max(max, this.railProgress[i]);
+        }
+
+        return max;
+    }
+
     public void clear()
     {
         this.size = 0;

@@ -10,6 +10,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.utils.MatrixUtils;
 import mchorse.bbs_mod.utils.Pair;
+import mchorse.bbs_mod.utils.interps.Lerps;
 import org.joml.Matrix3d;
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
@@ -70,6 +71,31 @@ public class TrackerFrame
         formTransform.mul(map.get(group).matrix());
 
         return new TrackerFrame(cx, cy, cz, formTransform);
+    }
+
+    public static boolean mount(Map<String, IEntity> entities, String actor, String bone, float transition, Vector3d origin, Matrix3d rotation)
+    {
+        IEntity entity = entities.get(actor);
+
+        if (entity == null)
+        {
+            return false;
+        }
+
+        double x = Lerps.lerp(entity.getPrevX(), entity.getX(), transition);
+        double y = Lerps.lerp(entity.getPrevY(), entity.getY(), transition);
+        double z = Lerps.lerp(entity.getPrevZ(), entity.getZ(), transition);
+        TrackerFrame frame = resolve(entities, entity, bone, x, y, z, transition);
+
+        if (frame == null)
+        {
+            return false;
+        }
+
+        origin.set(frame.bone).add(frame.origin);
+        rotation.set(frame.rotationOnly);
+
+        return true;
     }
 
     private static String findLoose(MatrixCache map, String group)

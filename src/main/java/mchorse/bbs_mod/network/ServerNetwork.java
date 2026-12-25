@@ -113,6 +113,7 @@ public class ServerNetwork
     public static final Identifier SERVER_HELLO = BBSNetworking.c2s(Ids.of(BBSMod.MOD_ID, "s21"));
     public static final Identifier SERVER_FILM_PATCH = BBSNetworking.c2s(Ids.of(BBSMod.MOD_ID, "s22"));
     public static final Identifier SERVER_PRESENCE = BBSNetworking.c2s(Ids.of(BBSMod.MOD_ID, "s23"));
+    public static final Identifier SERVER_CHUNK_FOCUS = BBSNetworking.c2s(Ids.of(BBSMod.MOD_ID, "s24"));
 
     private static final Map<UUID, Integer> clientProtocols = new ConcurrentHashMap<>();
 
@@ -198,6 +199,7 @@ public class ServerNetwork
         BBSNetworking.registerServerReceiver(SERVER_REPLAY_EDITING, (server, player, buf) -> handleReplayEditing(server, player, buf));
         BBSNetworking.registerServerReceiver(SERVER_FILM_PATCH, (server, player, buf) -> handleFilmPatch(server, player, buf));
         BBSNetworking.registerServerReceiver(SERVER_PRESENCE, (server, player, buf) -> Presence.receive(server, player, buf));
+        BBSNetworking.registerServerReceiver(SERVER_CHUNK_FOCUS, (server, player, buf) -> ChunkFocus.receive(server, player, buf));
         BBSNetworking.registerServerReceiver(SERVER_PHYSICS_TOOL, (server, player, buf) -> mchorse.bbs_mod.items.PhysicsToolServer.handle(server, player, buf));
         mchorse.bbs_mod.items.PhysicsToolServer.register();
         BBSNetworking.registerServerReceiver(SERVER_OPENABLE_TAKEOVER, (server, player, buf) -> mchorse.bbs_mod.actions.OpenableTakeover.receive(server, player, buf));

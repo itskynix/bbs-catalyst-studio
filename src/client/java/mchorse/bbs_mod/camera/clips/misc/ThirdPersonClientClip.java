@@ -209,6 +209,11 @@ public class ThirdPersonClientClip extends ThirdPersonClip
         position.angle.yaw = (float) this.lagYaw;
         position.angle.pitch = (float) this.lagPitch;
         position.angle.roll = (float) this.roll.get(tick);
+
+        if (!this.fov.channel.isEmpty())
+        {
+            position.angle.fov = (float) this.fov.get(tick);
+        }
     }
 
     private IEntity getEntity(ClipContext context)

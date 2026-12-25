@@ -84,6 +84,7 @@ public class UIReplayPropertiesPanel extends UIElement
     public UIToggle actor;
     public UIToggle actorPickup;
     public UIToggle saccadicMovement;
+    public UIToggle rainShelter;
     public UIToggle fp;
     public UIToggle relative;
     public UITrackpad relativeOffsetX;
@@ -207,6 +208,8 @@ public class UIReplayPropertiesPanel extends UIElement
 
         this.saccadicMovement = this.bound(new UIToggle(UIKeys.FILM_REPLAY_SACCADIC, (b) -> this.edit((replay) -> replay.saccadicMovement.set(b.getValue()))), (r) -> this.saccadicMovement.setValue(r.saccadicMovement.get()));
         this.saccadicMovement.tooltip(UIKeys.FILM_REPLAY_SACCADIC_TOOLTIP);
+        this.rainShelter = this.bound(new UIToggle(UIKeys.FILM_REPLAY_RAIN_SHELTER, (b) -> this.edit((replay) -> replay.rainShelter.set(b.getValue()))), (r) -> this.rainShelter.setValue(r.rainShelter.get()));
+        this.rainShelter.tooltip(UIKeys.FILM_REPLAY_RAIN_SHELTER_TOOLTIP);
         this.bakeAi = new UIButton(UIKeys.FILM_REPLAY_BAKE_AI, (b) -> this.bakeAi());
         this.bakeAi.tooltip(UIKeys.FILM_REPLAY_BAKE_AI_TOOLTIP);
         this.fp = new UIToggle(UIKeys.FILM_REPLAY_FP, (b) ->
@@ -406,7 +409,7 @@ public class UIReplayPropertiesPanel extends UIElement
         other.fields.add(relativeOffset);
         other.fields.add(this.detach(
             this.axesPreview, this.pickAxesPreviewBone,
-            this.bakeAi, this.saccadicMovement
+            this.bakeAi, this.saccadicMovement, this.rainShelter
         ));
 
         lookAtSection.setExpanded(false);
@@ -485,6 +488,9 @@ public class UIReplayPropertiesPanel extends UIElement
         this.features.add(new Feature("saccadic", UIKeys.FILM_REPLAY_SACCADIC, Icons.CURSOR, null,
             (r) -> List.of(r.saccadicMovement),
             () -> new UIElement[] {this.saccadicMovement}));
+        this.features.add(new Feature("rain_shelter", UIKeys.FILM_REPLAY_RAIN_SHELTER, Icons.DROP, null,
+            (r) -> List.of(r.rainShelter),
+            () -> new UIElement[] {this.rainShelter}));
 
         this.featureList = new UIPovEntryList<>((feature) -> feature.name.get(), (l) -> this.pickFeature(l.isEmpty() ? null : l.get(0)));
         this.featureList.background();

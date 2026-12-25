@@ -9,6 +9,8 @@ import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import net.minecraft.client.MinecraftClient;
+import org.lwjgl.openal.AL10;
+import org.lwjgl.openal.ALC10;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL30;
@@ -46,6 +48,8 @@ public class VideoRecorder
     private int textureWidth;
     private int textureHeight;
     private int counter;
+    private boolean muted;
+    private float listenerGain;
 
     public int serverTicks;
     public int lastServerTicks;
@@ -369,6 +373,7 @@ public class VideoRecorder
             os = new BufferedOutputStream(os, 256 * 1024);
             this.channel = Channels.newChannel(os);
             this.recording = true;
+            this.muteSpeakers();
             this.closeVeloceRecordingScope();
             this.veloceRecordingScope = VeloceCompat.enterRecordingOrExportScope();
 
@@ -395,6 +400,8 @@ public class VideoRecorder
         {
             return;
         }
+
+        this.restoreSpeakers();
 
         if (this.pbos != null)
         {
@@ -454,6 +461,29 @@ public class VideoRecorder
         this.serverTicks = this.lastServerTicks = 0;
     }
 
+    private void muteSpeakers()
+    {
+        if (this.muted || !BBSSettings.videoMuteAudioWhileRender.get() || ALC10.alcGetCurrentContext() == 0L)
+        {
+            return;
+        }
+
+        this.listenerGain = AL10.alGetListenerf(AL10.AL_GAIN);
+        this.muted = true;
+
+        AL10.alListenerf(AL10.AL_GAIN, 0F);
+    }
+
+    private void restoreSpeakers()
+    {
+        if (this.muted)
+        {
+            this.muted = false;
+
+            AL10.alListenerf(AL10.AL_GAIN, this.listenerGain);
+        }
+    }
+
     private void closeVeloceRecordingScope()
     {
         if (this.veloceRecordingScope != null)
@@ -485,6 +515,11 @@ public class VideoRecorder
         if (!this.recording)
         {
             return;
+        }
+
+        if (this.muted)
+        {
+            AL10.alListenerf(AL10.AL_GAIN, 0F);
         }
 
         if (OS.CURRENT == OS.MACOS)

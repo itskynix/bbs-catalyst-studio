@@ -4,6 +4,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.WorldBend;
+import mchorse.bbs_mod.client.WorldRain;
 import mchorse.bbs_mod.forms.FormPortals;
 import mchorse.bbs_mod.forms.FormTranslucentQueue;
 import mchorse.bbs_mod.forms.renderers.utils.FramebufferDebug;
@@ -134,7 +135,7 @@ public class WorldRendererMixin
     @Inject(method = "renderWeather(Lnet/minecraft/client/render/LightmapTextureManager;FDDD)V", at = @At("HEAD"), cancellable = true)
     public void onRenderWeather(CallbackInfo info)
     {
-        if (BBSRendering.isGreenScreen() || mchorse.bbs_mod.forms.renderers.utils.FakeSpaceSky.isActive())
+        if (WorldRain.isActive() || BBSRendering.isGreenScreen() || mchorse.bbs_mod.forms.renderers.utils.FakeSpaceSky.isActive())
         {
             info.cancel();
         }
