@@ -33,6 +33,7 @@ import mchorse.bbs_mod.camera.clips.misc.StopMotionClip;
 import mchorse.bbs_mod.forms.entities.Emote;
 import mchorse.bbs_mod.forms.entities.EmoteLayer;
 import mchorse.bbs_mod.forms.entities.EmoteState;
+import mchorse.bbs_mod.climb.Climb;
 import mchorse.bbs_mod.forms.entities.HandHold;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.MCEntity;
@@ -689,13 +690,16 @@ public abstract class BaseFilmController
 
             this.applyTracks(replay, form1, exactTick, delta);
 
-            HandHold.Grip grip = HandHold.sample(replay.keyframes.holding, exactTick);
+            Hands hands = Hands.of(replay, exactTick);
 
             List<EmoteLayer> gestures = EmoteLayer.sample(replay.keyframes.gesture, exactTick, Emote.Kind.GESTURE.blend);
             List<EmoteLayer> styles = EmoteLayer.sample(replay.keyframes.restStyle, exactTick, Emote.Kind.SITTING.blend);
 
-            this.applyHold(entity, grip);
+            Climb.State climb = Climb.sample(replay.keyframes.climb, replay.keyframes.climbProgress, replay.keyframes.climbTired, exactTick);
+
+            this.applyHold(entity, hands);
             this.applyEmotes(entity, gestures, styles);
+            this.applyClimb(entity, climb, exactTick);
 
             ItemUsePose.Use use = ReplayItemUse.compute(replay, exactTick, true);
             ItemUsePose.Use offUse = ReplayItemUse.compute(replay, exactTick, false);
@@ -717,8 +721,9 @@ public abstract class BaseFilmController
                     if (anEntity instanceof ActorEntity actor)
                     {
                         this.applyTracks(replay, actor.getForm(), exactTick, delta);
-                        this.applyHold(actor.getEntity(), grip);
+                        this.applyHold(actor.getEntity(), hands);
                         this.applyEmotes(actor.getEntity(), gestures, styles);
+                        this.applyClimb(actor.getEntity(), climb, exactTick);
 
                         if (mtrSynced)
                         {
@@ -748,8 +753,9 @@ public abstract class BaseFilmController
                         if (morph != null)
                         {
                             this.applyTracks(replay, morph.getForm(), exactTick, delta);
-                            this.applyHold(morph.entity, grip);
+                            this.applyHold(morph.entity, hands);
                             this.applyEmotes(morph.entity, gestures, styles);
+                            this.applyClimb(morph.entity, climb, exactTick);
                         }
 
                         float yawHead = mtrSynced ? entity.getHeadYaw() : replay.keyframes.headYaw.interpolate(exactTick).floatValue();
@@ -780,13 +786,59 @@ public abstract class BaseFilmController
         }
     }
 
-    private void applyHold(IEntity entity, HandHold.Grip grip)
+    private void applyClimb(IEntity entity, Climb.State state, float tick)
+    {
+        Climb climb = entity.getClimb();
+
+        if (climb != null && !climb.live)
+        {
+            climb.set(state, tick);
+        }
+    }
+
+    private void applyHold(IEntity entity, Hands hands)
     {
         HandHold hold = entity.getHold();
 
-        if (hold != null && !hold.live)
+        if (hold == null || hold.live)
         {
-            hold.set(grip.weight() <= 0F ? null : this.entities.get(grip.id()), grip.weight(), grip.weight());
+            return;
+        }
+
+        hold.right.set(this.held(hands.right), hands.right, hands.right.weight());
+        hold.left.set(this.held(hands.left), hands.left, hands.left.weight());
+        hold.setMotion(hands.time, hands.stirX, hands.stirY);
+        hold.setStrain(hands.strain);
+    }
+
+    private IEntity held(HandHold.Grip grip)
+    {
+        return grip.weight() <= 0F || grip.isBlock() ? null : this.entities.get(grip.id());
+    }
+
+    private record Hands(HandHold.Grip right, HandHold.Grip left, float time, float stirX, float stirY, float strain)
+    {
+        private static final float STRAIN_WINDOW = 4F;
+
+        private static Hands of(Replay replay, float tick)
+        {
+            HandHold.Grip right = HandHold.sample(replay.keyframes.holding, tick, true);
+            HandHold.Grip left = HandHold.sample(replay.keyframes.holding, tick, false);
+            boolean stirs = (right.isInside() || left.isInside()) && replay.pov.cursorVisible.interpolate(tick, false);
+
+            return new Hands(right, left, tick,
+                stirs ? OpenableAnimator.stirX(replay.pov.cursorX.interpolate(tick, 0D)) : 0F,
+                stirs ? OpenableAnimator.stirY(replay.pov.cursorY.interpolate(tick, 0D)) : 0F,
+                right.isPush() || left.isPush() ? strain(replay, tick) : 0F);
+        }
+
+        private static float strain(Replay replay, float tick)
+        {
+            double yaw = Math.toRadians(replay.keyframes.bodyYaw.interpolate(tick, 0D));
+            double x = replay.keyframes.x.interpolate(tick + STRAIN_WINDOW, 0D) - replay.keyframes.x.interpolate(tick - STRAIN_WINDOW, 0D);
+            double z = replay.keyframes.z.interpolate(tick + STRAIN_WINDOW, 0D) - replay.keyframes.z.interpolate(tick - STRAIN_WINDOW, 0D);
+
+            return HandHold.strain((float) ((z * Math.cos(yaw) - x * Math.sin(yaw)) / (STRAIN_WINDOW * 2F * HandHold.PUSH_SPEED)));
         }
     }
 

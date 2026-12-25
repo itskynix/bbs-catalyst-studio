@@ -92,6 +92,11 @@ public class DamageControl
         this.blocks.put(key, new BlockCapture(key, state, entity == null ? null : VersionCompat.createNbtWithId(entity)));
     }
 
+    public boolean hasBlock(BlockPos pos)
+    {
+        return this.blocks.containsKey(pos);
+    }
+
     public void forget(BlockPos min, BlockPos max)
     {
         this.blocks.keySet().removeIf((pos) ->

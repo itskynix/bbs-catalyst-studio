@@ -9,7 +9,6 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.RestChannel;
 import mchorse.bbs_mod.forms.entities.RestPose;
 import mchorse.bbs_mod.utils.MathUtils;
-import mchorse.bbs_mod.utils.interps.Lerps;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -291,25 +290,6 @@ public class RestPoser extends BonePoser
         this.rotate(arm, this.side(target.upper, left), weight);
         this.rotate(lower, this.side(target.lower, left), weight);
         this.fillJoint(arm, lower);
-    }
-
-    private void poseHead(RigBone head, IEntity entity, Quaternionf body, float transition, float stiffness, float weight)
-    {
-        if (head == null || weight <= 0F)
-        {
-            return;
-        }
-
-        float bodyYaw = Lerps.lerp(entity.getPrevBodyYaw(), entity.getBodyYaw(), transition);
-        float headYaw = Lerps.lerp(entity.getPrevHeadYaw(), entity.getHeadYaw(), transition);
-        float pitch = Lerps.lerp(entity.getPrevPitch(), entity.getPitch(), transition);
-        Vector3f front = this.toModel(new Quaternionf()).transform(new Vector3f(0F, 0F, this.flipped ? 1F : -1F));
-        Vector3f look = new Quaternionf().rotateY(MathUtils.toRad(bodyYaw - headYaw)).rotateX(MathUtils.toRad(this.flipped ? pitch : -pitch)).transform(new Vector3f(front));
-        Quaternionf neck = this.parentRotation(head);
-
-        new Quaternionf(body).mul(neck).invert().transform(look);
-
-        this.rotate(head, neck.mul(RestPose.headTurn(front, look, stiffness)), weight);
     }
 
     private void settle(RigBone head, RigBone under, float lying, float side)

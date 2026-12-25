@@ -130,6 +130,7 @@ import mchorse.bbs_mod.utils.resources.MinecraftSourcePack;
 import mchorse.bbs_mod.utils.resources.PlayerSkinSourcePack;
 import mchorse.bbs_mod.utils.resources.PlayerSkins;
 import mchorse.bbs_mod.film.EmoteSession;
+import mchorse.bbs_mod.film.ClimbSession;
 import mchorse.bbs_mod.film.SeatSession;
 import mchorse.bbs_mod.film.VehicleRide;
 import net.fabricmc.api.ClientModInitializer;
@@ -730,6 +731,7 @@ public class BBSModClient implements ClientModInitializer
         VehicleRide.init();
         SeatSession.key = this.createKey("rest", GLFW.GLFW_KEY_V);
         SeatSession.init();
+        ClimbSession.init();
         EmoteSession.init();
         mchorse.bbs_mod.film.ActorSounds.init();
         keyZoom = this.createKeyMouse("zoom", 2);
@@ -936,6 +938,7 @@ public class BBSModClient implements ClientModInitializer
             {
                 VehicleRide.tick(mc);
                 SeatSession.tick(mc);
+                ClimbSession.tick(mc);
                 EmoteSession.tick(mc);
                 films.update();
                 modelBlockItemRenderer.update();

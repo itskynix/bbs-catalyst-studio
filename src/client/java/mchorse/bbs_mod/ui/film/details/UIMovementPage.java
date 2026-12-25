@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.film.details;
 
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIClimbKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIEmoteKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIHoldKeyframeFactory;
 import mchorse.bbs_mod.film.replays.Replay;
@@ -66,11 +67,47 @@ public class UIMovementPage
         UISection hand = new UISection(L10n.lang("bbs.ui.film.character.hand"));
 
         hand.fields.add(this.emote(EmoteState.GESTURE, (keyframes) -> keyframes.gesture));
-        hand.fields.add(this.holding());
+        hand.fields.add(this.holding(true));
+        hand.fields.add(this.holding(false));
+        hand.fields.add(UIHoldKeyframeFactory.inside(this::hold, this::held));
+        hand.fields.add(UIHoldKeyframeFactory.push(this::hold, this::held));
+
+        UISection climb = new UISection(L10n.lang("bbs.ui.film.character.climb"));
+        UITrackpad progress = this.trackpad((keyframes) -> keyframes.climbProgress);
+        UITrackpad tired = this.trackpad((keyframes) -> keyframes.climbTired);
+        UIButton start = new UIButton(L10n.lang("bbs.ui.film.character.climb.start"), (b) ->
+        {
+            if (this.keyframes() != null && !UIClimbKeyframeFactory.write(this.keyframes(), this.getTick()))
+            {
+                b.getContext().notifyError(L10n.lang("bbs.ui.film.character.climb.no_wall"));
+            }
+        });
+
+        start.tooltip(L10n.lang("bbs.ui.film.character.climb.start.tooltip"));
+        progress.limit(0D, 1D).increment(0.1D).values(0.05D, 0.01D, 0.2D);
+        tired.limit(0D, 1D).increment(0.1D).values(0.05D, 0.01D, 0.2D);
+        tired.tooltip(L10n.lang("bbs.ui.film.character.climb_tired.tooltip"));
+        progress.tooltip(L10n.lang("bbs.ui.film.character.climb_progress.tooltip"));
+        climb.fields.add(start, UI.row(this.shift(false), this.shift(true)), this.line(L10n.lang("bbs.ui.film.character.climb_progress"), progress, (keyframes) -> keyframes.climbProgress), this.line(L10n.lang("bbs.ui.film.character.climb_tired"), tired, (keyframes) -> keyframes.climbTired));
 
         this.extras = new UIReplayExtras(filmPanel);
-        this.view = UI.scrollView(UIConstants.MARGIN, UIConstants.SCROLL_PADDING, transform, states, rests, hand,
+        this.view = UI.scrollView(UIConstants.MARGIN, UIConstants.SCROLL_PADDING, transform, states, rests, hand, climb,
             this.extras.anchor, this.extras.equipment, this.extras.input);
+    }
+
+    private UIButton shift(boolean right)
+    {
+        UIButton button = new UIButton(L10n.lang(right ? "bbs.ui.film.character.climb.shift_right" : "bbs.ui.film.character.climb.shift_left"), (b) ->
+        {
+            if (this.keyframes() != null && !UIClimbKeyframeFactory.shift(this.keyframes(), this.getTick(), right))
+            {
+                b.getContext().notifyError(L10n.lang("bbs.ui.film.character.climb.no_shift"));
+            }
+        });
+
+        button.tooltip(L10n.lang("bbs.ui.film.character.climb.shift.tooltip"));
+
+        return button;
     }
 
     public void addFormSection(UIElement section)
@@ -181,17 +218,22 @@ public class UIMovementPage
         return this.line(L10n.lang("bbs.ui.film.character.rest." + rest.id), trackpad, getter);
     }
 
-    private UIElement holding()
+    private void hold(String value)
     {
-        UIButton button = UIHoldKeyframeFactory.button(this.filmPanel, (id) ->
+        if (this.keyframes() != null)
         {
-            if (this.keyframes() != null)
-            {
-                this.keyframes().holding.insert(this.getTick(), id);
-            }
-        }, () -> this.keyframes() == null ? "" : this.keyframes().holding.interpolate(this.getTick(), ""));
+            this.keyframes().holding.insert(this.getTick(), value);
+        }
+    }
 
-        return this.picker(HandHold.ID, button, (keyframes) -> keyframes.holding);
+    private String held()
+    {
+        return this.keyframes() == null ? "" : this.keyframes().holding.interpolate(this.getTick(), "");
+    }
+
+    private UIElement holding(boolean right)
+    {
+        return this.picker(right ? HandHold.ID : HandHold.ID + "_left", UIHoldKeyframeFactory.button(this.filmPanel, right, this::hold, this::held), (keyframes) -> keyframes.holding);
     }
 
     private UIElement emote(String track, Function<ReplayKeyframes, KeyframeChannel<String>> getter)

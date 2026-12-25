@@ -1,5 +1,8 @@
 package mchorse.bbs_mod.film.replays;
 
+import mchorse.bbs_mod.climb.Climb;
+import mchorse.bbs_mod.climb.ClimbFrame;
+import mchorse.bbs_mod.climb.ClimbPlan;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
@@ -25,6 +28,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
 import org.joml.Vector2d;
+import org.joml.Vector3d;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -87,6 +91,9 @@ public class ReplayKeyframes extends ValueGroup
         channels.add(WETNESS);
         channels.add(EmoteState.STYLE);
         channels.add(EmoteState.GESTURE);
+        channels.add(Climb.ID);
+        channels.add(Climb.PROGRESS);
+        channels.add(Climb.TIRED);
 
         channels.addAll(Arrays.asList("item_slot_0", "item_slot_1", "item_slot_2", "item_slot_3", "item_slot_4", "item_slot_5", "item_slot_6", "item_slot_7", "item_slot_8", "item_off_hand", "item_head", "item_chest", "item_legs", "item_feet", "selected_slot", "stick_lx", "stick_ly", "stick_rx", "stick_ry", "trigger_l", "trigger_r", "extra1_x", "extra1_y", "extra2_x", "extra2_y", "damage", "vX", "vY", "vZ"));
 
@@ -97,6 +104,9 @@ public class ReplayKeyframes extends ValueGroup
     public final KeyframeChannel<Double> wetness = new KeyframeChannel<>(WETNESS, KeyframeFactories.DOUBLE);
     public final KeyframeChannel<String> restStyle = new KeyframeChannel<>(EmoteState.STYLE, KeyframeFactories.STRING);
     public final KeyframeChannel<String> gesture = new KeyframeChannel<>(EmoteState.GESTURE, KeyframeFactories.STRING);
+    public final KeyframeChannel<String> climb = new KeyframeChannel<>(Climb.ID, KeyframeFactories.STRING);
+    public final KeyframeChannel<Double> climbProgress = new KeyframeChannel<>(Climb.PROGRESS, KeyframeFactories.DOUBLE);
+    public final KeyframeChannel<Double> climbTired = new KeyframeChannel<>(Climb.TIRED, KeyframeFactories.DOUBLE);
 
     public final KeyframeChannel<Double> x = new KeyframeChannel<>("x", KeyframeFactories.DOUBLE);
     public final KeyframeChannel<Double> y = new KeyframeChannel<>("y", KeyframeFactories.DOUBLE);
@@ -185,6 +195,9 @@ public class ReplayKeyframes extends ValueGroup
         this.add(this.wetness);
         this.add(this.restStyle);
         this.add(this.gesture);
+        this.add(this.climb);
+        this.add(this.climbProgress);
+        this.add(this.climbTired);
 
         this.add(this.fall);
         this.add(this.damage);
@@ -356,6 +369,7 @@ public class ReplayKeyframes extends ValueGroup
         this.holding.dropRepeats();
         this.restStyle.dropRepeats();
         this.gesture.dropRepeats();
+        this.climb.dropRepeats();
     }
 
     public void shift(float tick)
@@ -434,6 +448,7 @@ public class ReplayKeyframes extends ValueGroup
         this.endText(keyframes, keyframes.holding, this.holding, tick);
         this.endText(keyframes, keyframes.restStyle, this.restStyle, tick);
         this.endText(keyframes, keyframes.gesture, this.gesture, tick);
+        this.endText(keyframes, keyframes.climb, this.climb, tick);
     }
 
     private void endText(ReplayKeyframes keyframes, KeyframeChannel<String> recorded, KeyframeChannel<String> channel, int tick)
@@ -478,6 +493,37 @@ public class ReplayKeyframes extends ValueGroup
         if (!channel.isEmpty() || !id.isEmpty())
         {
             channel.insert(tick, id);
+        }
+    }
+
+    private void applyClimb(float tick, float step, IEntity entity, boolean position, boolean rotation)
+    {
+        ClimbPlan plan = this.climb.isEmpty() ? null : ClimbPlan.parse(this.climb.interpolate(tick, ""));
+
+        if (plan == null)
+        {
+            return;
+        }
+
+        ClimbFrame frame = plan.frame(Climb.progress(this.climb, this.climbProgress, tick));
+        ClimbFrame before = plan.equals(ClimbPlan.parse(this.climb.interpolate(tick - step, ""))) ? plan.frame(Climb.progress(this.climb, this.climbProgress, tick - step)) : frame;
+
+        if (position)
+        {
+            Vector3d place = frame.position();
+            Vector3d from = before.position();
+
+            entity.setVelocity(0F, 0F, 0F);
+            entity.setPosition(place.x, place.y, place.z);
+            entity.setPrevX(from.x);
+            entity.setPrevY(from.y);
+            entity.setPrevZ(from.z);
+        }
+
+        if (rotation)
+        {
+            entity.setBodyYaw(frame.yaw());
+            entity.setPrevBodyYaw(before.yaw());
         }
     }
 
@@ -750,6 +796,16 @@ public class ReplayKeyframes extends ValueGroup
         this.recordText(this.restStyle, tick, emotes == null ? "" : emotes.style);
         this.recordText(this.gesture, tick, emotes == null ? "" : emotes.gesture);
 
+        Climb climb = entity.getClimb();
+
+        this.recordText(this.climb, tick, climb == null ? "" : climb.recorded);
+
+        if (climb != null && !climb.recorded.isEmpty())
+        {
+            this.climbProgress.insert(tick, climb.recordedProgress);
+            this.climbTired.insert(tick, climb.recordedTired);
+        }
+
         this.damage.insert(tick, (double) entity.getHurtTimer());
         this.leaning.insert(tick, (double) entity.getLeaningPitch(1F));
         this.roll.insert(tick, (double) entity.getRoll());
@@ -880,6 +936,8 @@ public class ReplayKeyframes extends ValueGroup
             entity.setPrevHeadYaw((float) hheadYaw.y);
             entity.setPrevBodyYaw((float) bbodyYaw.y);
         }
+
+        this.applyClimb(tick, step, entity, position, rotation);
 
         for (EntityState state : EntityState.values())
         {

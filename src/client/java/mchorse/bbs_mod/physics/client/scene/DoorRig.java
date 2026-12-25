@@ -10,7 +10,7 @@ import com.github.stephengold.joltjni.enumerate.EActivation;
 import com.github.stephengold.joltjni.enumerate.EMotionQuality;
 import com.github.stephengold.joltjni.enumerate.EMotionType;
 import mchorse.bbs_mod.film.DoorCollision;
-import mchorse.bbs_mod.forms.forms.DoorForm;
+import mchorse.bbs_mod.forms.forms.BlockForm;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.physics.engine.JoltRelease;
@@ -28,7 +28,7 @@ import java.util.List;
 
 public final class DoorRig implements SceneRig
 {
-    private final DoorForm form;
+    private final BlockForm form;
     private final String path;
     private final DoorCollision.Leaf[] leaves;
     private final int[] bodies;
@@ -43,7 +43,7 @@ public final class DoorRig implements SceneRig
     private final Quat jRotation = new Quat();
     private final KinematicDrive drive = new KinematicDrive();
 
-    private DoorRig(DoorForm form, String path, DoorCollision.Leaf[] leaves, int[] bodies)
+    private DoorRig(BlockForm form, String path, DoorCollision.Leaf[] leaves, int[] bodies)
     {
         this.form = form;
         this.path = path;
@@ -51,9 +51,9 @@ public final class DoorRig implements SceneRig
         this.bodies = bodies;
     }
 
-    public static DoorRig build(PhysicsWorld physics, DoorForm form, String path, MatrixCache matrices)
+    public static DoorRig build(PhysicsWorld physics, BlockForm form, String path, MatrixCache matrices)
     {
-        if (!form.collision.get())
+        if (!DoorCollision.isSolid(form))
         {
             return null;
         }

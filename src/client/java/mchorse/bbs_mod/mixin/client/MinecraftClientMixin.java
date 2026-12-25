@@ -1,6 +1,9 @@
 package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.camera.WorldFreeCam;
+import mchorse.bbs_mod.film.ClimbSession;
+import mchorse.bbs_mod.film.PressSession;
+import mchorse.bbs_mod.film.PushSession;
 import mchorse.bbs_mod.forms.structure.StructureWand;
 import mchorse.bbs_mod.film.VehicleRide;
 import mchorse.bbs_mod.recap.RecapTravel;
@@ -55,10 +58,16 @@ public class MinecraftClientMixin
     @Inject(method = "doItemUse", at = @At("HEAD"), cancellable = true)
     public void physicsToolUse(CallbackInfo ci)
     {
-        if (mchorse.bbs_mod.physics.InWorldPhysicsTool.onUse() || mchorse.bbs_mod.film.OpenableAnimator.onUse())
+        if (mchorse.bbs_mod.physics.InWorldPhysicsTool.onUse() || ClimbSession.isActive() || PressSession.onUse() || PushSession.onUse() || mchorse.bbs_mod.film.OpenableAnimator.onUse())
         {
             ci.cancel();
         }
+    }
+
+    @Inject(method = "doItemUse", at = @At("TAIL"))
+    public void climbUse(CallbackInfo ci)
+    {
+        ClimbSession.onUse();
     }
 
     @Inject(method = "handleBlockBreaking", at = @At("HEAD"), cancellable = true)

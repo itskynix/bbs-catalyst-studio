@@ -18,6 +18,8 @@ import mchorse.bbs_mod.cubic.render.LatticeBake;
 import mchorse.bbs_mod.cubic.render.LatticeDeform;
 import mchorse.bbs_mod.cubic.animation.Animator;
 import mchorse.bbs_mod.cubic.animation.EmotePoser;
+import mchorse.bbs_mod.cubic.animation.ArmBend;
+import mchorse.bbs_mod.cubic.animation.ClimbPoser;
 import mchorse.bbs_mod.cubic.animation.HandPoser;
 import mchorse.bbs_mod.cubic.animation.IAnimator;
 import mchorse.bbs_mod.cubic.animation.ItemUsePose;
@@ -358,6 +360,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         }
 
         this.applyHold(entity, model, transition);
+        this.applyClimb(entity, model, transition);
 
         model.model.applyPose(model.getDefaultPose());
         model.model.applyPose(this.getPose());
@@ -383,24 +386,45 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
     private void applyHold(IEntity entity, ModelInstance model, float transition)
     {
         HandHold hold = entity == null || this.form.getParentForm() != null ? null : entity.getHold();
-        float weight = hold == null ? 0F : hold.getWeight(transition);
+        float right = hold == null ? 0F : hold.right.getWeight(transition);
+        float left = hold == null ? 0F : hold.left.getWeight(transition);
 
-        if (weight <= 0F || ItemUsePose.get(entity, true) != null)
+        if (right <= 0F && left <= 0F || ItemUsePose.get(entity, true) != null)
         {
             return;
         }
 
-        Vector3d handle = HandleFinder.find(entity, transition);
+        Vector3d rightHandle = HandleFinder.find(entity, transition, true);
+        Vector3d leftHandle = HandleFinder.find(entity, transition, false);
 
-        if (handle == null)
+        if (rightHandle == null && leftHandle == null)
         {
             return;
         }
 
         RestPose rest = entity.getRest();
+        Matrix4f base = this.worldToModel(entity, model, transition);
+        Vector3d position = HandleFinder.position(entity, transition);
+
+        if (hold.isPush())
+        {
+            HandPoser.push(model.model, model.getProceduralBones(),
+                toModel(base, rightHandle, position), rightHandle == null ? 0F : right,
+                toModel(base, leftHandle, position), leftHandle == null ? 0F : left, hold.getStrain(transition));
+
+            return;
+        }
+
+        HandPoser.apply(model.model, model.getProceduralBones(),
+            toModel(base, rightHandle, position), rightHandle == null ? 0F : right,
+            toModel(base, leftHandle, position), leftHandle == null ? 0F : left,
+            rest == null || !rest.isActive(), hold.right.isInside() || hold.left.isInside());
+    }
+
+    private Matrix4f worldToModel(IEntity entity, ModelInstance model, float transition)
+    {
         Matrix4f base = new Matrix4f().rotateY(-MathUtils.toRad(Lerps.lerp(entity.getPrevBodyYaw(), entity.getBodyYaw(), transition)));
 
-        handle.sub(HandleFinder.position(entity, transition));
         this.applyTransforms(base, transition);
 
         if (!model.model.isFacingFlipped())
@@ -408,9 +432,20 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
             base.rotateY(MathUtils.PI);
         }
 
-        base.invert();
+        return base.invert();
+    }
 
-        HandPoser.apply(model.model, model.getProceduralBones(), base.transformPosition(new Vector3f((float) handle.x, (float) handle.y, (float) handle.z)), weight, rest == null || !rest.isActive());
+    private void applyClimb(IEntity entity, ModelInstance model, float transition)
+    {
+        if (entity != null && this.form.getParentForm() == null && entity.getClimb() != null && entity.getClimb().getWeight(transition) > 0F)
+        {
+            ClimbPoser.apply(model.model, model.getProceduralBones(), entity, this.worldToModel(entity, model, transition), HandleFinder.position(entity, transition), transition);
+        }
+    }
+
+    private static Vector3f toModel(Matrix4f base, Vector3d handle, Vector3d position)
+    {
+        return handle == null ? null : base.transformPosition(new Vector3d(handle).sub(position).get(new Vector3f()));
     }
 
     public void ensureAnimator(float transition)
@@ -1078,17 +1113,44 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
             return null;
         }
 
-        MatrixStack stack = new MatrixStack();
-
-        stack.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
-        MatrixStackUtils.applyTransform(stack, slot.transform);
-
-        Matrix4f matrix = stack.peek().getPositionMatrix();
+        Matrix4f matrix = this.getFirstPersonSlot(hand);
 
         return new Vector3f[] {matrix.transformPosition(new Vector3f(palm.x, group.getRestTranslation().y / 16F, palm.z)), matrix.transformPosition(palm)};
     }
 
+    public Matrix4f getFirstPersonSlot(Hand hand)
+    {
+        ModelInstance model = this.getModel();
+        MatrixStack stack = new MatrixStack();
+
+        stack.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
+        MatrixStackUtils.applyTransform(stack, (hand == Hand.MAIN_HAND ? model.getFpMain() : model.getFpOffhand()).transform);
+
+        return stack.peek().getPositionMatrix();
+    }
+
+    public ArmBend getFirstPersonBend(Hand hand)
+    {
+        ModelInstance model = this.getModel();
+        ArmorSlot slot = model == null ? null : hand == Hand.MAIN_HAND ? model.getFpMain() : model.getFpOffhand();
+
+        if (slot == null || !(model.getModel() instanceof Model cubic) || cubic.getGroup(slot.group) == null)
+        {
+            return null;
+        }
+
+        cubic.resetPose();
+        model.clearChannels();
+
+        return ArmBend.of(cubic, slot.group);
+    }
+
     public boolean renderFirstPersonHand(MatrixStack matrices, int light, Hand hand)
+    {
+        return this.renderFirstPersonHand(matrices, light, hand, null);
+    }
+
+    public boolean renderFirstPersonHand(MatrixStack matrices, int light, Hand hand, ArmBend bend)
     {
         this.ensureAnimator(0F);
 
@@ -1130,6 +1192,11 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
             model.model.resetPose();
             model.clearChannels();
+
+            if (bend != null)
+            {
+                bend.apply();
+            }
 
             matrices.push();
             matrices.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));

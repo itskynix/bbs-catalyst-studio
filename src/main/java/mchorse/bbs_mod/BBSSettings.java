@@ -226,6 +226,9 @@ public class BBSSettings {
 	public static ValueInt recordingTransformOverlays;
 	public static ValueBoolean recordingCameraPreview;
 	public static ValueBoolean recordingTeleport;
+	public static ValueBoolean recordingHands;
+	public static ValueBoolean povElbows;
+	public static ValueBoolean recordingClimb;
 	public static ValueBoolean recordingMicrophone;
 	public static ValueBoolean recordingMicrophoneRemember;
 	public static ValueBoolean autoSaccadicMask;
@@ -921,6 +924,9 @@ public class BBSSettings {
 		recordingTransformOverlays = builder.getInt("transform_overlays", 0, 0, 42);
 		recordingCameraPreview = builder.getBoolean("camera_preview", true);
 		recordingTeleport = builder.getBoolean("teleport", true);
+		recordingHands = builder.getBoolean("reaching_hands", true);
+		povElbows = builder.getBoolean("pov_elbows", true);
+		recordingClimb = builder.getBoolean("climbing", true);
 		recordingMicrophone = builder.getBoolean("microphone", false);
 		recordingMicrophoneRemember = builder.getBoolean("microphone_remember", false);
 		autoSaccadicMask = builder.getBoolean("auto_saccadic_mask", false);

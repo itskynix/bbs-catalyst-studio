@@ -5,6 +5,7 @@ import mchorse.bbs_mod.utils.VersionCompat;
 import mchorse.bbs_mod.utils.Ids;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.actions.ActionManager;
+import mchorse.bbs_mod.actions.OpenableTakeover;
 import mchorse.bbs_mod.actions.ActionPlayer;
 import mchorse.bbs_mod.actions.ActionRecorder;
 import mchorse.bbs_mod.actions.ActionState;
@@ -89,6 +90,7 @@ public class ServerNetwork
     public static final Identifier CLIENT_FILM_PATCH = BBSNetworking.s2c(Ids.of(BBSMod.MOD_ID, "c26"));
     public static final Identifier CLIENT_FILM_REVISIONS = BBSNetworking.s2c(Ids.of(BBSMod.MOD_ID, "c27"));
     public static final Identifier CLIENT_PRESENCE = BBSNetworking.s2c(Ids.of(BBSMod.MOD_ID, "c28"));
+    public static final Identifier CLIENT_OPENABLE_CONTENTS = BBSNetworking.s2c(Ids.of(BBSMod.MOD_ID, "c29"));
 
     public static final Identifier SERVER_MODEL_BLOCK_FORM_PACKET = BBSNetworking.c2s(Ids.of(BBSMod.MOD_ID, "s1"));
     public static final Identifier SERVER_MODEL_BLOCK_TRANSFORMS_PACKET = BBSNetworking.c2s(Ids.of(BBSMod.MOD_ID, "s2"));
@@ -114,6 +116,7 @@ public class ServerNetwork
     public static final Identifier SERVER_FILM_PATCH = BBSNetworking.c2s(Ids.of(BBSMod.MOD_ID, "s22"));
     public static final Identifier SERVER_PRESENCE = BBSNetworking.c2s(Ids.of(BBSMod.MOD_ID, "s23"));
     public static final Identifier SERVER_CHUNK_FOCUS = BBSNetworking.c2s(Ids.of(BBSMod.MOD_ID, "s24"));
+    public static final Identifier SERVER_OPENABLE_OPEN = BBSNetworking.c2s(Ids.of(BBSMod.MOD_ID, "s25"));
 
     private static final Map<UUID, Integer> clientProtocols = new ConcurrentHashMap<>();
 
@@ -202,7 +205,8 @@ public class ServerNetwork
         BBSNetworking.registerServerReceiver(SERVER_CHUNK_FOCUS, (server, player, buf) -> ChunkFocus.receive(server, player, buf));
         BBSNetworking.registerServerReceiver(SERVER_PHYSICS_TOOL, (server, player, buf) -> mchorse.bbs_mod.items.PhysicsToolServer.handle(server, player, buf));
         mchorse.bbs_mod.items.PhysicsToolServer.register();
-        BBSNetworking.registerServerReceiver(SERVER_OPENABLE_TAKEOVER, (server, player, buf) -> mchorse.bbs_mod.actions.OpenableTakeover.receive(server, player, buf));
+        BBSNetworking.registerServerReceiver(SERVER_OPENABLE_TAKEOVER, (server, player, buf) -> OpenableTakeover.receive(server, player, buf));
+        BBSNetworking.registerServerReceiver(SERVER_OPENABLE_OPEN, (server, player, buf) -> handleOpenableOpen(server, player, buf));
         BBSNetworking.registerServerReceiver(SERVER_HELLO, (server, player, buf) -> clientProtocols.put(player.getUuid(), buf.readInt()));
     }
 
@@ -1051,6 +1055,27 @@ public class ServerNetwork
         server.execute(() ->
         {
         });
+    }
+
+    private static void handleOpenableOpen(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    {
+        getIncomingCrusher(player).receive(buf, (bytes, packetByteBuf) ->
+        {
+            if (DataStorageUtils.readFromBytes(bytes) instanceof MapType data)
+            {
+                OpenableTakeover.open(server, player, data);
+            }
+        });
+    }
+
+    public static void sendOpenableContents(ServerPlayerEntity player, BlockPos pos, byte[] contents)
+    {
+        PacketByteBuf buf = PacketByteBufs.create();
+
+        buf.writeBlockPos(pos);
+        buf.writeByteArray(contents);
+
+        BBSNetworking.send(player, CLIENT_OPENABLE_CONTENTS, buf);
     }
 
     private static void handleSharedFormPacket(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)

@@ -9,8 +9,12 @@ import com.github.stephengold.joltjni.RVec3;
 import com.github.stephengold.joltjni.enumerate.EActivation;
 import com.github.stephengold.joltjni.enumerate.EMotionType;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.film.DoorCollision;
+import mchorse.bbs_mod.forms.forms.BlockForm;
+import mchorse.bbs_mod.forms.forms.DoorForm;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.forms.OpenableForm;
 import mchorse.bbs_mod.forms.forms.StructureForm;
 import mchorse.bbs_mod.physics.structure.StructureDestruction;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
@@ -162,7 +166,7 @@ final class SceneBuilder
         Form root = entity.getForm();
 
         if (!FormTreeWalk.any(root, (form) -> PhysicsForms.isSimulated(form) || FormCollisions.has(form)
-            || form instanceof mchorse.bbs_mod.forms.forms.DoorForm door && door.collision.get()))
+            || DoorCollision.isSolid(form)))
         {
             return null;
         }
@@ -272,7 +276,7 @@ final class SceneBuilder
             {
                 cloths.add(new Found(form, path));
             }
-            else if (form instanceof mchorse.bbs_mod.forms.forms.DoorForm)
+            else if (form instanceof DoorForm || form instanceof OpenableForm)
             {
                 doors.add(new Found(form, path));
             }
@@ -305,7 +309,7 @@ final class SceneBuilder
 
         for (Found found : doors)
         {
-            add(rigs, DoorRig.build(this.world, (mchorse.bbs_mod.forms.forms.DoorForm) found.form(), found.path(), matrices));
+            add(rigs, DoorRig.build(this.world, (BlockForm) found.form(), found.path(), matrices));
         }
 
         for (Found found : balloons)

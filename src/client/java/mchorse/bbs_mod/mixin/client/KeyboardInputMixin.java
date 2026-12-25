@@ -6,6 +6,8 @@ import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIScreen;
+import mchorse.bbs_mod.film.ClimbSession;
+import mchorse.bbs_mod.film.PushSession;
 import mchorse.bbs_mod.film.SeatSession;
 import mchorse.bbs_mod.film.VehicleRide;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
@@ -48,7 +50,7 @@ public class KeyboardInputMixin
     @Inject(method = "tick", at = @At("RETURN"))
     public void onTick(boolean slowDown, float slowDownFactor, CallbackInfo info)
     {
-        if (WorldFreeCam.isActive() || VehicleRide.isActive() || SeatSession.isActive())
+        if (WorldFreeCam.isActive() || VehicleRide.isActive() || SeatSession.isActive() || ClimbSession.isActive() || PushSession.isActive())
         {
             KeyboardInput idle = (KeyboardInput) (Object) this;
 

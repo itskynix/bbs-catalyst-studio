@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories;
 
 import mchorse.bbs_mod.forms.entities.EmoteState;
+import mchorse.bbs_mod.climb.Climb;
 import mchorse.bbs_mod.forms.entities.HandHold;
 import mchorse.bbs_mod.BBSSettings;
 
@@ -84,6 +85,7 @@ public abstract class UIKeyframeFactory<T> extends UIElement
         registerProperty("model", UIModelKeyframeFactory::new);
         registerProperty("targetActor", UITargetActorKeyframeFactory::new);
         registerProperty(HandHold.ID, UIHoldKeyframeFactory::new);
+        registerProperty(Climb.ID, UIClimbKeyframeFactory::new);
         registerProperty(EmoteState.STYLE, UIEmoteKeyframeFactory::new);
         registerProperty(EmoteState.GESTURE, UIEmoteKeyframeFactory::new);
         registerProperty(ScreenShaderGraphClip.PACK, UIShaderPackKeyframeFactory::new);
@@ -142,7 +144,7 @@ public abstract class UIKeyframeFactory<T> extends UIElement
             return PROPERTIES.get("targetActor");
         }
 
-        if (id.equals(HandHold.ID) || EmoteState.is(id))
+        if (id.equals(HandHold.ID) || id.equals(Climb.ID) || EmoteState.is(id))
         {
             return PROPERTIES.get(id);
         }

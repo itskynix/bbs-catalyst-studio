@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.camera.WorldFreeCam;
 import mchorse.bbs_mod.camera.controller.CameraController;
 import mchorse.bbs_mod.client.FilmRain;
+import mchorse.bbs_mod.film.ClimbSession;
 import mchorse.bbs_mod.film.SeatSession;
 import mchorse.bbs_mod.film.VehicleRide;
 import net.minecraft.client.render.Camera;
@@ -57,6 +58,11 @@ public abstract class CameraMixin
         if (offset == null)
         {
             offset = SeatSession.getCameraOffset(focusedEntity, thirdPerson, tickDelta);
+        }
+
+        if (offset == null)
+        {
+            offset = ClimbSession.getCameraOffset(focusedEntity, thirdPerson, tickDelta);
         }
 
         if (offset != null)

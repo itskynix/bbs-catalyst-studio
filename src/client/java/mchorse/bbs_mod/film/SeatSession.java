@@ -84,6 +84,7 @@ public class SeatSession
     };
     private static final Style[] LIE_STYLES =
     {
+        style(Emote.HAND_ON_CHEST, 0F, 0F, LYING_PITCH),
         new Style("bbs.rest.style.on_back", "", 0F, 0F, LYING_PITCH),
         new Style("bbs.rest.style.right_side", "", 0F, 1F, 0F),
         new Style("bbs.rest.style.left_side", "", 0F, -1F, 0F),
@@ -467,7 +468,7 @@ public class SeatSession
 
     private static boolean canRest(ClientPlayerEntity player)
     {
-        return !player.isSpectator() && !player.isDead() && !player.hasVehicle() && !player.isFallFlying() && !VehicleRide.isActive() && !WorldFreeCam.isActive();
+        return !player.isSpectator() && !player.isDead() && !player.hasVehicle() && !player.isFallFlying() && !VehicleRide.isActive() && !ClimbSession.isActive() && !WorldFreeCam.isActive();
     }
 
     private static boolean canUseKeys(MinecraftClient mc)

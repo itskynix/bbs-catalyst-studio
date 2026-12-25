@@ -2,6 +2,7 @@ package mchorse.bbs_mod.film.eye;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.renderer.ItemPredicateDonor;
+import mchorse.bbs_mod.cubic.animation.ArmBend;
 import mchorse.bbs_mod.cubic.animation.ItemUsePose;
 import mchorse.bbs_mod.film.BaseFilmController;
 import mchorse.bbs_mod.film.Film;
@@ -60,7 +61,7 @@ public final class PovHands
 
     private static final int SWAY_TICKS = 16;
     private static final float SWAY = 0.1F;
-    private static final float LOWERED = 1.5F;
+    static final float LOWERED = 1.5F;
 
     private PovHands()
     {}
@@ -460,37 +461,36 @@ public final class PovHands
 
     private static void renderArmHoldingItem(MatrixStack matrices, int light, IEntity entity, ModelFormRenderer model, PovRig rig, Side side, Map<String, Matrix4f> frames)
     {
-        float f = side.right ? 1F : -1F;
-        float root = (float) Math.sqrt(side.swing);
+        armFrame(matrices, side.right, side.swing, side.equip);
+        renderArm(matrices, light, entity, model, rig, side.right, frames, side.grip == null ? null : side.grip.apply(matrices, model));
+    }
+
+    static void armFrame(MatrixStack matrices, boolean right, float swing, float equip)
+    {
+        float f = right ? 1F : -1F;
+        float root = (float) Math.sqrt(swing);
         float push = -0.3F * (float) Math.sin(root * PI);
         float lift = 0.4F * (float) Math.sin(root * PI * 2F);
-        float reach = -0.4F * (float) Math.sin(side.swing * PI);
+        float reach = -0.4F * (float) Math.sin(swing * PI);
 
-        matrices.translate(f * (push + ARM_X), lift + ARM_Y - side.equip * 0.6F, reach + HAND_Z);
+        matrices.translate(f * (push + ARM_X), lift + ARM_Y - equip * 0.6F, reach + HAND_Z);
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(f * 45F));
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(f * (float) Math.sin(root * PI) * 70F));
-        matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(f * (float) Math.sin(side.swing * side.swing * PI) * -20F));
+        matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(f * (float) Math.sin(swing * swing * PI) * -20F));
         matrices.translate(f * -1F, 3.6F, 3.5F);
         matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(f * 120F));
         matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(200F));
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(f * -135F));
         matrices.translate(f * 5.6F, 0F, 0F);
-
-        if (side.grip != null)
-        {
-            side.grip.apply(matrices, model);
-        }
-
-        renderArm(matrices, light, entity, model, rig, side.right, frames);
     }
 
-    private static void renderArm(MatrixStack matrices, int light, IEntity entity, ModelFormRenderer model, PovRig rig, boolean right, Map<String, Matrix4f> frames)
+    private static void renderArm(MatrixStack matrices, int light, IEntity entity, ModelFormRenderer model, PovRig rig, boolean right, Map<String, Matrix4f> frames, ArmBend bend)
     {
         Hand hand = right ? Hand.MAIN_HAND : Hand.OFF_HAND;
         String armorId = PovRig.armorOf(right);
         PovRig.Bone armor = rig == null ? null : rig.getBone(armorId);
 
-        model.renderFirstPersonHand(matrices, light, hand);
+        model.renderFirstPersonHand(matrices, light, hand, bend);
 
         if (frames != null)
         {
@@ -597,7 +597,7 @@ public final class PovHands
         matrices.translate(f * 0.3F, -1.1F, 0.45F);
         bone(matrices, arm, armId, frames, tick);
         renderParts(matrices, light, replay, entity, armId, transition);
-        renderArm(matrices, light, entity, model, rig, side.right, frames);
+        renderArm(matrices, light, entity, model, rig, side.right, frames, null);
         matrices.pop();
     }
 

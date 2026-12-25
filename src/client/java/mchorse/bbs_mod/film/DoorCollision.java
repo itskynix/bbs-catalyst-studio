@@ -3,7 +3,7 @@ package mchorse.bbs_mod.film;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.BlockForm;
-import mchorse.bbs_mod.forms.forms.DoorForm;
+import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import net.minecraft.block.BlockState;
@@ -25,6 +25,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 public final class DoorCollision
 {
@@ -35,11 +36,17 @@ public final class DoorCollision
 
     public static List<Box> touching(Box query)
     {
+        return touching(query, PushSession::isPushed);
+    }
+
+    static List<Box> touching(Box query, Predicate<IEntity> ignored)
+    {
+        IEntity controlled = controlled();
         List<Box> found = null;
 
         for (IEntity entity : actors())
         {
-            if (!(entity.getForm() instanceof DoorForm door) || !door.collision.get())
+            if (!(entity.getForm() instanceof BlockForm door) || !isSolid(door) || entity == controlled || ignored.test(entity))
             {
                 continue;
             }
@@ -68,7 +75,20 @@ public final class DoorCollision
         return found == null ? Collections.emptyList() : found;
     }
 
-    private static Iterable<IEntity> actors()
+    public static boolean isSolid(Form form)
+    {
+        return form instanceof BlockForm block && block.collision.get();
+    }
+
+    private static IEntity controlled()
+    {
+        UIDashboard dashboard = BBSModClient.getDashboardIfCreated();
+        UIFilmPanel panel = dashboard == null ? null : dashboard.getPanel(UIFilmPanel.class);
+
+        return panel == null || panel.getController() == null ? null : panel.getController().getControlled();
+    }
+
+    static Iterable<IEntity> actors()
     {
         Map<IEntity, Boolean> seen = new IdentityHashMap<>();
 
@@ -115,8 +135,28 @@ public final class DoorCollision
         BlockState state = door.blockState.get();
         OpenableModel.Kind kind = OpenableModel.kindOf(state);
 
-        if (kind == null || kind == OpenableModel.Kind.CHEST)
+        if (kind == null)
         {
+            for (Box box : state.getCollisionShape(EmptyBlockView.INSTANCE, BlockPos.ORIGIN).getBoundingBoxes())
+            {
+                out.accept(new Leaf(box, new Vector3f(0.5F, 0F, 0.5F), 1, 0F));
+            }
+
+            return;
+        }
+
+        if (kind.isContainer())
+        {
+            Box box = OpenableModel.outline(state);
+            BlockPos partner = door.openablePair.get() ? OpenableModel.partnerOffset(state) : null;
+
+            if (partner != null)
+            {
+                box = box.union(box.offset(partner.getX(), partner.getY(), partner.getZ()));
+            }
+
+            out.accept(new Leaf(box, new Vector3f(0.5F, 0F, 0.5F), 1, 0F));
+
             return;
         }
 
@@ -151,12 +191,12 @@ public final class DoorCollision
         out.accept(new Leaf(shape, new Vector3f(hinge[0], hinge[1], hinge[2]), (int) hinge[3], hinge[4]));
     }
 
-    public static float radians(DoorForm door)
+    public static float radians(BlockForm door)
     {
         return (float) Math.toRadians(Math.max(-1F, Math.min(1F, door.openness.get())) * door.openAngle.get());
     }
 
-    public static void leaves(DoorForm door, double x, double y, double z, float bodyYaw, Consumer<Box> out)
+    public static void leaves(BlockForm door, double x, double y, double z, float bodyYaw, Consumer<Box> out)
     {
         float radians = radians(door);
         FormRenderer renderer = FormUtilsClient.getRenderer(door);

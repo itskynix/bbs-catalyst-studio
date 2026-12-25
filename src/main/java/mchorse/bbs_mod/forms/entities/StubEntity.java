@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.entities;
 
+import mchorse.bbs_mod.climb.Climb;
 import mchorse.bbs_mod.cubic.jem.CemVariables;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -40,6 +41,7 @@ public class StubEntity implements IEntity
     private final RestPose rest = new RestPose();
     private final HandHold hold = new HandHold();
     private final EmoteState emotes = new EmoteState();
+    private final Climb climb = new Climb();
 
     private float prevLeaningPitch;
     private float leaningPitch;
@@ -211,6 +213,12 @@ public class StubEntity implements IEntity
     public HandHold getHold()
     {
         return this.hold;
+    }
+
+    @Override
+    public Climb getClimb()
+    {
+        return this.climb;
     }
 
     @Override

@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.mixin.client;
 
+import mchorse.bbs_mod.film.ClimbSession;
 import mchorse.bbs_mod.film.SeatSession;
 import mchorse.bbs_mod.film.VehicleRide;
 import net.minecraft.entity.Entity;
@@ -19,6 +20,11 @@ public class VehicleRideEyeMixin
         if (eye < 0F)
         {
             eye = SeatSession.getEyeHeight((Entity) (Object) this);
+        }
+
+        if (eye < 0F)
+        {
+            eye = ClimbSession.getEyeHeight((Entity) (Object) this);
         }
 
         if (eye >= 0F)

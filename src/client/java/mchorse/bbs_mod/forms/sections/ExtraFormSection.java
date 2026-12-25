@@ -14,6 +14,7 @@ import mchorse.bbs_mod.forms.forms.HeightFogForm;
 import mchorse.bbs_mod.forms.forms.ItemForm;
 import mchorse.bbs_mod.forms.forms.LabelForm;
 import mchorse.bbs_mod.forms.forms.MobForm;
+import mchorse.bbs_mod.forms.forms.OpenableForm;
 import mchorse.bbs_mod.forms.forms.StructureForm;
 import mchorse.bbs_mod.forms.forms.TrailForm;
 import mchorse.bbs_mod.forms.forms.VanillaParticleForm;
@@ -65,6 +66,7 @@ public class ExtraFormSection extends FormSection
         billboard.texture.set(Link.assets("textures/error.png"));
         extruded.texture.set(Link.assets("textures/error.png"));
         block.blockState.set(Blocks.GRASS_BLOCK.getDefaultState());
+        block.collision.set(true);
         item.stack.set(new ItemStack(Items.STICK));
 
         extra.addForm(anchor);
@@ -76,6 +78,7 @@ public class ExtraFormSection extends FormSection
         extra.addForm(extruded);
         extra.addForm(block);
         extra.addForm(new mchorse.bbs_mod.forms.forms.DoorForm());
+        extra.addForm(new OpenableForm());
         extra.addForm(item);
         extra.addForm(structure);
         extra.addForm(vanillaParticle);

@@ -17,13 +17,12 @@ public class DoorForm extends BlockForm
     public final ValueInt autoOpenTicks = new ValueInt("auto_open_ticks", 6, 2, 30);
     public final ValueInt autoCloseDelay = new ValueInt("auto_close_delay", 20, 0, 200);
     public final ValueBoolean autoOpenAway = new ValueBoolean("auto_open_away", true);
-    public final ValueBoolean collision = new ValueBoolean("collision", true);
     public final ValueFloat handleUp = new ValueFloat("handle_up", 0F, -1F, 1F);
     public final ValueFloat handleIn = new ValueFloat("handle_in", 0F, -0.2F, 0.6F);
 
     public DoorForm()
     {
-        super();
+        super(true);
 
         this.blockState.set(Blocks.OAK_DOOR.getDefaultState());
         this.openablePair.set(true);
@@ -34,7 +33,6 @@ public class DoorForm extends BlockForm
         this.add(this.autoOpenTicks);
         this.add(this.autoCloseDelay);
         this.add(this.autoOpenAway);
-        this.add(this.collision);
         this.add(this.handleUp);
         this.add(this.handleIn);
     }

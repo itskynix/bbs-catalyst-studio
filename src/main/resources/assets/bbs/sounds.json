@@ -3,5 +3,15 @@
         "sounds": [
             "bbs:click"
         ]
+    },
+    "creak": {
+        "sounds": [
+            "bbs:creak"
+        ]
+    },
+    "scrape": {
+        "sounds": [
+            "bbs:scrape"
+        ]
     }
 }

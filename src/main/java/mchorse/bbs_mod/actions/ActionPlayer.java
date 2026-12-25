@@ -548,6 +548,7 @@ public class ActionPlayer
             if (baseValue == this.film || baseValue.getId().equals("actor") || baseValue.getId().equals("fp") || baseValue.getId().equals("enabled") || baseValue.getId().equals("replays"))
             {
                 this.updateReplayEntities();
+                OpenableTakeover.clear(this.world, this.film);
             }
             else if (baseValue.getId().equals("actor_pickup") && baseValue.getParent() instanceof Replay replay)
             {

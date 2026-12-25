@@ -4,10 +4,14 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.cubic.render.LatticeDeform;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.film.ContainerItems;
+import mchorse.bbs_mod.film.OpenableModel;
+import mchorse.bbs_mod.film.OpenableShape;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormTranslucentQueue;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.BlockForm;
+import mchorse.bbs_mod.forms.forms.OpenableForm;
 import mchorse.bbs_mod.forms.forms.utils.FormFxValues;
 import mchorse.bbs_mod.forms.renderers.utils.FluidVertexConsumer;
 import mchorse.bbs_mod.forms.renderers.utils.FormColorBlend;
@@ -290,9 +294,14 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
 
         float openness = this.shownOpenness(this.transition);
 
-        if (!picking && mchorse.bbs_mod.film.OpenableModel.kindOf(state) != null
-            && mchorse.bbs_mod.film.OpenableModel.render(state, openness, this.form.openAngle.get(), this.form.openablePair.get(), matrices, consumers, light, overlay))
+        if (!picking && OpenableModel.kindOf(state) != null
+            && OpenableModel.render(state, openness, this.form.openAngle.get(), OpenableShape.sideOf(this.form), this.form.openablePair.get(), this.form instanceof OpenableForm, matrices, consumers, light, overlay))
         {
+            if (this.form instanceof OpenableForm openable)
+            {
+                ContainerItems.render(openable, openness, matrices, consumers, light, overlay);
+            }
+
             return;
         }
 

@@ -3,6 +3,7 @@ package mchorse.bbs_mod.mixin.client;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import mchorse.bbs_mod.film.EmoteMenu;
+import mchorse.bbs_mod.film.ClimbSession;
 import mchorse.bbs_mod.film.SeatSession;
 import mchorse.bbs_mod.forms.structure.StructureWand;
 import mchorse.bbs_mod.graphics.window.Window;
@@ -101,7 +102,7 @@ public class MouseMixin
     @Inject(method = "onMouseScroll", at = @At("HEAD"), cancellable = true)
     public void wandScroll(long window, double horizontal, double vertical, CallbackInfo ci)
     {
-        if (window == Window.getWindow() && (SeatSession.onScroll(vertical) || StructureWand.onScroll(vertical) || mchorse.bbs_mod.nav.NavigationWandController.onScroll(vertical)))
+        if (window == Window.getWindow() && (ClimbSession.onScroll(vertical) || SeatSession.onScroll(vertical) || StructureWand.onScroll(vertical) || mchorse.bbs_mod.nav.NavigationWandController.onScroll(vertical)))
         {
             ci.cancel();
         }

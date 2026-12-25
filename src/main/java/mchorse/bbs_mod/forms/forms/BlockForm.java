@@ -23,6 +23,8 @@ public class BlockForm extends Form implements ILatticeForm
     public final ValueFloat openness = new ValueFloat("openness", 0F, -1F, 1F);
     public final ValueFloat openAngle = new ValueFloat("open_angle", 90F, 15F, 135F);
     public final ValueBoolean openablePair = new ValueBoolean("openable_pair", false);
+    public final ValueBoolean collision;
+    public final ValueBoolean takenOver = new ValueBoolean("taken_over", false);
 
     @Override
     public ValueLattice getLattice()
@@ -32,6 +34,15 @@ public class BlockForm extends Form implements ILatticeForm
 
     public BlockForm()
     {
+        this(false);
+
+        this.collision.invisible();
+    }
+
+    protected BlockForm(boolean collision)
+    {
+        this.collision = new ValueBoolean("collision", collision);
+
         this.add(this.blockState);
         this.add(this.color);
         this.add(this.openness);
@@ -39,6 +50,9 @@ public class BlockForm extends Form implements ILatticeForm
         this.add(this.openAngle);
         this.openablePair.invisible();
         this.add(this.openablePair);
+        this.add(this.collision);
+        this.takenOver.invisible();
+        this.add(this.takenOver);
     }
 
     @Override

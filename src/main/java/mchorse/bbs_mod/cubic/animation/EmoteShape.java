@@ -126,6 +126,11 @@ public class EmoteShape
                 shape.left = new Arm(4.2F, 2.6F, 4F, 0.8F, -0.6F, -0.6F);
             }
             case ARMS_SPREAD -> shape.both(new Arm(14.6F, 9.6F, -2F, 0F, -1F, -0.6F));
+            case HAND_ON_CHEST ->
+            {
+                shape.right = new Arm(2.6F, 6F, 5F + 0.2F * wave(time, 78F), 1F, -0.2F, -0.35F);
+                shape.left = new Arm(6.6F, -0.4F, 0.8F, 1F, 0F, -0.4F);
+            }
             case HANDS_BEHIND_HEAD -> shape.both(new Arm(3.4F, 15.4F, -1.4F, 1F, 0.3F, 0F));
             case FACE_DOWN -> shape.both(new Arm(5.4F, 15.2F, 0.4F, 1F, 0F, 0F));
             case FETAL ->

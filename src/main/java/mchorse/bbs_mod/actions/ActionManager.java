@@ -140,6 +140,7 @@ public class ActionManager
             player.init();
 
             this.trackDamage(world, player);
+            OpenableTakeover.clear(world, film);
 
             return player;
         }
@@ -270,6 +271,14 @@ public class ActionManager
         {
             damageControl.restore();
             this.dc.put(world, damageControl);
+
+            for (ActionPlayer player : this.players)
+            {
+                if (player.getWorld() == world)
+                {
+                    OpenableTakeover.clear(world, player.film);
+                }
+            }
         }
     }
 
@@ -309,6 +318,13 @@ public class ActionManager
         {
             control.addBlock(pos, state, blockEntity, foreign);
         }
+    }
+
+    public boolean willRestore(ServerWorld world, BlockPos pos)
+    {
+        DamageControl control = this.dc.get(world);
+
+        return control != null && control.hasBlock(pos);
     }
 
     public void forgetBlocks(BlockPos min, BlockPos max)

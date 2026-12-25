@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.entities;
 
+import mchorse.bbs_mod.climb.Climb;
 import mchorse.bbs_mod.utils.VersionCompat;
 import mchorse.bbs_mod.cubic.jem.CemVariables;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -32,6 +33,7 @@ public class MCEntity implements IEntity
     private final RestPose rest = new RestPose();
     private final HandHold hold = new HandHold();
     private final EmoteState emotes = new EmoteState();
+    private final Climb climb = new Climb();
 
     private float prevPrevBodyYaw;
     private Vec3d lastVelocity = Vec3d.ZERO;
@@ -197,6 +199,7 @@ public class MCEntity implements IEntity
 
     public static Function<Entity, RestPose> restSource = (entity) -> null;
     public static Function<Entity, HandHold> holdSource = (entity) -> null;
+    public static Function<Entity, Climb> climbSource = (entity) -> null;
     public static Function<Entity, EmoteState> emoteSource = (entity) -> null;
 
     @Override
@@ -209,6 +212,12 @@ public class MCEntity implements IEntity
     public HandHold getHold()
     {
         return this.mcEntity instanceof PlayerEntity ? holdSource.apply(this.mcEntity) : this.hold;
+    }
+
+    @Override
+    public Climb getClimb()
+    {
+        return this.mcEntity instanceof PlayerEntity ? climbSource.apply(this.mcEntity) : this.climb;
     }
 
     @Override

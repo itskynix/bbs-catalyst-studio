@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.entities;
 
+import mchorse.bbs_mod.climb.Climb;
 import mchorse.bbs_mod.cubic.jem.CemVariables;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.utils.AABB;
@@ -72,11 +73,24 @@ public interface IEntity
         return null;
     }
 
+    public default Climb getClimb()
+    {
+        return null;
+    }
+
     public default Vector3f getRestEyes(float transition)
     {
         RestPose rest = this.getRest();
+        float bodyYaw = Lerps.lerp(this.getPrevBodyYaw(), this.getBodyYaw(), transition);
 
-        return rest == null || !rest.isActive() ? null : rest.getEyes(transition, Lerps.lerp(this.getPrevBodyYaw(), this.getBodyYaw(), transition));
+        if (rest != null && rest.isActive())
+        {
+            return rest.getEyes(transition, bodyYaw);
+        }
+
+        Climb climb = this.getClimb();
+
+        return climb == null ? null : climb.getEyes(transition, bodyYaw, (float) this.getEyeHeight());
     }
 
     public default float getRestRoll(float transition)

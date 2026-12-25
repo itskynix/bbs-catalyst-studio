@@ -5,7 +5,10 @@ import mchorse.bbs_mod.cubic.IModel;
 import mchorse.bbs_mod.cubic.RigBone;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
+import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.entities.RestPose;
 import mchorse.bbs_mod.utils.MathUtils;
+import mchorse.bbs_mod.utils.interps.Lerps;
 import mchorse.bbs_mod.utils.joml.Matrices;
 import mchorse.bbs_mod.utils.pose.Transform;
 import org.joml.Matrix4f;
@@ -297,6 +300,35 @@ abstract class BonePoser
         this.rotate(head, new Quaternionf(body).mul(change).mul(new Quaternionf(body).conjugate()).mul(current), 1F);
     }
 
+    protected void poseHead(RigBone head, IEntity entity, Quaternionf body, float transition, float stiffness, float weight)
+    {
+        if (head == null || weight <= 0F)
+        {
+            return;
+        }
+
+        float bodyYaw = Lerps.lerp(entity.getPrevBodyYaw(), entity.getBodyYaw(), transition);
+        float headYaw = Lerps.lerp(entity.getPrevHeadYaw(), entity.getHeadYaw(), transition);
+        float pitch = Lerps.lerp(entity.getPrevPitch(), entity.getPitch(), transition);
+        Vector3f front = this.toModel(new Quaternionf()).transform(new Vector3f(0F, 0F, this.flipped ? 1F : -1F));
+        Vector3f look = new Quaternionf().rotateY(MathUtils.toRad(bodyYaw - headYaw)).rotateX(MathUtils.toRad(this.flipped ? pitch : -pitch)).transform(new Vector3f(front));
+        Quaternionf neck = this.parentRotation(head);
+
+        new Quaternionf(body).mul(neck).invert().transform(look);
+
+        this.rotate(head, neck.mul(RestPose.headTurn(front, look, stiffness)), weight);
+    }
+
+    protected float length(RigBone limb)
+    {
+        RigBone lower = this.lower(limb);
+        Vector3f joint = this.rest(limb);
+        Vector3f middle = lower == null ? null : this.rest(lower);
+        Vector3f end = this.palm(limb, lower, joint, middle);
+
+        return (lower == null ? joint.distance(end) : joint.distance(middle) + middle.distance(end)) * REACH;
+    }
+
     protected void reach(RigBone arm, EmoteShape.Arm place, Matrix4f body, Vector3f hips, float weight)
     {
         float side = this.sideOf(arm, hips);
@@ -307,6 +339,16 @@ abstract class BonePoser
     }
 
     protected void reach(RigBone arm, Vector3f target, Vector3f pole, float weight)
+    {
+        this.solve(arm, target, pole, weight, false);
+    }
+
+    protected void step(RigBone leg, Vector3f target, Vector3f pole, float weight)
+    {
+        this.solve(leg, target, pole, weight, true);
+    }
+
+    private void solve(RigBone arm, Vector3f target, Vector3f pole, float weight, boolean knee)
     {
         RigBone lower = this.lower(arm);
         Vector3f shoulder = this.rest(arm);
@@ -326,7 +368,7 @@ abstract class BonePoser
 
         outward.sub(new Vector3f(direction).mul(outward.dot(direction))).normalize();
 
-        Vector3f axis = new Vector3f(outward).cross(direction).normalize();
+        Vector3f axis = knee ? new Vector3f(direction).cross(outward).normalize() : new Vector3f(outward).cross(direction).normalize();
         Vector3f via = this.parentRotation(arm).transform(this.canonical(new Vector3f(this.sideOf(arm, this.hips()) * 0.8F, 0F, -0.6F)));
 
         if (lower == null)
@@ -345,7 +387,7 @@ abstract class BonePoser
 
         float a = shoulder.distance(elbow);
         float b = elbow.distance(palm);
-        float nearest = (float) Math.sqrt(a * a + b * b + 2F * a * b * Math.cos(this.filler(arm) == null ? Math.PI * 0.8D : FILLED_ELBOW_BEND));
+        float nearest = this.nearest(arm, a, b);
         float reach = MathUtils.clamp(distance, nearest, a + b);
         float bend = (float) Math.acos(MathUtils.clamp((a * a + reach * reach - b * b) / (2F * a * reach), -1F, 1F));
         Vector3f upper = new Vector3f(direction).mul((float) Math.cos(bend)).add(new Vector3f(outward).mul((float) Math.sin(bend)));
@@ -357,6 +399,19 @@ abstract class BonePoser
         this.swing(arm, upperNow, this.turn(shoulder, elbow, upper, axis), new Vector3f(elbow).sub(shoulder), via, weight);
         this.swing(lower, foreNow, this.turn(elbow, palm, fore, axis), new Vector3f(palm).sub(elbow), via, weight);
         this.fillJoint(arm, lower);
+    }
+
+    private float nearest(RigBone limb, float a, float b)
+    {
+        return (float) Math.sqrt(a * a + b * b + 2F * a * b * Math.cos(this.filler(limb) == null ? Math.PI * 0.8D : FILLED_ELBOW_BEND));
+    }
+
+    protected float folded(RigBone limb, RigBone lower)
+    {
+        Vector3f joint = this.rest(limb);
+        Vector3f middle = this.rest(lower);
+
+        return this.nearest(limb, joint.distance(middle), middle.distance(this.palm(limb, lower, joint, middle)));
     }
 
     protected Vector3f palm(RigBone arm, RigBone lower, Vector3f shoulder, Vector3f elbow)

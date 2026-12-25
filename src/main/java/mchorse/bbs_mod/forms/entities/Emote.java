@@ -32,6 +32,7 @@ public enum Emote
     ONE_KNEE("one_knee", Kind.SITTING, 0F),
     ARMS_SPREAD("arms_spread", Kind.SITTING, 0F),
 
+    HAND_ON_CHEST("hand_on_chest", Kind.LYING, 0F),
     HANDS_BEHIND_HEAD("hands_behind_head", Kind.LYING, 0F),
     FACE_DOWN("face_down", Kind.LYING, 0F),
     FETAL("fetal", Kind.LYING, 0F),
@@ -109,7 +110,7 @@ public enum Emote
 
     public boolean usesLegs()
     {
-        return this.kind != Kind.GESTURE && this != ARMS_SPREAD && this != HANDS_BEHIND_HEAD && this != FACE_DOWN;
+        return this.kind != Kind.GESTURE && this != ARMS_SPREAD && this != HAND_ON_CHEST && this != HANDS_BEHIND_HEAD && this != FACE_DOWN;
     }
 
     public enum Kind

@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.mixin.client;
 
+import mchorse.bbs_mod.film.ClimbSession;
 import mchorse.bbs_mod.film.FilmPlayerPose;
 import mchorse.bbs_mod.film.SeatSession;
 import net.minecraft.client.network.ClientPlayerEntity;
@@ -18,7 +19,7 @@ public class PlayerEntityFilmPoseMixin
     {
         PlayerEntity self = (PlayerEntity) (Object) this;
 
-        if (SeatSession.isResting(self))
+        if (SeatSession.isResting(self) || ClimbSession.isClimbing(self))
         {
             self.setPose(EntityPose.STANDING);
             info.cancel();

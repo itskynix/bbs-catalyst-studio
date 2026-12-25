@@ -1,5 +1,8 @@
 package mchorse.bbs_mod.network;
 
+import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
+import mchorse.bbs_mod.film.pov.PovSlotSet;
+import mchorse.bbs_mod.film.ContainerSession;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.actions.ActionState;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
@@ -99,6 +102,7 @@ public class ClientNetwork
         BBSClientNetworking.registerReceiver(ServerNetwork.CLIENT_FILM_PATCH_RESULT, (client, buf) -> handleFilmPatchResult(client, buf));
         BBSClientNetworking.registerReceiver(ServerNetwork.CLIENT_FILM_PATCH, (client, buf) -> handleFilmPatch(client, buf));
         BBSClientNetworking.registerReceiver(ServerNetwork.CLIENT_FILM_REVISIONS, (client, buf) -> handleFilmRevisions(client, buf));
+        BBSClientNetworking.registerReceiver(ServerNetwork.CLIENT_OPENABLE_CONTENTS, (client, buf) -> handleOpenableContents(client, buf));
         BBSClientNetworking.registerReceiver(ServerNetwork.CLIENT_PRESENCE, (client, buf) -> PresenceClient.receive(buf));
         BBSClientNetworking.registerReceiver(ServerNetwork.CLIENT_ACTIVE_PHYSICS, (client, buf) -> handleActivePhysics(client, buf));
     }
@@ -881,6 +885,24 @@ public class ClientNetwork
         }
 
         BBSClientNetworking.send(ServerNetwork.SERVER_OPENABLE_TAKEOVER, buf);
+    }
+
+    private static void handleOpenableContents(MinecraftClient client, PacketByteBuf buf)
+    {
+        BlockPos pos = buf.readBlockPos();
+        PovSlotSet contents = KeyframeFactories.POV_SLOTS.fromData(DataStorageUtils.readFromBytes(buf.readByteArray()));
+
+        client.execute(() -> ContainerSession.receive(pos, contents));
+    }
+
+    public static void sendOpenableOpen(PovSlotSet contents, boolean shulker, String title)
+    {
+        MapType data = new MapType();
+
+        data.put("contents", KeyframeFactories.POV_SLOTS.toData(contents));
+        data.putBool("shulker", shulker);
+        data.putString("title", title);
+        crusher.send(MinecraftClient.getInstance().player, ServerNetwork.SERVER_OPENABLE_OPEN, data, (packetByteBuf) -> {});
     }
 
     public static void sendPauseFilm(String filmId)

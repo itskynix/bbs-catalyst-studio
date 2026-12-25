@@ -1,18 +1,27 @@
 package mchorse.bbs_mod.film.eye;
 
 import mchorse.bbs_mod.BBSModClient;
-import mchorse.bbs_mod.film.HandleFinder;
+import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.camera.controller.CameraController;
+import mchorse.bbs_mod.climb.Climb;
+import mchorse.bbs_mod.climb.ClimbChannel;
+import mchorse.bbs_mod.climb.ClimbFrame;
+import mchorse.bbs_mod.cubic.animation.ArmBend;
 import mchorse.bbs_mod.cubic.animation.ItemUsePose;
+import mchorse.bbs_mod.film.HandleFinder;
+import mchorse.bbs_mod.film.SeatSession;
 import mchorse.bbs_mod.forms.entities.Emote;
 import mchorse.bbs_mod.forms.entities.EmoteLayer;
 import mchorse.bbs_mod.forms.entities.EmoteState;
 import mchorse.bbs_mod.forms.entities.HandHold;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
+import mchorse.bbs_mod.mixin.client.PovGameRendererAccessor;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.interps.Lerps;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
+import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Hand;
 import org.joml.Matrix3f;
@@ -29,16 +38,27 @@ public record PovGrip(Vector3f point, float weight, boolean right)
     private static final float SHOULDER_SIDE = 0.35F;
     private static final float SHOULDER_HEIGHT = 1.3F;
     private static final float REACH = 0.95F;
+    private static final float INSIDE_REACH = 1.9F;
+    private static final float INSIDE_DEPTH = 0.82F;
     private static final float NEAREST = 0.1F;
+    private static final float CLIMB_DEPTH = 0.85F;
     private static final float DEPTH_FADE = 0.25F;
     private static final float COVER = 0.8F;
     private static final float STRETCH = 1.7F;
 
-    public static PovGrip of(IEntity entity, float transition)
+    public static PovGrip hold(IEntity entity, float transition, boolean right)
     {
+        PovGrip climb = climb(entity, transition, right);
+
+        if (climb != null)
+        {
+            return climb;
+        }
+
         HandHold hold = entity.getHold();
-        float weight = hold == null ? 0F : hold.getWeight(transition);
-        Vector3d handle = weight <= 0F ? null : HandleFinder.find(entity, transition);
+        HandHold.Grasp grasp = hold == null ? null : hold.hand(right);
+        float weight = grasp == null ? 0F : grasp.getWeight(transition);
+        Vector3d handle = weight <= 0F ? null : HandleFinder.find(entity, transition, right);
 
         if (handle == null)
         {
@@ -46,21 +66,48 @@ public record PovGrip(Vector3f point, float weight, boolean right)
         }
 
         Vector3d position = HandleFinder.position(entity, transition);
-        float yaw = MathUtils.toRad(-Lerps.lerp(entity.getPrevBodyYaw(), entity.getBodyYaw(), transition));
-        Vector3f shoulder = new Vector3f(-SHOULDER_SIDE, SHOULDER_HEIGHT, 0F).rotateY(yaw);
+        Vector3f shoulder = HandleFinder.right(entity, transition).mul(right ? SHOULDER_SIDE : -SHOULDER_SIDE).add(0F, SHOULDER_HEIGHT, 0F);
 
-        weight *= HandHold.reach((float) handle.distance(position.x + shoulder.x, position.y + shoulder.y, position.z + shoulder.z) - REACH);
+        weight *= HandHold.reach((float) handle.distance(position.x + shoulder.x, position.y + shoulder.y, position.z + shoulder.z) - (grasp.isInside() || grasp.isPush() ? INSIDE_REACH : REACH));
 
-        Vector3f point = view(handle);
+        Vector3f point = view(handle, transition);
 
         weight *= HandHold.ease((-point.z - NEAREST) / DEPTH_FADE);
 
-        return weight <= 0F ? null : new PovGrip(point, weight, true);
+        if (grasp.isInside() && point.length() > INSIDE_DEPTH)
+        {
+            point.normalize(INSIDE_DEPTH);
+        }
+
+        return weight <= 0F ? null : new PovGrip(point, weight, right);
+    }
+
+    private static PovGrip climb(IEntity entity, float transition, boolean right)
+    {
+        Climb climb = entity.getClimb();
+        ClimbFrame frame = climb == null || climb.getWeight(transition) <= 0F ? null : climb.getFrame(transition);
+
+        if (frame == null)
+        {
+            return null;
+        }
+
+        Vector3f point = view(frame.hand(right), transition);
+        float weight = climb.getWeight(transition) * frame.get(ClimbChannel.WEIGHT) * HandHold.ease((frame.get(ClimbChannel.RIGHT_HAND.of(right)) - 0.3F) / 0.55F);
+
+        weight *= HandHold.ease((-point.z - NEAREST) / DEPTH_FADE);
+
+        if (point.length() < CLIMB_DEPTH)
+        {
+            point.normalize(CLIMB_DEPTH);
+        }
+
+        return weight <= 0F ? null : new PovGrip(point, weight, right);
     }
 
     public static PovGrip of(IEntity entity, float transition, boolean right)
     {
-        PovGrip hold = right ? of(entity, transition) : null;
+        PovGrip hold = hold(entity, transition, right);
 
         return hold == null ? gesture(entity, transition, right) : hold;
     }
@@ -131,31 +178,52 @@ public record PovGrip(Vector3f point, float weight, boolean right)
         return HandHold.ease((time - in) / (full - in)) * (1F - HandHold.ease((time - fade) / (out - fade)));
     }
 
-    private static Vector3f view(Vector3d world)
+    private static Vector3f view(Vector3d world, float transition)
     {
-        Camera camera = MinecraftClient.getInstance().gameRenderer.getCamera();
+        GameRenderer game = MinecraftClient.getInstance().gameRenderer;
+        CameraController controller = BBSModClient.getCameraController();
+        boolean controlled = controller.getCurrent() != null;
+        Camera camera = game.getCamera();
         Vector3f offset = new Vector3f((float) (world.x - camera.getPos().x), (float) (world.y - camera.getPos().y), (float) (world.z - camera.getPos().z));
         Vector3f point = new Vector3f(-camera.getDiagonalPlane().dot(offset), camera.getVerticalPlane().dot(offset), -camera.getHorizontalPlane().dot(offset));
-        double fov = BBSModClient.getCameraController().getFOV();
+        double fov = controlled ? controller.getFOV() : ((PovGameRendererAccessor) game).bbs$getFov(camera, transition, true);
         float scale = (float) (Math.tan(Math.toRadians(ActorEyeHands.HAND_FOV) * 0.5D) / Math.tan(Math.toRadians(MathUtils.clamp(fov, 1D, 170D)) * 0.5D));
 
-        point.rotateZ(MathUtils.toRad(BBSModClient.getCameraController().getRoll()));
+        point.rotateZ(MathUtils.toRad(controlled ? controller.getRoll() : SeatSession.getViewRoll(transition)));
 
         return point.mul(scale, scale, 1F);
     }
 
-    public void apply(MatrixStack matrices, ModelFormRenderer model)
+    public ArmBend apply(MatrixStack matrices, ModelFormRenderer model)
     {
-        Vector3f[] arm = model.getFirstPersonArm(this.right ? Hand.MAIN_HAND : Hand.OFF_HAND);
+        Hand hand = this.right ? Hand.MAIN_HAND : Hand.OFF_HAND;
+        ArmBend bend = BBSSettings.povElbows.get() ? model.getFirstPersonBend(hand) : null;
 
-        if (arm == null)
+        if (bend != null)
         {
-            return;
+            bend.place(matrices.peek().getPositionMatrix(), matrices.peek().getNormalMatrix(), model.getFirstPersonSlot(hand), this.point, this.base(), this.weight);
+
+            return bend;
         }
 
-        Matrix4f matrix = matrices.peek().getPositionMatrix();
+        Vector3f[] arm = model.getFirstPersonArm(hand);
 
-        move(matrix, matrices.peek().getNormalMatrix(), arm[0], arm[1], this.point, this.right ? BASE : new Vector3f(-BASE.x, BASE.y, BASE.z), this.weight);
+        if (arm != null)
+        {
+            this.move(matrices, arm[0], arm[1]);
+        }
+
+        return null;
+    }
+
+    public void move(MatrixStack matrices, Vector3f shoulder, Vector3f palm)
+    {
+        move(matrices.peek().getPositionMatrix(), matrices.peek().getNormalMatrix(), shoulder, palm, this.point, this.base(), this.weight);
+    }
+
+    private Vector3f base()
+    {
+        return this.right ? BASE : new Vector3f(-BASE.x, BASE.y, BASE.z);
     }
 
     public static void move(Matrix4f matrix, Matrix3f normal, Vector3f shoulder, Vector3f palm, Vector3f point, Vector3f base, float weight)

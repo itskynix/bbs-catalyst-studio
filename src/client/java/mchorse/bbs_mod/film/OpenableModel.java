@@ -2,13 +2,22 @@ package mchorse.bbs_mod.film;
 
 import mchorse.bbs_mod.mixin.client.ChestBlockEntityAccessor;
 import mchorse.bbs_mod.mixin.client.ChestLidAnimatorAccessor;
+import mchorse.bbs_mod.mixin.client.EnderChestBlockEntityAccessor;
+import mchorse.bbs_mod.mixin.client.ShulkerBoxBlockEntityAccessor;
+import net.minecraft.block.BarrelBlock;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.ChestBlock;
 import net.minecraft.block.DoorBlock;
+import net.minecraft.block.EnderChestBlock;
 import net.minecraft.block.FenceGateBlock;
+import net.minecraft.block.ShulkerBoxBlock;
 import net.minecraft.block.TrapdoorBlock;
+import net.minecraft.block.BlockEntityProvider;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.block.entity.ChestBlockEntity;
+import net.minecraft.block.entity.ChestLidAnimator;
+import net.minecraft.block.entity.EnderChestBlockEntity;
+import net.minecraft.block.entity.ShulkerBoxBlockEntity;
 import net.minecraft.block.enums.ChestType;
 import net.minecraft.block.enums.DoubleBlockHalf;
 import net.minecraft.client.MinecraftClient;
@@ -37,14 +46,19 @@ public final class OpenableModel
 {
     public enum Kind
     {
-        DOOR, TRAPDOOR, GATE, CHEST
+        DOOR, TRAPDOOR, GATE, CHEST, BARREL, SHULKER;
+
+        public boolean isContainer()
+        {
+            return this == CHEST || this == BARREL || this == SHULKER;
+        }
     }
 
     private static final Random RANDOM = Random.create();
 
     private static final Map<BlockState, float[]> HINGES = new HashMap<>();
 
-    private static final Map<BlockState, ChestBlockEntity> CHESTS = new HashMap<>();
+    private static final Map<BlockState, BlockEntity> CONTAINERS = new HashMap<>();
 
     private OpenableModel()
     {}
@@ -66,12 +80,34 @@ public final class OpenableModel
             return Kind.GATE;
         }
 
-        if (state.getBlock() instanceof ChestBlock)
+        if (state.getBlock() instanceof ChestBlock || state.getBlock() instanceof EnderChestBlock)
         {
             return Kind.CHEST;
         }
 
+        if (state.getBlock() instanceof BarrelBlock)
+        {
+            return Kind.BARREL;
+        }
+
+        if (state.getBlock() instanceof ShulkerBoxBlock)
+        {
+            return Kind.SHULKER;
+        }
+
         return null;
+    }
+
+    public static boolean isContainer(BlockState state)
+    {
+        Kind kind = kindOf(state);
+
+        return kind != null && kind.isContainer();
+    }
+
+    public static boolean isDouble(BlockState state)
+    {
+        return state.contains(ChestBlock.CHEST_TYPE) && state.get(ChestBlock.CHEST_TYPE) != ChestType.SINGLE;
     }
 
     public static boolean isHandOpenable(BlockState state)
@@ -91,6 +127,11 @@ public final class OpenableModel
         return kind != null;
     }
 
+    public static Box outline(BlockState state)
+    {
+        return (state.contains(Properties.OPEN) ? state.with(Properties.OPEN, false) : state).getOutlineShape(EmptyBlockView.INSTANCE, BlockPos.ORIGIN).getBoundingBox();
+    }
+
     public static BlockPos partnerOffset(BlockState state)
     {
         Kind kind = kindOf(state);
@@ -100,7 +141,7 @@ public final class OpenableModel
             return state.get(DoorBlock.HALF) == DoubleBlockHalf.LOWER ? BlockPos.ORIGIN.up() : BlockPos.ORIGIN.down();
         }
 
-        if (kind == Kind.CHEST && state.get(ChestBlock.CHEST_TYPE) != ChestType.SINGLE)
+        if (kind == Kind.CHEST && isDouble(state))
         {
             return BlockPos.ORIGIN.offset(ChestBlock.getFacing(state));
         }
@@ -108,7 +149,7 @@ public final class OpenableModel
         return null;
     }
 
-    public static boolean render(BlockState state, float openness, float degrees, boolean pair, MatrixStack stack, VertexConsumerProvider consumers, int light, int overlay)
+    public static boolean render(BlockState state, float openness, float degrees, int side, boolean pair, boolean hollow, MatrixStack stack, VertexConsumerProvider consumers, int light, int overlay)
     {
         Kind kind = kindOf(state);
 
@@ -117,18 +158,30 @@ public final class OpenableModel
             return false;
         }
 
+        if (kind == Kind.BARREL)
+        {
+            return openness > 0F && BarrelModel.render(state, openness, degrees, side, stack, consumers, light, overlay);
+        }
+
+        if (kind == Kind.SHULKER)
+        {
+            renderShulker(state, openness, stack, consumers, light, overlay);
+
+            return true;
+        }
+
         if (kind == Kind.CHEST)
         {
-            renderChest(state, openness, stack, consumers, light, overlay);
+            renderChest(state, openness, hollow, stack, consumers, light, overlay);
 
-            if (pair && state.get(ChestBlock.CHEST_TYPE) != ChestType.SINGLE)
+            if (pair && isDouble(state))
             {
                 BlockPos offset = partnerOffset(state);
                 BlockState other = state.with(ChestBlock.CHEST_TYPE, state.get(ChestBlock.CHEST_TYPE).getOpposite());
 
                 stack.push();
                 stack.translate(offset.getX(), offset.getY(), offset.getZ());
-                renderChest(other, openness, stack, consumers, light, overlay);
+                renderChest(other, openness, hollow, stack, consumers, light, overlay);
                 stack.pop();
             }
 
@@ -209,22 +262,24 @@ public final class OpenableModel
         return thinX ? new double[] {Math.signum(dx), 0D} : new double[] {0D, Math.signum(dz)};
     }
 
-    private static void renderChest(BlockState state, float openness, MatrixStack stack, VertexConsumerProvider consumers, int light, int overlay)
+    private static void renderChest(BlockState state, float openness, boolean hollow, MatrixStack stack, VertexConsumerProvider consumers, int light, int overlay)
     {
         MinecraftClient mc = MinecraftClient.getInstance();
-        ChestBlockEntity chest = CHESTS.get(state);
+        BlockEntity chest = container(state);
+        ChestLidAnimator animator = null;
 
-        if (chest == null)
+        if (chest instanceof ChestBlockEntity)
         {
-            BlockEntity created = ((ChestBlock) state.getBlock()).createBlockEntity(BlockPos.ORIGIN, state);
+            animator = ((ChestBlockEntityAccessor) chest).bbs$getLidAnimator();
+        }
+        else if (chest instanceof EnderChestBlockEntity)
+        {
+            animator = ((EnderChestBlockEntityAccessor) chest).bbs$getLidAnimator();
+        }
 
-            if (!(created instanceof ChestBlockEntity made))
-            {
-                return;
-            }
-
-            chest = made;
-            CHESTS.put(state, chest);
+        if (animator == null)
+        {
+            return;
         }
 
         if (chest.getWorld() != mc.world)
@@ -232,12 +287,50 @@ public final class OpenableModel
             chest.setWorld(mc.world);
         }
 
+        if (hollow && openness > 0F && ChestModel.render(chest, state, openness, stack, consumers, light, overlay))
+        {
+            return;
+        }
+
         float value = Math.max(0F, Math.min(1F, openness));
-        ChestLidAnimatorAccessor lid = (ChestLidAnimatorAccessor) ((ChestBlockEntityAccessor) chest).bbs$getLidAnimator();
+        ChestLidAnimatorAccessor lid = (ChestLidAnimatorAccessor) animator;
 
         lid.bbs$setProgress(value);
         lid.bbs$setLastProgress(value);
         mc.getBlockEntityRenderDispatcher().renderEntity(chest, stack, consumers, light, overlay);
+    }
+
+    private static void renderShulker(BlockState state, float openness, MatrixStack stack, VertexConsumerProvider consumers, int light, int overlay)
+    {
+        if (!(container(state) instanceof ShulkerBoxBlockEntity shulker))
+        {
+            return;
+        }
+
+        float value = Math.max(0F, Math.min(1F, openness));
+        ShulkerBoxBlockEntityAccessor accessor = (ShulkerBoxBlockEntityAccessor) shulker;
+
+        accessor.bbs$setProgress(value);
+        accessor.bbs$setLastProgress(value);
+        stack.push();
+        stack.translate(0.5F, 0.5F, 0.5F);
+        stack.multiply(state.get(ShulkerBoxBlock.FACING).getRotationQuaternion());
+        stack.translate(-0.5F, -0.5F, -0.5F);
+        MinecraftClient.getInstance().getBlockEntityRenderDispatcher().renderEntity(shulker, stack, consumers, light, overlay);
+        stack.pop();
+    }
+
+    private static BlockEntity container(BlockState state)
+    {
+        BlockEntity entity = CONTAINERS.get(state);
+
+        if (entity == null)
+        {
+            entity = ((BlockEntityProvider) state.getBlock()).createBlockEntity(BlockPos.ORIGIN, state);
+            CONTAINERS.put(state, entity);
+        }
+
+        return entity;
     }
 
     static float[] hinge(BlockState closed, Kind kind)

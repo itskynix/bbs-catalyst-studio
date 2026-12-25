@@ -5,6 +5,7 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 
 import mchorse.bbs_mod.forms.entities.EntityState;
 import mchorse.bbs_mod.forms.entities.EmoteState;
+import mchorse.bbs_mod.climb.Climb;
 import mchorse.bbs_mod.forms.entities.HandHold;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -49,6 +50,7 @@ public class TrackStyle
         setupIcons();
 
         LABELS.put("material_value", UIKeys.FORMS_EDITOR_MODEL_MATERIAL_VALUE);
+        LABELS.put("contents", mchorse.bbs_mod.l10n.L10n.lang("bbs.ui.replays.tracks.properties.contents"));
         LABELS.put("openness", mchorse.bbs_mod.l10n.L10n.lang("bbs.ui.replays.tracks.properties.openness"));
         LABELS.put("material_color", UIKeys.FORMS_EDITOR_MODEL_MATERIAL_VALUE_COLOR);
 
@@ -122,6 +124,7 @@ public class TrackStyle
         putColors(0xe59a5c, "sitting", "sit_lean", "sit_legs");
         putColors(0x7f9cf0, "lying", "lying_side");
         COLORS.put(HandHold.ID, 0x5fc9a8);
+        putColors(0xc7a25a, Climb.ID, Climb.PROGRESS, Climb.TIRED);
         COLORS.put(ReplayKeyframes.WETNESS, 0x3f7fb8);
         COLORS.put(EmoteState.STYLE, 0xe59a5c);
         COLORS.put(EmoteState.GESTURE, 0xe06f9b);
@@ -233,6 +236,7 @@ public class TrackStyle
         putIcons(Icons.SLAB, "sitting", "sit_legs");
         putIcons(Icons.ARC, "sit_lean", "lying", "lying_side");
         ICONS.put(HandHold.ID, Icons.INTERACTIVE_OPENABLES);
+        putIcons(Icons.STAIR, Climb.ID, Climb.PROGRESS, Climb.TIRED);
         ICONS.put(ReplayKeyframes.WETNESS, Icons.DROP);
         ICONS.put(EmoteState.STYLE, Icons.POSE);
         ICONS.put(EmoteState.GESTURE, Icons.POSE);
@@ -253,6 +257,7 @@ public class TrackStyle
         ICONS.put("shape_keys", Icons.SHAPE_KEY);
         ICONS.put("material_value", Icons.SET_MATERIAL_VALUE);
         ICONS.put("material_color", Icons.SET_MATERIAL_VALUE);
+        ICONS.put("contents", Icons.BLOCK);
         ICONS.put("openness", Icons.INTERACTIVE_OPENABLES);
         ICONS.put("gravity_scale", Icons.GRAVITY);
         ICONS.put("pull_strength", Icons.PULL_SINGULARITY);

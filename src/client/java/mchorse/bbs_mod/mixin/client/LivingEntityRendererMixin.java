@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.forms.renderers.mob.MobRenderContext;
+import mchorse.bbs_mod.film.ClimbSession;
 import mchorse.bbs_mod.film.EmoteSession;
 import mchorse.bbs_mod.film.SeatSession;
 import mchorse.bbs_mod.film.VehicleRide;
@@ -31,6 +32,7 @@ public abstract class LivingEntityRendererMixin
         else
         {
             EmoteSession.poseVanilla(livingEntity, ((LivingEntityRenderer<?, ?>) (Object) this).getModel(), g);
+            ClimbSession.poseVanilla(livingEntity, ((LivingEntityRenderer<?, ?>) (Object) this).getModel(), g);
         }
     }
 
@@ -38,12 +40,13 @@ public abstract class LivingEntityRendererMixin
     public void onRenderResting(LivingEntity livingEntity, float yaw, float tickDelta, MatrixStack matrixStack, VertexConsumerProvider vertexConsumerProvider, int light, CallbackInfo info)
     {
         SeatSession.transformBody(livingEntity, matrixStack, tickDelta);
+        ClimbSession.transformBody(livingEntity, matrixStack, tickDelta);
     }
 
     @ModifyArg(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/entity/model/EntityModel;setAngles(Lnet/minecraft/entity/Entity;FFFFF)V", ordinal = 0), index = 4)
     public float onHeadYaw(Entity entity, float limbAngle, float limbDistance, float age, float yaw, float pitch)
     {
-        return SeatSession.getHeadYaw(entity, yaw);
+        return ClimbSession.limitHead(entity, SeatSession.getHeadYaw(entity, yaw));
     }
 
     @ModifyArg(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/entity/model/EntityModel;setAngles(Lnet/minecraft/entity/Entity;FFFFF)V", ordinal = 0), index = 5)
