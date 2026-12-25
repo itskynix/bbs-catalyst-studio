@@ -33,6 +33,11 @@ public class ItemUsePose
 
     public static Use get(IEntity entity, boolean mainHand)
     {
+        return get(entity, mainHand, 0F);
+    }
+
+    public static Use get(IEntity entity, boolean mainHand, float transition)
+    {
         if (suppressed || entity == null)
         {
             return null;
@@ -40,10 +45,10 @@ public class ItemUsePose
 
         Use use = source == null ? null : source.get(entity, mainHand);
 
-        return use == null ? live(entity, mainHand) : use;
+        return use == null ? live(entity, mainHand, transition) : use;
     }
 
-    private static Use live(IEntity entity, boolean mainHand)
+    private static Use live(IEntity entity, boolean mainHand, float transition)
     {
         if (!(entity instanceof MCEntity mc) || !(mc.getMcEntity() instanceof LivingEntity living) || !living.isUsingItem())
         {
@@ -58,6 +63,6 @@ public class ItemUsePose
         ItemStack stack = living.getActiveItem();
         UseAction action = stack.getUseAction();
 
-        return action == UseAction.NONE ? null : new Use(action, living.getItemUseTime(), stack, VersionCompat.getMaxUseTime(stack, living));
+        return action == UseAction.NONE ? null : new Use(action, living.getItemUseTime() + transition, stack, VersionCompat.getMaxUseTime(stack, living));
     }
 }

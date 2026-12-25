@@ -17,14 +17,35 @@ public enum Emote
     STRETCH("stretch", Kind.GESTURE, 76F),
     DISMISS("dismiss", Kind.GESTURE, 26F),
 
-    TAP_CARD("tap_card", Kind.GESTURE, 32F, true),
-    SHAKE_COAT("shake_coat", Kind.GESTURE, 64F, true),
-    PRESS_BUTTON("press_button", Kind.GESTURE, 0F, true),
-    SIP("sip", Kind.GESTURE, 80F, true),
-    RADIO("radio", Kind.GESTURE, 0F, true),
-    WRITE("write", Kind.GESTURE, 0F, true),
-    STARTLE("startle", Kind.GESTURE, 34F, true),
-    RUB_HEAD("rub_head", Kind.GESTURE, 0F, true),
+    TAP_CARD("tap_card", Kind.GESTURE, 32F, Group.SCENE),
+    SHAKE_COAT("shake_coat", Kind.GESTURE, 64F, Group.SCENE),
+    PRESS_BUTTON("press_button", Kind.GESTURE, 0F, Group.SCENE),
+    SIP("sip", Kind.GESTURE, 80F, Group.SCENE),
+    RADIO("radio", Kind.GESTURE, 0F, Group.SCENE),
+    WRITE("write", Kind.GESTURE, 0F, Group.SCENE),
+    STARTLE("startle", Kind.GESTURE, 34F, Group.SCENE),
+    RUB_HEAD("rub_head", Kind.GESTURE, 0F, Group.SCENE),
+
+    NOD("nod", Kind.GESTURE, 34F, Group.TALK),
+    SHAKE_HEAD("shake_head", Kind.GESTURE, 38F, Group.TALK),
+    TALK("talk", Kind.GESTURE, 0F, Group.TALK),
+    BECKON("beckon", Kind.GESTURE, 0F, Group.TALK),
+    HALT("halt", Kind.GESTURE, 0F, Group.TALK),
+    BOW("bow", Kind.GESTURE, 54F, Group.TALK),
+    SALUTE("salute", Kind.GESTURE, 0F, Group.TALK),
+    WHISPER("whisper", Kind.GESTURE, 0F, Group.TALK),
+    SCOUT("scout", Kind.GESTURE, 0F, Group.TALK),
+    CHECK_WATCH("check_watch", Kind.GESTURE, 56F, Group.TALK),
+    PHONE("phone", Kind.GESTURE, 0F, Group.TALK),
+
+    CHEER("cheer", Kind.GESTURE, 0F, Group.FEELING),
+    LAUGH("laugh", Kind.GESTURE, 0F, Group.FEELING),
+    CRY("cry", Kind.GESTURE, 0F, Group.FEELING),
+    FACEPALM("facepalm", Kind.GESTURE, 0F, Group.FEELING),
+    ANGER("anger", Kind.GESTURE, 0F, Group.FEELING),
+    SHIVER("shiver", Kind.GESTURE, 0F, Group.FEELING),
+    PLEAD("plead", Kind.GESTURE, 0F, Group.FEELING),
+    DANCE("dance", Kind.GESTURE, 0F, Group.FEELING),
 
     LEG_OVER("leg_over", Kind.SITTING, 0F),
     KNEES_HUGGED("knees_hugged", Kind.SITTING, 0F),
@@ -41,16 +62,16 @@ public enum Emote
     public final String id;
     public final Kind kind;
     public final float duration;
-    public final boolean scene;
+    public final Group group;
 
     private Emote(String id, Kind kind, float duration)
     {
-        this(id, kind, duration, false);
+        this(id, kind, duration, Group.POSE);
     }
 
-    private Emote(String id, Kind kind, float duration, boolean scene)
+    private Emote(String id, Kind kind, float duration, Group group)
     {
-        this.scene = scene;
+        this.group = group;
         this.id = id;
         this.kind = kind;
         this.duration = duration;
@@ -84,11 +105,11 @@ public enum Emote
         return emotes;
     }
 
-    public static List<Emote> menu()
+    public static List<Emote> menu(Group group)
     {
         List<Emote> emotes = list(true);
 
-        emotes.removeIf((emote) -> emote.scene);
+        emotes.removeIf((emote) -> emote.group != group);
 
         return emotes;
     }
@@ -100,17 +121,26 @@ public enum Emote
 
     public boolean usesRightArm()
     {
-        return this != STRETCH;
+        return this != STRETCH && this != NOD && this != SHAKE_HEAD && this != CHECK_WATCH;
     }
 
     public boolean usesLeftArm()
     {
-        return this != STRETCH && this != WAVE && this != POINT && this != DISMISS && this != TAP_CARD && this != SIP && this != RADIO;
+        return switch (this)
+        {
+            case STRETCH, WAVE, POINT, DISMISS, TAP_CARD, SIP, RADIO, NOD, SHAKE_HEAD, BECKON, HALT, WHISPER, SCOUT, PHONE, FACEPALM -> false;
+            default -> true;
+        };
     }
 
     public boolean usesLegs()
     {
         return this.kind != Kind.GESTURE && this != ARMS_SPREAD && this != HAND_ON_CHEST && this != HANDS_BEHIND_HEAD && this != FACE_DOWN;
+    }
+
+    public enum Group
+    {
+        POSE, TALK, FEELING, SCENE
     }
 
     public enum Kind

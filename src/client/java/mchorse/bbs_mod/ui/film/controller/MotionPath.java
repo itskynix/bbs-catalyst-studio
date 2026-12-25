@@ -60,7 +60,7 @@ public class MotionPath
     private static final String[] ACTION_KEYS = {
         "idle", "running", "sprinting", "crouching", "crouching_idle", "dying", "falling",
         "swimming", "swimming_idle", "riding", "riding_idle", "flying", "flying_idle",
-        "swipe", "jump", "jump_alt", "hurt", "land", "shoot", "consume", "base_pre", "base_post"
+        "swipe", "swipe_left", "jump", "jump_alt", "hurt", "land", "land_hard", "climb", "base_pre", "base_post"
     };
 
     public static void render(WorldRenderContext context, ValueMotionPath config, UIFilmController controller, Replay replay, FilmTarget target, float currentTick)

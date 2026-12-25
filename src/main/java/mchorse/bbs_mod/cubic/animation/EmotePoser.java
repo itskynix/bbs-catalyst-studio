@@ -72,9 +72,14 @@ public class EmotePoser extends BonePoser
 
         Vector3f hips = this.hips();
 
-        if (shape.bend != 0F)
+        if (shape.sink > 0F && standing > 0F)
         {
-            this.bend(torso, upper, hips, MathUtils.toRad(shape.bend * weight));
+            this.sink(shape.sink / 16F, weight * standing);
+        }
+
+        if (shape.bend != 0F || shape.sway != 0F || shape.twist != 0F)
+        {
+            this.bend(torso, upper, hips, shape, weight);
         }
 
         Matrix4f body = this.body(torso, upper);
@@ -116,11 +121,11 @@ public class EmotePoser extends BonePoser
         }
     }
 
-    private void bend(RigBone torso, List<RigBone> upper, Vector3f hips, float angle)
+    private void bend(RigBone torso, List<RigBone> upper, Vector3f hips, EmoteShape shape, float weight)
     {
         Matrix4f body = this.body(torso, upper);
         Quaternionf frame = body.getNormalizedRotation(new Quaternionf());
-        Quaternionf tilt = new Quaternionf(frame).mul(this.toModel(new Quaternionf().rotateX(angle))).mul(frame.conjugate());
+        Quaternionf tilt = new Quaternionf(frame).mul(this.toModel(new Quaternionf().rotateY(MathUtils.toRad(shape.twist * weight)).rotateZ(MathUtils.toRad(shape.sway * weight)).rotateX(MathUtils.toRad(shape.bend * weight)))).mul(frame.conjugate());
         Vector3f pivot = body.transformPosition(new Vector3f(hips));
 
         this.tilt(upper, common(this.whole()), tilt, pivot);

@@ -16,12 +16,14 @@ import mchorse.bbs_mod.cubic.animation.ActionsConfig;
 import mchorse.bbs_mod.cubic.data.animation.Animation;
 import mchorse.bbs_mod.cubic.render.LatticeBake;
 import mchorse.bbs_mod.cubic.render.LatticeDeform;
+import mchorse.bbs_mod.cubic.animation.ActionPlayback;
 import mchorse.bbs_mod.cubic.animation.Animator;
 import mchorse.bbs_mod.cubic.animation.EmotePoser;
 import mchorse.bbs_mod.cubic.animation.ArmBend;
 import mchorse.bbs_mod.cubic.animation.ClimbPoser;
 import mchorse.bbs_mod.cubic.animation.HandPoser;
 import mchorse.bbs_mod.cubic.animation.IAnimator;
+import mchorse.bbs_mod.cubic.animation.ItemUseAnimator;
 import mchorse.bbs_mod.cubic.animation.ItemUsePose;
 import mchorse.bbs_mod.cubic.animation.ProceduralAnimator;
 import mchorse.bbs_mod.cubic.animation.RestPoser;
@@ -109,6 +111,9 @@ import java.util.function.Supplier;
 
 public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITickable
 {
+    private static final float PLAYER_SCALE = 0.9375F;
+    private static final float EYES = 1.62F / PLAYER_SCALE;
+
     private static Matrix4f uiMatrix = new Matrix4f();
 
     public ModelForm getForm()
@@ -1127,6 +1132,30 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         MatrixStackUtils.applyTransform(stack, (hand == Hand.MAIN_HAND ? model.getFpMain() : model.getFpOffhand()).transform);
 
         return stack.peek().getPositionMatrix();
+    }
+
+    public Vector3f getUsePalm(IEntity entity, ItemUsePose.Use use, Hand hand, boolean mainHand)
+    {
+        this.ensureAnimator(0F);
+
+        ModelInstance model = this.getModel();
+        ArmorSlot slot = model == null ? null : hand == Hand.MAIN_HAND ? model.getFpMain() : model.getFpOffhand();
+        ActionPlayback playback = this.animator instanceof Animator actions ? actions.getUse(use.action(), mainHand) : null;
+
+        if (slot == null || playback == null || !(model.getModel() instanceof Model cubic) || cubic.getGroup(slot.group) == null)
+        {
+            return null;
+        }
+
+        cubic.resetPose();
+        cubic.apply(entity, playback.action, ItemUseAnimator.tickOf(playback, use.elapsed()), 1F, 0F, true);
+
+        Vector3f palm = ArmBend.palm(cubic, slot.group);
+
+        cubic.resetPose();
+        model.clearChannels();
+
+        return palm == null ? null : palm.sub(0F, EYES, 0F).mul(PLAYER_SCALE);
     }
 
     public ArmBend getFirstPersonBend(Hand hand)

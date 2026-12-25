@@ -373,14 +373,22 @@ public class SeatSession
 
     private static List<EmoteMenu.Section> sections()
     {
-        List<Emote> gestures = Emote.menu();
         boolean lying = session != null && (session.lying || session.lieNext);
 
         return List.of(
-            new EmoteMenu.Section(EmoteMenu.Kind.GESTURE, "bbs.emote.menu.gestures", gestures.stream().map((emote) -> "bbs.emote." + emote.id).toList(), gestures.indexOf(Emote.get(EmoteSession.getGesture()))),
+            gestures(EmoteMenu.Kind.GESTURE, "bbs.emote.menu.gestures"),
+            gestures(EmoteMenu.Kind.TALK, "bbs.emote.menu.talk"),
             new EmoteMenu.Section(EmoteMenu.Kind.LIE, "bbs.emote.menu.lie", Arrays.stream(LIE_STYLES).map(Style::title).toList(), lying ? session.lieStyle : -1),
-            new EmoteMenu.Section(EmoteMenu.Kind.SIT, "bbs.emote.menu.sit", Arrays.stream(SIT_STYLES).map(Style::title).toList(), session == null || lying ? -1 : session.sitStyle)
+            new EmoteMenu.Section(EmoteMenu.Kind.SIT, "bbs.emote.menu.sit", Arrays.stream(SIT_STYLES).map(Style::title).toList(), session == null || lying ? -1 : session.sitStyle),
+            gestures(EmoteMenu.Kind.FEELING, "bbs.emote.menu.feelings")
         );
+    }
+
+    private static EmoteMenu.Section gestures(EmoteMenu.Kind kind, String title)
+    {
+        List<Emote> emotes = Emote.menu(kind.group);
+
+        return new EmoteMenu.Section(kind, title, emotes.stream().map((emote) -> "bbs.emote." + emote.id).toList(), emotes.indexOf(Emote.get(EmoteSession.getGesture())));
     }
 
     private static void choose(MinecraftClient mc, ClientPlayerEntity player)
@@ -394,7 +402,7 @@ public class SeatSession
 
         int item = choice.item();
 
-        if (choice.section() == EmoteMenu.Kind.GESTURE)
+        if (choice.section().group != null)
         {
             if (item < 0)
             {
@@ -402,7 +410,7 @@ public class SeatSession
             }
             else
             {
-                EmoteSession.toggle(Emote.menu().get(item));
+                EmoteSession.toggle(Emote.menu(choice.section().group).get(item));
             }
         }
         else if (choice.section() == EmoteMenu.Kind.SIT)

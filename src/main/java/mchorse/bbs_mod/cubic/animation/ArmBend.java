@@ -36,6 +36,20 @@ public class ArmBend extends BonePoser
         return bend.lower == null || bend.upper <= 0F || bend.fore <= 0F ? null : bend;
     }
 
+    public static Vector3f palm(IModel model, String name)
+    {
+        ArmBend bend = new ArmBend(model, name);
+
+        if (bend.arm instanceof ModelGroup group)
+        {
+            Vector3f palm = bend.palm == null ? HandPoser.palm(group) : bend.palm;
+
+            return palm == null ? null : bend.canonical(bend.skin(bend.lower == null ? bend.arm : bend.lower).transformPosition(new Vector3f(palm)));
+        }
+
+        return null;
+    }
+
     private ArmBend(IModel model, String name)
     {
         super(model, Map.of());

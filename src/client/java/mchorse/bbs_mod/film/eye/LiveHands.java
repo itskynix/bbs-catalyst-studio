@@ -2,6 +2,7 @@ package mchorse.bbs_mod.film.eye;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.IrisHandPass;
+import mchorse.bbs_mod.cubic.animation.ItemUsePose;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.MCEntity;
@@ -10,8 +11,10 @@ import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.morphing.Morph;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
+import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.PlayerEntityRenderer;
+import net.minecraft.client.render.model.json.ModelTransformationMode;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.Arm;
@@ -35,6 +38,11 @@ public final class LiveHands
 
     public static boolean render(AbstractClientPlayerEntity player, float transition, Hand hand, float swing, ItemStack stack, float equip, MatrixStack matrices, VertexConsumerProvider consumers, int light)
     {
+        if (renderUse(player, transition, hand, stack, equip, matrices, consumers, light))
+        {
+            return true;
+        }
+
         PovGrip grip = IrisHandPass.isTranslucent() || player.isInvisible() ? null : grip(player, transition, hand);
 
         if (grip == null)
@@ -63,6 +71,51 @@ public final class LiveHands
         matrices.pop();
 
         return stack.isEmpty();
+    }
+
+    private static boolean renderUse(AbstractClientPlayerEntity player, float transition, Hand hand, ItemStack stack, float equip, MatrixStack matrices, VertexConsumerProvider consumers, int light)
+    {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        Form form = IrisHandPass.isTranslucent() || player != mc.player || !player.isUsingItem() || player.getActiveHand() != hand ? null : form(player);
+
+        if (form == null || !(FormUtilsClient.getRenderer(form) instanceof ModelFormRenderer model))
+        {
+            return false;
+        }
+
+        IEntity entity = entity(player);
+        boolean mainHand = hand == Hand.MAIN_HAND;
+        boolean right = (player.getMainArm() == Arm.RIGHT) == mainHand;
+        float side = right ? 1F : -1F;
+        ItemUsePose.Use use = ItemUsePose.get(entity, mainHand, transition);
+        PovGrip grip = PovUse.grip(entity, model, use, mainHand, right);
+
+        if (grip == null)
+        {
+            return false;
+        }
+
+        matrices.push();
+
+        if (!player.isInvisible())
+        {
+            Hand arm = right ? Hand.MAIN_HAND : Hand.OFF_HAND;
+            PovGrip placed = PovUse.place(grip, matrices);
+
+            matrices.push();
+            PovHands.armFrame(matrices, right, 0F, PovHands.LOWERED);
+            model.renderFirstPersonHand(matrices, light, arm, placed.apply(matrices, model));
+            model.renderFirstPersonArmor(entity, matrices, light, arm, null);
+            matrices.pop();
+        }
+
+        PovUse.carry(grip, matrices, use, side, equip);
+        PovHands.applyUse(matrices, use, side, equip);
+        mc.getItemRenderer().renderItem(player, stack, right ? ModelTransformationMode.FIRST_PERSON_RIGHT_HAND : ModelTransformationMode.FIRST_PERSON_LEFT_HAND,
+            !right, matrices, consumers, player.getWorld(), light, OverlayTexture.DEFAULT_UV, player.getId() + (right ? 1 : 2));
+        matrices.pop();
+
+        return true;
     }
 
     private static void renderSkin(AbstractClientPlayerEntity player, PovGrip grip, MatrixStack matrices, VertexConsumerProvider consumers, int light)

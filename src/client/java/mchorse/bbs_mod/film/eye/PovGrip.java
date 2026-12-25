@@ -146,7 +146,7 @@ public record PovGrip(Vector3f point, float weight, boolean right)
 
     private static Vector3f place(Emote emote, float time, boolean right)
     {
-        if (!right && (emote == Emote.WAVE || emote == Emote.POINT || emote == Emote.DISMISS))
+        if (!(right ? emote.usesRightArm() : emote.usesLeftArm()) && emote != Emote.STRETCH)
         {
             return null;
         }
@@ -169,8 +169,28 @@ public record PovGrip(Vector3f point, float weight, boolean right)
                 yield new Vector3f(0.62F, -0.9F + 1.2F * up, -0.62F).lerp(new Vector3f(0.05F, -0.26F, -0.4F), mouth);
             }
             case DISMISS -> new Vector3f(0.22F, -0.27F, -0.55F).lerp(new Vector3f(0.6F, -0.05F, -0.75F), HandHold.ease((time - 6F) / 7F));
+            case TALK -> right
+                ? new Vector3f(0.36F + 0.09F * wave(time, 37F), -0.4F + 0.07F * wave(time, 23F), -0.72F)
+                : new Vector3f(0.36F + 0.08F * wave(time - 6F, 53F), -0.46F + 0.06F * wave(time - 9F, 29F), -0.7F);
+            case BECKON -> new Vector3f(0.3F, -0.3F, -0.85F).lerp(new Vector3f(0.28F, -0.1F, -0.6F), 0.5F - 0.5F * (float) Math.cos(time * Math.PI * 2D / 15D));
+            case HALT -> new Vector3f(0.28F, -0.08F, -0.9F);
+            case SALUTE -> right ? new Vector3f(0.3F, 0.12F, -0.42F) : null;
+            case WHISPER -> new Vector3f(0.26F, -0.24F, -0.4F);
+            case SCOUT -> new Vector3f(0.16F, 0.22F, -0.42F);
+            case CHECK_WATCH -> new Vector3f(0.06F, -0.28F, -0.6F).lerp(new Vector3f(0.4F, -0.9F, -0.5F), 1F - bump(time, 0F, 10F, 40F, 54F));
+            case CHEER -> new Vector3f(0.5F, 0.02F + 0.14F * wave(time, 13F), -0.75F);
+            case CRY -> right ? new Vector3f(0.12F + 0.05F * wave(time, 27F), -0.05F, -0.36F) : null;
+            case FACEPALM -> new Vector3f(0.05F, 0.02F, -0.34F);
+            case SHIVER -> right ? new Vector3f(-0.2F + 0.01F * wave(time, 3.4F), -0.36F, -0.6F) : new Vector3f(-0.16F + 0.01F * wave(time, 3.4F), -0.44F, -0.56F);
+            case PLEAD -> new Vector3f(0.05F, -0.3F + 0.03F * wave(time, 20F), -0.66F);
+            case DANCE -> new Vector3f(0.48F, -0.3F + (right ? 0.18F : -0.18F) * wave(time, 24F), -0.78F);
             default -> null;
         };
+    }
+
+    private static float wave(float time, float period)
+    {
+        return (float) Math.sin(time * Math.PI * 2D / period);
     }
 
     private static float bump(float time, float in, float full, float fade, float out)

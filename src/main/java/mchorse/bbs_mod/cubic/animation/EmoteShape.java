@@ -18,6 +18,9 @@ public class EmoteShape
     public float tilt;
     public float turn;
     public float bend;
+    public float sway;
+    public float twist;
+    public float sink;
     public float shoulders;
     public float wall;
 
@@ -54,7 +57,16 @@ public class EmoteShape
                 shape.shoulders = 1.2F * up;
                 shape.tilt = 9F * up;
             }
-            case CLAP -> shape.both(new Arm(0.6F + 1.7F * (1F - wave(time, 7F)), 7.4F, 7F, 0.8F, -1F, 0F));
+            case CLAP ->
+            {
+                float open = 1F - wave(time, 7F);
+
+                shape.right = new Arm(0.6F + 1.9F * open, 8F + 0.3F * open, 7.2F, 0.8F, -1F, 0F);
+                shape.left = new Arm(0.6F + 1.3F * open, 7.2F, 7F, 0.8F, -1F, 0F);
+                shape.nod = 2F + wave(time - 1F, 14F);
+                shape.tilt = 2F * wave(time, 56F);
+                shape.sink = 0.2F * open;
+            }
             case POINT ->
             {
                 shape.right = new Arm(5F, 10F, 9F, 0.4F, -1F, 0F);
@@ -62,9 +74,12 @@ public class EmoteShape
             }
             case COVER_FACE ->
             {
-                shape.both(new Arm(1.9F, 14.2F, 6.2F, 0.7F, -1F, 0F));
-                shape.nod = 20F;
-                shape.bend = -6F;
+                float breath = wave(time, 44F);
+
+                shape.both(new Arm(1.9F, 14.2F + 0.15F * breath, 6.2F, 0.7F, -1F, 0F));
+                shape.nod = 20F - breath;
+                shape.bend = -6F + 1.2F * breath;
+                shape.shoulders = 0.3F + 0.3F * breath;
             }
             case STRETCH -> shape.stretch(time);
             case DISMISS -> shape.dismiss(time);
@@ -105,20 +120,159 @@ public class EmoteShape
                 shape.nod = 17F + 3F * rub;
                 shape.bend = -7F;
             }
+            case NOD -> shape.nod = 5F + 11F * (0.5F - 0.5F * (float) Math.cos(time * MathUtils.PI * 2F / 10F)) * pulse(time, 0F, 3F, 24F, 32F);
+            case SHAKE_HEAD ->
+            {
+                shape.turn = 19F * wave(time, 14F) * pulse(time, 0F, 5F, 24F, 36F);
+                shape.nod = 5F;
+            }
+            case TALK -> shape.talk(time);
+            case BECKON ->
+            {
+                float call = 0.5F - 0.5F * (float) Math.cos(time * MathUtils.PI * 2F / 15F);
+
+                shape.right = new Arm(3.4F, 9F + 4.4F * call, 9.6F - 3.6F * call, 0.7F, -1F, 0F);
+                shape.nod = -3F - 3F * call;
+                shape.tilt = 4F;
+                shape.twist = 3F * call;
+            }
+            case HALT ->
+            {
+                shape.right = new Arm(4F, 11F + 0.2F * wave(time, 52F), 10.4F, 0.8F, -1F, 0F);
+                shape.twist = 7F;
+                shape.turn = -7F;
+                shape.bend = 3F;
+            }
+            case BOW ->
+            {
+                float down = pulse(time, 0F, 16F, 30F, 48F);
+
+                shape.right = new Arm(-1.4F, 4.8F, 5F, 0.8F, -1F, 0F, HandHold.ease(time / 9F) * (1F - HandHold.ease((time - 40F) / 12F)));
+                shape.left = new Arm(5.8F, 0.4F, -2.6F, 0.6F, 0F, -0.8F, shape.right.weight());
+                shape.bend = -36F * down;
+                shape.nod = 12F * down;
+            }
+            case SALUTE ->
+            {
+                shape.right = new Arm(4F, 18.2F, 4F, 1F, -0.1F, 0F);
+                shape.left = new Arm(5.4F, -1.4F, 0F, 1F, 0F, -0.3F);
+                shape.bend = 3F;
+                shape.nod = -3F;
+            }
+            case WHISPER ->
+            {
+                shape.right = new Arm(2.6F, 13.6F + 0.15F * wave(time, 37F), 6.4F, 1F, -0.7F, 0F);
+                shape.bend = -11F - wave(time, 70F);
+                shape.twist = 7F;
+                shape.nod = -4F + 1.5F * wave(time, 19F);
+                shape.tilt = -6F;
+            }
+            case SCOUT ->
+            {
+                float look = (float) Math.tanh(2F * wave(time, 96F));
+
+                shape.right = new Arm(2.2F, 18.4F, 5.2F, 1F, -0.1F, 0F);
+                shape.turn = 17F * look;
+                shape.twist = 9F * (float) Math.tanh(2F * wave(time - 4F, 96F));
+                shape.bend = -5F;
+                shape.nod = -3F;
+            }
+            case CHECK_WATCH ->
+            {
+                float up = pulse(time, 0F, 10F, 40F, 54F);
+
+                shape.left = new Arm(1.4F, 9.4F + 0.2F * wave(time, 31F), 7.8F, 1F, -0.5F, 0F, up);
+                shape.nod = 17F * up;
+                shape.turn = 6F * up;
+                shape.bend = -3F * up;
+            }
+            case PHONE ->
+            {
+                shape.right = new Arm(5.3F, 15.4F + 0.15F * wave(time, 41F), 1.6F, 1F, -0.6F, 0.3F);
+                shape.tilt = 5F;
+                shape.nod = 3F + 2F * wave(time, 47F) * wave(time, 17F);
+                shape.turn = 4F * wave(time, 113F);
+                shape.sway = 1.2F * wave(time, 90F);
+            }
+            case CHEER ->
+            {
+                float pump = wave(time, 13F);
+
+                shape.right = new Arm(6.4F, 19F + 2.2F * pump, 2.6F, 1F, -0.2F, 0.2F);
+                shape.left = new Arm(6.4F, 19F + 2.2F * wave(time - 1F, 13F), 2.6F, 1F, -0.2F, 0.2F);
+                shape.bend = 4F + 2F * pump;
+                shape.nod = -9F - 3F * wave(time - 2F, 13F);
+                shape.sink = 1.1F * (1F - pump);
+            }
+            case LAUGH -> shape.laugh(time);
+            case CRY ->
+            {
+                float sob = (float) Math.pow(0.5F + 0.5F * wave(time, 13F), 3D) * (0.6F + 0.4F * wave(time, 83F));
+
+                shape.right = new Arm(1.9F + 1F * wave(time, 27F), 16.2F + 0.3F * sob, 5.7F, 0.9F, -0.9F, 0F);
+                shape.left = new Arm(-1.6F, 4.6F + 0.3F * sob, 5F, 0.7F, -1F, 0F);
+                shape.nod = 19F - 3F * sob;
+                shape.bend = -9F + 2F * sob;
+                shape.shoulders = 0.9F * sob;
+            }
+            case FACEPALM ->
+            {
+                float sigh = pulse(time, 14F, 30F, 38F, 56F);
+
+                shape.right = new Arm(0.9F, 17.2F, 5.7F, 0.9F, -0.7F, 0F);
+                shape.nod = 17F + 4F * sigh;
+                shape.turn = 5F * wave(time - 56F, 34F) * pulse(time, 56F, 62F, 96F, 110F);
+                shape.bend = -5F - 3F * sigh;
+                shape.shoulders = 0.8F * pulse(time, 8F, 18F, 24F, 40F);
+            }
+            case ANGER ->
+            {
+                float tremble = 0.16F * wave(time, 3.3F);
+                float breath = 0.5F + 0.5F * wave(time, 26F);
+
+                shape.both(new Arm(6.4F + tremble, 0.4F + 0.3F * breath, 2.4F, 1F, 0.2F, -0.6F));
+                shape.bend = -6F + 1.6F * breath;
+                shape.nod = 9F;
+                shape.shoulders = 0.7F + 0.5F * breath;
+            }
+            case SHIVER ->
+            {
+                float shake = wave(time, 3.4F) * (0.65F + 0.35F * wave(time, 47F));
+
+                shape.right = new Arm(-1.9F + 0.2F * shake, 7.4F, 4.8F, 0.7F, -1F, 0F);
+                shape.left = new Arm(-1.5F - 0.2F * shake, 5.8F, 4.4F, 0.7F, -1F, 0F);
+                shape.shoulders = 1.3F;
+                shape.nod = 11F + 0.8F * shake;
+                shape.bend = -7F;
+                shape.sway = 0.8F * shake;
+                shape.sink = 1.4F;
+            }
+            case PLEAD ->
+            {
+                float beg = wave(time, 20F);
+
+                shape.both(new Arm(0.4F, 8.4F + 0.6F * beg, 7.4F + 0.9F * beg, 0.9F, -0.9F, 0F));
+                shape.nod = -5F + 3F * beg;
+                shape.tilt = 4F * wave(time, 80F);
+                shape.bend = -6F - 1.5F * beg;
+                shape.sink = 1.6F + 0.4F * beg;
+            }
+            case DANCE -> shape.dance(time);
             case LEG_OVER ->
             {
                 shape.right = new Arm(1.6F, 5F, 6.6F, 0.6F, -1F, 0F);
                 shape.left = new Arm(0.6F, 5.4F, 5.4F, 0.6F, -1F, 0F);
+                shape.nod = 1F + wave(time, 76F);
             }
             case KNEES_HUGGED ->
             {
-                shape.both(new Arm(0.8F, 3.4F, 8.4F, 1F, -0.4F, 0F));
-                shape.nod = 8F;
+                shape.both(new Arm(0.8F, 3.4F + 0.12F * wave(time, 72F), 8.4F, 1F, -0.4F, 0F));
+                shape.nod = 8F + 1.2F * wave(time, 72F);
             }
             case ELBOWS_ON_KNEES ->
             {
                 shape.both(new Arm(0.9F, 2.6F, 9.6F, 0.7F, -0.6F, -0.4F));
-                shape.nod = 8F;
+                shape.nod = 8F + 1.4F * wave(time, 68F);
             }
             case ONE_KNEE ->
             {
@@ -136,7 +290,7 @@ public class EmoteShape
             case FETAL ->
             {
                 shape.both(new Arm(1F, 8.2F, 5.6F, 0.2F, -1F, 0F));
-                shape.nod = 26F;
+                shape.nod = 26F + 1.2F * wave(time, 84F);
             }
             case STARFISH -> shape.both(new Arm(12.4F, 15F, 0F, 0F, -1F, 0F));
         }
@@ -177,6 +331,53 @@ public class EmoteShape
         this.left = high;
         this.bend = 9F * up;
         this.nod = -14F * up - 6F * mouth;
+        this.sway = 5F * wave(time - 12F, 30F) * up;
+    }
+
+    private void talk(float time)
+    {
+        float a = wave(time, 37F);
+        float b = wave(time, 23F);
+        float c = wave(time - 6F, 53F);
+        float d = wave(time - 9F, 29F);
+        float beat = (float) Math.pow(0.5F + 0.5F * wave(time, 31F), 4D);
+
+        this.right = new Arm(4.8F + 1.8F * a, 6.4F + 1.4F * b + 1.4F * beat, 7F + 0.9F * c, 0.9F, -0.9F, -0.2F);
+        this.left = new Arm(4.4F + 1.5F * c, 5.4F + 1.2F * d, 6.4F + 0.8F * a, 0.9F, -0.9F, -0.2F);
+        this.nod = 2F + 3F * beat + 1.6F * d;
+        this.tilt = 3F * c;
+        this.turn = 4F * wave(time, 97F);
+        this.twist = 3F * a;
+        this.bend = -1.5F - 1.5F * beat;
+    }
+
+    private void laugh(float time)
+    {
+        float fit = 0.65F + 0.35F * wave(time, 58F);
+        float shake = wave(time, 5.5F) * fit;
+
+        this.right = new Arm(-0.8F, 4.4F + 0.35F * shake, 5F, 0.8F, -0.8F, 0F);
+        this.left = new Arm(0.4F, 3.2F + 0.35F * shake, 4.8F, 0.8F, -0.8F, 0F);
+        this.bend = -5F - 7F * wave(time, 58F) + 1.2F * shake;
+        this.nod = -10F * (1F - fit) + 4F + 1.5F * shake;
+        this.tilt = 4F * wave(time, 71F);
+        this.shoulders = 0.7F + 0.5F * shake;
+        this.sink = 0.7F + 0.7F * wave(time, 58F);
+    }
+
+    private void dance(float time)
+    {
+        float side = wave(time, 24F);
+        float beat = 0.5F - 0.5F * (float) Math.cos(time * MathUtils.PI * 2F / 12F);
+
+        this.right = new Arm(6.6F + 1.2F * side, 8.8F + 3.6F * side, 5.6F, 1F, -0.6F, -0.2F);
+        this.left = new Arm(6.6F - 1.2F * side, 8.8F - 3.6F * side, 5.6F, 1F, -0.6F, -0.2F);
+        this.sway = 6F * wave(time - 1F, 24F);
+        this.twist = 9F * wave(time - 2F, 24F);
+        this.tilt = -5F * wave(time - 3F, 24F);
+        this.nod = 2F + 6F * beat;
+        this.sink = 0.3F + 1.7F * beat;
+        this.shoulders = 0.4F * beat;
     }
 
     private void tapCard(float time)

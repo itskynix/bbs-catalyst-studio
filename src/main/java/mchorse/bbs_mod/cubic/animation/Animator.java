@@ -5,6 +5,7 @@ import mchorse.bbs_mod.cubic.data.animation.Animation;
 import mchorse.bbs_mod.cubic.data.animation.Animations;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.RestPose;
+import net.minecraft.util.UseAction;
 import net.minecraft.util.math.Vec3d;
 
 import java.util.ArrayList;
@@ -14,6 +15,10 @@ import java.util.List;
 
 public class Animator implements IAnimator
 {
+    private static final double HARD_LANDING = -0.95D;
+    private static final double CLIMB_STILL = 0.01D;
+    private static final int HURT_AGAIN = 4;
+
     public ActionPlayback idle;
     public ActionPlayback running;
     public ActionPlayback sprinting;
@@ -34,8 +39,9 @@ public class Animator implements IAnimator
     public ActionPlayback swipe;
     public ActionPlayback hurt;
     public ActionPlayback land;
-    public ActionPlayback shoot;
-    public ActionPlayback consume;
+    public ActionPlayback swipeLeft;
+    public ActionPlayback landHard;
+    public ActionPlayback climb;
 
     public ActionPlayback basePre;
     public ActionPlayback basePost;
@@ -51,17 +57,25 @@ public class Animator implements IAnimator
 
     public boolean wasOnGround = true;
     public int jumpingCounter;
+    public int prevHurt;
+    public double prevY = Double.MAX_VALUE;
+
+    private final ItemUseAnimator uses = new ItemUseAnimator();
 
     private IModelInstance model;
 
     @Override
     public List<String> getActions()
     {
-        return Arrays.asList(
+        List<String> actions = new ArrayList<>(Arrays.asList(
             "idle", "running", "sprinting", "crouching", "crouching_idle", "dying", "falling",
             "swimming", "swimming_idle", "riding", "riding_idle", "flying", "flying_idle",
-            "swipe", "jump", "hurt", "land", "shoot", "consume", "base_pre", "base_post"
-        );
+            "swipe", "swipe_left", "jump", "hurt", "land", "land_hard", "climb", "base_pre", "base_post"
+        ));
+
+        actions.addAll(ItemUseAnimator.NAMES);
+
+        return actions;
     }
 
     @Override
@@ -89,8 +103,10 @@ public class Animator implements IAnimator
         this.jump2 = this.createAction(this.jump2, actions.getConfig("jump_alt"), false, 2);
         this.hurt = this.createAction(this.hurt, actions.getConfig("hurt"), false, 3);
         this.land = this.createAction(this.land, actions.getConfig("land"), false);
-        this.shoot = this.createAction(this.shoot, actions.getConfig("shoot"), true);
-        this.consume = this.createAction(this.consume, actions.getConfig("consume"), true);
+        this.landHard = this.createAction(this.landHard, actions.getConfig("land_hard"), false);
+        this.swipeLeft = this.createAction(this.swipeLeft, actions.getConfig("swipe_left"), false);
+        this.climb = this.createAction(this.climb, actions.getConfig("climb"), true);
+        this.uses.setup((name) -> this.createAction(null, actions.getConfig(name), true));
 
         this.basePre = this.createAction(this.basePre, actions.getConfig("base_pre"), true);
         this.basePost = this.createAction(this.basePost, actions.getConfig("base_post"), true);
@@ -145,6 +161,7 @@ public class Animator implements IAnimator
         {
             this.prevX = target.getX();
             this.prevZ = target.getZ();
+            this.prevY = target.getY();
         }
 
         this.controlActions(target);
@@ -185,6 +202,11 @@ public class Animator implements IAnimator
         }
     }
 
+    public ActionPlayback getUse(UseAction action, boolean mainHand)
+    {
+        return this.uses.get(action, mainHand);
+    }
+
     protected ActionPlayback pickState(IEntity target, boolean moves)
     {
         if (target.isRiding())
@@ -198,6 +220,14 @@ public class Animator implements IAnimator
         else if (target.isFlying() || target.isFallFlying())
         {
             return either(moves ? this.flying : this.flyingIdle, moves ? this.flyingIdle : this.flying);
+        }
+        else if (this.climb != null && target.isClimbing() && !target.isOnGround())
+        {
+            double rise = target.getY() - this.prevY;
+
+            this.climb.setSpeed(Math.abs(rise) < CLIMB_STILL ? 0D : Math.signum(rise));
+
+            return this.climb;
         }
 
         return null;
@@ -246,7 +276,7 @@ public class Animator implements IAnimator
 
             if (target.isOnGround() && !this.wasOnGround && this.prevMY < -0.5)
             {
-                this.addAction(this.land);
+                this.addAction(this.prevMY < HARD_LANDING && this.landHard != null ? this.landHard : this.land);
             }
         }
 
@@ -274,11 +304,21 @@ public class Animator implements IAnimator
 
         if (handSwingProgress > 0 && this.prevHandSwing == 0)
         {
-            this.addAction(this.swipe);
+            this.addAction(this.swipeLeft != null && target.isSwingingOffHand() ? this.swipeLeft : this.swipe);
         }
+
+        int hurt = target.getHurtTimer();
+
+        if (hurt > 0 && (this.prevHurt <= 0 || hurt > this.prevHurt + HURT_AGAIN))
+        {
+            this.addAction(this.hurt);
+        }
+
+        this.prevHurt = hurt;
 
         this.prevX = target.getX();
         this.prevZ = target.getZ();
+        this.prevY = target.getY();
         this.prevMY = velocity.y;
         this.prevHandSwing = handSwingProgress;
 
@@ -370,6 +410,8 @@ public class Animator implements IAnimator
                 action.apply(target, armature.getModel(), transition, 1F, true);
             }
         }
+
+        this.uses.apply(target, armature.getModel(), transition);
     }
 
     @Override

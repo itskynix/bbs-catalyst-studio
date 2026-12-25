@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.film;
 
+import mchorse.bbs_mod.cubic.animation.EmoteShape;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.forms.entities.Emote;
 import mchorse.bbs_mod.forms.entities.EmoteLayer;
@@ -10,6 +11,8 @@ import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import net.minecraft.Bootstrap;
 import net.minecraft.SharedConstants;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 
 public class EmoteTest
@@ -37,7 +40,17 @@ public class EmoteTest
         return 0F;
     }
 
-    public static void main(String[] args)
+    private static void smooth(Emote emote, float time, EmoteShape.Arm last, EmoteShape.Arm now)
+    {
+        if (last != null && now != null)
+        {
+            float distance = last.place(1F).distance(now.place(1F)) * Math.min(last.weight(), now.weight());
+
+            check(distance < 0.6F, emote.id + " hand jumps at " + time + " by " + distance);
+        }
+    }
+
+    public static void main(String[] args) throws Exception
     {
         SharedConstants.createGameVersion();
         Bootstrap.initialize();
@@ -100,6 +113,38 @@ public class EmoteTest
         loaded.fromData(keyframes.toData());
         check(loaded.gesture.interpolate(20F, "").equals("clap") && loaded.restStyle.interpolate(20F, "").equals("one_knee"), "saved and loaded");
         check(EmoteState.is(loaded.gesture.getId()) && EmoteState.is(loaded.restStyle.getId()), "track names");
+
+        for (Emote emote : Emote.values())
+        {
+            EmoteShape last = null;
+
+            for (float time = 0F; time < 240F; time += 0.1F)
+            {
+                EmoteShape shape = EmoteShape.of(emote, time);
+
+                if (last != null)
+                {
+                    smooth(emote, time, last.right, shape.right);
+                    smooth(emote, time, last.left, shape.left);
+                    check(Math.abs(shape.nod - last.nod) + Math.abs(shape.turn - last.turn) + Math.abs(shape.bend - last.bend) < 4F, emote.id + " body jumps at " + time);
+                    check(shape.sink >= 0F, emote.id + " floats at " + time);
+                }
+
+                last = shape;
+            }
+
+            check(emote.kind != Emote.Kind.GESTURE || emote.group == Emote.Group.SCENE || Emote.menu(emote.group).contains(emote), emote.id + " is missing from the menu");
+        }
+
+        for (String language : List.of("en_us", "tr_tr"))
+        {
+            String text = Files.readString(Path.of(System.getProperty("bbs.strings", "src/client/resources/assets/bbs/assets/strings"), language + ".json"));
+
+            for (Emote emote : Emote.values())
+            {
+                check(text.contains("\"bbs.emote." + emote.id + "\""), language + " has no name for " + emote.id);
+            }
+        }
 
         System.out.println("EmoteTest passed");
     }

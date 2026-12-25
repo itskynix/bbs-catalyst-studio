@@ -3,6 +3,7 @@ package mchorse.bbs_mod.film;
 import com.mojang.blaze3d.systems.RenderSystem;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.film.replays.UIRadialReplayScreen;
+import mchorse.bbs_mod.forms.entities.Emote;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
@@ -201,7 +202,14 @@ public class EmoteMenu
 
     public enum Kind
     {
-        SIT, LIE, GESTURE
+        SIT(null), LIE(null), GESTURE(Emote.Group.POSE), TALK(Emote.Group.TALK), FEELING(Emote.Group.FEELING);
+
+        public final Emote.Group group;
+
+        private Kind(Emote.Group group)
+        {
+            this.group = group;
+        }
     }
 
     public record Section(Kind id, String title, List<String> items, int active)

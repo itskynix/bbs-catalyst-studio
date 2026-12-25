@@ -33,6 +33,10 @@ abstract class BonePoser
     private static final float FILLED_ELBOW_BEND = MathUtils.toRad(95F);
     private static final float TUCK = 3F / 16F;
     private static final int SWING_STEPS = 6;
+    private static final float CROUCH = 0.24F;
+    private static final float STIFF_CROUCH = 0.18F;
+    private static final float HEEL = 0.08F;
+    private static final float FOOT_AHEAD = 0.12F;
 
     protected final IModel model;
     protected final Map<String, String> assignments;
@@ -265,6 +269,52 @@ abstract class BonePoser
     {
         return present(this.bone(ProceduralBone.TORSO), this.bone(ProceduralBone.HEAD), this.bone(ProceduralBone.RIGHT_ARM),
             this.bone(ProceduralBone.LEFT_ARM), this.bone(ProceduralBone.RIGHT_LEG), this.bone(ProceduralBone.LEFT_LEG));
+    }
+
+    protected void sink(float down, float weight)
+    {
+        List<RigBone> legs = present(this.bone(ProceduralBone.RIGHT_LEG), this.bone(ProceduralBone.LEFT_LEG));
+        List<Vector3f> feet = new ArrayList<>();
+        float limit = CROUCH;
+
+        for (RigBone leg : legs)
+        {
+            RigBone lower = this.lower(leg);
+
+            feet.add(this.skin(lower == null ? leg : lower).transformPosition(this.palm(leg, lower, this.rest(leg), lower == null ? null : this.rest(lower))));
+            limit = lower == null ? Math.min(limit, STIFF_CROUCH) : limit;
+        }
+
+        float sunk = Math.min(down, limit) * weight;
+
+        if (sunk <= 1.0E-4F || legs.isEmpty())
+        {
+            return;
+        }
+
+        for (RigBone bone : tops(this.whole(), null))
+        {
+            this.move(bone, new Quaternionf(), new Vector3f(), new Vector3f(0F, -sunk, 0F));
+        }
+
+        for (int i = 0; i < legs.size(); i++)
+        {
+            RigBone leg = legs.get(i);
+            RigBone lower = this.lower(leg);
+            Vector3f foot = feet.get(i).add(0F, HEEL * sunk / CROUCH, 0F);
+            float side = this.sideOf(leg, this.hips());
+
+            if (lower != null)
+            {
+                Vector3f away = this.canonical(new Vector3f(foot).sub(this.pivot(leg)));
+                float folded = this.folded(leg, lower);
+                float ahead = (float) Math.sqrt(Math.max(folded * folded - away.x * away.x - away.y * away.y, 0F));
+
+                foot.add(this.canonical(new Vector3f(0F, 0F, MathUtils.clamp(-ahead - away.z, -FOOT_AHEAD, 0F))));
+            }
+
+            this.step(leg, foot, this.canonical(new Vector3f(side * 0.25F, 0F, -1F)), 1F);
+        }
     }
 
     protected Matrix4f body(RigBone torso, List<RigBone> upper)

@@ -26,10 +26,6 @@ public class HandPoser extends BonePoser
     private static final float SIDE_END = MathUtils.toRad(150F);
     private static final int STEPS = 10;
     private static final float PUSH_LEAN = MathUtils.toRad(24F);
-    private static final float CROUCH = 0.24F;
-    private static final float STIFF_CROUCH = 0.18F;
-    private static final float HEEL = 0.08F;
-    private static final float FOOT_AHEAD = 0.12F;
     private static final float LIFT_BOW = MathUtils.toRad(80F);
 
     public static void apply(IModel model, Map<String, String> assignments, Vector3f target, float weight, boolean lean)
@@ -207,54 +203,14 @@ public class HandPoser extends BonePoser
 
     private void crouch(List<Reaching> hands, float weight)
     {
-        List<RigBone> legs = present(this.bone(ProceduralBone.RIGHT_LEG), this.bone(ProceduralBone.LEFT_LEG));
-        List<Vector3f> feet = new ArrayList<>();
         float down = 0F;
-        float limit = CROUCH;
 
         for (Reaching hand : hands)
         {
             down = Math.max(down, this.pivot(hand.arm).distance(hand.target) - hand.length);
         }
 
-        for (RigBone leg : legs)
-        {
-            RigBone lower = this.lower(leg);
-
-            feet.add(this.skin(lower == null ? leg : lower).transformPosition(this.palm(leg, lower, this.rest(leg), lower == null ? null : this.rest(lower))));
-            limit = lower == null ? Math.min(limit, STIFF_CROUCH) : limit;
-        }
-
-        down = Math.min(down, limit) * weight;
-
-        if (down <= 1.0E-4F || legs.isEmpty())
-        {
-            return;
-        }
-
-        for (RigBone bone : tops(this.whole(), null))
-        {
-            this.move(bone, new Quaternionf(), new Vector3f(), new Vector3f(0F, -down, 0F));
-        }
-
-        for (int i = 0; i < legs.size(); i++)
-        {
-            RigBone leg = legs.get(i);
-            RigBone lower = this.lower(leg);
-            Vector3f foot = feet.get(i).add(0F, HEEL * down / CROUCH, 0F);
-            float side = this.sideOf(leg, this.hips());
-
-            if (lower != null)
-            {
-                Vector3f away = this.canonical(new Vector3f(foot).sub(this.pivot(leg)));
-                float folded = this.folded(leg, lower);
-                float ahead = (float) Math.sqrt(Math.max(folded * folded - away.x * away.x - away.y * away.y, 0F));
-
-                foot.add(this.canonical(new Vector3f(0F, 0F, MathUtils.clamp(-ahead - away.z, -FOOT_AHEAD, 0F))));
-            }
-
-            this.step(leg, foot, this.canonical(new Vector3f(side * 0.25F, 0F, -1F)), 1F);
-        }
+        this.sink(down, weight);
     }
 
     private float closest(List<Reaching> hands, Lean lean, float wanted)

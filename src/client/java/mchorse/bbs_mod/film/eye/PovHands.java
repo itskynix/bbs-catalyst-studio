@@ -382,10 +382,24 @@ public final class PovHands
         }
         else if (holding)
         {
-            ItemUsePose.Use use = ItemUsePose.get(entity, side.mainHand);
+            ItemUsePose.Use use = useOf(replay, entity, side.mainHand, tick);
 
             if (use != null && use.action() != UseAction.NONE)
             {
+                PovGrip raised = PovUse.grip(entity, model, use, side.mainHand, side.right);
+
+                if (raised != null)
+                {
+                    if (!side.invisible)
+                    {
+                        matrices.push();
+                        renderArmHoldingItem(matrices, light, entity, model, rig, new Side(side.right, side.mainHand, stack, true, 0F, LOWERED, false, PovUse.place(raised, matrices)), null);
+                        matrices.pop();
+                    }
+
+                    PovUse.carry(raised, matrices, use, f, side.equip);
+                }
+
                 applyUse(matrices, use, f, side.equip);
                 renderEnd(matrices, light, replay, entity, rig, side.right, transition, frames, tick);
             }
@@ -617,7 +631,7 @@ public final class PovHands
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(f * -45F));
     }
 
-    private static void applyUse(MatrixStack matrices, ItemUsePose.Use use, float f, float equip)
+    static void applyUse(MatrixStack matrices, ItemUsePose.Use use, float f, float equip)
     {
         float elapsed = Math.max(0F, use.elapsed());
         float window = Math.max(1F, use.window());

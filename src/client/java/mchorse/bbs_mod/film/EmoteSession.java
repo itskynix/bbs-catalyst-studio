@@ -25,6 +25,7 @@ public class EmoteSession
 {
     private static final int START = 1000;
     private static final double MOVING = 0.003D;
+    private static final float WAIST = 12F;
 
     private static final EmoteState STATE = new EmoteState()
     {
@@ -46,6 +47,7 @@ public class EmoteSession
     private static ClientPlayerEntity player;
     private static int clock = START;
     private static int started;
+    private static BipedEntityModel<?> leaned;
 
     public static void init()
     {
@@ -141,8 +143,12 @@ public class EmoteSession
     {
         if (entity != MinecraftClient.getInstance().player || !(model instanceof BipedEntityModel<?> biped))
         {
+            straighten(model);
+
             return;
         }
+
+        straighten(model);
 
         List<EmoteLayer> layers = new ArrayList<>(STATE.getStyles(transition));
 
@@ -156,6 +162,8 @@ public class EmoteSession
 
         boolean using = player.isUsingItem();
         float swing = (float) Math.sqrt(Math.max(Math.sin(player.getHandSwingProgress(transition) * Math.PI), 0D));
+
+        float bend = 0F;
 
         for (EmoteLayer layer : layers)
         {
@@ -175,6 +183,7 @@ public class EmoteSession
             biped.head.pitch += MathUtils.toRad(shape.nod) * layer.fading();
             biped.head.roll += MathUtils.toRad(shape.tilt) * layer.fading();
             biped.head.yaw -= MathUtils.toRad(shape.turn) * layer.fading();
+            bend -= layer.emote().group == Emote.Group.POSE || layer.emote().group == Emote.Group.SCENE ? 0F : MathUtils.toRad(shape.bend) * layer.fading();
         }
 
         if (layers.stream().anyMatch((layer) -> layer.emote() == Emote.STARFISH))
@@ -185,15 +194,51 @@ public class EmoteSession
             biped.leftLeg.roll -= spread;
         }
 
+        if (bend != 0F && !player.hasVehicle() && !SeatSession.isActive())
+        {
+            lean(biped, bend);
+        }
+
         biped.hat.copyTransform(biped.head);
 
         if (biped instanceof PlayerEntityModel<?> skin)
         {
+            skin.jacket.copyTransform(skin.body);
             skin.rightSleeve.copyTransform(skin.rightArm);
             skin.leftSleeve.copyTransform(skin.leftArm);
             skin.rightPants.copyTransform(skin.rightLeg);
             skin.leftPants.copyTransform(skin.leftLeg);
         }
+    }
+
+    private static void lean(BipedEntityModel<?> biped, float angle)
+    {
+        float rise = WAIST - WAIST * MathHelper.cos(angle);
+        float ahead = -WAIST * MathHelper.sin(angle);
+
+        for (ModelPart part : List.of(biped.body, biped.head, biped.rightArm, biped.leftArm))
+        {
+            part.pivotY += rise;
+            part.pivotZ += ahead;
+        }
+
+        biped.body.pitch += angle;
+        biped.head.pitch += angle;
+        biped.rightArm.pitch += angle;
+        biped.leftArm.pitch += angle;
+        leaned = biped;
+    }
+
+    private static void straighten(EntityModel<?> model)
+    {
+        if (model != leaned || leaned == null)
+        {
+            return;
+        }
+
+        leaned.body.pivotZ = 0F;
+        leaned.head.pivotZ = 0F;
+        leaned = null;
     }
 
     private static void aim(ModelPart arm, ModelPart head, float weight)
