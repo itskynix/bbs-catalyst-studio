@@ -8,7 +8,6 @@ import mchorse.bbs_mod.audio.SoundBuffer;
 import mchorse.bbs_mod.audio.SoundPlayer;
 import mchorse.bbs_mod.audio.occlusion.AudioOcclusionManager;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.film.BaseFilmController;
 import mchorse.bbs_mod.film.FrozenFilmController;
 import mchorse.bbs_mod.forms.FormUtils;
@@ -17,7 +16,6 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.AudioForm;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.Draw;
-import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
@@ -37,8 +35,6 @@ import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -1155,7 +1151,7 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
                         return PlaybackState.PLAYING;
                     }
 
-                    if (belongsToController(editorController, entity, root)) {
+                    if (FilmTimeline.belongs(editorController, entity, root)) {
                         if (!filmPanel.isRunning() || editorController.paused) {
                             return PlaybackState.STOPPED;
                         }
@@ -1172,7 +1168,7 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
                     continue;
                 }
 
-                if (belongsToController(controller, entity, root)) {
+                if (FilmTimeline.belongs(controller, entity, root)) {
                     return PlaybackState.PLAYING;
                 }
             }
@@ -1202,7 +1198,7 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
                     boolean inDashboardScreen = mc.currentScreen instanceof UIScreen
                             && dashboard.getPanels().panel == filmPanel;
 
-                    if (inDashboardScreen || belongsToController(editorController, entity, root)) {
+                    if (inDashboardScreen || FilmTimeline.belongs(editorController, entity, root)) {
                         return (editorController.getTick() + transition) / 20.0F;
                     }
                 }
@@ -1211,7 +1207,7 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
 
         if (BBSModClient.getFilms() != null) {
             for (BaseFilmController controller : BBSModClient.getFilms().getControllers()) {
-                if (belongsToController(controller, entity, root)) {
+                if (FilmTimeline.belongs(controller, entity, root)) {
                     return (controller.getTick() + transition) / 20.0F;
                 }
             }
@@ -1226,47 +1222,6 @@ public class AudioFormRenderer extends FormRenderer<AudioForm> implements ITicka
         int age = entity == null ? 0 : entity.getAge();
 
         return (age + transition) / 20.0F;
-    }
-
-    private static boolean belongsToController(BaseFilmController controller, IEntity entity, Form root) {
-        if (controller == null) {
-            return false;
-        }
-
-        for (IEntity e : controller.getEntities().values()) {
-            if (e == null) {
-                continue;
-            }
-
-            if (e == entity || e.getForm() == root) {
-                return true;
-            }
-        }
-
-        Map<String, Integer> actors = controller.getActors();
-        MinecraftClient mc = MinecraftClient.getInstance();
-
-        if (actors != null && mc.world != null) {
-            for (Integer actorId : actors.values()) {
-                if (actorId == null) {
-                    continue;
-                }
-
-                Entity worldEntity = mc.world.getEntityById(actorId);
-
-                if (worldEntity instanceof ActorEntity actor && actor.getForm() == root) {
-                    return true;
-                } else if (worldEntity instanceof PlayerEntity player) {
-                    Morph morph = Morph.getMorph(player);
-
-                    if (morph != null && morph.getForm() == root) {
-                        return true;
-                    }
-                }
-            }
-        }
-
-        return false;
     }
 
     static boolean isAnyFilmPlaying() {

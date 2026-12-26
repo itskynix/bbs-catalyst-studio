@@ -368,7 +368,7 @@ public class FakeSpaceFormRenderer extends FormRenderer<FakeSpaceForm>
 
             float level = Math.min(1F, (0.22F + 0.78F * h * h * h * h) * brightness);
             float width = radius * (0.0011F + 0.0026F * h * h * h) * size;
-            float r = 0.75F + 0.25F * tint + (tint > 0.8F ? 0.15F : 0F);
+            float r = Math.min(1F, 0.75F + 0.25F * tint + (tint > 0.8F ? 0.15F : 0F));
             float g = 0.82F + 0.1F * tint;
             float bl = 1F - 0.25F * tint;
 

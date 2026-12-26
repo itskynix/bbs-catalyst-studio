@@ -42,6 +42,21 @@ public final class CatalystAudioAnalysis
             return Math.max(0, Math.min(this.peak.length, (int) Math.floor(seconds / WINDOW_SECONDS)));
         }
 
+        public double soundStart(double from, double to, double thresholdDb)
+        {
+            double level = Math.pow(10D, thresholdDb / 20D);
+
+            for (double at = from; at < to; at += WINDOW_SECONDS)
+            {
+                if (this.peakIn(at, at + WINDOW_SECONDS) >= level)
+                {
+                    return at;
+                }
+            }
+
+            return from;
+        }
+
         public float peakIn(double from, double to)
         {
             float max = 0F;

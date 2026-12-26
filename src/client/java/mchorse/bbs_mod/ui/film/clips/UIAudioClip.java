@@ -8,6 +8,7 @@ import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.film.AudioSubtitles;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.utility.audio.UIAudioEditorPanel;
@@ -28,6 +29,7 @@ public class UIAudioClip <T extends AudioClip> extends UIClip<T>
 {
     public UIButton pickAudio;
     public UIButton editSound;
+    public UIButton extractSubtitles;
     public UIIcon openFolder;
     public UIIcon extendDuration;
     public UITrackpad offset;
@@ -51,6 +53,8 @@ public class UIAudioClip <T extends AudioClip> extends UIClip<T>
         });
 
         this.editSound = new UIButton(L10n.lang("bbs.ui.audio_editor.edit_sound"), (b) -> UIAudioEditorPanel.edit(this.getContext(), this.clip.audio.get(), (l) -> this.clip.audio.set(l)));
+
+        this.extractSubtitles = AudioSubtitles.button(this.clip, this.editor);
 
         this.openFolder = new UIIcon(Icons.FOLDER, (b) ->
         {
@@ -123,6 +127,7 @@ public class UIAudioClip <T extends AudioClip> extends UIClip<T>
 
         this.panels.add(this.section(this.getMediaTitle(),
             source,
+            this.extractSubtitles,
             UI.labelRow(UIKeys.CAMERA_PANELS_AUDIO_OFFSET, this.offset).marginTop(UIConstants.SECTION_GAP),
             UI.labelRow(UIKeys.CAMERA_PANELS_AUDIO_VOLUME, this.volume)
         ));

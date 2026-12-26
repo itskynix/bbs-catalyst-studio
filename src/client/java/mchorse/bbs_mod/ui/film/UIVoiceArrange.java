@@ -51,14 +51,14 @@ import java.util.stream.Stream;
 public final class UIVoiceArrange extends UIOverlayPanel
 {
     private static final double MIN_SCORE = 0.5D;
-    private static final double SNAP_DB = -50D;
+    static final double SNAP_DB = -50D;
     private static final double SNAP_BACK = 0.8D;
     private static final Pattern ALIAS = Pattern.compile("([\\p{L}]+)['’\\p{L}]*\\s*\\(([^)]+)\\)");
     private static final double SNAP_FORWARD = 0.8D;
     private static final double LEAD = 0.05D;
     private static final double TAIL = 0.1D;
     private static final int MENU_LIMIT = 80;
-    private static final ExecutorService WORKER = Executors.newSingleThreadExecutor(runnable ->
+    static final ExecutorService WORKER = Executors.newSingleThreadExecutor(runnable ->
     {
         Thread thread = new Thread(runnable, "BBS voice match");
 
@@ -466,7 +466,7 @@ public final class UIVoiceArrange extends UIOverlayPanel
         this.panel.getContext().notifySuccess(key("done").format(voiced, order.size() - voiced));
     }
 
-    private static SubtitleClip caption(String text, int tick, int duration, int layer)
+    static SubtitleClip caption(String text, int tick, int duration, int layer)
     {
         SubtitleClip clip = new SubtitleClip();
         float ui = BBSModClient.getCustomGUIScale();

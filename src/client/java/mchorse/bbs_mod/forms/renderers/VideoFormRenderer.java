@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.forms.renderers;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.VideoForm;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
@@ -47,9 +48,9 @@ public class VideoFormRenderer extends BillboardFormRenderer<VideoForm>
     public void render3D(FormRenderingContext context)
     {
         VideoForm form = this.form;
-        int age = context.entity == null ? 0 : context.entity.getAge();
+        int tick = FilmTimeline.getTick(context.entity, FormUtils.getRoot(form));
 
-        this.seconds = (age + context.getTransition()) / 20F + form.videoOffset.get();
+        this.seconds = (tick + context.getTransition()) / 20F + form.videoOffset.get();
         this.still = false;
 
         super.render3D(context);

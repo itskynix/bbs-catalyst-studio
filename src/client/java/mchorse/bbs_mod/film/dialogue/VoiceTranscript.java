@@ -34,15 +34,27 @@ public final class VoiceTranscript
     private static final double TAKE_MARGIN = 0.05D;
     private static final double GAP = 1.2D;
     private static final int CHUNK_WORDS = 14;
+    private static final int CAPTION_WORDS = 10;
+    private static final int COMMA_WORDS = 5;
+    private static final int NOTE_WORDS = 8;
+    private static final double CAPTION_GAP = 0.7D;
+    private static final int UNPUNCTUATED = 40;
+    private static final Pattern SENTENCE_END = Pattern.compile(".*[.!?…][\"'”’»]*");
+    private static final Pattern CREDIT = Pattern.compile("altyazi(mk)?");
+
+    public static final double LINGER = 0.3D;
 
     public final List<Word> words;
 
-    private VoiceTranscript(List<Word> words)
+    VoiceTranscript(List<Word> words)
     {
         this.words = words;
     }
 
     public record Word(String text, String key, double from, double to)
+    {}
+
+    public record Caption(String text, double from, double to)
     {}
 
     public record Match(double from, double to, double score, int start, int end)
@@ -581,6 +593,103 @@ public final class VoiceTranscript
         }
 
         return out;
+    }
+
+    public List<Caption> captions(double from, double to)
+    {
+        List<Caption> out = new ArrayList<>();
+        List<Word> line = new ArrayList<>();
+        long ends = this.words.stream().filter((word) -> SENTENCE_END.matcher(word.text()).matches()).count();
+        boolean capitals = ends * UNPUNCTUATED < this.words.size();
+
+        for (int i = 0; i < this.words.size(); i++)
+        {
+            int note = this.noteEnd(i);
+
+            if (note >= i)
+            {
+                i = note;
+
+                continue;
+            }
+
+            Word word = this.words.get(i);
+            double middle = (word.from() + word.to()) / 2D;
+
+            if (middle < from || middle >= to)
+            {
+                continue;
+            }
+
+            if (!line.isEmpty() && word.from() - line.get(line.size() - 1).to() > CAPTION_GAP)
+            {
+                flush(line, out);
+            }
+
+            if (capitals && line.size() > 1 && Character.isUpperCase(word.text().charAt(0)))
+            {
+                flush(line, out);
+            }
+
+            line.add(word);
+
+            if (SENTENCE_END.matcher(word.text()).matches() || line.size() >= COMMA_WORDS && word.text().matches(".*[,;:]"))
+            {
+                flush(line, out);
+            }
+        }
+
+        flush(line, out);
+
+        return out;
+    }
+
+    private int noteEnd(int start)
+    {
+        String text = this.words.get(start).text();
+        String close = switch (text.charAt(0))
+        {
+            case '[' -> "]";
+            case '(' -> ")";
+            case '*' -> "*";
+            case '♪' -> "♪";
+            default -> null;
+        };
+
+        if (close == null)
+        {
+            return -1;
+        }
+
+        for (int i = start; i < Math.min(this.words.size(), start + NOTE_WORDS); i++)
+        {
+            String word = this.words.get(i).text();
+
+            if (word.indexOf(close, i == start ? 1 : 0) >= 0)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    private static void flush(List<Word> line, List<Caption> out)
+    {
+        int parts = (line.size() + CAPTION_WORDS - 1) / CAPTION_WORDS;
+
+        for (int i = 0; i < parts; i++)
+        {
+            List<Word> part = line.subList(line.size() * i / parts, line.size() * (i + 1) / parts);
+            String text = String.join(" ", part.stream().map(Word::text).toList());
+
+            if (!CREDIT.matcher(fold(text)).matches())
+            {
+                out.add(new Caption(text, part.get(0).from(), part.get(part.size() - 1).to()));
+            }
+        }
+
+        line.clear();
     }
 
     private boolean startsNear(int start, List<String> target)

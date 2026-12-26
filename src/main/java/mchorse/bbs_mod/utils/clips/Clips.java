@@ -85,6 +85,23 @@ public class Clips extends ValueGroup
         return layer;
     }
 
+    public int findEmptyLayer(int layer, int from, int to)
+    {
+        for (int i = 0; i < this.clips.size(); i++)
+        {
+            Clip clip = this.clips.get(i);
+            int start = clip.tick.get();
+
+            if (clip.layer.get() == layer && start < to && start + clip.duration.get() > from)
+            {
+                layer += 1;
+                i = -1;
+            }
+        }
+
+        return layer;
+    }
+
     public void sortLayers()
     {
         for (Clip clip : this.clips)
